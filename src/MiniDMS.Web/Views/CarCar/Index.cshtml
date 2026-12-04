@@ -1,0 +1,171 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<CarCarJoinedRow>
+@{
+    ViewData["Title"] = "Quản lý xe (Car_Car)";
+    var f = ViewBag.Filter as CarCarSearchFilter ?? new CarCarSearchFilter();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">
+            <i class="bi bi-car-front me-2"></i>Quản lý xe (CarID)
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarCarController.cs — Car_Car</small>
+        </h1>
+        <small class="text-muted">Tổng @Model.TotalCount xe · Trang @(Model.PageIndex + 1)/@Model.PageCount</small>
+    </div>
+    <a asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Thêm mã xe mới
+    </a>
+</div>
+
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã xe (CarId)</label>
+                <input name="CarId" value="@f.CarId" class="form-control form-control-sm" placeholder="2605C..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số VIN</label>
+                <input name="VIN" value="@f.VIN" class="form-control form-control-sm" placeholder="RLUGT..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã đại lý (=)</label>
+                <input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" placeholder="VS058 / DL001" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">ModelCode</label>
+                <input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm" placeholder="BN7I-CKD" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">SpecCode</label>
+                <input name="SpecCode" value="@f.SpecCode" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">ColorCode</label>
+                <input name="ColorCode" value="@f.ColorCode" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số đơn hàng (SOCode)</label>
+                <input name="SOCode" value="@f.SOCode" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số HĐ đại lý</label>
+                <input name="DlrCtrNo" value="@f.DlrCtrNo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">TT ghép VIN</label>
+                <select name="FlagMappedVIN" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagMappedVIN == "1")">Đã map VIN</option>
+                    <option value="0" selected="@(f.FlagMappedVIN == "0")">Chưa map VIN</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">TT Hủy xe (FlagActive)</label>
+                <select name="CancelStatus" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.CancelStatus == "1")">1 — Đang hoạt động</option>
+                    <option value="0" selected="@(f.CancelStatus == "0")">0 — Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Xe lái thử</label>
+                <select name="FlagTestCar" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagTestCar == "1")">1 — Xe lái thử</option>
+                    <option value="0" selected="@(f.FlagTestCar == "0")">0 — Xe thường</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã xe (CarId)</th>
+                    <th>Đại lý / ĐH / HĐ</th>
+                    <th>Model / Spec / Màu</th>
+                    <th>VIN & Kho hiện tại</th>
+                    <th class="text-end">Giá thực tế / % NV</th>
+                    <th>CPTC / TTC / TT</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Không tìm thấy mã xe Car_Car nào phù hợp.</td></tr>
+                }
+                @foreach (var row in Model.Items)
+                {
+                    var c = row.Car;
+                    var v = row.Vin;
+                    <tr class="@(c.FlagActive == "0" ? "table-secondary text-muted" : "")">
+                        <td class="font-monospace fw-semibold">
+                            <a asp-action="Details" asp-route-id="@c.Id" class="text-decoration-none">@c.CarId</a>
+                            <div class="small text-muted">
+                                @c.AssemblyStatus · @(c.OrderMonth ?? "-")
+                                @if (c.FlagTestCar == "1") { <span class="badge bg-warning text-dark">TestCar</span> }
+                            </div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@c.DealerCode</div>
+                            <div class="text-muted">SO: @(c.SOCode ?? "-")</div>
+                            <div class="text-muted">HĐ: @(c.DlrCtrNo ?? "-")</div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@c.ModelCode · @c.SpecCode</div>
+                            <div class="text-muted">Màu KH: @(c.ColorCode ?? "-")</div>
+                        </td>
+                        <td class="small font-monospace">
+                            @if (!string.IsNullOrEmpty(c.VIN))
+                            {
+                                <div class="text-success fw-semibold">@c.VIN</div>
+                                <div class="text-muted">Kho: @(v?.StorageCodeCurrent ?? c.MapVINStorage ?? "-")</div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Chưa map VIN</span>
+                                @if (c.FlagAllowChangeVIN == "0") { <div><span class="badge bg-danger-subtle text-danger">Khóa MapVIN</span></div> }
+                            }
+                        </td>
+                        <td class="text-end font-monospace small">
+                            <div>@c.UnitPriceActual.ToString("N0") ₫</div>
+                            <div class="text-muted">NV: @c.DutyCompletePercent.ToString("0.##")%</div>
+                        </td>
+                        <td class="small">
+                            <div>CPTC: <strong>@c.CPTCStatus</strong> · TTC: <strong>@c.TTCStatus</strong></div>
+                            <div class="text-muted">TT: @c.PaymentStatus · Giao: @c.DeliveryStatus</div>
+                        </td>
+                        <td class="text-center">
+                            @if (c.FlagActive == "1")
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Đã hủy (@c.CarCancelType)</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-outline-primary" title="Chi tiết & nghiệp vụ"><i class="bi bi-eye"></i></a>
+                                <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline-secondary" title="Sửa đủ cột"><i class="bi bi-pencil"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

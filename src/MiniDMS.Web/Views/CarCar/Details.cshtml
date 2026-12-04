@@ -1,0 +1,211 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model CarCarJoinedRow
+@{
+    var c = Model.Car;
+    var v = Model.Vin;
+    var availVins = ViewBag.AvailableVins as List<CarVin> ?? new List<CarVin>();
+    ViewData["Title"] = $"Chi tiết xe {c.CarId}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-car-front me-2"></i>@c.CarId
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarCarController.cs — Car_Car</small>
+        </h1>
+        <small class="text-muted">Đại lý: @c.DealerCode · Model: @c.ModelCode · Spec: @c.SpecCode · Màu: @(c.ColorCode ?? "-") · Cập nhật: @c.LogLUDateTime.ToString("yyyy-MM-dd HH:mm") (@c.LogLUBy)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa đủ cột</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Thông tin Car_Car</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>SOCode / OrderMonth:</strong> @(c.SOCode ?? "-") / @(c.OrderMonth ?? "-")</div>
+                <div class="col-6"><strong>HĐ đại lý:</strong> @(c.DlrCtrNo ?? "-") (DMS40: @c.FlagDealerContractDMS40)</div>
+                <div class="col-6"><strong>Giá khởi tạo / Thực tế:</strong> @c.UnitPriceInit.ToString("N0") / <strong>@c.UnitPriceActual.ToString("N0") ₫</strong></div>
+                <div class="col-6"><strong>% NV / PaymentStatus:</strong> @c.DutyCompletePercent.ToString("0.##")% / @c.PaymentStatus</div>
+                <div class="col-6"><strong>CPTCStatus / TTCStatus:</strong> <strong>@c.CPTCStatus</strong> / <strong>@c.TTCStatus</strong></div>
+                <div class="col-6"><strong>DeliveryStatus:</strong> @c.DeliveryStatus · AutoDO: @c.FlagCarDeliveryOrder</div>
+                <div class="col-6"><strong>FlagActive / CancelType:</strong> <span class="badge @(c.FlagActive == "1" ? "bg-success" : "bg-danger")">@(c.FlagActive == "1" ? "Hoạt động" : $"Đã hủy ({c.CarCancelType})")</span></div>
+                <div class="col-6"><strong>FlagAllowChangeVIN / TestCar:</strong> @c.FlagAllowChangeVIN / @c.FlagTestCar</div>
+                @if (c.FlagActive == "0")
+                {
+                    <div class="col-12 text-danger"><strong>Hủy xe:</strong> @c.CarCancelDate?.ToString("yyyy-MM-dd") bởi @c.CarCancelBy — @c.CarCancelRemark</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Thông tin VIN ghép (JOIN Car_VIN)</div>
+            <div class="card-body small row g-2">
+                @if (!string.IsNullOrEmpty(c.VIN))
+                {
+                    <div class="col-6"><strong>VIN:</strong> <span class="font-monospace fw-bold text-success">@c.VIN</span></div>
+                    <div class="col-6"><strong>MapVINDate / By:</strong> @c.MapVINDate?.ToString("yyyy-MM-dd HH:mm") (@c.MapVINBy)</div>
+                    <div class="col-6"><strong>Kho lúc Map / Hiện tại:</strong> @(c.MapVINStorage ?? "-") / @(v?.StorageCodeCurrent ?? "-")</div>
+                    <div class="col-6"><strong>Màu thực tế VIN:</strong> @(v?.ColorCode ?? "-")</div>
+                    <div class="col-6"><strong>Số máy / PackingList:</strong> @(v?.EngineNo ?? "-") / @(v?.PackingListNo ?? "-")</div>
+                    <div class="col-6"><strong>Thông quan / CO:</strong> @(v?.CustomsClearanceDate?.ToString("yyyy-MM-dd") ?? "-") / @(v?.CODate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                }
+                else
+                {
+                    <div class="col-12 text-muted">Xe chưa được ghép VIN. MapVINRanking: @(c.MapVINRanking?.ToString() ?? "-")</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 9 Thao tác nghiệp vụ Mutation port 1:1 CarCarController.cs -->
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">1. Ghép / Hủy ghép / Khóa Map VIN</div>
+            <div class="card-body">
+                @if (string.IsNullOrEmpty(c.VIN))
+                {
+                    <form asp-action="MapVin" method="post" class="mb-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="hidden" name="carId" value="@c.CarId" />
+                        <label class="form-label small">Chọn hoặc nhập số VIN (cùng Model @c.ModelCode)</label>
+                        <input name="vin" list="avail-vin-list" class="form-control form-control-sm mb-2 font-monospace" required />
+                        <datalist id="avail-vin-list">
+                            @foreach (var av in availVins) { <option value="@av.VIN">@av.VIN (@av.StorageCodeCurrent · @av.ColorCode)</option> }
+                        </datalist>
+                        <button type="submit" class="btn btn-success btn-sm w-100">MapVinHQ (Ghép VIN)</button>
+                    </form>
+                    <form asp-action="DisableMapVin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="hidden" name="carId" value="@c.CarId" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">DisableMapVinHQ (Khóa đổi VIN)</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="UnmapVin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="hidden" name="carId" value="@c.CarId" />
+                        <button type="submit" class="btn btn-warning btn-sm w-100">UnmapVinHQ (Hủy ghép VIN @c.VIN)</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">2. Đổi màu (UpdateColorHQ) & Đổi Spec (UpdateSpecMultiHQ)</div>
+            <div class="card-body">
+                <form asp-action="UpdateColor" method="post" class="mb-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <input type="hidden" name="carId" value="@c.CarId" />
+                    <label class="form-label small">Mã màu mới (hiện tại: @c.ColorCode)</label>
+                    <div class="input-group input-group-sm">
+                        <input name="colorCodeNew" class="form-control" placeholder="VD: B2R/BLK" required />
+                        <button type="submit" class="btn btn-outline-primary">Đổi màu</button>
+                    </div>
+                </form>
+                <form asp-action="UpdateSpecMulti" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <input type="hidden" name="carId" value="@c.CarId" />
+                    <label class="form-label small">Mã Spec mới (hiện tại: @c.SpecCode)</label>
+                    <div class="input-group input-group-sm">
+                        <input name="specCodeNew" class="form-control" placeholder="VD: BN7I-LUX-01" required />
+                        <button type="submit" class="btn btn-outline-primary">Đổi Spec</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">3. Cập nhật trạng thái CPTC / TTC (UpdateStatusHQ)</div>
+            <form asp-action="UpdateStatus" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@c.Id" />
+                <input type="hidden" name="carId" value="@c.CarId" />
+                <div class="col-6">
+                    <label class="form-label small">CPTCStatus *</label>
+                    <select name="cptcStatus" class="form-select form-select-sm">
+                        <option value="0" selected="@(c.CPTCStatus == "0")">0</option>
+                        <option value="1" selected="@(c.CPTCStatus == "1")">1</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small">TTCStatus</label>
+                    <select name="ttcStatus" class="form-select form-select-sm">
+                        <option value="0" selected="@(c.TTCStatus == "0")">0</option>
+                        <option value="1" selected="@(c.TTCStatus == "1")">1</option>
+                    </select>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Lưu CPTC / TTC</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">4. Giá thực tế & Thứ tự ưu tiên MapVIN (Car_Car_Update01_HQ)</div>
+            <form asp-action="UpdatePriceRanking" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@c.Id" />
+                <input type="hidden" name="carId" value="@c.CarId" />
+                <div class="col-4"><label class="form-label small">UnitPriceActual mới</label><input name="unitPriceActualNew" type="number" step="0.01" value="@c.UnitPriceActual" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label small">MapVINRanking mới</label><input name="mapVinRankingNew" type="number" value="@c.MapVINRanking" class="form-control form-control-sm" /></div>
+                <div class="col-4">
+                    <label class="form-label small">Kiểm xe lái thử</label>
+                    <select name="checkTestCar" class="form-select form-select-sm"><option value="0">0 — Không chặn</option><option value="1">1 — Chặn TestCar</option></select>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">Cập nhật giá / Ranking</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">5. Hủy xe / Kích hoạt lại xe đã hủy (ReactiveCar)</div>
+            <div class="card-body">
+                @if (c.FlagActive == "0")
+                {
+                    <form asp-action="ReactiveCar" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="hidden" name="carId" value="@c.CarId" />
+                        <button type="submit" class="btn btn-success btn-sm">ReactiveCar — Kích hoạt lại xe đã hủy</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="CancelCar" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="hidden" name="carId" value="@c.CarId" />
+                        <div class="col-4">
+                            <select name="carCancelType" class="form-select form-select-sm">
+                                <option value="CN">CN — Hủy thường</option>
+                                <option value="ED">ED — Lỗi đại lý</option>
+                                <option value="EH">EH — Lỗi HTC</option>
+                            </select>
+                        </div>
+                        <div class="col-5"><input name="carCancelRemark" class="form-control form-control-sm" placeholder="Lý do hủy xe..." /></div>
+                        <div class="col-3"><button type="submit" class="btn btn-danger btn-sm w-100">Hủy xe</button></div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

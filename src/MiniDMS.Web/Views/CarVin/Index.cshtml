@@ -1,0 +1,191 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<CarVin>
+@{
+    ViewData["Title"] = "Quản lý VIN xe (Car_VIN)";
+    var f = ViewBag.Filter as CarVinSearchFilter ?? new CarVinSearchFilter();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">
+            <i class="bi bi-upc-scan me-2"></i>Quản lý VIN xe
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarVINController.cs — Car_VIN</small>
+        </h1>
+        <small class="text-muted">Tổng @Model.TotalCount VIN · Trang @(Model.PageIndex + 1)/@Model.PageCount</small>
+    </div>
+    <a asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Thêm VIN mới
+    </a>
+</div>
+
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số VIN</label>
+                <input name="VIN" value="@f.VIN" class="form-control form-control-sm" placeholder="RLUGT..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số Packing List</label>
+                <input name="PackingListNo" value="@f.PackingListNo" class="form-control form-control-sm" placeholder="PL-2026..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Model (IN tách ,)</label>
+                <input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm" placeholder="BN7I-CKD,EX8-CKD" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số TKHQ</label>
+                <input name="DeclarationNo" value="@f.DeclarationNo" class="form-control form-control-sm" placeholder="TK-..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Kho hiện tại</label>
+                <input name="StorageCodeCurrent" value="@f.StorageCodeCurrent" class="form-control form-control-sm" placeholder="KHO-NB / DT-SVI" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Lệnh SX (WO)</label>
+                <input name="WorkOrderNo" value="@f.WorkOrderNo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái đóng thùng</label>
+                <select name="TypeCB" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="NONE" selected="@(f.TypeCB == "NONE")">NONE — Bình thường</option>
+                    <option value="N" selected="@(f.TypeCB == "N")">N — Chưa đóng thùng</option>
+                    <option value="Y" selected="@(f.TypeCB == "Y")">Y — Đã đóng thùng</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Pháp nhân VIN</label>
+                <select name="FlagisHTC" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagisHTC == "1")">1 — HTC</option>
+                    <option value="2" selected="@(f.FlagisHTC == "2")">2 — HTV</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Giá xe TCG</label>
+                <select name="FlagTCGUnitPrice" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagTCGUnitPrice == "1")">Đã có giá TCG</option>
+                    <option value="2" selected="@(f.FlagTCGUnitPrice == "2")">Chưa có giá TCG</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Thông quan</label>
+                <select name="FlagCustomsClearanceDate" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagCustomsClearanceDate == "1")">Chưa có ngày TQ</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Khả dụng Map VIN</label>
+                <select name="FlagAvailableForMap" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagAvailableForMap == "1")">Chỉ VIN chưa Map</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                    <i class="bi bi-search me-1"></i>Lọc
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Số VIN</th>
+                    <th>Model / Spec / ActualSpec</th>
+                    <th>Màu / Số máy</th>
+                    <th>Packing List / TKHQ</th>
+                    <th>Kho / Ngày kho</th>
+                    <th>Đóng thùng (TypeCB)</th>
+                    <th class="text-end">Giá TCG</th>
+                    <th>CQ / Thông quan / CO</th>
+                    <th class="text-center">Pháp nhân</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">Không tìm thấy bản ghi Car_VIN nào phù hợp.</td>
+                    </tr>
+                }
+                @foreach (var v in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold">
+                            <a asp-action="Details" asp-route-id="@v.Id" class="text-decoration-none">@v.VIN</a>
+                            <div class="small text-muted">Đời @(v.VINYear ?? "-") · SX @(v.ProductionMonth ?? "-")</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@v.ModelCode</div>
+                            <div class="small text-muted">Spec: @v.SpecCode</div>
+                            @if (!string.IsNullOrEmpty(v.ActualSpec) && v.ActualSpec != v.SpecCode)
+                            {
+                                <div class="small text-primary">Actual: @v.ActualSpec</div>
+                            }
+                        </td>
+                        <td class="small">
+                            <div>Màu: <strong>@(v.ColorCode ?? "-")</strong></div>
+                            <div class="text-muted font-monospace">@(v.EngineNo ?? "-")</div>
+                        </td>
+                        <td class="small font-monospace">
+                            <div>PL: @(v.PackingListNo ?? "-")</div>
+                            <div class="text-muted">TK: @(v.DeclarationNo ?? "-")</div>
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-light text-dark border">@(v.StorageCodeCurrent ?? "-")</span>
+                            <div class="text-muted">@(v.StoreDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                        </td>
+                        <td class="small">
+                            @if (v.TypeCB == CarVinConst.TypeCB.ChuaDongThung)
+                            {
+                                <span class="badge bg-warning text-dark">N · Chưa đóng thùng</span>
+                            }
+                            else if (v.TypeCB == CarVinConst.TypeCB.DongThung)
+                            {
+                                <span class="badge bg-success">Y · @v.LoaiThung</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">NONE</span>
+                            }
+                        </td>
+                        <td class="text-end font-monospace small">
+                            @(v.TCGUnitPrice.HasValue ? $"{v.TCGUnitPrice.Value:N0} ₫" : "—")
+                        </td>
+                        <td class="small font-monospace">
+                            <div>CQ: @(v.CQEndDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                            <div>TQ: @(v.CustomsClearanceDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                            <div>CO: @(v.CODate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge @(v.FlagisHTC == "1" ? "bg-primary-subtle text-primary" : "bg-info-subtle text-info")">
+                                @(v.FlagisHTC == "1" ? "HTC" : "HTV")
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-primary" title="Chi tiết & nghiệp vụ">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-outline-secondary" title="Sửa đủ cột">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

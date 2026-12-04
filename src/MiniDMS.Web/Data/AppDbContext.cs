@@ -21,6 +21,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<CarVin> CarVins => Set<CarVin>();
+    public DbSet<CarCar> CarCars => Set<CarCar>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -57,6 +59,25 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         {
             e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
             e.Property(x => x.DebtBalance).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarVin>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.VIN }).IsUnique();
+            e.Property(x => x.TCGUnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.TInvoicePrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarCar>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.UnitPriceInit).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.TInvoicePrice).HasPrecision(18, 2);
+            e.Property(x => x.DutyCompletePercent).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }
