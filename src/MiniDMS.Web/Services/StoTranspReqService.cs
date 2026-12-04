@@ -16,6 +16,7 @@ public class StoTranspReqSearchFilter
     public string? TranspReqDtlStatus { get; set; }
     public string? RefOrdNo { get; set; }
     public string? TransporterCode { get; set; }
+    public string? TranspReqType { get; set; } = StoTranspReqConst.TranspReqType.CarTransport;
     public DateTime? CreatedDateFrom { get; set; }
     public DateTime? CreatedDateTo { get; set; }
     public string? FlagDataWH { get; set; }
@@ -127,8 +128,14 @@ public class StoTranspReqService(AppDbContext db) : IStoTranspReqService
         }
         if (!string.IsNullOrWhiteSpace(f.TransporterCode))
         {
-            var tc = f.TransporterCode.Trim();
-            q = q.Where(x => x.TransporterCode == tc);
+            var codes = f.TransporterCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (codes.Length > 0)
+                q = q.Where(x => codes.Contains(x.TransporterCode));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TranspReqType) && !f.TranspReqType.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var tt = f.TranspReqType.Trim();
+            q = q.Where(x => x.TranspReqType == tt);
         }
         if (f.CreatedDateFrom.HasValue)
         {
@@ -147,13 +154,15 @@ public class StoTranspReqService(AppDbContext db) : IStoTranspReqService
         }
         if (!string.IsNullOrWhiteSpace(f.RefOrdNo))
         {
-            var r = f.RefOrdNo.Trim();
-            q = q.Where(x => x.Details.Any(d => d.RefOrdNo == r));
+            var refs = f.RefOrdNo.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (refs.Length > 0)
+                q = q.Where(x => x.Details.Any(d => refs.Contains(d.RefOrdNo)));
         }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var c = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == c));
+            var carIds = f.CarId.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (carIds.Length > 0)
+                q = q.Where(x => x.Details.Any(d => d.CarId != null && carIds.Contains(d.CarId)));
         }
         if (!string.IsNullOrWhiteSpace(f.TranspReqDtlStatus))
         {
@@ -250,10 +259,10 @@ public class StoTranspReqService(AppDbContext db) : IStoTranspReqService
                     && d.DeliveryOrder != null
                     && (d.DeliveryOrder.DeliveryOrderStatus == "A" || d.DeliveryOrder.DeliveryOrderStatus == "A2" || d.DeliveryOrder.DeliveryOrderStatus == "F"));
 
-            if (lxxDtl == null || lxxDtl.DeliveryEndDate != null)
+            if (lxxDtl == null || lxxDtl.DeliveryEndDate != null || lxxDtl.DeliveryOutDate != null)
             {
-                // Storage.cs:2829-2831: CDODDeliveryOrderNo is null OR CDODDeliveryEndDate is not null
-                throw new CarDomainException("ErridNDMSSales.Car_TransportReq_Create_InvalidDeliveryDtlStatus_orInvalidDate", $"Lệnh xuất xe '{refOrdNo}' cho xe '{carId}' chưa được duyệt cấp 2 hoặc đã giao hoàn tất.");
+                // Storage.cs:2829-2831: CDODDeliveryOrderNo is null OR CDODDeliveryOutDate is not null OR CDODDeliveryEndDate is not null
+                throw new CarDomainException("ErridNDMSSales.Car_TransportReq_Create_InvalidDeliveryDtlStatus_orInvalidDate", $"Lệnh xuất xe '{refOrdNo}' cho xe '{carId}' chưa được duyệt cấp 2 hoặc đã xuất/giao hoàn tất.");
             }
 
             // Guard: VIN/CarId đang thuộc YCVT khác ở trạng thái P/A/F (Storage.cs:2548-2582, 2763-2791)
@@ -377,8 +386,8 @@ public class StoTranspReqService(AppDbContext db) : IStoTranspReqService
                     && l.DeliveryOrder != null
                     && (l.DeliveryOrder.DeliveryOrderStatus == "A" || l.DeliveryOrder.DeliveryOrderStatus == "A2" || l.DeliveryOrder.DeliveryOrderStatus == "F"));
 
-            if (validLxx == null || validLxx.DeliveryEndDate != null)
-                throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidDeliveryDtlStatus_OrInvalidDate_XuatXe", $"Xe '{d.CarId}' trên LXX '{d.RefOrdNo}' không hợp lệ hoặc đã nhận xe, không thể duyệt YCVT.", 409);
+            if (validLxx == null || validLxx.DeliveryEndDate != null || validLxx.DeliveryOutDate != null)
+                throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidDeliveryDtlStatus_OrInvalidDate_XuatXe", $"Xe '{d.CarId}' trên LXX '{d.RefOrdNo}' không hợp lệ hoặc đã xuất/nhận xe, không thể duyệt YCVT.", 409);
         }
 
         var now = DateTime.Now;

@@ -1,0 +1,50 @@
+@using MiniDMS.Models.Entities
+@model StoDlvMinutes
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>In BBGN @Model.DlvMnNo</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <style>body { font-size: 13px; padding: 24px; } @@media print { .no-print { display: none; } }</style>
+</head>
+<body>
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h5 fw-bold mb-0">
+            BIÊN BẢN GIAO NHẬN XE — @Model.DlvMnNo
+            <small class="text-muted fw-normal ms-2" style="font-size:11px">port 1:1 StoDlvMinutesController.cs — Sto_DlvMinutes</small>
+        </h1>
+        <button type="button" id="btnPrintBbgn" class="btn btn-sm btn-dark no-print">In BBGN</button>
+    </div>
+    <p>
+        <strong>VIN:</strong> @Model.VIN · <strong>Model:</strong> @Model.ModelCode · <strong>YCVT:</strong> @Model.TranspReqNo · <strong>LXX:</strong> @Model.RefOrdNo<br />
+        <strong>Đại lý:</strong> @Model.DealerCode · <strong>ĐVVT:</strong> @Model.TransporterCode (@Model.PlateNo) ·
+        <strong>Ngày giao:</strong> @Model.DlvStartDate.ToString("yyyy-MM-dd") · <strong>Ngày nhận:</strong> @(Model.DlvEndDate?.ToString("yyyy-MM-dd") ?? "-")
+    </p>
+    <table class="table table-bordered table-sm">
+        <thead class="table-light">
+            <tr><th>Hạng mục kiểm tra</th><th>Nơi giao (HTC)</th><th>Nơi nhận (ĐL)</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>1.1 Sát xi / Chassis</td><td>@Model.FStatus_OS_Chassis</td><td>@(Model.TStatus_OS_Chassis ?? "-")</td></tr>
+            <tr><td>1.2 Sơn / Paint</td><td>@Model.FStatus_OS_Paint</td><td>@(Model.TStatus_OS_Paint ?? "-")</td></tr>
+            <tr><td>1.3 Kính / Glass</td><td>@Model.FStatus_OS_Glass</td><td>@(Model.TStatus_OS_Glass ?? "-")</td></tr>
+            <tr><td>2.13 Chìa khóa &amp; Remote</td><td>@Model.FStatus_IS_KeyAndRemote</td><td>@(Model.TStatus_IS_KeyAndRemote ?? "-")</td></tr>
+            <tr><td>3.1 Bánh dự phòng</td><td>@Model.FStatus_SP_SpareWheel</td><td>@(Model.TStatus_SP_SpareWheel ?? "-")</td></tr>
+            <tr><td>4. Số KM</td><td>@Model.FStatus_IA_Km</td><td>@(Model.TStatus_IA_Km ?? "-")</td></tr>
+            <tr><td>6.1 HDSD / 6.2 Sổ BH</td><td>@Model.FStatus_DA_UserManual / @Model.FStatus_DA_GuarantyBooklet</td><td>@(Model.TStatus_DA_UserManual ?? "-") / @(Model.TStatus_DA_GuarantyBooklet ?? "-")</td></tr>
+        </tbody>
+    </table>
+</div>
+<script>
+    (function () {
+        var btn = document.getElementById('btnPrintBbgn');
+        if (btn) btn.addEventListener('click', function () { window.print(); });
+    })();
+</script>
+</body>
+</html>

@@ -109,6 +109,22 @@
                href="/StoTranspReq">
                 <i class="bi bi-truck"></i> Yêu cầu Vận tải (Sto_TranspReq)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "OrdSalesOrderRoot" ? "active" : "")"
+               href="/OrdSalesOrderRoot">
+                <i class="bi bi-clipboard-check"></i> Đơn đặt hàng gốc (Ord_SOR)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CtDealerContract" ? "active" : "")"
+               href="/CtDealerContract">
+                <i class="bi bi-file-earmark-text"></i> Hợp đồng ĐL (CT_Contract)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoDlvMinutes" ? "active" : "")"
+               href="/StoDlvMinutes">
+                <i class="bi bi-clipboard2-check"></i> Biên bản GN (Sto_DlvMinutes)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ReqRequestInvoice" ? "active" : "")"
+               href="/ReqRequestInvoice">
+                <i class="bi bi-receipt"></i> ĐN Xuất HĐ (Req_Invoice)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

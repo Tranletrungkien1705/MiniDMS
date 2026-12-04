@@ -117,8 +117,9 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         }
         if (!string.IsNullOrWhiteSpace(f.DeliveryOrderStatus))
         {
-            var st = f.DeliveryOrderStatus.Trim();
-            q = q.Where(x => x.DeliveryOrderStatus == st);
+            var statuses = f.DeliveryOrderStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (statuses.Length > 0)
+                q = q.Where(x => statuses.Contains(x.DeliveryOrderStatus));
         }
         if (f.CreatedDateFrom.HasValue)
         {
@@ -492,7 +493,6 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             var car = cars[d.CarId];
             d.ConfirmStatus = CarDeliveryOrderConst.Status.Approved;
             d.DeliveryVIN = car.VIN;
-            d.DeliveryOutDate ??= now.Date;
             d.cdo_ApprovedDate2 = now;
             d.LogLUDateTime = now;
             d.LogLUBy = user;

@@ -1,0 +1,58 @@
+@using MiniDMS.Models.Entities
+@model CtDealerContract
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>In Hợp đồng @Model.DlrCtrNo</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <style>body { font-size: 13px; padding: 24px; } @@media print { .no-print { display: none; } }</style>
+</head>
+<body>
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h5 fw-bold mb-0">
+            HỢP ĐỒNG MUA BÁN XE — @Model.DlrCtrNo
+            <small class="text-muted fw-normal ms-2" style="font-size:11px">port 1:1 CTDealerContractController.cs — CT_DealerContract</small>
+        </h1>
+        <button type="button" id="btnPrintCtr" class="btn btn-sm btn-dark no-print">In hợp đồng</button>
+    </div>
+    <p>
+        <strong>Đại lý:</strong> @Model.DealerCode ·
+        <strong>PTTT:</strong> @Model.DCPType (Cọc @Model.DepositPercent% / BL @Model.GuaranteePercent%) ·
+        <strong>Trạng thái:</strong> @CtDealerContractConst.DlrCtrStatus.Get(Model.DlrCtrStatus) ·
+        <strong>Tổng giá trị:</strong> @Model.TotalAmount.ToString("N0") ₫
+    </p>
+    <table class="table table-bordered table-sm">
+        <thead class="table-light">
+            <tr><th>STT</th><th>CarId</th><th>Model</th><th>Spec</th><th>Màu</th><th>OriginNo</th><th>Đơn giá</th></tr>
+        </thead>
+        <tbody>
+            @{ int stt = 0; }
+            @foreach (var d in Model.Details)
+            {
+                stt++;
+                <tr>
+                    <td>@stt</td>
+                    <td class="font-monospace">@d.CarId</td>
+                    <td>@d.ModelCode</td>
+                    <td>@d.SpecCode</td>
+                    <td>@d.ColorCode</td>
+                    <td class="font-monospace">@d.OriginNo</td>
+                    <td class="text-end">@d.UnitPrice.ToString("N0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<script>
+    (function () {
+        var btn = document.getElementById('btnPrintCtr');
+        if (btn) btn.addEventListener('click', function () { window.print(); });
+    })();
+</script>
+</body>
+</html>

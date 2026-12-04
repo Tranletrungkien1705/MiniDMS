@@ -1,0 +1,44 @@
+@using MiniDMS.Services
+@model StoDlvMinutesCreateReq
+@{
+    ViewData["Title"] = "Lập Biên bản giao nhận xe (Sto_DlvMinutes)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0 fw-bold">
+        <i class="bi bi-plus-circle me-2"></i>Lập Biên bản giao nhận xe
+        <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoDlvMinutesController.cs — Sto_DlvMinutes</small>
+    </h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Lập BBGN (CreateHQ)</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var vinInp = document.querySelector('input[name="VIN"]');
+            if (vinInp) {
+                vinInp.addEventListener('change', function () {
+                    var opts = document.querySelectorAll('#bbgn-vin-list option');
+                    for (var i = 0; i < opts.length; i++) {
+                        if (opts[i].value === vinInp.value) {
+                            var ycvt = opts[i].getAttribute('data-ycvt');
+                            var lxx = opts[i].getAttribute('data-lxx');
+                            if (ycvt) document.querySelector('input[name="TranspReqNo"]').value = ycvt;
+                            if (lxx) document.querySelector('input[name="RefOrdNo"]').value = lxx;
+                            break;
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

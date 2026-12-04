@@ -47,12 +47,8 @@
         </div>
         <div class="col-md-3">
             <label class="form-label small">Loại YCVT (TranspReqType)</label>
-            <select asp-for="TranspReqType" class="form-select form-select-sm">
-                @foreach (var kv in StoTranspReqConst.TranspReqType.Labels)
-                {
-                    <option value="@kv.Key">@kv.Value</option>
-                }
-            </select>
+            <input type="hidden" name="TranspReqType" value="@StoTranspReqConst.TranspReqType.CarTransport" />
+            <input value="@StoTranspReqConst.TranspReqType.CarTransport — Vận tải xuất xe" class="form-control form-control-sm font-monospace" readonly />
         </div>
         <div class="col-md-2">
             <label class="form-label small">Chuyển từ (FDealerCode)</label>

@@ -1,0 +1,145 @@
+@using MiniDMS.Models.Entities
+@model CtDealerContract
+@{
+    ViewData["Title"] = $"Chi tiết Hợp đồng {Model.DlrCtrNo}";
+    var badgeCls = Model.DlrCtrStatus switch
+    {
+        "S" => "bg-success",
+        "AJ" => "bg-info text-dark",
+        "NS" => "bg-warning text-dark",
+        "C" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-file-earmark-text me-2"></i>@Model.DlrCtrNo
+            <span class="badge @badgeCls ms-2">@CtDealerContractConst.DlrCtrStatus.Get(Model.DlrCtrStatus)</span>
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CTDealerContractController.cs — CT_DealerContract</small>
+        </h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · PTTT: @Model.DCPType · Bên B (ĐL): @Model.DlrSignStatus · Bên A (HTC): @Model.HTCSignStatus</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.DlrSignStatus == "P" && Model.DlrCtrStatus == "NS")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa</a>
+        }
+        <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>In HĐ</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Điều khoản thanh toán (Snapshot Mst_PaymentTerm)</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>% Cọc:</strong> @Model.DepositPercent%</div>
+                <div class="col-6"><strong>% Bảo lãnh:</strong> @Model.GuaranteePercent%</div>
+                <div class="col-6"><strong>Hạn TTBL:</strong> @Model.GuaranteeDays ngày</div>
+                <div class="col-6"><strong>Hạn TTC / PHBL:</strong> @Model.DepositDutyEndDays / @Model.GuaranteeEndDays ngày</div>
+                <div class="col-6"><strong>% Hoàn thành ĐK giao xe:</strong> @Model.DutyCompletePercent%</div>
+                <div class="col-6"><strong>Ngân hàng BL:</strong> @(Model.BankCodeMD ?? "-") (@(Model.BankNameMD ?? "-"))</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Lịch sử ký số &amp; Phê duyệt</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>ĐL ký:</strong> @(Model.DlrApprDTime?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@Model.DlrApprBy)</div>
+                <div class="col-6"><strong>HTC C1:</strong> @(Model.HTCAppr1DTime?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@Model.HTCAppr1By)</div>
+                <div class="col-6"><strong>HTC C2:</strong> @(Model.HTCAppr2DTime?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@Model.HTCAppr2By)</div>
+                <div class="col-6"><strong>File PDF:</strong> @(Model.FileName ?? "-")</div>
+                <div class="col-12"><strong>Tổng giá trị:</strong> <span class="fw-bold text-primary">@Model.TotalAmount.ToString("N0") ₫</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Danh sách xe trong hợp đồng (@Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr><th>CarId</th><th>SO</th><th>Model / Spec / Màu</th><th>Số xuất xứ</th><th>Năm SX</th><th class="text-end">Đơn giá</th><th class="text-center">TT</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@d.CarId</td>
+                        <td class="font-monospace small">@(d.SOCode ?? "-")</td>
+                        <td class="small">@d.ModelCode · @d.SpecCode · @d.ColorCode</td>
+                        <td class="font-monospace small">@d.OriginNo</td>
+                        <td class="small">@d.ProductionYear</td>
+                        <td class="text-end font-monospace small">@d.UnitPrice.ToString("N0") ₫</td>
+                        <td class="text-center"><span class="badge bg-light text-dark border">@d.DlrCtrStatusDtl</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    @if (Model.DlrSignStatus == "P" && Model.DlrCtrStatus == "NS")
+    {
+        <div class="col-md-5">
+            <form asp-action="ApproveDL" method="post" class="card shadow-sm p-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="dlrCtrNo" value="@Model.DlrCtrNo" />
+                <div class="fw-semibold mb-2">1. Đại lý ký số hợp đồng (P → A)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input name="fileName" value="@($"{Model.DlrCtrNo.Replace("-", "_")}_SignedDL.pdf")" class="form-control font-monospace" required />
+                    <button type="submit" class="btn btn-primary">Đại lý Ký (ApproveDL)</button>
+                </div>
+            </form>
+        </div>
+    }
+    @if (Model.DlrSignStatus == "A" && Model.HTCSignStatus == "P" && Model.DlrCtrStatus == "NS")
+    {
+        <div class="col-md-4">
+            <form asp-action="Approve1HQ" method="post" class="card shadow-sm p-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="dlrCtrNo" value="@Model.DlrCtrNo" />
+                <button type="submit" class="btn btn-info btn-sm">2. HTC Duyệt Cấp 1 (Approve1HQ)</button>
+            </form>
+        </div>
+    }
+    @if (Model.DlrSignStatus == "A" && Model.HTCSignStatus == "A1" && Model.DlrCtrStatus == "NS")
+    {
+        <div class="col-md-5">
+            <form asp-action="Approve2HQ" method="post" class="card shadow-sm p-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="dlrCtrNo" value="@Model.DlrCtrNo" />
+                <div class="fw-semibold mb-2">3. HTC Ký phát hành Cấp 2 (A1 → A2 / S)</div>
+                <div class="input-group input-group-sm">
+                    <input name="fileName" value="@(Model.FileName ?? $"{Model.DlrCtrNo.Replace("-", "_")}_SignedHTC.pdf")" class="form-control font-monospace" required />
+                    <button type="submit" class="btn btn-success">HTC Ký C2 (Approve2HQ)</button>
+                </div>
+            </form>
+        </div>
+    }
+    @if (Model.DlrCtrStatus == "S" && string.IsNullOrWhiteSpace(Model.BankCodeMD) && Model.DCPType != "100")
+    {
+        <div class="col-md-5">
+            <form asp-action="UpdateBankCodeDL" method="post" class="card shadow-sm p-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="dlrCtrNo" value="@Model.DlrCtrNo" />
+                <div class="fw-semibold mb-2">Gán ngân hàng bảo lãnh (UpdateBankCodeDL)</div>
+                <div class="row g-2">
+                    <div class="col-4"><input name="bankCodeMD" class="form-control form-control-sm" placeholder="TCB" required /></div>
+                    <div class="col-5"><input name="bankNameMD" class="form-control form-control-sm" placeholder="Techcombank" /></div>
+                    <div class="col-3"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Gán NH</button></div>
+                </div>
+            </form>
+        </div>
+    }
+</div>

@@ -1,0 +1,61 @@
+@using MiniDMS.Services
+@model OrdSalesOrderRootCreateReq
+@{
+    ViewData["Title"] = "Tạo Đơn đặt hàng gốc (Ord_SalesOrderRoot)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0 fw-bold">
+        <i class="bi bi-plus-circle me-2"></i>Tạo Đơn đặt hàng gốc
+        <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 OrdSalesOrderRootController.cs — DMS40_Ord_SalesOrderRoot</small>
+    </h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Lưu đơn hàng (CreateDL)</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            function reindex() {
+                document.querySelectorAll('#sorDetailsTable tbody tr.sor-detail-row').forEach(function (row, idx) {
+                    row.querySelectorAll('input').forEach(function (inp) {
+                        inp.name = inp.name.replace(/Details\[\d+\]/, 'Details[' + idx + ']');
+                    });
+                });
+            }
+            var btnAdd = document.getElementById('btnAddSorLine');
+            if (btnAdd) {
+                btnAdd.addEventListener('click', function () {
+                    var tbody = document.querySelector('#sorDetailsTable tbody');
+                    var idx = tbody.querySelectorAll('tr').length;
+                    var tr = document.createElement('tr');
+                    tr.className = 'sor-detail-row';
+                    tr.innerHTML = '<td><input name="Details[' + idx + '].ModelCode" class="form-control form-control-sm font-monospace" required /></td>'
+                        + '<td><input name="Details[' + idx + '].SpecCode" class="form-control form-control-sm font-monospace" required /></td>'
+                        + '<td><input name="Details[' + idx + '].ColorCode" class="form-control form-control-sm font-monospace" required /></td>'
+                        + '<td><input name="Details[' + idx + '].UnitPriceInit" value="515000000" type="number" step="1000" class="form-control form-control-sm text-end" /></td>'
+                        + '<td><input name="Details[' + idx + '].RequestedQuantity" value="1" type="number" min="1" class="form-control form-control-sm text-end" required /></td>'
+                        + '<td><input name="Details[' + idx + '].Remark" class="form-control form-control-sm" /></td>'
+                        + '<td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-sor-line"><i class="bi bi-x"></i></button></td>';
+                    tbody.appendChild(tr);
+                });
+            }
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('.btn-remove-sor-line');
+                if (!btn) return;
+                if (document.querySelectorAll('#sorDetailsTable tbody tr.sor-detail-row').length > 1) {
+                    btn.closest('tr').remove();
+                    reindex();
+                }
+            });
+        })();
+    </script>
+}
