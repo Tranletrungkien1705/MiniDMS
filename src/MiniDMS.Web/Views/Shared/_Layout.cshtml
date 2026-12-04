@@ -101,6 +101,14 @@
                href="/PrdPaymentReqDiscount">
                 <i class="bi bi-percent"></i> ĐN Chiết khấu (PRD_Discount)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarDeliveryOrder" ? "active" : "")"
+               href="/CarDeliveryOrder">
+                <i class="bi bi-truck-flatbed"></i> Lệnh xuất xe (Car_DeliveryOrder)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoTranspReq" ? "active" : "")"
+               href="/StoTranspReq">
+                <i class="bi bi-truck"></i> Yêu cầu Vận tải (Sto_TranspReq)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

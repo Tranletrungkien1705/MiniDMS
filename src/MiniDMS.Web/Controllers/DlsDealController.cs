@@ -121,7 +121,7 @@ public class DlsDealController(
                 DealDate = model.DealDate,
                 SMCode = model.SMCode ?? "",
                 DealerSaleCode = model.DealerSaleCode ?? "",
-                DealerSaleName = model.DealerSaleName ?? "",
+                DealerSaleName = model.DealerSaleName,
                 CustomerCodeBuyer = model.CustomerCodeBuyer ?? "",
                 BuyerName = model.BuyerName ?? "",
                 BuyerPhone = model.BuyerPhone ?? "",
@@ -138,7 +138,7 @@ public class DlsDealController(
                 FlagPDIEnabled = model.FlagPDIEnabled,
                 ReasonNotPDI = model.ReasonNotPDI ?? "",
                 BankCode = model.BankCode ?? "",
-                BankName = model.BankName ?? ""
+                BankName = model.BankName
             };
             var updated = await dealService.UpdateCustomerCodeDriverAsync(existing.DealNo, upd, CurrentUser);
             TempData["Success"] = $"Đã cập nhật giao dịch {updated.DealNo}.";

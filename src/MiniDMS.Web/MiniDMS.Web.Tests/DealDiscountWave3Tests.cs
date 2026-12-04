@@ -110,9 +110,10 @@ public class DealDiscountWave3Tests
             Assert.Equal("0909000111", patched.BuyerPhone);
             Assert.Equal("HDBL-001", patched.DealNoUser);
 
-            // Exact `=` cho tra mã DealNo (không match prefix)
-            Assert.Empty((await dealSvc.SearchAsync(new DlsDealSearchFilter { DealNo = "2612DEAL" })).Items);
-            Assert.Single((await dealSvc.SearchAsync(new DlsDealSearchFilter { DealNo = "2612DEAL00001" })).Items);
+            // LIKE cho DealNo, CustomerCode, CarId & IN cho SalesType (chuẩn nguồn DlsDealController.cs:7234-7311)
+            Assert.Single((await dealSvc.SearchAsync(new DlsDealSearchFilter { DealNo = "2612DEAL", CustomerCode = "CTM", CarId = "DEAL-001", SalesType = "P1,F7" })).Items);
+            Assert.NotNull(await dealSvc.GetByDealNoAsync("2612DEAL00001"));
+            Assert.Null(await dealSvc.GetByDealNoAsync("2612DEAL"));
 
             // Update PlateNo trước khi có Hóa đơn KH → bị chặn InvalidCusInvoiceNo
             var exInv = await Assert.ThrowsAsync<CarDomainException>(() =>
@@ -173,10 +174,10 @@ public class DealDiscountWave3Tests
                 FlagActive = "1"
             }, "seed");
 
-            // Guard PRDiscountNo quá ngắn
+            // Guard PRDiscountNo quá ngắn (< 5 ký tự theo Const.Main.BE.cs:106 HTCConst.MinLengthCode = 5)
             var exShort = await Assert.ThrowsAsync<CarDomainException>(() => prdSvc.CreateDLAsync(new PrdDiscountCreateReq
             {
-                PRDiscountNo = "AB",
+                PRDiscountNo = "ABCD",
                 SPSRCode = "CSBH-01",
                 DealerCode = "VS058",
                 Details = [new PrdDiscountDetailInputItem { VIN = "RLUGT41DBST777001", AmountDealerRequest = 10_000_000m }]
@@ -238,6 +239,73 @@ public class DealDiscountWave3Tests
             // DeleteDL khi A2 → bị chặn 409
             var exDel = await Assert.ThrowsAsync<CarDomainException>(() => prdSvc.DeleteDLAsync("2612PRD00001", "dl"));
             Assert.Equal("ErridNDMSSales.CommonAppData_PaymentReqDiscountInvalidPRDiscountStatus", exDel.ErrorCode);
+        }
+    }
+
+    [Fact]
+    public async Task DlsDeal_DealerToDealer_AutoEnforcePDI_And_BlockDeleteDL()
+    {
+        var (_, vinSvc, carSvc, dealSvc, _, conn) = NewEnv();
+        using (conn)
+        {
+            await vinSvc.CreateAsync(new CarVin
+            {
+                VIN = "RLUGT41DBST888099",
+                ModelCode = "BN7I-CKD",
+                SpecCode = "BN7I-STD-01",
+                ActualSpec = "BN7I-STD-01",
+                ColorCode = "W3H/BLK",
+                VINYear = "2026",
+                DocumentsStatus = "A",
+                FlagisHTC = "1"
+            }, "seed");
+
+            await carSvc.CreateAsync(new CarCar
+            {
+                CarId = "CAR-F7-001",
+                DealerCode = "VS058",
+                ModelCode = "BN7I-CKD",
+                SpecCode = "BN7I-STD-01",
+                ColorCode = "W3H/BLK",
+                VIN = "RLUGT41DBST888099",
+                FlagMapVIN = "1",
+                UnitPriceInit = 520_000_000m,
+                UnitPriceActual = 515_000_000m,
+                PaymentStatus = "F",
+                DeliveryStatus = "N",
+                FlagActive = "1"
+            }, "seed");
+
+            // Tạo giao dịch bán ngang F7 (có DealerCodeBuyer)
+            var created = await dealSvc.CreateHQAsync(new DlsDealCreateReq
+            {
+                DealNo = "2612DEALF7001",
+                DealerCode = "VS058",
+                DealerCodeBuyer = "DL001",
+                SalesType = "F7",
+                DealerSaleName = "Showroom Bình Dương",
+                BankName = "Techcombank",
+                FlagPDIEnabled = true,
+                Details = [new DlsDealDetailInputItem { CarId = "CAR-F7-001", CtrCarId = "CTR-F7", Price = 515_000_000m }]
+            }, "hq");
+
+            // Nullable partial update giữ nguyên DealerSaleName & BankName
+            var patched = await dealSvc.UpdateCustomerCodeDriverAsync("2612DEALF7001", new DlsDealUpdateReq { BuyerName = "ĐL DL001" }, "dl");
+            Assert.Equal("Showroom Bình Dương", patched.DealerSaleName);
+            Assert.Equal("Techcombank", patched.BankName);
+
+            // Guard DeleteDLAsync chặn giao dịch bán ngang
+            var exDelF7 = await Assert.ThrowsAsync<CarDomainException>(() => dealSvc.DeleteDLAsync("2612DEALF7001", "dl"));
+            Assert.Equal("ErridNDMSSales.DLS_Deal_Delete_CannotDeleteDealWithAnotherDealer", exDelF7.ErrorCode);
+
+            // ApproveAsync tự ép FlagPDI="0" và ReasonNotPDI="Giao dịch bán ngang" dù truyền FlagPDI="1"
+            var approved = await dealSvc.ApproveAsync("2612DEALF7001", new DlsDealApproveReq("CAR-F7-001", "1", "Bị bỏ qua"), "hq");
+            Assert.Equal("0", approved.FlagPDI);
+            Assert.Equal("Giao dịch bán ngang", approved.ReasonNotPDI);
+
+            // DeleteAdminHQAsync (isForce=true) xóa được giao dịch bán ngang
+            await dealSvc.DeleteAdminHQAsync("2612DEALF7001", "hq");
+            Assert.Null(await dealSvc.GetByDealNoAsync("2612DEALF7001"));
         }
     }
 }

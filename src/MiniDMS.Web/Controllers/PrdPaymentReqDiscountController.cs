@@ -105,7 +105,7 @@ public class PrdPaymentReqDiscountController(
                 SPSRCode = model.SPSRCode,
                 DealerCode = model.DealerCode,
                 MD_DealerName = model.MD_DealerName ?? "",
-                AreaCode = model.AreaCode ?? "",
+                AreaCode = model.AreaCode,
                 AreaRootCode = model.AreaRootCode ?? "",
                 Remark = model.Remark ?? "",
                 Details = model.Details

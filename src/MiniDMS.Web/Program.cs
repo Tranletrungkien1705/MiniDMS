@@ -73,6 +73,8 @@ builder.Services.AddScoped<IPmtGuaranteeService, PmtGuaranteeService>();
 builder.Services.AddScoped<IPmtPaymentService, PmtPaymentService>();
 builder.Services.AddScoped<IDlsDealService, DlsDealService>();
 builder.Services.AddScoped<IPrdPaymentReqDiscountService, PrdPaymentReqDiscountService>();
+builder.Services.AddScoped<ICarDeliveryOrderService, CarDeliveryOrderService>();
+builder.Services.AddScoped<IStoTranspReqService, StoTranspReqService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

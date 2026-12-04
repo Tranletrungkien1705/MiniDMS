@@ -33,6 +33,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<DlsDealAttachFile> DlsDealAttachFiles => Set<DlsDealAttachFile>();
     public DbSet<PrdPaymentReqDiscount> PrdPaymentReqDiscounts => Set<PrdPaymentReqDiscount>();
     public DbSet<PrdPaymentReqDiscountDtl> PrdPaymentReqDiscountDetails => Set<PrdPaymentReqDiscountDtl>();
+    public DbSet<CarDeliveryOrder> CarDeliveryOrders => Set<CarDeliveryOrder>();
+    public DbSet<CarDeliveryOrderDetail> CarDeliveryOrderDetails => Set<CarDeliveryOrderDetail>();
+    public DbSet<StoTranspReq> StoTranspReqs => Set<StoTranspReq>();
+    public DbSet<StoTranspReqDtl> StoTranspReqDetails => Set<StoTranspReqDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -205,6 +209,46 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.UnitPriceInit).HasPrecision(18, 2);
             e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
             e.Property(x => x.AmountTotal).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarDeliveryOrder>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeliveryOrderNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.DeliveryOrderStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.DeliveryOrder).HasForeignKey(d => d.CarDeliveryOrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarDeliveryOrderDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeliveryOrderNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.HasIndex(x => new { x.OrgId, x.DeliveryVIN });
+            e.HasIndex(x => new { x.OrgId, x.ConfirmStatus });
+            e.Property(x => x.PaymentPercent).HasPrecision(18, 2);
+            e.Property(x => x.GuaranteePercent).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoTranspReq>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TranspReqNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.TransporterCode });
+            e.HasIndex(x => new { x.OrgId, x.TranspReqStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.TranspReq).HasForeignKey(d => d.StoTranspReqId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoTranspReqDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TranspReqNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.HasIndex(x => new { x.OrgId, x.RefOrdNo });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

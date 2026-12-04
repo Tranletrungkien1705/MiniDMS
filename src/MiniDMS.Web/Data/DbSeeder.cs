@@ -805,6 +805,114 @@ public class DbSeeder(
             db.PrdPaymentReqDiscounts.AddRange(r1, r2);
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu Car_DeliveryOrder (port 1:1 CarDeliveryOrderController.cs — Car_DeliveryOrder)
+        if (!await db.CarDeliveryOrders.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var lxx1 = new CarDeliveryOrder
+            {
+                MyIdxSeq = 1,
+                DeliveryOrderNo = "2605LXX00001",
+                DealerCode = "VS058",
+                md_DealerName = "Hyundai Bình Dương (VS058)",
+                md_DealerPhoneNo = "0274-3888999",
+                md_DealerFaxNo = "0274-3888990",
+                DeliveryAddress = "Số 48B Đại lộ Bình Dương, Thuận An, Bình Dương",
+                TransportCompanyName = "Công ty CP Vận tải Thành Công (TC-TRANS)",
+                TransportCompanyPhoneNo = "024-39998888",
+                TransportCompanyFaxNo = "024-39998889",
+                DeliveryOrderStatus = CarDeliveryOrderConst.Status.Approved2,
+                CreatedDate = today.AddDays(-8),
+                CreatedBy = "seed",
+                ApprovedDate1 = today.AddDays(-8),
+                ApprovedBy1 = "admin@minidms.com",
+                ApprovedDate2 = today.AddDays(-7),
+                ApprovedBy2 = "admin@minidms.com",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarDeliveryOrderDetail
+                    {
+                        MyIdxSeq = 1,
+                        DeliveryOrderNo = "2605LXX00001",
+                        CarId = "2605C64655BN7I-CKD",
+                        StorageCode = "KHO-NB",
+                        CVStorageCodeCurrent = "KHO-NB",
+                        DeliveryVIN = "RLUGT41DBST012693",
+                        DeliveryOutDate = today.AddDays(-7),
+                        DeliveryExpectedDate = today.AddDays(-5),
+                        DeliveryRemark = "Xuất xe Accent cho Hyundai Bình Dương",
+                        ConfirmStatus = CarDeliveryOrderConst.Status.Approved,
+                        ModelCode = "BN7I-CKD",
+                        ColorCode = "W3H/BLK",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        ActualSpec = "BN7I-STD-01",
+                        AC_SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        VINColorCode = "W3H/BLK",
+                        VIN_Color_VN_Combined = "Trắng / Đen",
+                        CVEngineNo = "G4FLST123456",
+                        PaymentPercent = 100m,
+                        GuaranteePercent = 0m,
+                        OSOSOCode = "SO-202605-001",
+                        UnitPriceActual = 515_000_000m,
+                        cdo_ApprovedDate2 = today.AddDays(-7),
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.CarDeliveryOrders.Add(lxx1);
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Sto_TranspReq (port 1:1 StoTranspReqController.cs — Sto_TranspReq)
+        if (!await db.StoTranspReqs.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var ycvt1 = new StoTranspReq
+            {
+                TranspReqNo = "2605YCVT00001",
+                DealerCode = "VS058",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TransportContractNo = "HDVT-2026-01",
+                MTSTransportContractNo = "HDVT-2026-01",
+                TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải xe Accent từ KHO-NB đến Đại lý VS058",
+                CreatedDate = today.AddDays(-6),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2605YCVT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        RefOrdNo = "2605LXX00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "2605C64655BN7I-CKD",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        AC_SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        CVEngineNo = "G4FLST123456",
+                        CVColorCode = "W3H/BLK",
+                        CCDealerCode = "VS058",
+                        CDODStorageCode = "KHO-NB",
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        CVSpecCode = "BN7I-STD-01",
+                        CVModelCode = "BN7I-CKD",
+                        TStorageCode = "OTHER",
+                        FProvinceCode = "NBI",
+                        TProvinceCode = "BDG",
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.StoTranspReqs.Add(ycvt1);
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -858,7 +966,11 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(DlsDealDetail)),
                 db.Model.FindEntityType(typeof(DlsDealAttachFile)),
                 db.Model.FindEntityType(typeof(PrdPaymentReqDiscount)),
-                db.Model.FindEntityType(typeof(PrdPaymentReqDiscountDtl))
+                db.Model.FindEntityType(typeof(PrdPaymentReqDiscountDtl)),
+                db.Model.FindEntityType(typeof(CarDeliveryOrder)),
+                db.Model.FindEntityType(typeof(CarDeliveryOrderDetail)),
+                db.Model.FindEntityType(typeof(StoTranspReq)),
+                db.Model.FindEntityType(typeof(StoTranspReqDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -922,7 +1034,8 @@ public class DbSeeder(
         {
             "ProductCategories", "Products", "StockTransactions", "Customers", "Orders", "OrderLines",
             "CarVins", "CarCars", "PmtPayments", "PmtPaymentDetails", "PmtGuarantees", "PmtGuaranteeDetails", "PmtGuaranteeAttachFiles",
-            "DlsDeals", "DlsDealDetails", "DlsDealAttachFiles", "PrdPaymentReqDiscounts", "PrdPaymentReqDiscountDetails"
+            "DlsDeals", "DlsDealDetails", "DlsDealAttachFiles", "PrdPaymentReqDiscounts", "PrdPaymentReqDiscountDetails",
+            "CarDeliveryOrders", "CarDeliveryOrderDetails", "StoTranspReqs", "StoTranspReqDetails"
         };
         var sql = new List<string>
         {

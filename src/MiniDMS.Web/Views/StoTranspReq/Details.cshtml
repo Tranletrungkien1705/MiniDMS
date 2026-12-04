@@ -1,0 +1,121 @@
+@using MiniDMS.Models.Entities
+@model StoTranspReq
+@{
+    ViewData["Title"] = $"Chi tiết YCVT {Model.TranspReqNo}";
+    var badgeCls = Model.TranspReqStatus switch
+    {
+        "A" or "F" => "bg-success",
+        "P" => "bg-warning text-dark",
+        "R" or "C" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-truck me-2"></i>@Model.TranspReqNo
+            <span class="badge @badgeCls ms-2">@StoTranspReqConst.Status.Get(Model.TranspReqStatus)</span>
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoTranspReqController.cs — Sto_TranspReq</small>
+        </h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · ĐVVT: @Model.TransporterCode (@Model.TransporterName) · Tạo: @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") (@Model.CreatedBy)</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.TranspReqStatus == "P")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa thông tin</a>
+        }
+        <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>In YCVT</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Thông tin Vận tải</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>Loại YCVT:</strong> @Model.TranspReqType</div>
+                <div class="col-6"><strong>Đại lý nhận / Chuyển từ:</strong> @Model.DealerCode / @(Model.FDealerCode ?? "HTCVN")</div>
+                <div class="col-6"><strong>ĐV Vận tải:</strong> @Model.TransporterCode (@(Model.TransporterName ?? "-"))</div>
+                <div class="col-6"><strong>Số HĐ vận tải:</strong> @(Model.TransportContractNo ?? Model.MTSTransportContractNo ?? "-")</div>
+                <div class="col-12"><strong>Ghi chú:</strong> @(Model.Remark ?? "-")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Trạng thái Phê duyệt &amp; Dấu vết</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>Ngày duyệt / hủy:</strong> @(Model.ApprovedDate?.ToString("yyyy-MM-dd HH:mm") ?? "-")</div>
+                <div class="col-6"><strong>Người duyệt / hủy:</strong> @(Model.ApprovedBy ?? "-")</div>
+                <div class="col-6"><strong>Cập nhật cuối:</strong> @Model.LogLUDateTime.ToString("yyyy-MM-dd HH:mm")</div>
+                <div class="col-6"><strong>Người cập nhật:</strong> @(Model.LogLUBy ?? "-")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Chi tiết xe vận tải (Sto_TranspReqDtl — @Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>VIN / Số máy</th>
+                    <th>Mã xe (CarId)</th>
+                    <th>Số LXX (RefOrdNo)</th>
+                    <th>Model / Spec / Màu</th>
+                    <th>Kho xuất → Kho nhận</th>
+                    <th>Tỉnh giao → nhận</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Xóa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var dt in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@dt.VIN<div class="text-muted">@(dt.CVEngineNo ?? "-")</div></td>
+                        <td class="font-monospace small">@(dt.CarId ?? "-")</td>
+                        <td class="font-monospace small">@dt.RefOrdNo</td>
+                        <td class="small">@dt.CVModelCode · @dt.CVSpecCode<div class="text-muted">@dt.CVColorCode · @dt.SpecDescription</div></td>
+                        <td class="font-monospace small">@(dt.CDODStorageCode ?? "-") → @(dt.TStorageCode ?? "OTHER")</td>
+                        <td class="small">@(dt.FProvinceCode ?? "-") → @(dt.TProvinceCode ?? "-")</td>
+                        <td class="text-center"><span class="badge @(dt.TranspReqDtlStatus is "A" or "F" ? "bg-success" : dt.TranspReqDtlStatus == "R" ? "bg-danger" : "bg-warning text-dark")">@StoTranspReqConst.Status.Get(dt.TranspReqDtlStatus)</span></td>
+                        <td class="text-center">
+                            <form asp-action="DeleteDtlHQ" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" />
+                                <input type="hidden" name="vin" value="@dt.VIN" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    @if (Model.TranspReqStatus == "P")
+    {
+        <form asp-action="ApproveHQ" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" />
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Phê duyệt YCVT (ApproveHQ)</button>
+        </form>
+    }
+    @if (Model.TranspReqStatus is "P" or "A")
+    {
+        <form asp-action="RejectHQ" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" />
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Hủy duyệt / Từ chối (RejectHQ)</button>
+        </form>
+    }
+</div>

@@ -1,0 +1,112 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model StoTranspReqCreateReq
+@{
+    var lxxDetails = ViewBag.DeliveryOrderDetails as List<CarDeliveryOrderDetail> ?? new List<CarDeliveryOrderDetail>();
+    var isEdit = ViewBag.TranspReqId != null;
+}
+
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin Yêu cầu Vận tải (Sto_TranspReq)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3">
+            <label class="form-label small">Số YCVT (TranspReqNo) *</label>
+            @if (isEdit)
+            {
+                <input asp-for="TranspReqNo" class="form-control form-control-sm font-monospace" readonly />
+            }
+            else
+            {
+                <input asp-for="TranspReqNo" class="form-control form-control-sm font-monospace" required />
+            }
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Mã đại lý (DealerCode) *</label>
+            @if (isEdit)
+            {
+                <input asp-for="DealerCode" class="form-control form-control-sm" readonly />
+            }
+            else
+            {
+                <input asp-for="DealerCode" class="form-control form-control-sm" required />
+            }
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Mã ĐVVT (TransporterCode) *</label>
+            <input asp-for="TransporterCode" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Tên ĐVVT (TransporterName)</label>
+            <input asp-for="TransporterName" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Số HĐ Vận tải</label>
+            <input asp-for="TransportContractNo" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Loại YCVT (TranspReqType)</label>
+            <select asp-for="TranspReqType" class="form-select form-select-sm">
+                @foreach (var kv in StoTranspReqConst.TranspReqType.Labels)
+                {
+                    <option value="@kv.Key">@kv.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Chuyển từ (FDealerCode)</label>
+            <input asp-for="FDealerCode" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-7">
+            <label class="form-label small">Ghi chú (Remark)</label>
+            <input asp-for="Remark" class="form-control form-control-sm" />
+        </div>
+    </div>
+</div>
+
+@if (!isEdit)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">2. Danh sách xe vận tải (Sto_TranspReqDtl — tham chiếu LXX đã duyệt A2)</span>
+            <button type="button" id="btnAddYcvtLine" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Thêm xe</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle" id="ycvtDetailsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:24%">Số VIN *</th>
+                        <th style="width:20%">Mã xe (CarId) *</th>
+                        <th style="width:20%">Số LXX (RefOrdNo) *</th>
+                        <th style="width:12%">Kho nhận</th>
+                        <th style="width:8%">Tỉnh giao</th>
+                        <th style="width:8%">Tỉnh nhận</th>
+                        <th style="width:8%"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Details.Count; i++)
+                    {
+                        <tr class="ycvt-detail-row">
+                            <td><input name="Details[@i].VIN" value="@Model.Details[i].VIN" list="ycvt-vin-list" class="form-control form-control-sm font-monospace ycvt-vin-input" required /></td>
+                            <td><input name="Details[@i].CarId" value="@Model.Details[i].CarId" class="form-control form-control-sm font-monospace ycvt-car-input" required /></td>
+                            <td><input name="Details[@i].RefOrdNo" value="@Model.Details[i].RefOrdNo" class="form-control form-control-sm font-monospace ycvt-lxx-input" required /></td>
+                            <td><input name="Details[@i].TStorageCode" value="@Model.Details[i].TStorageCode" class="form-control form-control-sm font-monospace" placeholder="OTHER" /></td>
+                            <td><input name="Details[@i].FProvinceCode" value="@Model.Details[i].FProvinceCode" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].TProvinceCode" value="@Model.Details[i].TProvinceCode" class="form-control form-control-sm" /></td>
+                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-ycvt-line"><i class="bi bi-x"></i></button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <datalist id="ycvt-vin-list">
+        @foreach (var d in lxxDetails)
+        {
+            <option value="@d.DeliveryVIN" data-carid="@d.CarId" data-lxx="@d.DeliveryOrderNo">@d.DeliveryVIN (Car:@d.CarId · LXX:@d.DeliveryOrderNo)</option>
+        }
+    </datalist>
+}

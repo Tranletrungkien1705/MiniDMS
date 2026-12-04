@@ -1,0 +1,741 @@
+using Microsoft.EntityFrameworkCore;
+using MiniDMS.Data;
+using MiniDMS.Models.Entities;
+using OfficeOpenXml;
+
+namespace MiniDMS.Services;
+
+/// <summary>
+/// Bộ lọc tìm kiếm Car_DeliveryOrder — port 1:1 từ CarDeliveryOrderController.Search (strWhereClause_Car_DeliveryOrder).
+/// </summary>
+public class CarDeliveryOrderSearchFilter
+{
+    public string? DeliveryOrderNo { get; set; }
+    public string? DealerCode { get; set; }
+    public string? SOCode { get; set; }
+    public string? DeliveryOrderStatus { get; set; }
+    public string? CarId { get; set; }
+    public string? DeliveryVIN { get; set; }
+    public DateTime? CreatedDateFrom { get; set; }
+    public DateTime? CreatedDateTo { get; set; }
+    public string? FlagDataWH { get; set; }
+    public int PageIndex { get; set; } = 0;
+    public int PageSize { get; set; } = 50;
+}
+
+public class CarDeliveryOrderDetailInputItem
+{
+    public string CarId { get; set; } = "";
+    public string? StorageCode { get; set; }
+    public DateTime? DeliveryOutDate { get; set; }
+    public DateTime? DeliveryExpectedDate { get; set; }
+    public string? DeliveryRemark { get; set; }
+}
+
+public class CarDeliveryOrderCreateReq
+{
+    public string? DeliveryOrderNo { get; set; }
+    public string DealerCode { get; set; } = "";
+    public string? DeliveryAddress { get; set; }
+    public string? TransportCompanyName { get; set; }
+    public string? TransportCompanyPhoneNo { get; set; }
+    public string? TransportCompanyFaxNo { get; set; }
+    public string? md_DealerName { get; set; }
+    public string? md_DealerPhoneNo { get; set; }
+    public string? md_DealerFaxNo { get; set; }
+    public List<CarDeliveryOrderDetailInputItem> Details { get; set; } = [];
+}
+
+/// <summary>DTO cập nhật từng phần Car_DeliveryOrder (nullable chống wipe cột khi partial PUT / MVC Edit).</summary>
+public class CarDeliveryOrderUpdateReq
+{
+    public string? DeliveryAddress { get; set; }
+    public string? TransportCompanyName { get; set; }
+    public string? TransportCompanyPhoneNo { get; set; }
+    public string? TransportCompanyFaxNo { get; set; }
+    public string? md_DealerName { get; set; }
+    public string? md_DealerPhoneNo { get; set; }
+    public string? md_DealerFaxNo { get; set; }
+    public string? DeliveryRemark { get; set; }
+}
+
+public record CarDeliveryOrderConfirmEndReq(string CarId, DateTime DeliveryEndDate, string? ConfirmRemark);
+
+public interface ICarDeliveryOrderService
+{
+    Task<string> GetSeqForCarDeliveryOrderAsync();
+    Task<PagedResult<CarDeliveryOrder>> SearchAsync(CarDeliveryOrderSearchFilter filter);
+    Task<CarDeliveryOrder?> GetByIdAsync(int id);
+    Task<CarDeliveryOrder?> GetByDeliveryOrderNoAsync(string deliveryOrderNo);
+    Task<CarDeliveryOrder> CreateHQAsync(CarDeliveryOrderCreateReq req, string user);
+    Task<CarDeliveryOrder> UpdateHQAsync(string deliveryOrderNo, CarDeliveryOrderUpdateReq req, string user);
+    Task<CarDeliveryOrder> Approve1ConfirmHQAsync(string deliveryOrderNo, string user);
+    Task<CarDeliveryOrder> Approve1RejectHQAsync(string deliveryOrderNo, string user);
+    Task<CarDeliveryOrder> Approve2ConfirmHQAsync(string deliveryOrderNo, string user);
+    Task<CarDeliveryOrder> Approve2RejectHQAsync(string deliveryOrderNo, string user);
+    Task<CarDeliveryOrder> ConfirmDeliveryEndAsync(string deliveryOrderNo, CarDeliveryOrderConfirmEndReq req, string user);
+    Task DeleteDetailHQAsync(string deliveryOrderNo, string carId, string user);
+    Task<byte[]> ExportExcelAsync(CarDeliveryOrderSearchFilter filter);
+    Task<byte[]> ExportForHcareExcelAsync(CarDeliveryOrderSearchFilter filter);
+}
+
+public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
+{
+    static CarDeliveryOrderService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+    public async Task<string> GetSeqForCarDeliveryOrderAsync()
+    {
+        var prefix = $"{DateTime.Now:yyMM}LXX";
+        var existing = await db.CarDeliveryOrders.AsNoTracking()
+            .Where(x => EF.Functions.Like(x.DeliveryOrderNo, $"{prefix}%"))
+            .Select(x => x.DeliveryOrderNo)
+            .ToListAsync();
+        var max = 0;
+        foreach (var no in existing)
+        {
+            if (no.Length > prefix.Length && int.TryParse(no[prefix.Length..], out var n) && n > max)
+                max = n;
+        }
+        return $"{prefix}{max + 1:D5}";
+    }
+
+    public async Task<PagedResult<CarDeliveryOrder>> SearchAsync(CarDeliveryOrderSearchFilter f)
+    {
+        var q = db.CarDeliveryOrders.AsNoTracking()
+            .Include(x => x.Details)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(f.DeliveryOrderNo))
+        {
+            var pat = $"%{f.DeliveryOrderNo.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DeliveryOrderNo, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DealerCode))
+        {
+            var pat = $"%{f.DealerCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DealerCode, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DeliveryOrderStatus))
+        {
+            var st = f.DeliveryOrderStatus.Trim();
+            q = q.Where(x => x.DeliveryOrderStatus == st);
+        }
+        if (f.CreatedDateFrom.HasValue)
+        {
+            var d = f.CreatedDateFrom.Value.Date;
+            q = q.Where(x => x.CreatedDate >= d);
+        }
+        if (f.CreatedDateTo.HasValue)
+        {
+            var d = f.CreatedDateTo.Value.Date.AddDays(1);
+            q = q.Where(x => x.CreatedDate < d);
+        }
+        if (!string.IsNullOrWhiteSpace(f.CarId))
+        {
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DeliveryVIN))
+        {
+            var pat = $"%{f.DeliveryVIN.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.DeliveryVIN ?? "", pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.SOCode))
+        {
+            var pat = $"%{f.SOCode.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.OSOSOCode ?? "", pat)));
+        }
+
+        var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
+        var pageIndex = Math.Max(0, f.PageIndex);
+        var total = await q.CountAsync();
+        var items = await q.OrderByDescending(x => x.Id)
+            .Skip(pageIndex * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PagedResult<CarDeliveryOrder>(items, total, pageIndex, pageSize);
+    }
+
+    public Task<CarDeliveryOrder?> GetByIdAsync(int id)
+        => db.CarDeliveryOrders.AsNoTracking()
+            .Include(x => x.Details)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+    public Task<CarDeliveryOrder?> GetByDeliveryOrderNoAsync(string deliveryOrderNo)
+    {
+        var key = deliveryOrderNo.Trim();
+        return db.CarDeliveryOrders.AsNoTracking()
+            .Include(x => x.Details)
+            .FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+    }
+
+    public async Task<CarDeliveryOrder> CreateHQAsync(CarDeliveryOrderCreateReq req, string user)
+    {
+        if (req == null)
+            throw new CarDomainException("ErridNDMSSales.Car_DeliveryOrder_Create_InvalidInput", "Dữ liệu đầu vào Car_DeliveryOrder không hợp lệ.");
+
+        var deliveryOrderNo = (req.DeliveryOrderNo ?? "").Trim();
+        var dealerCode = (req.DealerCode ?? "").Trim();
+
+        if (string.IsNullOrWhiteSpace(deliveryOrderNo))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrder_CreateHQ_DeliveryOrderNoEmpty", "Số lệnh xuất xe (DeliveryOrderNo) không được để trống.");
+
+        if (deliveryOrderNo.Length < 5)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_InvalidDeliveryOrderNo", $"Số lệnh xuất xe '{deliveryOrderNo}' phải từ 5 ký tự trở lên.");
+
+        if (string.IsNullOrWhiteSpace(dealerCode))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrder_CreateHQ_DealerCodeInvalid", "Mã đại lý (DealerCode) không được để trống.");
+
+        if (req.Details == null || req.Details.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_TableDetailBeBlank", "Danh sách chi tiết xe (Car_DeliveryOrderDetail) không được để trống.");
+
+        if (await db.CarDeliveryOrders.AnyAsync(x => x.DeliveryOrderNo == deliveryOrderNo))
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderFound", $"Số lệnh xuất xe '{deliveryOrderNo}' đã tồn tại.", 409);
+
+        var now = DateTime.Now;
+        var seenCars = new HashSet<string>(StringComparer.Ordinal);
+        var details = new List<CarDeliveryOrderDetail>();
+        var carsToLock = new List<CarCar>();
+
+        long seq = 0;
+        foreach (var item in req.Details)
+        {
+            seq++;
+            var carId = (item.CarId ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(carId) || !seenCars.Add(carId))
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_DuplicateKeyDetail", $"Mã xe '{carId}' bị trống hoặc trùng lặp trong lệnh xuất xe.", 409);
+
+            // myCar_CheckCar (Master.Car.1.cs:28-180)
+            var car = await db.CarCars.FirstOrDefaultAsync(x => x.CarId == carId);
+            if (car == null)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe CarId '{carId}'.", 404);
+
+            if (car.FlagActive != CarVinConst.Flag.Active)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive", $"Xe '{carId}' đã bị hủy (FlagActive={car.FlagActive}).");
+
+            if (car.DeliveryStatus != CarCarConst.Stage.Pending)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidDeliveryStatus", $"Xe '{carId}' có DeliveryStatus='{car.DeliveryStatus}', yêu cầu 'P' mới được tạo LXX.");
+
+            if (car.FlagAllowChangeVIN != CarVinConst.Flag.Active)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagAllowChangeVIN", $"Xe '{carId}' có FlagAllowChangeVIN='{car.FlagAllowChangeVIN}', không cho phép tạo LXX.");
+
+            if (string.IsNullOrWhiteSpace(car.VIN))
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINFree", $"Xe '{carId}' chưa được ghép số VIN.");
+
+            if (car.DealerCode != dealerCode)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDealerAccessDeny", $"Xe '{carId}' thuộc đại lý '{car.DealerCode}', không khớp đại lý '{dealerCode}'.");
+
+            // myCar_CheckVIN (Master.Car.1.cs:181-240 & 20019-20046 & 20390-20477)
+            var vin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(x => x.VIN == car.VIN);
+            if (vin == null)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy thông tin VIN '{car.VIN}'.", 404);
+
+            if (string.IsNullOrWhiteSpace(vin.StorageCodeCurrent))
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_DetailStorageCodeCurrentBeBlank", $"VIN '{vin.VIN}' chưa có kho hiện tại (StorageCodeCurrent).");
+
+            if (vin.CQStartDate == null || vin.CQStartDate.Value.Date > DateTime.Today)
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_InvalidDetailCQStartDate", $"VIN '{vin.VIN}' thiếu hoặc chưa tới ngày KTCL (CQStartDate).");
+
+            if (car.AssemblyStatus == CarCarConst.AssemblyStatus.CBU)
+            {
+                if (vin.TaxPaymentDate == null || vin.CQStartDate == null || vin.CustomsClearanceDate == null)
+                    throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_TblCarVIN_InvalidTaxPaymentDateorCQEndDateOrCustomsClearanceDate", $"Xe CBU '{car.VIN}' thiếu ngày nộp thuế / KTCL / thông quan.");
+            }
+            else if (car.AssemblyStatus == CarCarConst.AssemblyStatus.CKD)
+            {
+                if (vin.CQStartDate == null)
+                    throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_TblCarVIN_InvalidTaxPaymentDateorCQEndDate", $"Xe CKD '{car.VIN}' thiếu ngày KTCL (CQStartDate).");
+            }
+
+            // Check CarId belonging to another active LXX (Master.Car.1.cs:20319-20355)
+            var dupOther = await db.CarDeliveryOrderDetails.AsNoTracking()
+                .Include(d => d.DeliveryOrder)
+                .FirstOrDefaultAsync(d =>
+                    d.CarId == carId
+                    && d.DeliveryOrderNo != deliveryOrderNo
+                    && (d.ConfirmStatus == "P" || d.ConfirmStatus == "A" || d.ConfirmStatus == "A1" || d.ConfirmStatus == "A2" || d.ConfirmStatus == "F")
+                    && d.DeliveryOrder != null
+                    && (d.DeliveryOrder.DeliveryOrderStatus == "P" || d.DeliveryOrder.DeliveryOrderStatus == "A" || d.DeliveryOrder.DeliveryOrderStatus == "A1" || d.DeliveryOrder.DeliveryOrderStatus == "A2" || d.DeliveryOrder.DeliveryOrderStatus == "F"));
+
+            if (dupOther != null)
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCreate_CarIdBelongToAnotherDeliveryOrder", $"Xe '{carId}' đã thuộc lệnh xuất xe '{dupOther.DeliveryOrderNo}' (trạng thái '{dupOther.DeliveryOrder?.DeliveryOrderStatus}').", 409);
+
+            // Check unfinished old flow (Master.Car.1.cs:20108-20260)
+            var unfinished = await db.CarDeliveryOrderDetails.AsNoTracking()
+                .AnyAsync(d => d.CarId == carId
+                    && d.DeliveryOrderNo != deliveryOrderNo
+                    && d.ConfirmStatus != "R"
+                    && d.ConfirmStatus != "C"
+                    && d.DeliveryEndDate == null);
+            if (unfinished)
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrder_Create_ExistOther_NotFinshised", $"Xe '{carId}' còn luồng xuất xe cũ chưa hoàn tất nhận xe.", 409);
+
+            // Compute payment & guarantee % from existing Pmt tables (SQLite không hỗ trợ SumAsync trên decimal)
+            var pmtAmounts = await db.PmtPaymentDetails.AsNoTracking()
+                .Where(p => p.CarId == carId)
+                .Select(p => p.Amount)
+                .ToListAsync();
+            var pmtTotal = pmtAmounts.Sum();
+            var grtRow = await db.PmtGuaranteeDetails.AsNoTracking()
+                .Include(g => g.Guarantee)
+                .FirstOrDefaultAsync(g => g.CarId == carId && (g.GuaranteeDetailStatus == "A" || g.GuaranteeDetailStatus == "F" || g.GuaranteeDetailStatus == "P"));
+
+            var pmtPct = car.UnitPriceActual > 0 ? Math.Round(pmtTotal * 100m / car.UnitPriceActual, 2) : 0m;
+            var grtPct = (car.UnitPriceActual > 0 && grtRow != null) ? Math.Round(grtRow.GuaranteeValue * 100m / car.UnitPriceActual, 2) : 0m;
+
+            details.Add(new CarDeliveryOrderDetail
+            {
+                MyIdxSeq = seq,
+                DeliveryOrderNo = deliveryOrderNo,
+                CarId = carId,
+                StorageCode = string.IsNullOrWhiteSpace(item.StorageCode) ? vin.StorageCodeCurrent : item.StorageCode.Trim(),
+                CVStorageCodeCurrent = vin.StorageCodeCurrent,
+                DeliveryVIN = car.VIN,
+                DeliveryOutDate = item.DeliveryOutDate,
+                DeliveryExpectedDate = item.DeliveryExpectedDate,
+                DeliveryRemark = item.DeliveryRemark?.Trim(),
+                ConfirmStatus = CarDeliveryOrderConst.Status.Pending,
+                ModelCode = car.ModelCode,
+                ColorCode = car.ColorCode,
+                SpecCode = car.SpecCode,
+                SpecDescription = car.SpecDescription,
+                ActualSpec = vin.ActualSpec,
+                AC_SpecDescription = car.SpecDescription,
+                PMGBankGuaranteeNo = grtRow?.GuaranteeNo,
+                VINColorCode = vin.ColorCode,
+                CVEngineNo = vin.EngineNo,
+                PaymentPercent = pmtPct,
+                GuaranteePercent = grtPct,
+                OSOSOCode = car.SOCode,
+                CVLocation = vin.Location,
+                UnitPriceActual = car.UnitPriceActual,
+                BankCode = grtRow?.Guarantee?.BankCode,
+                LogLUDateTime = now,
+                LogLUBy = user
+            });
+
+            carsToLock.Add(car);
+        }
+
+        // Side-effect: Car_Car.FlagAllowChangeVIN = '0' (Master.Car.1.cs:20272-20286)
+        foreach (var car in carsToLock)
+        {
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Inactive;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        var entity = new CarDeliveryOrder
+        {
+            DeliveryOrderNo = deliveryOrderNo,
+            DealerCode = dealerCode,
+            DeliveryAddress = req.DeliveryAddress?.Trim(),
+            TransportCompanyName = req.TransportCompanyName?.Trim(),
+            TransportCompanyPhoneNo = req.TransportCompanyPhoneNo?.Trim(),
+            TransportCompanyFaxNo = req.TransportCompanyFaxNo?.Trim(),
+            md_DealerName = string.IsNullOrWhiteSpace(req.md_DealerName) ? $"Đại lý {dealerCode}" : req.md_DealerName.Trim(),
+            md_DealerPhoneNo = req.md_DealerPhoneNo?.Trim(),
+            md_DealerFaxNo = req.md_DealerFaxNo?.Trim(),
+            DeliveryOrderStatus = CarDeliveryOrderConst.Status.Pending,
+            CreatedDate = now,
+            CreatedBy = user,
+            LogLUDateTime = now,
+            LogLUBy = user,
+            Details = details
+        };
+
+        db.CarDeliveryOrders.Add(entity);
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(deliveryOrderNo))!;
+    }
+
+    public async Task<CarDeliveryOrder> UpdateHQAsync(string deliveryOrderNo, CarDeliveryOrderUpdateReq req, string user)
+    {
+        var key = deliveryOrderNo.Trim();
+        var entity = await db.CarDeliveryOrders
+            .Include(x => x.Details)
+            .FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Pending && entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Approved1)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"Chỉ được sửa LXX ở trạng thái 'P' hoặc 'A1' (hiện tại '{entity.DeliveryOrderStatus}').", 409);
+
+        var now = DateTime.Now;
+        if (req.DeliveryAddress != null) entity.DeliveryAddress = req.DeliveryAddress.Trim();
+        if (req.TransportCompanyName != null) entity.TransportCompanyName = req.TransportCompanyName.Trim();
+        if (req.TransportCompanyPhoneNo != null) entity.TransportCompanyPhoneNo = req.TransportCompanyPhoneNo.Trim();
+        if (req.TransportCompanyFaxNo != null) entity.TransportCompanyFaxNo = req.TransportCompanyFaxNo.Trim();
+        if (req.md_DealerName != null) entity.md_DealerName = req.md_DealerName.Trim();
+        if (req.md_DealerPhoneNo != null) entity.md_DealerPhoneNo = req.md_DealerPhoneNo.Trim();
+        if (req.md_DealerFaxNo != null) entity.md_DealerFaxNo = req.md_DealerFaxNo.Trim();
+        if (req.DeliveryRemark != null)
+        {
+            foreach (var d in entity.Details)
+            {
+                d.DeliveryRemark = req.DeliveryRemark.Trim();
+                d.LogLUDateTime = now;
+                d.LogLUBy = user;
+            }
+        }
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> Approve1ConfirmHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove1_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'P' mới duyệt cấp 1.", 409);
+
+        var now = DateTime.Now;
+        entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Approved1;
+        entity.ApprovedDate1 = now;
+        entity.ApprovedBy1 = user;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> Approve1RejectHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove1_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'P' mới từ chối cấp 1.", 409);
+
+        var now = DateTime.Now;
+        entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Rejected;
+        entity.ApprovedDate1 = now;
+        entity.ApprovedBy1 = user;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        foreach (var d in entity.Details)
+        {
+            d.ConfirmStatus = CarDeliveryOrderConst.Status.Rejected;
+            d.LogLUDateTime = now;
+            d.LogLUBy = user;
+        }
+
+        // Side-effect: Car_Car.FlagAllowChangeVIN = '1' (Master.Car.1.cs:21888)
+        var carIds = entity.Details.Select(d => d.CarId).ToList();
+        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
+        foreach (var car in cars)
+        {
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Active;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> Approve2ConfirmHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove2_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Approved1)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'A1' mới duyệt cấp 2.", 409);
+
+        var carIds = entity.Details.Select(d => d.CarId).ToList();
+        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToDictionaryAsync(c => c.CarId);
+
+        foreach (var d in entity.Details)
+        {
+            if (!cars.TryGetValue(d.CarId, out var car))
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy xe '{d.CarId}'.", 404);
+
+            if (string.IsNullOrWhiteSpace(car.VIN))
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove2_InvalidVIN", $"Xe '{d.CarId}' đã bị tháo VIN trước khi duyệt cấp 2.");
+
+            if (car.FlagActive != CarVinConst.Flag.Active || car.DeliveryStatus != CarCarConst.Stage.Pending)
+                throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove2_InvalidDetailCarStatus", $"Xe '{d.CarId}' có FlagActive='{car.FlagActive}', DeliveryStatus='{car.DeliveryStatus}' không hợp lệ để duyệt cấp 2.", 409);
+        }
+
+        var now = DateTime.Now;
+        entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Approved2;
+        entity.ApprovedDate2 = now;
+        entity.ApprovedBy2 = user;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        foreach (var d in entity.Details)
+        {
+            var car = cars[d.CarId];
+            d.ConfirmStatus = CarDeliveryOrderConst.Status.Approved;
+            d.DeliveryVIN = car.VIN;
+            d.DeliveryOutDate ??= now.Date;
+            d.cdo_ApprovedDate2 = now;
+            d.LogLUDateTime = now;
+            d.LogLUBy = user;
+
+            car.DeliveryStatus = CarCarConst.Stage.Approved;
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Inactive;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> Approve2RejectHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove2_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Approved1)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'A1' mới trả về 'P'.", 409);
+
+        var now = DateTime.Now;
+        // Master.Car.1.cs:22137: Approve2 Reject đưa trạng thái LXX về P
+        entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Pending;
+        entity.ApprovedDate2 = now;
+        entity.ApprovedBy2 = user;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> ConfirmDeliveryEndAsync(string deliveryOrderNo, CarDeliveryOrderConfirmEndReq req, string user)
+    {
+        var key = deliveryOrderNo.Trim();
+        var carId = req.CarId.Trim();
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        var dtl = entity.Details.FirstOrDefault(d => d.CarId == carId);
+        if (dtl == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderDetailNotFound", $"Không tìm thấy chi tiết xe '{carId}' trong LXX '{key}'.", 404);
+
+        if (dtl.ConfirmStatus != CarDeliveryOrderConst.Status.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderDetailConfirmStatusNotMatched", $"Chi tiết xe '{carId}' có ConfirmStatus='{dtl.ConfirmStatus}', phải ở 'A' mới xác nhận nhận xe.", 409);
+
+        var now = DateTime.Now;
+        dtl.DeliveryEndDate = req.DeliveryEndDate;
+        dtl.ConfirmStatus = CarDeliveryOrderConst.Status.Finished;
+        dtl.ConfirmDate = now;
+        dtl.ConfirmBy = user;
+        dtl.ConfirmRemark = req.ConfirmRemark?.Trim();
+        dtl.LogLUDateTime = now;
+        dtl.LogLUBy = user;
+
+        var car = await db.CarCars.FirstOrDefaultAsync(c => c.CarId == carId);
+        if (car != null)
+        {
+            car.DeliveryStatus = CarCarConst.Stage.Finished;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        if (entity.Details.All(d => d.ConfirmStatus == CarDeliveryOrderConst.Status.Finished))
+            entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Finished;
+
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task DeleteDetailHQAsync(string deliveryOrderNo, string carId, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        var cId = (carId ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDetailDelete_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        var dtl = entity.Details.FirstOrDefault(d => d.CarId == cId);
+        if (dtl == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderDetailNotFound", $"Không tìm thấy xe '{cId}' trong LXX '{key}'.", 404);
+
+        // Guard: đã tạo YCVT (Sto_TranspReqDtl) khác R/C → chặn xóa (Master.Car.1.cs:21313-21345)
+        var hasTranspReq = await db.StoTranspReqDetails.AsNoTracking()
+            .AnyAsync(t => t.TranspReqType == StoTranspReqConst.TranspReqType.CarTransport
+                && t.RefOrdNo == key
+                && t.CarId == cId
+                && t.TranspReqDtlStatus != "R"
+                && t.TranspReqDtlStatus != "C");
+        if (hasTranspReq)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDetailDelete_ExistTranspReqNo", $"Xe '{cId}' trong LXX '{key}' đã có Yêu cầu Vận tải đang hiệu lực, không được xóa.", 409);
+
+        var now = DateTime.Now;
+        db.CarDeliveryOrderDetails.Remove(dtl);
+        entity.Details.Remove(dtl);
+        if (entity.Details.Count == 0)
+            db.CarDeliveryOrders.Remove(entity);
+
+        // Side-effect: phục hồi Car_Car.DeliveryStatus = 'P', FlagAllowChangeVIN = '1' (Master.Car.1.cs:21582-21590)
+        var car = await db.CarCars.FirstOrDefaultAsync(c => c.CarId == cId);
+        if (car != null)
+        {
+            car.DeliveryStatus = CarCarConst.Stage.Pending;
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Active;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<byte[]> ExportExcelAsync(CarDeliveryOrderSearchFilter filter)
+    {
+        var data = await SearchAsync(new CarDeliveryOrderSearchFilter
+        {
+            DeliveryOrderNo = filter.DeliveryOrderNo,
+            DealerCode = filter.DealerCode,
+            SOCode = filter.SOCode,
+            DeliveryOrderStatus = filter.DeliveryOrderStatus,
+            CarId = filter.CarId,
+            DeliveryVIN = filter.DeliveryVIN,
+            CreatedDateFrom = filter.CreatedDateFrom,
+            CreatedDateTo = filter.CreatedDateTo,
+            PageIndex = 0,
+            PageSize = 5000
+        });
+
+        using var pkg = new ExcelPackage();
+        var wsM = pkg.Workbook.Worksheets.Add("Car_DeliveryOrder");
+        string[] hM = ["Số lệnh xuất xe", "Mã đại lý", "Ngày tạo", "Ngày duyệt cấp 2", "Trạng thái"];
+        for (int c = 0; c < hM.Length; c++)
+        {
+            wsM.Cells[1, c + 1].Value = hM[c];
+            wsM.Cells[1, c + 1].Style.Font.Bold = true;
+        }
+        int r = 2;
+        foreach (var m in data.Items)
+        {
+            wsM.Cells[r, 1].Value = m.DeliveryOrderNo;
+            wsM.Cells[r, 2].Value = m.DealerCode;
+            wsM.Cells[r, 3].Value = m.CreatedDate.ToString("yyyy-MM-dd");
+            wsM.Cells[r, 4].Value = m.ApprovedDate2?.ToString("yyyy-MM-dd") ?? "";
+            wsM.Cells[r, 5].Value = m.DeliveryOrderStatus;
+            r++;
+        }
+        wsM.Cells.AutoFitColumns();
+
+        var wsD = pkg.Workbook.Worksheets.Add("Car_DeliveryOrderDetail");
+        string[] hD = ["Mã model", "Mã màu", "Mã xe", "VIN", "Tên màu", "Số máy", "Mô tả", "Mô tả thực tế", "Số Bảo lãnh NH", "Số đơn hàng", "Ngày xuất kho", "Ngày nhận xe", "Mã kho", "Ghi chú", "Giá thực tế", "Trạng thái nhận xe", "Số LXX", "% TT", "% BL", "Ngày đến hạn trả xe ĐL"];
+        for (int c = 0; c < hD.Length; c++)
+        {
+            wsD.Cells[1, c + 1].Value = hD[c];
+            wsD.Cells[1, c + 1].Style.Font.Bold = true;
+        }
+        r = 2;
+        foreach (var m in data.Items)
+        {
+            foreach (var d in m.Details)
+            {
+                wsD.Cells[r, 1].Value = d.ModelCode;
+                wsD.Cells[r, 2].Value = d.ColorCode;
+                wsD.Cells[r, 3].Value = d.CarId;
+                wsD.Cells[r, 4].Value = d.DeliveryVIN;
+                wsD.Cells[r, 5].Value = d.VIN_Color_VN_Combined;
+                wsD.Cells[r, 6].Value = d.CVEngineNo;
+                wsD.Cells[r, 7].Value = d.SpecDescription;
+                wsD.Cells[r, 8].Value = d.AC_SpecDescription;
+                wsD.Cells[r, 9].Value = d.PMGBankGuaranteeNo;
+                wsD.Cells[r, 10].Value = d.OSOSOCode;
+                wsD.Cells[r, 11].Value = d.DeliveryOutDate?.ToString("yyyy-MM-dd") ?? "";
+                wsD.Cells[r, 12].Value = d.DeliveryEndDate?.ToString("yyyy-MM-dd") ?? "";
+                wsD.Cells[r, 13].Value = d.StorageCode;
+                wsD.Cells[r, 14].Value = d.DeliveryRemark;
+                wsD.Cells[r, 15].Value = d.UnitPriceActual;
+                wsD.Cells[r, 16].Value = d.ConfirmStatus;
+                wsD.Cells[r, 17].Value = d.DeliveryOrderNo;
+                wsD.Cells[r, 18].Value = d.PaymentPercent;
+                wsD.Cells[r, 19].Value = d.GuaranteePercent;
+                wsD.Cells[r, 20].Value = d.OSODCarDueDate?.ToString("yyyy-MM-dd") ?? "";
+                r++;
+            }
+        }
+        wsD.Cells.AutoFitColumns();
+        return pkg.GetAsByteArray();
+    }
+
+    public async Task<byte[]> ExportForHcareExcelAsync(CarDeliveryOrderSearchFilter filter)
+    {
+        var data = await SearchAsync(new CarDeliveryOrderSearchFilter
+        {
+            DeliveryOrderNo = filter.DeliveryOrderNo,
+            DealerCode = filter.DealerCode,
+            SOCode = filter.SOCode,
+            DeliveryOrderStatus = filter.DeliveryOrderStatus,
+            CarId = filter.CarId,
+            DeliveryVIN = filter.DeliveryVIN,
+            CreatedDateFrom = filter.CreatedDateFrom,
+            CreatedDateTo = filter.CreatedDateTo,
+            PageIndex = 0,
+            PageSize = 5000
+        });
+
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("Car_DeliveryOrderDetail");
+        string[] hdr = ["Mã model", "Mã spec", "Mã màu", "VIN", "Số máy", "Ngày nhận xe", "Ngân hàng bảo lãnh", "Số đơn hàng", "Ngày duyệt LXX", "Giá nhập", "Ghi chú"];
+        for (int c = 0; c < hdr.Length; c++)
+        {
+            ws.Cells[1, c + 1].Value = hdr[c];
+            ws.Cells[1, c + 1].Style.Font.Bold = true;
+        }
+        int r = 2;
+        foreach (var m in data.Items)
+        {
+            foreach (var d in m.Details)
+            {
+                ws.Cells[r, 1].Value = d.ModelCode;
+                ws.Cells[r, 2].Value = d.SpecCode;
+                ws.Cells[r, 3].Value = d.ColorCode;
+                ws.Cells[r, 4].Value = d.DeliveryVIN;
+                ws.Cells[r, 5].Value = d.CVEngineNo;
+                ws.Cells[r, 6].Value = d.DeliveryEndDate?.ToString("yyyy-MM-dd") ?? "";
+                ws.Cells[r, 7].Value = d.BankCode;
+                ws.Cells[r, 8].Value = d.OSOSOCode;
+                ws.Cells[r, 9].Value = (d.cdo_ApprovedDate2 ?? m.ApprovedDate2)?.ToString("yyyy-MM-dd") ?? "";
+                ws.Cells[r, 10].Value = d.UnitPriceActual;
+                ws.Cells[r, 11].Value = d.DeliveryRemark;
+                r++;
+            }
+        }
+        ws.Cells.AutoFitColumns();
+        return pkg.GetAsByteArray();
+    }
+}

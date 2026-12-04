@@ -173,8 +173,8 @@ public class PrdPaymentReqDiscountService(AppDbContext db) : IPrdPaymentReqDisco
     public async Task<PrdPaymentReqDiscount> CreateDLAsync(PrdDiscountCreateReq req, string user)
     {
         var prNo = string.IsNullOrWhiteSpace(req.PRDiscountNo) ? await GetSeqForPRDiscountAsync() : req.PRDiscountNo.Trim();
-        if (prNo.Length < 3)
-            throw new CarDomainException("ErridNDMSSales.PaymentPaymentCreate_InvalidstrPRDiscountNo", "Số đề nghị chiết khấu tối thiểu 3 ký tự.", 400);
+        if (prNo.Length < 5)
+            throw new CarDomainException("ErridNDMSSales.PaymentPaymentCreate_InvalidstrPRDiscountNo", "Số đề nghị chiết khấu tối thiểu 5 ký tự.", 400);
         if (string.IsNullOrWhiteSpace(req.SPSRCode))
             throw new CarDomainException("ErridNDMSSales.PRD_PaymentReqDiscount_Create_DL", "Mã chính sách hỗ trợ (SPSRCode) không được để trống.", 400);
         if (string.IsNullOrWhiteSpace(req.DealerCode))

@@ -207,11 +207,11 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
             .Include(x => x.AttachFiles)
             .AsQueryable();
 
-        // Exact `=` cho tra mã theo DlsDealController.Search & SPEC §1.3
+        // Toán tử tìm kiếm chuẩn nguồn DlsDealController.cs:7234-7311
         if (!string.IsNullOrWhiteSpace(f.DealNo))
         {
-            var dealNo = f.DealNo.Trim();
-            q = q.Where(x => x.DealNo == dealNo);
+            var pat = $"%{f.DealNo.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DealNo, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.DealNoUser))
         {
@@ -244,13 +244,17 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         }
         if (!string.IsNullOrWhiteSpace(f.SalesType))
         {
-            var st = f.SalesType.Trim();
-            q = q.Where(x => x.SalesType == st);
+            var sts = f.SalesType.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            q = sts.Length == 1
+                ? q.Where(x => x.SalesType == sts[0])
+                : q.Where(x => sts.Contains(x.SalesType));
         }
         if (!string.IsNullOrWhiteSpace(f.CustomerCode))
         {
-            var cc = f.CustomerCode.Trim();
-            q = q.Where(x => x.CustomerCodeBuyer == cc || x.CustomerCodeHolder == cc || x.CustomerCodeDriver == cc);
+            var pat = $"%{f.CustomerCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.CustomerCodeBuyer ?? "", pat)
+                || EF.Functions.Like(x.CustomerCodeHolder ?? "", pat)
+                || EF.Functions.Like(x.CustomerCodeDriver ?? "", pat));
         }
         if (!string.IsNullOrWhiteSpace(f.BuyerFullName))
         {
@@ -275,8 +279,8 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         // Bộ lọc trên bảng chi tiết DLS_DealDetail
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var carId = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == carId));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.CtrCarId))
         {
@@ -608,12 +612,21 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         if (string.IsNullOrWhiteSpace(req.FlagPDI))
             throw new CarDomainException("ErridNDMSSales.DlsDealApprove_InvalidFlagPDI", "FlagPDI không được trống.", 400);
 
-        var flagPdi = req.FlagPDI.Trim() == "0" ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
-        if (flagPdi == CarVinConst.Flag.Inactive && string.IsNullOrWhiteSpace(req.ReasonNotPDI))
-            throw new CarDomainException("ErridNDMSSales.DLS_Deal_ApproveX_InvalidReasonNotPDI", "Phải nhập lý do không PDI khi FlagPDI = 0.", 400);
-
         var deal = await GetByDealNoAsync(dealNo)
             ?? throw new CarDomainException("ErridNDMSSales.DLS_Deal_CheckDB_DealNotFound", $"Không tìm thấy giao dịch '{dealNo}'.", 404);
+
+        var flagPdi = req.FlagPDI.Trim() == "0" ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
+        var reasonNotPdi = req.ReasonNotPDI?.Trim();
+        // Nguồn DealerRetail.cs:20911-20916, 20937: giao dịch bán ngang tự set FlagPDI='0' & ReasonNotPDI='Giao dịch bán ngang'
+        if (!string.IsNullOrWhiteSpace(deal.DealerCodeBuyer))
+        {
+            flagPdi = CarVinConst.Flag.Inactive;
+            reasonNotPdi = "Giao dịch bán ngang";
+        }
+        else if (flagPdi == CarVinConst.Flag.Inactive && string.IsNullOrWhiteSpace(reasonNotPdi))
+        {
+            throw new CarDomainException("ErridNDMSSales.DLS_Deal_ApproveX_InvalidReasonNotPDI", "Phải nhập lý do không PDI khi FlagPDI = 0.", 400);
+        }
 
         var carId = req.CarId.Trim();
         var dtl = deal.Details.FirstOrDefault(d => d.CarId == carId)
@@ -635,7 +648,7 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         dtl.LogLUBy = user;
 
         deal.FlagPDI = flagPdi;
-        if (flagPdi == CarVinConst.Flag.Inactive) deal.ReasonNotPDI = req.ReasonNotPDI?.Trim();
+        deal.ReasonNotPDI = flagPdi == CarVinConst.Flag.Inactive ? reasonNotPdi : null;
         deal.ApproveDTime = now;
         deal.ApproveBy = user;
         deal.LogLUDateTime = now;
@@ -704,6 +717,9 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
     {
         var deal = await GetByDealNoAsync(dealNo)
             ?? throw new CarDomainException("ErridNDMSSales.DLS_Deal_CheckDB_DealNotFound", $"Không tìm thấy giao dịch '{dealNo}'.", 404);
+
+        if (!isForce && !string.IsNullOrWhiteSpace(deal.DealerCodeBuyer))
+            throw new CarDomainException("ErridNDMSSales.DLS_Deal_Delete_CannotDeleteDealWithAnotherDealer", $"Không thể tự xóa giao dịch bán ngang '{dealNo}' với đại lý '{deal.DealerCodeBuyer}'.", 409);
 
         if (!isForce && deal.Details.Any(d => d.DeliveryStatus is DlsDealConst.DeliveryStatus.Approved or DlsDealConst.DeliveryStatus.Finish))
             throw new CarDomainException("ErridNDMSSales.DLS_Deal_Delete_CarDeliveried", $"Giao dịch '{dealNo}' có xe đã duyệt/đã giao, đại lý không thể tự xóa.", 409);
