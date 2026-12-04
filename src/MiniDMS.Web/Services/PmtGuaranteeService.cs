@@ -770,16 +770,25 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         var entity = await GetByGuaranteeNoAsync(guaranteeNo)
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeNotFound", $"Không tìm thấy bảo lãnh '{guaranteeNo}'.", 404);
 
+        if (entity.GuaranteeStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeStatusNotMatched",
+                $"Bảo lãnh '{guaranteeNo}' đang ở trạng thái '{entity.GuaranteeStatus}', phải ở trạng thái 'A'.", 409);
+
         var dtl = entity.Details.FirstOrDefault(d => string.Equals(d.CarId, (req.CarId ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailNotFound", $"Không tìm thấy xe '{req.CarId}' trong bảo lãnh.", 404);
+
+        if (dtl.GuaranteeDetailStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailStatusNotMatched",
+                $"Chi tiết xe '{dtl.CarId}' đang ở trạng thái '{dtl.GuaranteeDetailStatus}', phải ở trạng thái 'A'.", 409);
 
         if (dtl.DateEnd.HasValue)
             throw new CarDomainException("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateExpired_DateEndNotEmpty",
                 $"Xe '{dtl.CarId}' đã tất toán ({dtl.DateEnd:yyyy-MM-dd}), không thể gia hạn ngày hết hạn.");
 
-        if (req.DateExpiredNew.Date < entity.DateOpen.Date)
+        if (req.DateExpiredNew.Date < entity.DateOpen.Date
+            || (dtl.DateStart.HasValue && dtl.DateStart.Value.Date >= req.DateExpiredNew.Date))
             throw new CarDomainException("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateExpired_InvalidDateExpired",
-                $"Ngày hết hạn mới ({req.DateExpiredNew:yyyy-MM-dd}) không được nhỏ hơn ngày mở ({entity.DateOpen:yyyy-MM-dd}).");
+                $"Ngày hết hạn mới ({req.DateExpiredNew:yyyy-MM-dd}) phải lớn hơn ngày bắt đầu hiệu lực và >= ngày mở ({entity.DateOpen:yyyy-MM-dd}).");
 
         var now = DateTime.Now;
         dtl.DateExpired = req.DateExpiredNew.Date;
@@ -812,16 +821,24 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         var entity = await GetByGuaranteeNoAsync(guaranteeNo)
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeNotFound", $"Không tìm thấy bảo lãnh '{guaranteeNo}'.", 404);
 
+        if (entity.GuaranteeStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeStatusNotMatched",
+                $"Bảo lãnh '{guaranteeNo}' đang ở trạng thái '{entity.GuaranteeStatus}', phải ở trạng thái 'A'.", 409);
+
         var dtl = entity.Details.FirstOrDefault(d => string.Equals(d.CarId, (req.CarId ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailNotFound", $"Không tìm thấy xe '{req.CarId}' trong bảo lãnh.", 404);
+
+        if (dtl.GuaranteeDetailStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailStatusNotMatched",
+                $"Chi tiết xe '{dtl.CarId}' đang ở trạng thái '{dtl.GuaranteeDetailStatus}', phải ở trạng thái 'A'.", 409);
 
         if (!dtl.DateStart.HasValue)
             throw new CarDomainException("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateEnd_CheckDBDateStart_Null",
                 $"Xe '{dtl.CarId}' chưa có ngày hiệu lực (DateStart), cần duyệt bảo lãnh trước.");
 
-        if (req.DateEndNew.Date < dtl.DateStart.Value.Date)
+        if (req.DateEndNew.Date <= dtl.DateStart.Value.Date)
             throw new CarDomainException("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateEnd_InvalidDateEnd",
-                $"Ngày tất toán ({req.DateEndNew:yyyy-MM-dd}) không được nhỏ hơn ngày hiệu lực ({dtl.DateStart:yyyy-MM-dd}).");
+                $"Ngày tất toán ({req.DateEndNew:yyyy-MM-dd}) phải lớn hơn ngày hiệu lực ({dtl.DateStart:yyyy-MM-dd}).");
 
         var now = DateTime.Now;
         dtl.DateEnd = req.DateEndNew.Date;
@@ -843,8 +860,16 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         var entity = await GetByGuaranteeNoAsync(guaranteeNo)
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeNotFound", $"Không tìm thấy bảo lãnh '{guaranteeNo}'.", 404);
 
+        if (entity.GuaranteeStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeStatusNotMatched",
+                $"Bảo lãnh '{guaranteeNo}' đang ở trạng thái '{entity.GuaranteeStatus}', phải ở trạng thái 'A'.", 409);
+
         var dtl = entity.Details.FirstOrDefault(d => string.Equals(d.CarId, (req.CarId ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailNotFound", $"Không tìm thấy xe '{req.CarId}' trong bảo lãnh.", 404);
+
+        if (dtl.GuaranteeDetailStatus != CarCarConst.Stage.Approved)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailStatusNotMatched",
+                $"Chi tiết xe '{dtl.CarId}' đang ở trạng thái '{dtl.GuaranteeDetailStatus}', phải ở trạng thái 'A'.", 409);
 
         if (req.GuaranteeValueNew <= 0m || (dtl.UnitPriceActual > 0 && req.GuaranteeValueNew > dtl.UnitPriceActual))
             throw new CarDomainException("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateMulti_GuaranteeValue_InvalidGrtValNew",
@@ -864,7 +889,8 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         entity.LogLUBy = user;
 
         await db.SaveChangesAsync();
-        return entity;
+        await RecalculateSettlementAsync([entity.GuaranteeNo], user);
+        return (await GetByGuaranteeNoAsync(entity.GuaranteeNo))!;
     }
 
     public async Task<PmtGuarantee> UpdDiscountPmtValueHQAsync(string guaranteeNo, PmtGuaranteeUpdDiscountReq req, string user)

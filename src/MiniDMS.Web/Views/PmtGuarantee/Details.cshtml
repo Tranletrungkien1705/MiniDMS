@@ -221,7 +221,7 @@
                     <div class="col-6"><input name="dateExpiredNew" type="date" value="@Model.DateExpired.AddDays(15).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
                     <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Gia hạn hết hạn (UpdDateExpiredHQ)</button></div>
                 </form>
-                <form asp-action="UpdDateEndHQ" method="post" class="row g-2">
+                <form asp-action="UpdDateEndHQ" method="post" class="row g-2 mb-2">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="guaranteeNo" value="@Model.GuaranteeNo" />
@@ -232,6 +232,18 @@
                     </div>
                     <div class="col-6"><input name="dateEndNew" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
                     <div class="col-12"><button type="submit" class="btn btn-outline-success btn-sm w-100">Cập nhật tất toán (UpdDateEndHQ)</button></div>
+                </form>
+                <form asp-action="UpdGuaranteeValueHQ" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="guaranteeNo" value="@Model.GuaranteeNo" />
+                    <div class="col-6">
+                        <select name="carId" class="form-select form-select-sm">
+                            @foreach (var d in Model.Details) { <option value="@d.CarId">@d.CarId</option> }
+                        </select>
+                    </div>
+                    <div class="col-6"><input name="guaranteeValueNew" type="number" step="1000" min="1" class="form-control form-control-sm font-monospace" placeholder="GT BL mới" required /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-outline-warning text-dark btn-sm w-100">Sửa GT bảo lãnh (UpdGuaranteeValueHQ)</button></div>
                 </form>
             </div>
         </div>

@@ -28,6 +28,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<PmtGuarantee> PmtGuarantees => Set<PmtGuarantee>();
     public DbSet<PmtGuaranteeDetail> PmtGuaranteeDetails => Set<PmtGuaranteeDetail>();
     public DbSet<PmtGuaranteeAttachFile> PmtGuaranteeAttachFiles => Set<PmtGuaranteeAttachFile>();
+    public DbSet<DlsDeal> DlsDeals => Set<DlsDeal>();
+    public DbSet<DlsDealDetail> DlsDealDetails => Set<DlsDealDetail>();
+    public DbSet<DlsDealAttachFile> DlsDealAttachFiles => Set<DlsDealAttachFile>();
+    public DbSet<PrdPaymentReqDiscount> PrdPaymentReqDiscounts => Set<PrdPaymentReqDiscount>();
+    public DbSet<PrdPaymentReqDiscountDtl> PrdPaymentReqDiscountDetails => Set<PrdPaymentReqDiscountDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -149,6 +154,57 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<PmtGuaranteeAttachFile>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.GuaranteeNo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlsDeal>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.DealerCodeBuyer });
+            e.HasIndex(x => new { x.OrgId, x.SalesType });
+            e.HasIndex(x => new { x.OrgId, x.DlrContractNo });
+            e.HasMany(x => x.Details).WithOne(d => d.Deal).HasForeignKey(d => d.DlsDealId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.AttachFiles).WithOne(f => f.Deal).HasForeignKey(f => f.DlsDealId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlsDealDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.HasIndex(x => new { x.OrgId, x.DeliveryStatus });
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlsDealAttachFile>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealNo, x.DlsFileType });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PrdPaymentReqDiscount>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PRDiscountNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.SPSRCode });
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.PRDiscountStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Request).HasForeignKey(d => d.PrdPaymentReqDiscountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PrdPaymentReqDiscountDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PRDiscountNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.AmountDealerRequest).HasPrecision(18, 2);
+            e.Property(x => x.AmountHTCAppr).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceInit).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.AmountTotal).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

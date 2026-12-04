@@ -610,6 +610,201 @@ public class DbSeeder(
             db.PmtPayments.AddRange(p1, p2);
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu DLS_Deal & PRD_PaymentReqDiscount (port 1:1 2023.3.DMS.Sales Wave 3)
+        if (!await db.DlsDeals.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var d1 = new DlsDeal
+            {
+                DealNo = "2605DEAL00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương (VS058)",
+                AreaNameDealer = "Miền Nam",
+                DealNoUser = "HDBL-VS058-001",
+                DlrContractNo = "HD-VS058-2026-001",
+                SalesType = DlsDealConst.SalesType.RetailNormal,
+                DealDate = today.AddDays(-8),
+                SMCode = "TVBH01",
+                DealerSaleCode = "VS058-SR01",
+                DealerSaleName = "Showroom Bình Dương",
+                CustomerCodeBuyer = "CTM2605001",
+                BuyerName = "Nguyễn Văn Hùng",
+                BuyerPhone = "0903111222",
+                BuyerAddress = "120 Đại lộ Bình Dương, Thủ Dầu Một",
+                BuyerProvince = "Bình Dương",
+                BuyerDistrictName = "Thủ Dầu Một",
+                AreaNameCus = "Miền Nam",
+                BuyerGender = "Nam",
+                BuyerDOB = "1988-04-12",
+                CustomerCodeHolder = "CTM2605001",
+                HolderName = "Nguyễn Văn Hùng",
+                HolderPhone = "0903111222",
+                CustomerCodeDriver = "CTM2605001",
+                DriverName = "Nguyễn Văn Hùng",
+                FlagPDI = CarVinConst.Flag.Active,
+                PmtType = "Trả thẳng",
+                CtmCareFlag = CarVinConst.Flag.Inactive,
+                CreatedDate = today.AddDays(-8),
+                CreatedBy = "seed",
+                ApproveDTime = today.AddDays(-7),
+                ApproveBy = "admin@minidms.com",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new DlsDealDetail
+                    {
+                        DealNo = "2605DEAL00001",
+                        CarId = "2605C64655BN7I-CKD",
+                        CtrCarId = "CTR-2605-001",
+                        VIN = "RLUGT41DBST012693",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Accent 1.5 AT",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        ActualSpec = "BN7I-STD-01",
+                        ColorCode = "W3H/BLK",
+                        ColorNameVN = "Trắng / Đen",
+                        PlateNo = "61A-888.68",
+                        Price = 515_000_000m,
+                        UnitPrice = 515_000_000m,
+                        DeliveryDate = today.AddDays(-7),
+                        DeliveryStatus = DlsDealConst.DeliveryStatus.Approved,
+                        ConfirmDate = today.AddDays(-7),
+                        ConfirmBy = "admin@minidms.com",
+                        FlagCurrent = CarVinConst.Flag.Active,
+                        CusInvoiceNo = "HDKH-2026-001",
+                        CusInvoiceDate = today.AddDays(-7),
+                        OS_HDDT_InvoiceCode = "QINV-202605-001",
+                        WarrantyDate = today.AddDays(-7),
+                        WarrantyExpiresDate = today.AddDays(-7).AddYears(3),
+                        WarrantyKM = 100000,
+                        COYear = "2026",
+                        LogLUBy = "seed"
+                    }
+                ],
+                AttachFiles =
+                [
+                    new DlsDealAttachFile
+                    {
+                        DealNo = "2605DEAL00001",
+                        FileIndex = 1,
+                        FileName = "hoadon_2605DEAL00001.pdf",
+                        DlsFileName = "BILL_2605DEAL00001.pdf",
+                        FileUrl = "/files/BILL_2605DEAL00001.pdf",
+                        DlsFileType = DlsDealConst.AttachFileType.Bill,
+                        DlsRemark = "Hóa đơn GTGT xuất cho khách hàng",
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.DlsDeals.Add(d1);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PrdPaymentReqDiscounts.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var r1 = new PrdPaymentReqDiscount
+            {
+                PRDiscountNo = "2605PRD00001",
+                SPSRCode = "CSBH-TAXI-2026",
+                DealerCode = "VS058",
+                MD_DealerName = "Hyundai Bình Dương (VS058)",
+                AreaCode = "MN",
+                AreaRootCode = "MN",
+                PRDiscountStatus = PrdDiscountConst.Status.Approve2,
+                Remark = "Đề nghị hỗ trợ bảo hiểm & chiết khấu xe Accent giao tháng 05",
+                CreatedDate = today.AddDays(-6),
+                CreatedBy = "seed",
+                Appr1Date = today.AddDays(-5),
+                Appr1By = "admin@minidms.com",
+                Appr2Date = today.AddDays(-4),
+                Appr2By = "admin@minidms.com",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PrdPaymentReqDiscountDtl
+                    {
+                        PRDiscountNo = "2605PRD00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "2605C64655BN7I-CKD",
+                        AmountDealerRequest = 10_000_000m,
+                        AmountHTCAppr = 10_000_000m,
+                        CustomerName = "Nguyễn Văn Hùng",
+                        HTCApprDate = today.AddDays(-4),
+                        DealNo = "2605DEAL00001",
+                        DealerCode = "VS058",
+                        SPSRCode = "CSBH-TAXI-2026",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        ActualSpec = "BN7I-STD-01",
+                        ColorCode = "W3H/BLK",
+                        ColorName = "Trắng / Đen",
+                        ProductionMonth = "2026-05",
+                        SOCode = "SO-202605-001",
+                        DlrContractNo = "HD-VS058-2026-001",
+                        PlateNo = "61A-888.68",
+                        CusInvoiceNo = "HDKH-2026-001",
+                        CusInvoiceDate = today.AddDays(-7),
+                        DeliveryDate = today.AddDays(-7),
+                        UnitPriceInit = 520_000_000m,
+                        UnitPriceActual = 515_000_000m,
+                        AmountTotal = 515_000_000m,
+                        FullName = "Nguyễn Văn Hùng",
+                        ProvinceName = "Bình Dương",
+                        SalesType = DlsDealConst.SalesType.RetailNormal,
+                        SalesTypeName = "Bán lẻ thông thường",
+                        AreaNameDealer = "Miền Nam",
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                        CreatedBy = "seed",
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            var r2 = new PrdPaymentReqDiscount
+            {
+                PRDiscountNo = "2606PRD00002",
+                SPSRCode = "CSBH-THUNG-2026",
+                DealerCode = "DL002",
+                MD_DealerName = "Hyundai Miền Trung (DL002)",
+                AreaCode = "MT",
+                AreaRootCode = "MT",
+                PRDiscountStatus = PrdDiscountConst.Status.Pending,
+                Remark = "Đề nghị hỗ trợ xe Mighty EX8 đóng thùng (chờ HQ duyệt cấp 1)",
+                CreatedDate = today.AddDays(-2),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PrdPaymentReqDiscountDtl
+                    {
+                        PRDiscountNo = "2606PRD00002",
+                        VIN = "RLUHD65DBST099002",
+                        CarId = "2604C50009EX8-CKD",
+                        AmountDealerRequest = 15_000_000m,
+                        CustomerName = "Công ty Vận tải Miền Trung",
+                        DealerCode = "DL002",
+                        SPSRCode = "CSBH-THUNG-2026",
+                        ModelCode = "EX8-CKD",
+                        SpecCode = "MIGHTY-EX8-SATXI",
+                        SpecDescription = "New Mighty EX8 GTL Thùng kín",
+                        ActualSpec = "MIGHTY-EX8-TKI",
+                        ColorCode = "W01/GRY",
+                        ProductionMonth = "2026-06",
+                        UnitPriceInit = 740_000_000m,
+                        UnitPriceActual = 740_000_000m,
+                        AreaNameDealer = "Miền Trung",
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTV,
+                        CreatedBy = "seed",
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.PrdPaymentReqDiscounts.AddRange(r1, r2);
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -658,7 +853,12 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(PmtPaymentDetail)),
                 db.Model.FindEntityType(typeof(PmtGuarantee)),
                 db.Model.FindEntityType(typeof(PmtGuaranteeDetail)),
-                db.Model.FindEntityType(typeof(PmtGuaranteeAttachFile))
+                db.Model.FindEntityType(typeof(PmtGuaranteeAttachFile)),
+                db.Model.FindEntityType(typeof(DlsDeal)),
+                db.Model.FindEntityType(typeof(DlsDealDetail)),
+                db.Model.FindEntityType(typeof(DlsDealAttachFile)),
+                db.Model.FindEntityType(typeof(PrdPaymentReqDiscount)),
+                db.Model.FindEntityType(typeof(PrdPaymentReqDiscountDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -701,7 +901,10 @@ public class DbSeeder(
     {
         if (!db.Database.IsNpgsql()) return;
 
-        // 1. Tạo bảng/chỉ mục mới sinh từ EF Model với IF NOT EXISTS (idempotent cho cả Wave 1 & Wave 2)
+        // 0. Tạo schema minidms trước nếu DB Postgres trắng hoàn toàn
+        try { await db.Database.ExecuteSqlRawAsync("CREATE SCHEMA IF NOT EXISTS minidms;"); } catch { }
+
+        // 1. Tạo bảng/chỉ mục mới sinh từ EF Model với IF NOT EXISTS (idempotent cho cả Wave 1, 2 & 3)
         var script = db.Database.GenerateCreateScript();
         var statements = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         foreach (var raw in statements)
@@ -718,7 +921,8 @@ public class DbSeeder(
         var tables = new[]
         {
             "ProductCategories", "Products", "StockTransactions", "Customers", "Orders", "OrderLines",
-            "CarVins", "CarCars", "PmtPayments", "PmtPaymentDetails", "PmtGuarantees", "PmtGuaranteeDetails", "PmtGuaranteeAttachFiles"
+            "CarVins", "CarCars", "PmtPayments", "PmtPaymentDetails", "PmtGuarantees", "PmtGuaranteeDetails", "PmtGuaranteeAttachFiles",
+            "DlsDeals", "DlsDealDetails", "DlsDealAttachFiles", "PrdPaymentReqDiscounts", "PrdPaymentReqDiscountDetails"
         };
         var sql = new List<string>
         {

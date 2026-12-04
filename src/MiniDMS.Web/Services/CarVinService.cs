@@ -822,11 +822,23 @@ public class CarVinService(AppDbContext db) : ICarVinService
                 throw new CarDomainException("ErridNDMSSales.Car_VIN_UpdateMulti_InvalidDocumentsStatus",
                     $"VIN '{vin}' có DocumentsStatus='{entity.DocumentsStatus}', chỉ cho phép cập nhật XNK khi ở trạng thái 'P'.");
 
+            // Guard 1 (StorageFG.Maintain.cs:295-309): không được đổi StorageCodeInit đã tồn tại sang kho khác
+            if (!string.IsNullOrWhiteSpace(entity.StorageCodeInit)
+                && !string.IsNullOrWhiteSpace(item.StorageCodeInit)
+                && !string.Equals(entity.StorageCodeInit, item.StorageCodeInit.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.Car_VIN_UpdateMulti_VINBeInStorage",
+                    $"VIN '{vin}' đã nằm tại kho khởi tạo '{entity.StorageCodeInit}', không được đổi sang '{item.StorageCodeInit.Trim()}'.", 409);
+
             var store = item.StoreDate ?? entity.StoreDate;
             var cqStart = item.CQStartDate ?? entity.CQStartDate;
             var cqEnd = item.CQEndDate ?? entity.CQEndDate;
             var ccDate = item.CustomsClearanceDate ?? entity.CustomsClearanceDate;
             var coDate = item.CODate ?? entity.CODate;
+
+            // Guard 2 (StorageFG.Maintain.cs:345-358): đã có CODate thì bắt buộc phải có StorageCodeInit
+            if (coDate.HasValue && string.IsNullOrWhiteSpace(item.StorageCodeInit ?? entity.StorageCodeInit))
+                throw new CarDomainException("ErridNDMSSales.Car_VIN_UpdateMulti_InvalidStorageCodeInit",
+                    $"VIN '{vin}' có CODate nhưng thiếu kho khởi tạo (StorageCodeInit).");
 
             ValidateXnkDateChain(vin, store, cqStart, cqEnd, ccDate, coDate);
             updates.Add((entity, item));
@@ -854,14 +866,16 @@ public class CarVinService(AppDbContext db) : ICarVinService
             if (entity.CQStartDate.HasValue)
                 entity.TaxPaymentDate = entity.CQStartDate;
 
-            // Side-effect 2..4 (StorageFG.Maintain.cs:656-678 — Audit #2): khi CODate != null
+            // Side-effect 2..4 (StorageFG.Maintain.cs:498-505, 656-678): khi CODate != null
             if (entity.CODate.HasValue)
             {
                 entity.DocumentsStatus = CarCarConst.Stage.Approved;
-                entity.StatusMortageEnd = CarCarConst.Stage.Approved;
-                entity.LogDateTimeStatusMortageEnd = now;
                 if (!string.IsNullOrWhiteSpace(entity.CONo))
+                {
+                    entity.StatusMortageEnd = CarCarConst.Stage.Approved;
+                    entity.LogDateTimeStatusMortageEnd = now;
                     entity.DRFullDocDate = now;
+                }
             }
 
             entity.LogLUDateTime = now;

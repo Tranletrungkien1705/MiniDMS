@@ -93,6 +93,14 @@
                href="/PmtGuarantee">
                 <i class="bi bi-shield-check"></i> Bảo lãnh NH (Pmt_Guarantee)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlsDeal" ? "active" : "")"
+               href="/DlsDeal">
+                <i class="bi bi-handshake"></i> Giao dịch bán lẻ (Dls_Deal)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PrdPaymentReqDiscount" ? "active" : "")"
+               href="/PrdPaymentReqDiscount">
+                <i class="bi bi-percent"></i> ĐN Chiết khấu (PRD_Discount)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

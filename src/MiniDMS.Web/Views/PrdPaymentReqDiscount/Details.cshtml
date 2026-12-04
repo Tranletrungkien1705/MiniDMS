@@ -1,0 +1,152 @@
+@using MiniDMS.Models.Entities
+@model PrdPaymentReqDiscount
+@{
+    ViewData["Title"] = $"Chi tiết đề nghị {Model.PRDiscountNo}";
+    var badgeCls = Model.PRDiscountStatus switch
+    {
+        "A2" => "bg-success",
+        "A1" => "bg-primary",
+        "P" => "bg-warning text-dark",
+        "C" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-percent me-2"></i>@Model.PRDiscountNo
+            <span class="badge @badgeCls ms-2">@PrdDiscountConst.Status.Get(Model.PRDiscountStatus)</span>
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PRDPaymentReqDiscountController.cs — PRD_PaymentReqDiscount</small>
+        </h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode (@Model.AreaRootCode) · Chính sách: @Model.SPSRCode · Tạo: @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") (@Model.CreatedBy)</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.PRDiscountStatus == "P")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa (UpdateDL)</a>
+        }
+        <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>In phiếu (PrintHQ)</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Thông tin chung &amp; Dấu vết duyệt 2 cấp</div>
+    <div class="card-body small row g-2">
+        <div class="col-md-3"><strong>Số đề nghị:</strong> <span class="font-monospace">@Model.PRDiscountNo</span></div>
+        <div class="col-md-3"><strong>Chính sách (SPSRCode):</strong> <span class="font-monospace">@Model.SPSRCode</span></div>
+        <div class="col-md-3"><strong>Đại lý:</strong> @Model.DealerCode — @(Model.MD_DealerName ?? "-")</div>
+        <div class="col-md-3"><strong>Khu vực:</strong> @(Model.AreaRootCode ?? Model.AreaCode ?? "-")</div>
+        <div class="col-md-3"><strong>Duyệt cấp 1:</strong> @(Model.Appr1Date?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@(Model.Appr1By ?? "-"))</div>
+        <div class="col-md-3"><strong>Duyệt cấp 2:</strong> @(Model.Appr2Date?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@(Model.Appr2By ?? "-"))</div>
+        <div class="col-md-3"><strong>Hủy / Từ chối:</strong> @(Model.CancelDate?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@(Model.CancelBy ?? "-"))</div>
+        <div class="col-md-3"><strong>Tổng ĐL đề nghị:</strong> <span class="font-monospace fw-bold">@Model.Details.Sum(x => x.AmountDealerRequest).ToString("N0") ₫</span></div>
+        <div class="col-md-12"><strong>Ghi chú:</strong> @(Model.Remark ?? "-") @if (!string.IsNullOrEmpty(Model.CancelReason)) { <span class="text-danger ms-2">Lý do: @Model.CancelReason</span> }</div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Chi tiết xe hỗ trợ (PRD_PaymentReqDiscountDtl — @Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>VIN / CarId</th>
+                    <th>Model / Spec / Màu</th>
+                    <th>Số GD / HĐBL / Biển số</th>
+                    <th>KH (Taxi / ĐK)</th>
+                    <th class="text-end">ĐL Đề nghị</th>
+                    <th class="text-end">HTC Duyệt</th>
+                    <th>Ngày HTC duyệt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small"><strong>@d.VIN</strong><div class="text-muted">@(d.CarId ?? "-")</div></td>
+                        <td class="small">@d.ModelCode · @d.ActualSpec <div class="text-muted">@d.ColorCode · @d.ProductionMonth</div></td>
+                        <td class="font-monospace small">@(d.DealNo ?? "-") <div class="text-muted">@(d.DlrContractNo ?? "-") · @(d.PlateNo ?? "-")</div></td>
+                        <td class="small">@(d.CustomerName ?? d.FullName ?? "-")</td>
+                        <td class="text-end font-monospace small fw-semibold">@d.AmountDealerRequest.ToString("N0") ₫</td>
+                        <td class="text-end font-monospace small text-success fw-bold">@(d.AmountHTCAppr?.ToString("N0") ?? "-") ₫</td>
+                        <td class="small font-monospace">@(d.HTCApprDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold text-primary">Duyệt 2 cấp (Approve1HQ / Approve2HQ)</div>
+            <div class="card-body d-flex flex-column gap-2">
+                @if (Model.PRDiscountStatus == "P")
+                {
+                    <form asp-action="Approve1HQ" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Duyệt cấp 1 (P → A1)</button>
+                    </form>
+                    <form asp-action="DeleteDL" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Xóa đề nghị (DeleteDL)</button>
+                    </form>
+                }
+                @if (Model.PRDiscountStatus == "A1")
+                {
+                    <form asp-action="Approve2HQ" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                        <button type="submit" class="btn btn-success btn-sm w-100">Duyệt cấp 2 hoàn tất (A1 → A2)</button>
+                    </form>
+                    <form asp-action="CancelHQ" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                        <button type="submit" class="btn btn-outline-warning text-dark btn-sm w-100">Hủy duyệt cấp 1 (A1 → P)</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Cập nhật số tiền HTC duyệt (UpdateDtlHQ)</div>
+            <form asp-action="UpdateDtlHQ" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                <div class="col-12">
+                    <select name="vin" class="form-select form-select-sm font-monospace">
+                        @foreach (var d in Model.Details) { <option value="@d.VIN">@d.VIN (ĐN: @d.AmountDealerRequest.ToString("N0") ₫)</option> }
+                    </select>
+                </div>
+                <div class="col-12"><input name="amountHtcAppr" type="number" step="1000" min="0" class="form-control form-control-sm font-monospace" placeholder="Số tiền HTC duyệt *" required /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Lưu tiền HTC duyệt</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold text-danger">Từ chối đề nghị (Reject → C)</div>
+            <form asp-action="CancelHQ" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="prDiscountNo" value="@Model.PRDiscountNo" />
+                <input type="hidden" name="isReject" value="true" />
+                <div class="col-12"><input name="cancelReason" class="form-control form-control-sm" placeholder="Lý do từ chối *" required /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-danger btn-sm w-100">Từ chối đề nghị (→ C)</button></div>
+            </form>
+        </div>
+    </div>
+</div>

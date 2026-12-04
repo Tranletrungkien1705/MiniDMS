@@ -307,4 +307,73 @@ public class PmtWave2ServiceTests
             Assert.Equal(400_000_000m, grtReverted.AvailableGuarantee);
         }
     }
+
+    [Fact]
+    public async Task Guarantee_AuditW2_GuardsStatusA_AndRecalculatesSettlementOnValueUpdate()
+    {
+        var (_, carSvc, grtSvc, pmtSvc, conn) = NewEnv();
+        using (conn)
+        {
+            await SeedCar(carSvc, "CAR-AUD-001", "VS058", 500_000_000m);
+
+            var g = await grtSvc.CreateDLAsync(new PmtGuaranteeCreateReq
+            {
+                GuaranteeNo = "2612GRT00200",
+                BankGuaranteeNo = "MB-AUD-200",
+                DealerCode = "VS058",
+                BankCode = "MBB",
+                GuaranteeType = "BL",
+                DateOpen = DateTime.Today.AddDays(-10),
+                DateExpired = DateTime.Today.AddDays(50),
+                Term = 60,
+                TermActual = 60,
+                TotalAmount = 400_000_000m,
+                Details = [new PmtGuaranteeDetailCreateItem { CarId = "CAR-AUD-001", GuaranteeValue = 400_000_000m }]
+            }, "dl");
+
+            // Khi BL đang ở trạng thái 'P' → chặn UpdDateExpiredHQ / UpdDateEndHQ / UpdGuaranteeValueHQ
+            var exSt1 = await Assert.ThrowsAsync<CarDomainException>(() =>
+                grtSvc.UpdDateExpiredHQAsync(g.GuaranteeNo, new PmtGuaranteeUpdDateExpiredReq("CAR-AUD-001", DateTime.Today.AddDays(70)), "hq"));
+            Assert.Equal("ErridNDMSSales.CommonAppData_PaymentGuaranteeStatusNotMatched", exSt1.ErrorCode);
+
+            var exSt2 = await Assert.ThrowsAsync<CarDomainException>(() =>
+                grtSvc.UpdGuaranteeValueHQAsync(g.GuaranteeNo, new PmtGuaranteeUpdValueReq("CAR-AUD-001", 350_000_000m), "hq"));
+            Assert.Equal("ErridNDMSSales.CommonAppData_PaymentGuaranteeStatusNotMatched", exSt2.ErrorCode);
+
+            // Duyệt BL (P → A) với DateStart = Today
+            await grtSvc.ApproveHQAsync(g.GuaranteeNo, new PmtGuaranteeApproveReq(60, 60, "MBB-GS"), "hq");
+
+            // Guard DateEndNew <= DateStart → InvalidDateEnd
+            var exEnd = await Assert.ThrowsAsync<CarDomainException>(() =>
+                grtSvc.UpdDateEndHQAsync(g.GuaranteeNo, new PmtGuaranteeUpdDateEndReq("CAR-AUD-001", DateTime.Today), "hq"));
+            Assert.Equal("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateEnd_InvalidDateEnd", exEnd.ErrorCode);
+
+            // Guard DateExpiredNew <= DateStart → InvalidDateExpired
+            var exExp = await Assert.ThrowsAsync<CarDomainException>(() =>
+                grtSvc.UpdDateExpiredHQAsync(g.GuaranteeNo, new PmtGuaranteeUpdDateExpiredReq("CAR-AUD-001", DateTime.Today), "hq"));
+            Assert.Equal("ErridNDMSSales.Pmt_GuaranteeDetail_UpdateDateExpired_InvalidDateExpired", exExp.ErrorCode);
+
+            // Thanh toán xác nhận 350tr qua BL
+            await pmtSvc.CreateDLAsync(new PmtPaymentCreateReq
+            {
+                PaymentNo = "2612PMT00201",
+                DealerCode = "VS058",
+                PaymentType = "PMT",
+                TotalAmount = 350_000_000m,
+                BankCodeSend = "MBB",
+                BankAccountSend = "001",
+                BankCodeReceive = "MBB",
+                BankAccountReceive = "999",
+                Funds = "1",
+                Details = [new PmtPaymentDetailCreateItem { CarId = "CAR-AUD-001", GuaranteeNo = g.GuaranteeNo, Amount = 350_000_000m }]
+            }, "dl");
+            await pmtSvc.ApproveAHQAsync("2612PMT00201", new PmtPaymentApproveReq(null, DateTime.Today, null, null), "hq");
+            await pmtSvc.ConfirmHQAsync("2612PMT00201", new PmtPaymentConfirmReq("KT-AUD-201", DateTime.Today), "hq");
+
+            // Giảm GT BL về đúng 350tr → RecalculateSettlementAsync tự tất toán BL (DateEnd != null, AvailableGuarantee = 0)
+            var updatedGrt = await grtSvc.UpdGuaranteeValueHQAsync(g.GuaranteeNo, new PmtGuaranteeUpdValueReq("CAR-AUD-001", 350_000_000m), "hq");
+            Assert.NotNull(updatedGrt.DateEnd);
+            Assert.Equal(0m, updatedGrt.AvailableGuarantee);
+        }
+    }
 }

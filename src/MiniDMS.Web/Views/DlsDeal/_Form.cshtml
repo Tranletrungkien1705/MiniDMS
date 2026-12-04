@@ -1,0 +1,145 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model DlsDealCreateReq
+@{
+    var cars = ViewBag.Cars as List<CarCar> ?? new List<CarCar>();
+    var isEdit = ViewBag.DealId != null;
+}
+
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin chung giao dịch (DLS_Deal)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3">
+            <label class="form-label small">Mã giao dịch (DealNo) *</label>
+            @if (isEdit)
+            {
+                <input asp-for="DealNo" class="form-control form-control-sm font-monospace" readonly />
+            }
+            else
+            {
+                <input asp-for="DealNo" class="form-control form-control-sm font-monospace" required />
+            }
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Mã đại lý (DealerCode) *</label>
+            <input asp-for="DealerCode" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">ĐL mua (nếu bán ngang)</label>
+            <input asp-for="DealerCodeBuyer" class="form-control form-control-sm" placeholder="Trống nếu bán lẻ" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Kiểu bán lẻ (SalesType) *</label>
+            <select asp-for="SalesType" class="form-select form-select-sm">
+                @foreach (var kv in DlsDealConst.SalesType.Labels)
+                {
+                    <option value="@kv.Key">@kv.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Ngày giao dịch (DealDate) *</label>
+            <input asp-for="DealDate" type="date" value="@Model.DealDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small">Số HĐ bán lẻ User (DealNoUser)</label>
+            <input asp-for="DealNoUser" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Số HĐBL hệ thống (DlrContractNo)</label>
+            <input asp-for="DlrContractNo" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Mã NVBH (SMCode)</label>
+            <input asp-for="SMCode" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Điểm bán (DealerSaleCode)</label>
+            <input asp-for="DealerSaleCode" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Ngân hàng trả góp</label>
+            <input asp-for="BankCode" class="form-control form-control-sm" placeholder="Trống = Trả thẳng" />
+        </div>
+
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="FlagPDIEnabled" class="form-check-input" type="checkbox" id="chkFlagPdi" />
+                <input type="hidden" name="FlagPDIEnabled" value="false" />
+                <label class="form-check-label small fw-semibold" for="chkFlagPdi">Thực hiện PDI trước giao xe (FlagPDI=1)</label>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <label class="form-label small">Lý do không PDI (bắt buộc khi bỏ chọn FlagPDI)</label>
+            <input asp-for="ReasonNotPDI" id="txtReasonNotPdi" class="form-control form-control-sm" />
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">2. Thông tin Khách hàng (Sở hữu · Giao dịch · Quản lý xe)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small">Mã KH Sở hữu</label><input asp-for="CustomerCodeBuyer" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Tên KH Sở hữu</label><input asp-for="BuyerName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">SĐT Sở hữu</label><input asp-for="BuyerPhone" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Địa chỉ Sở hữu</label><input asp-for="BuyerAddress" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">Tỉnh/TP</label><input asp-for="BuyerProvince" class="form-control form-control-sm" /></div>
+
+        <div class="col-md-2"><label class="form-label small">Mã KH Giao dịch</label><input asp-for="CustomerCodeHolder" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Tên KH Giao dịch</label><input asp-for="HolderName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">SĐT Giao dịch</label><input asp-for="HolderPhone" class="form-control form-control-sm" /></div>
+        <div class="col-md-5"><label class="form-label small">Địa chỉ Giao dịch</label><input asp-for="HolderAddress" class="form-control form-control-sm" /></div>
+
+        <div class="col-md-2"><label class="form-label small">Mã KH QL xe</label><input asp-for="CustomerCodeDriver" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Tên KH QL xe</label><input asp-for="DriverName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">SĐT QL xe</label><input asp-for="DriverPhone" class="form-control form-control-sm" /></div>
+        <div class="col-md-5"><label class="form-label small">Địa chỉ QL xe</label><input asp-for="DriverAddress" class="form-control form-control-sm" /></div>
+    </div>
+</div>
+
+@if (!isEdit)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">3. Danh sách xe bán lẻ (DLS_DealDetail — liên kết Car_Car)</span>
+            <button type="button" id="btnAddDealLine" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Thêm xe</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle" id="dealDetailsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:24%">Mã xe (CarId) *</th>
+                        <th style="width:18%">Mã xe HĐ (CtrCarId) *</th>
+                        <th style="width:16%">Giá bán GD (Price)</th>
+                        <th style="width:16%">Số HĐ KH</th>
+                        <th style="width:18%">Ngày HĐ KH</th>
+                        <th style="width:8%"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Details.Count; i++)
+                    {
+                        <tr class="deal-detail-row">
+                            <td><input name="Details[@i].CarId" value="@Model.Details[i].CarId" list="deal-car-list" class="form-control form-control-sm font-monospace" required /></td>
+                            <td><input name="Details[@i].CtrCarId" value="@Model.Details[i].CtrCarId" class="form-control form-control-sm font-monospace" placeholder="CTR-..." required /></td>
+                            <td><input name="Details[@i].Price" value="@Model.Details[i].Price" type="number" step="1000" class="form-control form-control-sm font-monospace" /></td>
+                            <td><input name="Details[@i].CusInvoiceNo" value="@Model.Details[i].CusInvoiceNo" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].CusInvoiceDate" value="@(Model.Details[i].CusInvoiceDate?.ToString("yyyy-MM-dd"))" type="date" class="form-control form-control-sm" /></td>
+                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-deal-line"><i class="bi bi-x"></i></button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <datalist id="deal-car-list">
+        @foreach (var c in cars)
+        {
+            <option value="@c.CarId">@c.CarId (@c.DealerCode · @c.ModelCode · VIN:@(c.VIN ?? "-") · @c.UnitPriceActual.ToString("N0") ₫)</option>
+        }
+    </datalist>
+}

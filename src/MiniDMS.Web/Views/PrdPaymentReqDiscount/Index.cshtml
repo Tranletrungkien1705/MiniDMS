@@ -1,0 +1,190 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<PrdPaymentReqDiscount>
+@{
+    ViewData["Title"] = "Đề nghị chiết khấu / Hỗ trợ bảo hiểm (PRD_PaymentReqDiscount)";
+    var f = ViewBag.Filter as PrdPaymentReqDiscountSearchFilter ?? new PrdPaymentReqDiscountSearchFilter();
+    var exportRoute = new Dictionary<string, string?>
+    {
+        ["PRDiscountNo"] = f.PRDiscountNo,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"),
+        ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd"),
+        ["Appr2DateFrom"] = f.Appr2DateFrom?.ToString("yyyy-MM-dd"),
+        ["Appr2DateTo"] = f.Appr2DateTo?.ToString("yyyy-MM-dd"),
+        ["SPSRCode"] = f.SPSRCode,
+        ["DealerCode"] = f.DealerCode,
+        ["AreaRootCode"] = f.AreaRootCode,
+        ["VIN"] = f.VIN,
+        ["PRDiscountStatus"] = f.PRDiscountStatus,
+        ["FlagDataWH"] = f.FlagDataWH
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">
+            <i class="bi bi-percent me-2"></i>Đề nghị chiết khấu / Hỗ trợ bảo hiểm
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PRDPaymentReqDiscountController.cs — PRD_PaymentReqDiscount</small>
+        </h1>
+        <small class="text-muted">Tổng @Model.TotalCount đề nghị · Trang @(Model.PageIndex + 1)/@Model.PageCount</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="exportRoute" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+        <a asp-action="ExportTplAmountHQ" class="btn btn-outline-secondary btn-sm">Mẫu duyệt tiền</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Tạo đề nghị (CreateDL)
+        </a>
+    </div>
+</div>
+
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số đề nghị (LIKE)</label>
+                <input name="PRDiscountNo" value="@f.PRDiscountNo" class="form-control form-control-sm font-monospace" placeholder="2605PRD..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Chính sách (=)</label>
+                <input name="SPSRCode" value="@f.SPSRCode" class="form-control form-control-sm" placeholder="CSBH-TAXI-2026" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã đại lý (=)</label>
+                <input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" placeholder="VS058" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Khu vực (=)</label>
+                <input name="AreaRootCode" value="@f.AreaRootCode" class="form-control form-control-sm" placeholder="MN / MB / MT" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số khung VIN (LIKE)</label>
+                <input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái (=)</label>
+                <select name="PRDiscountStatus" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var kv in PrdDiscountConst.Status.Labels)
+                    {
+                        <option value="@kv.Key" selected="@(f.PRDiscountStatus == kv.Key)">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Tạo từ ngày</label>
+                <input name="CreatedDateFrom" type="date" value="@(f.CreatedDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Tạo đến ngày</label>
+                <input name="CreatedDateTo" type="date" value="@(f.CreatedDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Duyệt 2 từ ngày</label>
+                <input name="Appr2DateFrom" type="date" value="@(f.Appr2DateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Duyệt 2 đến ngày</label>
+                <input name="Appr2DateTo" type="date" value="@(f.Appr2DateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search me-1"></i>Tìm kiếm (SearchHQ)</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Số đề nghị</th>
+                    <th>Đại lý / Khu vực</th>
+                    <th>Chính sách hỗ trợ</th>
+                    <th>Số khung (VIN)</th>
+                    <th class="text-end">Tiền ĐL đề nghị</th>
+                    <th class="text-end">Tiền HTC duyệt</th>
+                    <th>Ngày tạo / Duyệt 2</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">Không tìm thấy đề nghị chiết khấu nào phù hợp.</td></tr>
+                }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var r in Model.Items)
+                {
+                    stt++;
+                    var totalReq = r.Details.Sum(d => d.AmountDealerRequest);
+                    var totalAppr = r.Details.Sum(d => d.AmountHTCAppr ?? 0m);
+                    var firstVin = r.Details.FirstOrDefault()?.VIN ?? "-";
+                    var badgeCls = r.PRDiscountStatus switch
+                    {
+                        "A2" => "bg-success",
+                        "A1" => "bg-primary",
+                        "P" => "bg-warning text-dark",
+                        "C" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace">
+                            <a asp-action="Details" asp-route-id="@r.Id" class="fw-semibold text-decoration-none">@r.PRDiscountNo</a>
+                            <div class="small text-muted">@r.Details.Count xe</div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@r.DealerCode (@(r.AreaRootCode ?? "-"))</div>
+                            <div class="text-muted">@(r.MD_DealerName ?? "-")</div>
+                        </td>
+                        <td class="small font-monospace">@r.SPSRCode</td>
+                        <td class="small font-monospace">@firstVin @if (r.Details.Count > 1) { <span class="text-muted">(+@(r.Details.Count - 1))</span> }</td>
+                        <td class="text-end font-monospace small fw-semibold">@totalReq.ToString("N0") ₫</td>
+                        <td class="text-end font-monospace small text-success fw-semibold">@totalAppr.ToString("N0") ₫</td>
+                        <td class="small font-monospace">
+                            <div>@r.CreatedDate.ToString("yyyy-MM-dd")</div>
+                            <div class="text-muted">A2: @(r.Appr2Date?.ToString("yyyy-MM-dd") ?? "-")</div>
+                        </td>
+                        <td class="text-center"><span class="badge @badgeCls">@PrdDiscountConst.Status.Get(r.PRDiscountStatus)</span></td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline-primary" title="Chi tiết & duyệt"><i class="bi bi-eye"></i></a>
+                                @if (r.PRDiscountStatus == "P")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-outline-secondary" title="Sửa"><i class="bi bi-pencil"></i></a>
+                                }
+                                <a asp-action="Print" asp-route-id="@r.Id" target="_blank" class="btn btn-outline-dark" title="In đề nghị"><i class="bi bi-printer"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Trang @(Model.PageIndex + 1) / @Model.PageCount (@Model.TotalCount đề nghị)</small>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.PageIndex <= 0 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = Math.Max(0, Model.PageIndex - 1).ToString() })">Trước</a>
+                </li>
+                @for (var pg = Math.Max(0, Model.PageIndex - 2); pg < Math.Min(Model.PageCount, Model.PageIndex + 3); pg++)
+                {
+                    <li class="page-item @(pg == Model.PageIndex ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = pg.ToString() })">@(pg + 1)</a>
+                    </li>
+                }
+                <li class="page-item @(Model.PageIndex + 1 >= Model.PageCount ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = Math.Min(Model.PageCount - 1, Model.PageIndex + 1).ToString() })">Sau</a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>

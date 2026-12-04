@@ -235,4 +235,49 @@ public class CarWave1AuditTests
             Assert.Equal("ErridNDMSSales.CommonAppData_CarInvalidDeliveryStatus", exDlv.ErrorCode);
         }
     }
+
+    [Fact]
+    public async Task CarVin_UpdateXnkInfo_EnforcesStorageCodeInitGuards_AndCoNoForStatusMortageEnd()
+    {
+        var (_, vinSvc, _, conn) = NewEnv();
+        using (conn)
+        {
+            // Guard 1: VIN đã có StorageCodeInit='KHO-NB' → đổi sang 'KHO-HP' phải chặn Car_VIN_UpdateMulti_VINBeInStorage
+            await vinSvc.CreateAsync(new CarVin
+            {
+                VIN = "RLUGT41DBST900099",
+                ModelCode = "BN7I-CKD",
+                PackingListNo = "PL-2026-99",
+                DocumentsStatus = "P",
+                StorageCodeInit = "KHO-NB"
+            }, "t");
+
+            var exStorageChange = await Assert.ThrowsAsync<CarDomainException>(() => vinSvc.UpdateXnkInfoAsync([
+                new CarVinUpdateXnkInfoItem("RLUGT41DBST900099", new DateTime(2026, 5, 1), null, null, null, null, null, StorageCodeInit: "KHO-HP")
+            ], "t"));
+            Assert.Equal("ErridNDMSSales.Car_VIN_UpdateMulti_VINBeInStorage", exStorageChange.ErrorCode);
+
+            // Guard 2: VIN chưa có StorageCodeInit mà truyền CODate → chặn Car_VIN_UpdateMulti_InvalidStorageCodeInit
+            await vinSvc.CreateAsync(new CarVin
+            {
+                VIN = "RLUGT41DBST900098",
+                ModelCode = "BN7I-CKD",
+                PackingListNo = "PL-2026-98",
+                DocumentsStatus = "P"
+            }, "t");
+
+            var exNoInit = await Assert.ThrowsAsync<CarDomainException>(() => vinSvc.UpdateXnkInfoAsync([
+                new CarVinUpdateXnkInfoItem("RLUGT41DBST900098", new DateTime(2026, 5, 1), new DateTime(2026, 5, 2), new DateTime(2026, 5, 3), new DateTime(2026, 5, 4), new DateTime(2026, 5, 5), null)
+            ], "t"));
+            Assert.Equal("ErridNDMSSales.Car_VIN_UpdateMulti_InvalidStorageCodeInit", exNoInit.ErrorCode);
+
+            // Có CODate + StorageCodeInit nhưng CONo rỗng → DocumentsStatus='A', StatusMortageEnd KHÔNG đổi sang 'A'
+            await vinSvc.UpdateXnkInfoAsync([
+                new CarVinUpdateXnkInfoItem("RLUGT41DBST900098", new DateTime(2026, 5, 1), new DateTime(2026, 5, 2), new DateTime(2026, 5, 3), new DateTime(2026, 5, 4), new DateTime(2026, 5, 5), null, StorageCodeInit: "KHO-NB", CONo: "")
+            ], "t");
+            var after = await vinSvc.GetByVinAsync("RLUGT41DBST900098");
+            Assert.Equal("A", after!.DocumentsStatus);
+            Assert.NotEqual("A", after.StatusMortageEnd);
+        }
+    }
 }
