@@ -1,0 +1,206 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<PmtGuarantee>
+@{
+    ViewData["Title"] = "Quản lý Bảo lãnh ngân hàng (Pmt_Guarantee)";
+    var f = ViewBag.Filter as PmtGuaranteeSearchFilter ?? new PmtGuaranteeSearchFilter();
+    var exportRoute = new Dictionary<string, string?>
+    {
+        ["GuaranteeNo"] = f.GuaranteeNo, ["BankGuaranteeNo"] = f.BankGuaranteeNo,
+        ["DealerCode"] = f.DealerCode, ["BankCode"] = f.BankCode,
+        ["GuaranteeType"] = f.GuaranteeType, ["GuaranteeStatus"] = f.GuaranteeStatus,
+        ["FlagDateEnd"] = f.FlagDateEnd, ["FlagisHTC"] = f.FlagisHTC,
+        ["CarId"] = f.CarId, ["VIN"] = f.VIN, ["SOCode"] = f.SOCode,
+        ["DateOpenFrom"] = f.DateOpenFrom?.ToString("yyyy-MM-dd"), ["DateOpenTo"] = f.DateOpenTo?.ToString("yyyy-MM-dd"),
+        ["DateExpiredFrom"] = f.DateExpiredFrom?.ToString("yyyy-MM-dd"), ["DateExpiredTo"] = f.DateExpiredTo?.ToString("yyyy-MM-dd")
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">
+            <i class="bi bi-shield-check me-2"></i>Quản lý Bảo lãnh ngân hàng / LC
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtGuaranteeController.cs — Pmt_Guarantee</small>
+        </h1>
+        <small class="text-muted">Tổng @Model.TotalCount thư bảo lãnh · Trang @(Model.PageIndex + 1)/@Model.PageCount</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="exportRoute" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Tạo bảo lãnh mới (DL)
+        </a>
+    </div>
+</div>
+
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số bảo lãnh (LIKE)</label>
+                <input name="GuaranteeNo" value="@f.GuaranteeNo" class="form-control form-control-sm" placeholder="2605GRT..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số BL ngân hàng</label>
+                <input name="BankGuaranteeNo" value="@f.BankGuaranteeNo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã đại lý (=)</label>
+                <input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" placeholder="VS058 / DL001" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã ngân hàng</label>
+                <input name="BankCode" value="@f.BankCode" class="form-control form-control-sm" placeholder="MBB / VCB" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Loại BL / LC</label>
+                <select name="GuaranteeType" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var kv in PmtGuaranteeConst.GuaranteeType.Labels)
+                    {
+                        <option value="@kv.Key" selected="@(f.GuaranteeType == kv.Key)">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái BL (=)</label>
+                <select name="GuaranteeStatus" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var kv in PmtGuaranteeConst.StatusLabels.Map)
+                    {
+                        <option value="@kv.Key" selected="@(f.GuaranteeStatus == kv.Key)">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">TT tất toán (FlagDateEnd)</label>
+                <select name="FlagDateEnd" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(f.FlagDateEnd == "1")">1 — Đã tất toán</option>
+                    <option value="2" selected="@(f.FlagDateEnd == "2")">2 — Chưa tất toán</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã xe (CarId)</label>
+                <input name="CarId" value="@f.CarId" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày mở từ</label>
+                <input name="DateOpenFrom" type="date" value="@(f.DateOpenFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày hết hạn từ</label>
+                <input name="DateExpiredFrom" type="date" value="@(f.DateExpiredFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày hết hạn đến</label>
+                <input name="DateExpiredTo" type="date" value="@(f.DateExpiredTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Số BL / Số BL ngân hàng</th>
+                    <th>Đại lý / Loại BL</th>
+                    <th>Ngân hàng / NH giám sát</th>
+                    <th class="text-end">Tổng GT / Đã TT / Khả dụng</th>
+                    <th>Ngày mở → Hết hạn / Tất toán</th>
+                    <th>Kỳ hạn / Phí / Trả chậm</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy thư bảo lãnh nào phù hợp.</td></tr>
+                }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var g in Model.Items)
+                {
+                    stt++;
+                    var badgeCls = g.GuaranteeStatus switch
+                    {
+                        "A" => "bg-success",
+                        "F" => "bg-info text-dark",
+                        "P" => "bg-warning text-dark",
+                        "R" or "C" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace">
+                            <a asp-action="Details" asp-route-id="@g.Id" class="fw-semibold text-decoration-none">@g.GuaranteeNo</a>
+                            <div class="small text-muted">@g.BankGuaranteeNo · @g.Details.Count xe</div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@g.DealerCode</div>
+                            <span class="badge bg-light text-dark border">@g.GuaranteeType</span>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@g.BankCode</div>
+                            <div class="text-muted">GS: @(g.BankCodeMonitor ?? "-")</div>
+                        </td>
+                        <td class="text-end font-monospace small">
+                            <div>@g.TotalAmount.ToString("N0") ₫</div>
+                            <div class="text-muted">TT: @g.AllocatedAmount.ToString("N0") ₫</div>
+                            <div class="fw-bold text-primary">Còn: @g.AvailableGuarantee.ToString("N0") ₫</div>
+                        </td>
+                        <td class="small font-monospace">
+                            <div>@g.DateOpen.ToString("yyyy-MM-dd") → @g.DateExpired.ToString("yyyy-MM-dd")</div>
+                            <div class="@(g.DateEnd.HasValue ? "text-success fw-semibold" : "text-muted")">
+                                Tất toán: @(g.DateEnd?.ToString("yyyy-MM-dd") ?? "Chưa")
+                            </div>
+                        </td>
+                        <td class="small">
+                            <div>@g.Term / @g.TermActual ngày</div>
+                            <div class="text-muted">Phí: @(g.Fee.HasValue ? $"{g.Fee} ({g.TypeFee})" : "-") · LC: @(g.NumberOfDaysDeferredPayment)d</div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge @badgeCls">@PmtGuaranteeConst.StatusLabels.Get(g.GuaranteeStatus)</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Details" asp-route-id="@g.Id" class="btn btn-outline-primary" title="Chi tiết & duyệt"><i class="bi bi-eye"></i></a>
+                                <a asp-action="Edit" asp-route-id="@g.Id" class="btn btn-outline-secondary" title="Sửa HQ"><i class="bi bi-pencil"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.TotalCount bảo lãnh</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.PageIndex <= 0 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = Math.Max(0, Model.PageIndex - 1).ToString() })">Trước</a>
+                    </li>
+                    @for (var pg = Math.Max(0, Model.PageIndex - 2); pg < Math.Min(Model.PageCount, Model.PageIndex + 3); pg++)
+                    {
+                        <li class="page-item @(pg == Model.PageIndex ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = pg.ToString() })">@(pg + 1)</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.PageIndex + 1 >= Model.PageCount ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?>(exportRoute) { ["PageIndex"] = Math.Min(Model.PageCount - 1, Model.PageIndex + 1).ToString() })">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

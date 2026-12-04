@@ -138,14 +138,22 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@c.Id" />
                 <input type="hidden" name="carId" value="@c.CarId" />
-                <div class="col-6">
-                    <label class="form-label small">CPTCStatus *</label>
+                <div class="col-4">
+                    <label class="form-label small">Loại cập nhật</label>
+                    <select name="typeStatus" class="form-select form-select-sm">
+                        <option value="">Cả hai</option>
+                        <option value="CPTC">Chỉ CPTC</option>
+                        <option value="TTC">Chỉ TTC</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small">CPTCStatus</label>
                     <select name="cptcStatus" class="form-select form-select-sm">
                         <option value="0" selected="@(c.CPTCStatus == "0")">0</option>
                         <option value="1" selected="@(c.CPTCStatus == "1")">1</option>
                     </select>
                 </div>
-                <div class="col-6">
+                <div class="col-4">
                     <label class="form-label small">TTCStatus</label>
                     <select name="ttcStatus" class="form-select form-select-sm">
                         <option value="0" selected="@(c.TTCStatus == "0")">0</option>

@@ -143,11 +143,11 @@ public class CarCarController(ICarCarService carCarService, ICarVinService carVi
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int id, string carId, string cptcStatus, string? ttcStatus)
+    public async Task<IActionResult> UpdateStatus(int id, string carId, string? cptcStatus, string? ttcStatus, string? typeStatus)
     {
         try
         {
-            await carCarService.UpdateStatusAsync([new UpdateStatusItemReq(carId, cptcStatus, ttcStatus)], CurrentUser);
+            await carCarService.UpdateStatusAsync([new UpdateStatusItemReq(carId, cptcStatus, ttcStatus, typeStatus)], CurrentUser);
             TempData["Success"] = $"Đã cập nhật trạng thái CPTC/TTC cho xe {carId}.";
         }
         catch (CarDomainException ex)

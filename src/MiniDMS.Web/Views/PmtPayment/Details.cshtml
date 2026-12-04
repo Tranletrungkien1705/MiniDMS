@@ -1,0 +1,227 @@
+@using MiniDMS.Models.Entities
+@model PmtPayment
+@{
+    ViewData["Title"] = $"Chi tiết thanh toán {Model.PaymentNo}";
+    var badgeCls = Model.PaymentStatus switch
+    {
+        "F" => "bg-success",
+        "A" => "bg-primary",
+        "P" => "bg-warning text-dark",
+        "R" or "C" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-credit-card-2-front me-2"></i>@Model.PaymentNo
+            <span class="badge @badgeCls ms-2">@PmtPaymentConst.StatusLabels.Get(Model.PaymentStatus)</span>
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtPaymentController.cs — Pmt_Payment</small>
+        </h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · Tạo lúc @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss") (@Model.CreatedBy) · Cập nhật: @Model.LogLUDateTime.ToString("yyyy-MM-dd HH:mm") (@Model.LogLUBy)</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.PaymentStatus == "P")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa (UpdateDL)</a>
+        }
+        <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>In phiếu (Print)</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Thông tin thanh toán & Giá trị</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>Loại TT / Phân loại:</strong> @Model.PaymentType (@Model.PaymentType_TTCORTTBL)</div>
+                <div class="col-6"><strong>Số UNC:</strong> <span class="font-monospace">@(Model.BankPaymentNo ?? "-")</span></div>
+                <div class="col-4"><strong>Tổng tiền:</strong> <span class="font-monospace">@Model.TotalAmount.ToString("N0") ₫</span></div>
+                <div class="col-4"><strong>Chiết khấu:</strong> <span class="font-monospace text-success">@Model.DiscountValue.ToString("N0") ₫</span></div>
+                <div class="col-4"><strong>Thực thanh toán:</strong> <span class="font-monospace fw-bold text-primary">@Model.PaymentValue.ToString("N0") ₫</span></div>
+                <div class="col-6"><strong>Nguồn tiền (Funds):</strong> @(PmtPaymentConst.Funds.Labels.TryGetValue(Model.Funds, out var fl) ? fl : Model.Funds)</div>
+                <div class="col-6"><strong>NH cho vay:</strong> @(Model.BankLending ?? "-")</div>
+                <div class="col-6"><strong>Lãi suất / Kỳ hạn:</strong> @(Model.InterestRate.HasValue ? $"{Model.InterestRate}%/năm" : "-") / @(Model.LoanPeriod.HasValue ? $"{Model.LoanPeriod} tháng" : "-")</div>
+                <div class="col-6"><strong>Số ngày ân hạn:</strong> @(Model.NumberOfDaysDeferredPayment?.ToString() ?? "-")</div>
+                <div class="col-12"><strong>Nội dung:</strong> @(Model.Remark ?? "-")</div>
+                @if (!string.IsNullOrEmpty(Model.RemarkReason))
+                {
+                    <div class="col-12 text-danger"><strong>Lý do Hủy / Từ chối:</strong> @Model.RemarkReason</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Ngân hàng, Kế toán & EBank MBBank / TCF</div>
+            <div class="card-body small row g-2">
+                <div class="col-6"><strong>NH gửi / STK gửi:</strong> @(Model.BankCodeSend ?? "-") / <span class="font-monospace">@(Model.BankAccountSend ?? "-")</span></div>
+                <div class="col-6"><strong>NH nhận / STK nhận:</strong> @(Model.BankCodeReceive ?? "-") / <span class="font-monospace">@(Model.BankAccountReceive ?? "-")</span></div>
+                <div class="col-6"><strong>Loại chuyển tiền:</strong> @(Model.TransferType ?? "-")</div>
+                <div class="col-6"><strong>EBank MBBank:</strong> <span class="badge @(Model.PmtBakingStatus == "1" ? "bg-info text-dark" : "bg-light text-muted border")">@(Model.PmtBakingStatus == "1" ? $"Đã đẩy ({Model.TCF_MaGiaoDich})" : "Chưa đẩy")</span></div>
+                <div class="col-6"><strong>Số chứng từ KT:</strong> <span class="font-monospace fw-bold">@(Model.AccountingRecordNo ?? "-")</span></div>
+                <div class="col-6"><strong>Ngày tiền về:</strong> @(Model.PaymentEndDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+                <div class="col-6"><strong>Ngày duyệt / Người duyệt:</strong> @(Model.ApprovedDate?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@(Model.ApprovedBy ?? "-"))</div>
+                <div class="col-6"><strong>Ngày xác nhận KT:</strong> @(Model.ConfirmDate?.ToString("yyyy-MM-dd HH:mm") ?? "-") (@(Model.ConfirmBy ?? "-"))</div>
+                <div class="col-12"><strong>TCF Remark / Status:</strong> @(Model.TCF_RemarkTranfer ?? "-") · @(Model.StatusMapTCF ?? "-")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Danh sách xe trong phiếu -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Chi tiết xe thanh toán (Pmt_PaymentDetail — @Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã xe (CarId)</th>
+                    <th>VIN</th>
+                    <th>Model / Spec / Màu</th>
+                    <th>Số BL / NH BL</th>
+                    <th>Số PLHĐ / SO</th>
+                    <th class="text-end">Giá xe thực tế</th>
+                    <th class="text-end">Số tiền TT</th>
+                    <th class="text-end">% Lần này / Tích lũy</th>
+                    <th>Lãi suất / Kỳ hạn</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold">@d.CarId</td>
+                        <td class="font-monospace small">@(d.VIN ?? "-")</td>
+                        <td class="small">@d.ModelCode · @d.SpecCode <div class="text-muted">Màu: @(d.ColorCode ?? "-")</div></td>
+                        <td class="small font-monospace">@(d.GuaranteeNo ?? "Cọc") <div class="text-muted">@(d.BankGuaranteeNo ?? "") @(d.PMGBankCode ?? "")</div></td>
+                        <td class="small">@(d.DlrCtrNo ?? "-") <div class="text-muted">@(d.SOCode ?? "-")</div></td>
+                        <td class="text-end font-monospace small">@d.UnitPriceActual.ToString("N0") ₫</td>
+                        <td class="text-end font-monospace fw-semibold text-primary">@d.Amount.ToString("N0") ₫</td>
+                        <td class="text-end font-monospace small">@d.PMT_Percent_Current.ToString("0.##")% / @d.PMT_Percent_Accum.ToString("0.##")%</td>
+                        <td class="small">@(d.InterestRate.HasValue ? $"{d.InterestRate}% / {d.LoanPeriod}T" : "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Các thao tác vòng đời & nghiệp vụ -->
+<div class="row g-3">
+    @if (Model.PaymentStatus == "P")
+    {
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold text-primary">1. Duyệt tiền về (ApproveAHQ: P → A)</div>
+                <form asp-action="ApproveAHQ" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-12"><label class="form-label small">Ngày tiền về</label><input name="paymentEndDate" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><label class="form-label small">Số chứng từ KT (tùy chọn)</label><input name="accountingRecordNo" value="@Model.AccountingRecordNo" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-12"><label class="form-label small">Nội dung chuyển khoản TCF</label><input name="tcfRemark" value="@Model.TCF_RemarkTranfer" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary btn-sm w-100">Duyệt tiền về (ApproveAHQ)</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold text-danger">2. Từ chối phiếu (RejectHQ: P → R)</div>
+                <form asp-action="RejectHQ" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-12"><label class="form-label small">Lý do từ chối *</label><input name="remarkReason" class="form-control form-control-sm" required /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-danger btn-sm w-100">Từ chối phiếu</button></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.PaymentStatus == "A")
+    {
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold text-success">1. Xác nhận chứng từ KT (ConfirmHQ: A → F)</div>
+                <form asp-action="ConfirmHQ" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-12"><label class="form-label small">Số chứng từ KT (>= 5 ký tự) *</label><input name="accountingRecordNo" value="@Model.AccountingRecordNo" class="form-control form-control-sm font-monospace" placeholder="PT-2026-00999" required /></div>
+                    <div class="col-12"><label class="form-label small">Ngày tiền về</label><input name="paymentEndDate" type="date" value="@((Model.PaymentEndDate ?? DateTime.Today).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-success btn-sm w-100">Xác nhận KT (A → F + Sync Car/BL)</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold text-danger">2. Hủy phiếu đã duyệt (CancelHQ: A → C)</div>
+                <form asp-action="CancelHQ" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-12"><label class="form-label small">Lý do hủy *</label><input name="remarkReason" class="form-control form-control-sm" required /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-danger btn-sm w-100">Hủy phiếu (A → C)</button></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.PaymentStatus == "F")
+    {
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold text-warning">1. Hủy xác nhận KT (UndoConfirmHQ: F → A)</div>
+                <form asp-action="UndoConfirmHQ" method="post" class="card-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <p class="small text-muted">Đưa phiếu về trạng thái 'A' và tính lại Car_Car.PaymentStatus &amp; Pmt_Guarantee.DateEnd.</p>
+                    <button type="submit" class="btn btn-warning btn-sm w-100">UndoConfirmHQ (F → A)</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">2. Sửa số chứng từ KT (UpdateAccountingRecordNoHQ)</div>
+                <form asp-action="UpdateAccountingRecordNoHQ" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-12"><label class="form-label small">Số chứng từ KT mới *</label><input name="accountingRecordNo" value="@Model.AccountingRecordNo" class="form-control form-control-sm font-monospace" required /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Lưu số chứng từ KT</button></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Lãi suất / Kỳ hạn &amp; EBank MBBank</div>
+            <div class="card-body">
+                <form asp-action="UpdateInterestRateHQ" method="post" class="row g-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                    <div class="col-6"><label class="form-label small">Lãi suất %</label><input name="interestRate" type="number" step="0.01" value="@(Model.InterestRate ?? 0)" class="form-control form-control-sm" required /></div>
+                    <div class="col-6"><label class="form-label small">Kỳ hạn (T)</label><input name="loanPeriod" type="number" step="0.5" value="@(Model.LoanPeriod ?? 0)" class="form-control form-control-sm" required /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Cập nhật Lãi suất / Kỳ hạn</button></div>
+                </form>
+                @if (Model.PaymentStatus is "P" or "A")
+                {
+                    <form asp-action="PushBankDL" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="paymentNo" value="@Model.PaymentNo" />
+                        <button type="submit" class="btn btn-info btn-sm w-100 text-dark fw-semibold">
+                            <i class="bi bi-bank me-1"></i>PushBankDL (Đẩy lệnh MBBank)
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

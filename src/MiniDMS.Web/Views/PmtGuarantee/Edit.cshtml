@@ -1,0 +1,71 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PmtGuaranteeUpdateReq
+@{
+    var guaranteeId = (int)ViewBag.GuaranteeId;
+    var guaranteeNo = (string)ViewBag.GuaranteeNo;
+    ViewData["Title"] = $"Sửa thư bảo lãnh {guaranteeNo}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0 fw-bold font-monospace">
+        <i class="bi bi-pencil-square me-2"></i>Sửa bảo lãnh @guaranteeNo
+        <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtGuaranteeController.cs — Pmt_Guarantee</small>
+    </h1>
+    <a asp-action="Details" asp-route-id="@guaranteeId" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@guaranteeId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold">Cập nhật thông tin bảo lãnh (UpdateHQ — không mất cột không sửa)</div>
+        <div class="card-body row g-2">
+            <div class="col-md-3"><label class="form-label small">Số BL ngân hàng</label><input asp-for="BankGuaranteeNo" class="form-control form-control-sm font-monospace" /></div>
+            <div class="col-md-2"><label class="form-label small">Mã ngân hàng</label><input asp-for="BankCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Tên ngân hàng</label><input asp-for="BankName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2">
+                <label class="form-label small">Loại BL / LC</label>
+                <select asp-for="GuaranteeType" class="form-select form-select-sm">
+                    @foreach (var kv in PmtGuaranteeConst.GuaranteeType.Labels)
+                    {
+                        <option value="@kv.Key">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small">NH giám sát</label><input asp-for="BankCodeMonitor" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-2"><label class="form-label small">Ngày mở</label><input asp-for="DateOpen" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày hết hạn</label><input asp-for="DateExpired" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày tất toán</label><input asp-for="DateEnd" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày chốt CK</label><input asp-for="DateEnd_Discount" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày nhận bản gốc</label><input asp-for="DateRecieveGrtRoot" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Số ngày trả chậm LC</label><input asp-for="NumberOfDaysDeferredPayment" type="number" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-2"><label class="form-label small">Kỳ hạn (Term)</label><input asp-for="Term" type="number" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Kỳ hạn thực (TermActual)</label><input asp-for="TermActual" type="number" class="form-control form-control-sm" /></div>
+            <div class="col-md-2">
+                <label class="form-label small">Loại phí</label>
+                <select asp-for="TypeFee" class="form-select form-select-sm">
+                    <option value="">-- Không --</option>
+                    @foreach (var kv in PmtGuaranteeConst.TypeFee.Labels)
+                    {
+                        <option value="@kv.Key">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small">Phí phát hành</label><input asp-for="Fee" type="number" step="0.01" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày trả CK ĐL</label><input asp-for="DiscountPmtDate" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">GT CK thực trả ĐL</label><input asp-for="DiscountPmtValue" type="number" step="0.01" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-4"><label class="form-label small">AttachFile</label><input asp-for="AttachFile" class="form-control form-control-sm" /></div>
+            <div class="col-md-8"><label class="form-label small">Ghi chú (Remark)</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu thay đổi (UpdateHQ)</button>
+        <a asp-action="Details" asp-route-id="@guaranteeId" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>

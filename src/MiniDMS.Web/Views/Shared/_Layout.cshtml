@@ -85,6 +85,14 @@
                href="/CarCar">
                 <i class="bi bi-car-front"></i> Quản lý xe (Car_Car)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtPayment" ? "active" : "")"
+               href="/PmtPayment">
+                <i class="bi bi-credit-card-2-front"></i> Thanh toán xe (Pmt_Payment)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtGuarantee" ? "active" : "")"
+               href="/PmtGuarantee">
+                <i class="bi bi-shield-check"></i> Bảo lãnh NH (Pmt_Guarantee)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

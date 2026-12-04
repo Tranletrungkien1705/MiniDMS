@@ -23,6 +23,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
     public DbSet<CarVin> CarVins => Set<CarVin>();
     public DbSet<CarCar> CarCars => Set<CarCar>();
+    public DbSet<PmtPayment> PmtPayments => Set<PmtPayment>();
+    public DbSet<PmtPaymentDetail> PmtPaymentDetails => Set<PmtPaymentDetail>();
+    public DbSet<PmtGuarantee> PmtGuarantees => Set<PmtGuarantee>();
+    public DbSet<PmtGuaranteeDetail> PmtGuaranteeDetails => Set<PmtGuaranteeDetail>();
+    public DbSet<PmtGuaranteeAttachFile> PmtGuaranteeAttachFiles => Set<PmtGuaranteeAttachFile>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -78,6 +83,72 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
             e.Property(x => x.TInvoicePrice).HasPrecision(18, 2);
             e.Property(x => x.DutyCompletePercent).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtPayment>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PaymentNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.PaymentStatus });
+            e.HasIndex(x => new { x.OrgId, x.AccountingRecordNo });
+            e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.Property(x => x.DiscountValue).HasPrecision(18, 2);
+            e.Property(x => x.PaymentValue).HasPrecision(18, 2);
+            e.Property(x => x.InterestRate).HasPrecision(18, 4);
+            e.Property(x => x.LoanPeriod).HasPrecision(18, 2);
+            e.HasMany(x => x.Details).WithOne(d => d.Payment).HasForeignKey(d => d.PmtPaymentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtPaymentDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PaymentNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.HasIndex(x => new { x.OrgId, x.GuaranteeNo });
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.PMT_Percent_Current).HasPrecision(18, 2);
+            e.Property(x => x.PMT_Percent_Accum).HasPrecision(18, 2);
+            e.Property(x => x.PMPDAmountTotal).HasPrecision(18, 2);
+            e.Property(x => x.InterestRate).HasPrecision(18, 4);
+            e.Property(x => x.LoanPeriod).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGuarantee>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GuaranteeNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.BankCode });
+            e.HasIndex(x => new { x.OrgId, x.GuaranteeStatus });
+            e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.Property(x => x.AllocatedAmount).HasPrecision(18, 2);
+            e.Property(x => x.AvailableGuarantee).HasPrecision(18, 2);
+            e.Property(x => x.DiscountPmtValue).HasPrecision(18, 2);
+            e.Property(x => x.Fee).HasPrecision(18, 4);
+            e.HasMany(x => x.Details).WithOne(d => d.Guarantee).HasForeignKey(d => d.PmtGuaranteeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.AttachFiles).WithOne(f => f.Guarantee).HasForeignKey(f => f.PmtGuaranteeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGuaranteeDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GuaranteeNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.GuaranteeValue).HasPrecision(18, 2);
+            e.Property(x => x.GuaranteeValueOrg).HasPrecision(18, 2);
+            e.Property(x => x.GuaranteePercent).HasPrecision(18, 2);
+            e.Property(x => x.PMPDAmount_SumForGuarantee).HasPrecision(18, 2);
+            e.Property(x => x.PMPDGuaranteeRemain).HasPrecision(18, 2);
+            e.Property(x => x.PMPDDiscount_Sum).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGuaranteeAttachFile>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GuaranteeNo });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

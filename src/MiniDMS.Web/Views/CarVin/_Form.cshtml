@@ -86,7 +86,7 @@
         <div class="col-md-3"><label class="form-label small">AVNCode</label><input asp-for="AVNCode" class="form-control form-control-sm" /></div>
         <div class="col-md-3"><label class="form-label small">AVNDate</label><input asp-for="AVNDate" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-3"><label class="form-label small">AVNScreenSerialNo</label><input asp-for="AVNScreenSerialNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small">AVNDateImport</label><input asp-for="AVNDateImport" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">AVNDateImport</label><input asp-for="AVNDateImport" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control form-control-sm" /></div>
     </div>
 </div>
 
@@ -131,7 +131,7 @@
         <div class="col-md-2"><label class="form-label small">RedeemDate</label><input asp-for="RedeemDate" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small">HandOverBankCode</label><input asp-for="HandOverBankCode" class="form-control form-control-sm" /></div>
         <div class="col-md-3"><label class="form-label small">BillNo (Vận đơn)</label><input asp-for="BillNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small">LogDateTimeStatusMortageEnd</label><input asp-for="LogDateTimeStatusMortageEnd" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">LogDateTimeStatusMortageEnd</label><input asp-for="LogDateTimeStatusMortageEnd" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control form-control-sm" /></div>
     </div>
 </div>
 

@@ -73,7 +73,96 @@ public record CarVinUpdateXnkInfoItem(
     DateTime? CQEndDate,
     DateTime? CustomsClearanceDate,
     DateTime? CODate,
-    string? Remark);
+    string? Remark,
+    string? StorageCodeInit = null,
+    DateTime? CQExpectedDate = null,
+    string? CONo = null);
+
+/// <summary>DTO cập nhật từng phần Car_VIN (chống wipe cột khi partial PUT — Audit #1).</summary>
+public class CarVinPatchReq
+{
+    public string? VINListNo { get; set; }
+    public string? PackingListNo { get; set; }
+    public string? ProductionMonth { get; set; }
+    public string? WorkOrderNo { get; set; }
+    public string? SpecCode { get; set; }
+    public string? ModelCode { get; set; }
+    public string? ColorCode { get; set; }
+    public string? HMCOrderNo { get; set; }
+    public string? HMCUnitOrderNo { get; set; }
+    public string? EngineNo { get; set; }
+    public string? KeyNo { get; set; }
+    public string? BatteryNo { get; set; }
+    public string? ProductionYearActual { get; set; }
+    public string? VINYear { get; set; }
+    public string? InvoiceSpecName { get; set; }
+    public string? StorageCodeInit { get; set; }
+    public string? StorageCodeCurrent { get; set; }
+    public string? StorageCodeTo { get; set; }
+    public DateTime? StoreDate { get; set; }
+    public DateTime? StoreDateExpected { get; set; }
+    public DateTime? InStorageDate { get; set; }
+    public string? Location { get; set; }
+    public string? FlagRepair { get; set; }
+    public string? RepairRemark { get; set; }
+    public string? TypeCB { get; set; }
+    public string? LoaiThung { get; set; }
+    public string? ActualSpec { get; set; }
+    public string? SerialNo { get; set; }
+    public DateTime? InspectionDate { get; set; }
+    public string? AVNCode { get; set; }
+    public DateTime? AVNDate { get; set; }
+    public DateTime? AVNDateImport { get; set; }
+    public string? AVNScreenSerialNo { get; set; }
+    public string? CQNo { get; set; }
+    public DateTime? CQExpectedDate { get; set; }
+    public DateTime? CQStartDate { get; set; }
+    public DateTime? CQEndDate { get; set; }
+    public DateTime? CQEndDateExpected { get; set; }
+    public DateTime? CustomsClearanceDate { get; set; }
+    public DateTime? CCDateExpected { get; set; }
+    public string? CONo { get; set; }
+    public DateTime? CODate { get; set; }
+    public DateTime? CODateExpected { get; set; }
+    public string? DocumentsStatus { get; set; }
+    public string? DeclarationNo { get; set; }
+    public DateTime? DocDeliveryReqDate { get; set; }
+    public DateTime? TaxPaymentDate { get; set; }
+    public string? FGFormNo { get; set; }
+    public DateTime? IssuedDate { get; set; }
+    public string? QCNo { get; set; }
+    public string? ClearanceFormNo { get; set; }
+    public DateTime? ClearanceFormDate { get; set; }
+    public string? FlagDocReq { get; set; }
+    public DateTime? DRExpectedDate { get; set; }
+    public DateTime? DRFullDocDate { get; set; }
+    public string? MortageBankCode { get; set; }
+    public DateTime? MortageStartDate { get; set; }
+    public DateTime? MortageEndDate { get; set; }
+    public string? StatusMortageEnd { get; set; }
+    public DateTime? LogDateTimeStatusMortageEnd { get; set; }
+    public DateTime? RedeemDate { get; set; }
+    public string? HandOverBankCode { get; set; }
+    public string? BillNo { get; set; }
+    public string? InvoiceNoFactory { get; set; }
+    public DateTime? InvoiceFactoryDate { get; set; }
+    public string? InvoiceFactorySearch { get; set; }
+    public string? InvoiceNoTransferred { get; set; }
+    public DateTime? InvoiceTransferredDate { get; set; }
+    public string? InvoiceTransferredSearch { get; set; }
+    public decimal? TCGUnitPrice { get; set; }
+    public decimal? TInvoicePrice { get; set; }
+    public string? FlagSellOSHTC { get; set; }
+    public string? FlagInvoiceAdj { get; set; }
+    public string? FlagisHTC { get; set; }
+    public string? CabinCertificateNo { get; set; }
+    public DateTime? CabinCertificateDate { get; set; }
+    public string? CabinCONo { get; set; }
+    public string? CabinInvoiceNo { get; set; }
+    public DateTime? CabinInvoiceDate { get; set; }
+    public DateTime? PPTD_DateStart { get; set; }
+    public string? Remark { get; set; }
+}
 
 public interface ICarVinService
 {
@@ -83,6 +172,7 @@ public interface ICarVinService
     Task<CarVin> CreateAsync(CarVin model, string user);
     Task<CarVin> UpdateFullAsync(int id, CarVin input, string user);
     Task<CarVin> UpdateFullByVinAsync(string vin, CarVin input, string user);
+    Task<CarVin> PatchByVinAsync(string vin, CarVinPatchReq patch, string user);
     Task DeleteAsync(int id);
 
     // 5 nghiệp vụ mutation lõi port 1:1 từ CarVINController.cs → Biz LIVE:
@@ -131,17 +221,12 @@ public class CarVinService(AppDbContext db) : ICarVinService
                 .Select(c => c.VIN!);
             q = q.Where(x => matchedVins.Contains(x.VIN));
         }
-        // Toán tử IN nhiều giá trị tách bằng dấu phẩy (CarVINController.cs:16254)
+        // Toán tử IN chuẩn hóa nhất quán cho cả 1 lẫn ≥2 ModelCode (CarVINController.cs:16254 — Audit #2)
         if (!string.IsNullOrWhiteSpace(f.ModelCode))
         {
             var codes = f.ModelCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(s => s.ToUpperInvariant()).ToList();
-            if (codes.Count == 1)
-            {
-                var pattern = $"%{codes[0]}%";
-                q = q.Where(x => x.ModelCode != null && EF.Functions.Like(x.ModelCode, pattern));
-            }
-            else if (codes.Count > 1)
+            if (codes.Count > 0)
             {
                 q = q.Where(x => x.ModelCode != null && codes.Contains(x.ModelCode.ToUpper()));
             }
@@ -238,7 +323,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
             throw new CarDomainException("ErridNDMSSales.Car_VIN_VINNullOrEmpty", "Số VIN không được để trống.");
 
         if (await db.CarVins.AnyAsync(x => EF.Functions.Like(x.VIN, model.VIN)))
-            throw new CarDomainException("ErridNDMSSales.Car_VIN_VINExist", $"Số VIN '{model.VIN}' đã tồn tại trong hệ thống.", 409);
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINFound", $"Số VIN '{model.VIN}' đã tồn tại trong hệ thống.", 409);
 
         NormalizeAndValidateCommon(model);
         model.LogLUDateTime = DateTime.Now;
@@ -252,7 +337,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
     public async Task<CarVin> UpdateFullAsync(int id, CarVin input, string user)
     {
         var entity = await db.CarVins.FirstOrDefaultAsync(x => x.Id == id)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy VIN với Id = {id}.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy VIN với Id = {id}.", 404);
 
         return await ApplyFullUpdateAsync(entity, input, user);
     }
@@ -260,9 +345,105 @@ public class CarVinService(AppDbContext db) : ICarVinService
     public async Task<CarVin> UpdateFullByVinAsync(string vin, CarVin input, string user)
     {
         var entity = await GetByVinAsync(vin)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
         return await ApplyFullUpdateAsync(entity, input, user);
+    }
+
+    /// <summary>Cập nhật từng phần không wipe cột bỏ sót (chống lỗi partial PUT — Audit #1).</summary>
+    public async Task<CarVin> PatchByVinAsync(string vin, CarVinPatchReq p, string user)
+    {
+        var entity = await GetByVinAsync(vin)
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+
+        if (p.VINListNo != null) entity.VINListNo = TrimOrNull(p.VINListNo);
+        if (p.PackingListNo != null) entity.PackingListNo = TrimOrNull(p.PackingListNo);
+        if (p.ProductionMonth != null) entity.ProductionMonth = TrimOrNull(p.ProductionMonth);
+        if (p.WorkOrderNo != null) entity.WorkOrderNo = TrimOrNull(p.WorkOrderNo);
+        if (p.SpecCode != null) entity.SpecCode = TrimOrNull(p.SpecCode);
+        if (p.ModelCode != null) entity.ModelCode = TrimOrNull(p.ModelCode);
+        if (p.ColorCode != null) entity.ColorCode = TrimOrNull(p.ColorCode);
+        if (p.HMCOrderNo != null) entity.HMCOrderNo = TrimOrNull(p.HMCOrderNo);
+        if (p.HMCUnitOrderNo != null) entity.HMCUnitOrderNo = TrimOrNull(p.HMCUnitOrderNo);
+        if (p.EngineNo != null) entity.EngineNo = TrimOrNull(p.EngineNo);
+        if (p.KeyNo != null) entity.KeyNo = TrimOrNull(p.KeyNo);
+        if (p.BatteryNo != null) entity.BatteryNo = TrimOrNull(p.BatteryNo);
+        if (p.ProductionYearActual != null) entity.ProductionYearActual = TrimOrNull(p.ProductionYearActual);
+        if (p.VINYear != null) entity.VINYear = TrimOrNull(p.VINYear);
+        if (p.InvoiceSpecName != null) entity.InvoiceSpecName = TrimOrNull(p.InvoiceSpecName);
+        if (p.StorageCodeInit != null) entity.StorageCodeInit = TrimOrNull(p.StorageCodeInit);
+        if (p.StorageCodeCurrent != null) entity.StorageCodeCurrent = TrimOrNull(p.StorageCodeCurrent);
+        if (p.StorageCodeTo != null) entity.StorageCodeTo = TrimOrNull(p.StorageCodeTo);
+        if (p.StoreDate.HasValue) entity.StoreDate = p.StoreDate;
+        if (p.StoreDateExpected.HasValue) entity.StoreDateExpected = p.StoreDateExpected;
+        if (p.InStorageDate.HasValue) entity.InStorageDate = p.InStorageDate;
+        if (p.Location != null) entity.Location = TrimOrNull(p.Location);
+        if (p.FlagRepair != null) entity.FlagRepair = p.FlagRepair.Trim();
+        if (p.RepairRemark != null) entity.RepairRemark = TrimOrNull(p.RepairRemark);
+        if (p.TypeCB != null) entity.TypeCB = p.TypeCB.Trim().ToUpperInvariant();
+        if (p.LoaiThung != null) entity.LoaiThung = TrimOrNull(p.LoaiThung);
+        if (p.ActualSpec != null) entity.ActualSpec = TrimOrNull(p.ActualSpec);
+        if (p.SerialNo != null) entity.SerialNo = TrimOrNull(p.SerialNo);
+        if (p.InspectionDate.HasValue) entity.InspectionDate = p.InspectionDate;
+        if (p.AVNCode != null) entity.AVNCode = TrimOrNull(p.AVNCode);
+        if (p.AVNDate.HasValue) entity.AVNDate = p.AVNDate;
+        if (p.AVNDateImport.HasValue) entity.AVNDateImport = p.AVNDateImport;
+        if (p.AVNScreenSerialNo != null) entity.AVNScreenSerialNo = TrimOrNull(p.AVNScreenSerialNo);
+        if (p.CQNo != null) entity.CQNo = TrimOrNull(p.CQNo);
+        if (p.CQExpectedDate.HasValue) entity.CQExpectedDate = p.CQExpectedDate;
+        if (p.CQStartDate.HasValue) entity.CQStartDate = p.CQStartDate;
+        if (p.CQEndDate.HasValue) entity.CQEndDate = p.CQEndDate;
+        if (p.CQEndDateExpected.HasValue) entity.CQEndDateExpected = p.CQEndDateExpected;
+        if (p.CustomsClearanceDate.HasValue) entity.CustomsClearanceDate = p.CustomsClearanceDate;
+        if (p.CCDateExpected.HasValue) entity.CCDateExpected = p.CCDateExpected;
+        if (p.CONo != null) entity.CONo = TrimOrNull(p.CONo);
+        if (p.CODate.HasValue) entity.CODate = p.CODate;
+        if (p.CODateExpected.HasValue) entity.CODateExpected = p.CODateExpected;
+        if (p.DocumentsStatus != null) entity.DocumentsStatus = TrimOrNull(p.DocumentsStatus);
+        if (p.DeclarationNo != null) entity.DeclarationNo = TrimOrNull(p.DeclarationNo);
+        if (p.DocDeliveryReqDate.HasValue) entity.DocDeliveryReqDate = p.DocDeliveryReqDate;
+        if (p.TaxPaymentDate.HasValue) entity.TaxPaymentDate = p.TaxPaymentDate;
+        if (p.FGFormNo != null) entity.FGFormNo = TrimOrNull(p.FGFormNo);
+        if (p.IssuedDate.HasValue) entity.IssuedDate = p.IssuedDate;
+        if (p.QCNo != null) entity.QCNo = TrimOrNull(p.QCNo);
+        if (p.ClearanceFormNo != null) entity.ClearanceFormNo = TrimOrNull(p.ClearanceFormNo);
+        if (p.ClearanceFormDate.HasValue) entity.ClearanceFormDate = p.ClearanceFormDate;
+        if (p.FlagDocReq != null) entity.FlagDocReq = p.FlagDocReq.Trim();
+        if (p.DRExpectedDate.HasValue) entity.DRExpectedDate = p.DRExpectedDate;
+        if (p.DRFullDocDate.HasValue) entity.DRFullDocDate = p.DRFullDocDate;
+        if (p.MortageBankCode != null) entity.MortageBankCode = TrimOrNull(p.MortageBankCode);
+        if (p.MortageStartDate.HasValue) entity.MortageStartDate = p.MortageStartDate;
+        if (p.MortageEndDate.HasValue) entity.MortageEndDate = p.MortageEndDate;
+        if (p.StatusMortageEnd != null) entity.StatusMortageEnd = TrimOrNull(p.StatusMortageEnd);
+        if (p.LogDateTimeStatusMortageEnd.HasValue) entity.LogDateTimeStatusMortageEnd = p.LogDateTimeStatusMortageEnd;
+        if (p.RedeemDate.HasValue) entity.RedeemDate = p.RedeemDate;
+        if (p.HandOverBankCode != null) entity.HandOverBankCode = TrimOrNull(p.HandOverBankCode);
+        if (p.BillNo != null) entity.BillNo = TrimOrNull(p.BillNo);
+        if (p.InvoiceNoFactory != null) entity.InvoiceNoFactory = TrimOrNull(p.InvoiceNoFactory);
+        if (p.InvoiceFactoryDate.HasValue) entity.InvoiceFactoryDate = p.InvoiceFactoryDate;
+        if (p.InvoiceFactorySearch != null) entity.InvoiceFactorySearch = TrimOrNull(p.InvoiceFactorySearch);
+        if (p.InvoiceNoTransferred != null) entity.InvoiceNoTransferred = TrimOrNull(p.InvoiceNoTransferred);
+        if (p.InvoiceTransferredDate.HasValue) entity.InvoiceTransferredDate = p.InvoiceTransferredDate;
+        if (p.InvoiceTransferredSearch != null) entity.InvoiceTransferredSearch = TrimOrNull(p.InvoiceTransferredSearch);
+        if (p.TCGUnitPrice.HasValue) entity.TCGUnitPrice = p.TCGUnitPrice;
+        if (p.TInvoicePrice.HasValue) entity.TInvoicePrice = p.TInvoicePrice;
+        if (p.FlagSellOSHTC != null) entity.FlagSellOSHTC = p.FlagSellOSHTC.Trim();
+        if (p.FlagInvoiceAdj != null) entity.FlagInvoiceAdj = p.FlagInvoiceAdj.Trim();
+        if (p.FlagisHTC != null) entity.FlagisHTC = p.FlagisHTC.Trim();
+        if (p.CabinCertificateNo != null) entity.CabinCertificateNo = TrimOrNull(p.CabinCertificateNo);
+        if (p.CabinCertificateDate.HasValue) entity.CabinCertificateDate = p.CabinCertificateDate;
+        if (p.CabinCONo != null) entity.CabinCONo = TrimOrNull(p.CabinCONo);
+        if (p.CabinInvoiceNo != null) entity.CabinInvoiceNo = TrimOrNull(p.CabinInvoiceNo);
+        if (p.CabinInvoiceDate.HasValue) entity.CabinInvoiceDate = p.CabinInvoiceDate;
+        if (p.PPTD_DateStart.HasValue) entity.PPTD_DateStart = p.PPTD_DateStart;
+        if (p.Remark != null) entity.Remark = TrimOrNull(p.Remark);
+
+        NormalizeAndValidateCommon(entity);
+        entity.LogLUDateTime = DateTime.Now;
+        entity.LogLUBy = user;
+
+        await db.SaveChangesAsync();
+        return entity;
     }
 
     private async Task<CarVin> ApplyFullUpdateAsync(CarVin entity, CarVin input, string user)
@@ -367,11 +548,11 @@ public class CarVinService(AppDbContext db) : ICarVinService
     public async Task DeleteAsync(int id)
     {
         var entity = await db.CarVins.FirstOrDefaultAsync(x => x.Id == id)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy VIN với Id = {id}.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy VIN với Id = {id}.", 404);
 
         var mapped = await db.CarCars.AnyAsync(c => c.FlagActive == CarVinConst.Flag.Active && c.VIN == entity.VIN);
         if (mapped)
-            throw new CarDomainException("ErridNDMSSales.Car_VIN_AlreadyMapped", $"VIN '{entity.VIN}' đang được ghép với CarID hoạt động, cần Unmap trước khi xóa.");
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFree", $"VIN '{entity.VIN}' đang được ghép với CarID hoạt động, cần Unmap trước khi xóa.");
 
         db.CarVins.Remove(entity);
         await db.SaveChangesAsync();
@@ -392,7 +573,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
             throw new CarDomainException("ErridNDMSSales.Car_Vin_UpdateSparePart_VINNull", "Số VIN không được để trống.");
 
         var entity = await GetByVinAsync(vin)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
         // Guard 1 (Car.1.cs:12063): phải có PackingListNo
         if (string.IsNullOrWhiteSpace(entity.PackingListNo))
@@ -483,7 +664,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
                 $"Ngày nghiệm thu InspectionDate '{inspRaw}' không hợp lệ (yêu cầu định dạng yyyy-MM-dd).");
 
         var entity = await GetByVinAsync(vin)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
         // Biz guards (Car.1.cs:11489-11823)
         if (!string.Equals(entity.TypeCB, CarVinConst.TypeCB.ChuaDongThung, StringComparison.OrdinalIgnoreCase))
@@ -542,10 +723,10 @@ public class CarVinService(AppDbContext db) : ICarVinService
                     $"Trùng số VIN '{vin}' trong danh sách cập nhật.");
 
             var entity = await GetByVinAsync(vin)
-                ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
-            // Guard quan trọng (StorageFG.Maintain.cs:1020-1029): không cho phép xóa TCGUnitPrice thành null nếu DB đang có giá
-            if (entity.TCGUnitPrice.HasValue && entity.TCGUnitPrice.Value > 0 && !item.TCGUnitPrice.HasValue)
+            // Guard quan trọng (StorageFG.Maintain.cs:1020-1029 — Audit #2): không cho phép xóa TCGUnitPrice thành null nếu DB đang có giá (HasValue, kể cả 0)
+            if (entity.TCGUnitPrice.HasValue && !item.TCGUnitPrice.HasValue)
                 throw new CarDomainException("ErridNDMSSales.Car_VIN_Update_TCGUnitPrice_InputCarVINTbl_TCGUnitPriceInvalid",
                     $"VIN '{vin}' đã có giá TCG ({entity.TCGUnitPrice:N0}), không được xóa trống giá.");
 
@@ -599,7 +780,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
                     $"VIN '{vin}' thiếu ngày yêu cầu giao hồ sơ (DocDeliveryReqDate).");
 
             var entity = await GetByVinAsync(vin)
-                ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
             updates.Add((entity, item.DocDeliveryReqDate.Value));
         }
@@ -630,11 +811,16 @@ public class CarVinService(AppDbContext db) : ICarVinService
         {
             var vin = (item.VIN ?? "").Trim().ToUpperInvariant();
             var entity = await GetByVinAsync(vin)
-                ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
 
             if (string.IsNullOrWhiteSpace(entity.PackingListNo))
                 throw new CarDomainException("ErridNDMSSales.Car_VIN_UpdateMulti_InvalidPackingListNo",
                     $"VIN '{vin}' chưa có PackingListNo, không thể cập nhật ngày XNK.");
+
+            // Guard StorageFG.Maintain.cs:216 (Audit #2): chỉ được cập nhật XNK khi DocumentsStatus == "P"
+            if (!string.Equals(entity.DocumentsStatus, CarCarConst.Stage.Pending, StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.Car_VIN_UpdateMulti_InvalidDocumentsStatus",
+                    $"VIN '{vin}' có DocumentsStatus='{entity.DocumentsStatus}', chỉ cho phép cập nhật XNK khi ở trạng thái 'P'.");
 
             var store = item.StoreDate ?? entity.StoreDate;
             var cqStart = item.CQStartDate ?? entity.CQStartDate;
@@ -646,20 +832,39 @@ public class CarVinService(AppDbContext db) : ICarVinService
             updates.Add((entity, item));
         }
 
+        var now = DateTime.Now;
         foreach (var (entity, item) in updates)
         {
             if (item.StoreDate.HasValue) entity.StoreDate = item.StoreDate;
+            if (item.CQExpectedDate.HasValue) entity.CQExpectedDate = item.CQExpectedDate;
             if (item.CQStartDate.HasValue) entity.CQStartDate = item.CQStartDate;
             if (item.CQEndDate.HasValue) entity.CQEndDate = item.CQEndDate;
             if (item.CustomsClearanceDate.HasValue) entity.CustomsClearanceDate = item.CustomsClearanceDate;
             if (item.CODate.HasValue) entity.CODate = item.CODate;
+            if (item.CONo != null) entity.CONo = TrimOrNull(item.CONo);
+            if (!string.IsNullOrWhiteSpace(item.StorageCodeInit))
+            {
+                entity.StorageCodeInit = item.StorageCodeInit.Trim().ToUpperInvariant();
+                if (string.IsNullOrWhiteSpace(entity.StorageCodeCurrent))
+                    entity.StorageCodeCurrent = entity.StorageCodeInit;
+            }
             if (item.Remark != null) entity.Remark = item.Remark.Trim();
 
-            // Side-effect nguồn (StorageFG.Maintain.cs:654): đồng bộ TaxPaymentDate = CQStartDate nếu chưa có
-            if (entity.CQStartDate.HasValue && !entity.TaxPaymentDate.HasValue)
+            // Side-effect 1 (StorageFG.Maintain.cs:654 — Audit #2): luôn đồng bộ TaxPaymentDate = CQStartDate khi có CQStartDate
+            if (entity.CQStartDate.HasValue)
                 entity.TaxPaymentDate = entity.CQStartDate;
 
-            entity.LogLUDateTime = DateTime.Now;
+            // Side-effect 2..4 (StorageFG.Maintain.cs:656-678 — Audit #2): khi CODate != null
+            if (entity.CODate.HasValue)
+            {
+                entity.DocumentsStatus = CarCarConst.Stage.Approved;
+                entity.StatusMortageEnd = CarCarConst.Stage.Approved;
+                entity.LogDateTimeStatusMortageEnd = now;
+                if (!string.IsNullOrWhiteSpace(entity.CONo))
+                    entity.DRFullDocDate = now;
+            }
+
+            entity.LogLUDateTime = now;
             entity.LogLUBy = user;
         }
 

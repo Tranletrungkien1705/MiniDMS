@@ -149,11 +149,11 @@ public class CarVinController(ICarVinService carVinService) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateXnkInfo(int id, string vin, DateTime? storeDate, DateTime? cqStartDate, DateTime? cqEndDate, DateTime? customsClearanceDate, DateTime? coDate, string? remark)
+    public async Task<IActionResult> UpdateXnkInfo(int id, string vin, DateTime? storeDate, DateTime? cqStartDate, DateTime? cqEndDate, DateTime? customsClearanceDate, DateTime? coDate, string? remark, string? storageCodeInit, DateTime? cqExpectedDate, string? coNo)
     {
         try
         {
-            await carVinService.UpdateXnkInfoAsync([new CarVinUpdateXnkInfoItem(vin, storeDate, cqStartDate, cqEndDate, customsClearanceDate, coDate, remark)], CurrentUser);
+            await carVinService.UpdateXnkInfoAsync([new CarVinUpdateXnkInfoItem(vin, storeDate, cqStartDate, cqEndDate, customsClearanceDate, coDate, remark, storageCodeInit, cqExpectedDate, coNo)], CurrentUser);
             TempData["Success"] = $"Đã cập nhật thông tin XNK cho VIN {vin}.";
         }
         catch (CarDomainException ex)

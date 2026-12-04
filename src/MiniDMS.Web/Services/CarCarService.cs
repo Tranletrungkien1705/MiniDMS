@@ -58,11 +58,57 @@ public class CarCarSearchFilter
 public record CarCarJoinedRow(CarCar Car, CarVin? Vin);
 
 public record MapVinPairReq(string CarId, string VIN);
-public record UpdateStatusItemReq(string CarId, string CPTCStatus, string? TTCStatus);
+public record UpdateStatusItemReq(string CarId, string? CPTCStatus, string? TTCStatus, string? TypeStatus = null);
 public record UpdateColorItemReq(string CarId, string ColorCodeNew);
 public record UpdateSpecItemReq(string CarId, string SpecCodeNew);
 public record UpdatePriceRankingReq(string CarId, decimal? UnitPriceActualNew, int? MapVINRankingNew, string? CheckTestCar = "0");
 public record CancelCarReq(string CarId, string CarCancelType, string? CarCancelRemark);
+
+/// <summary>DTO cập nhật từng phần Car_Car (chống wipe cột khi partial PUT — Audit #1).</summary>
+public class CarCarPatchReq
+{
+    public string? DealerCode { get; set; }
+    public string? DlrCtrNo { get; set; }
+    public string? FlagDealerContractDMS40 { get; set; }
+    public string? SOCode { get; set; }
+    public string? SPCode { get; set; }
+    public string? WorkOrderNoTemp { get; set; }
+    public DateTime? ApprovedDate { get; set; }
+    public DateTime? DepositDutyEndDate { get; set; }
+    public DateTime? GrtEndDate { get; set; }
+    public string? OrderMonth { get; set; }
+    public string? ModelCode { get; set; }
+    public string? RootSpec { get; set; }
+    public string? SpecCode { get; set; }
+    public string? SpecDescription { get; set; }
+    public string? ColorCode { get; set; }
+    public string? AssemblyStatus { get; set; }
+    public int? MapVINRanking { get; set; }
+    public string? MapVINType { get; set; }
+    public string? MapByAreaRootCode { get; set; }
+    public string? FlagAllowChangeVIN { get; set; }
+    public string? ATMVNo { get; set; }
+    public string? ATMVType { get; set; }
+    public decimal? UnitPriceInit { get; set; }
+    public decimal? UnitPriceActual { get; set; }
+    public decimal? TInvoicePrice { get; set; }
+    public string? PaymentStatus { get; set; }
+    public decimal? DutyCompletePercent { get; set; }
+    public DateTime? TotalCompletedDate { get; set; }
+    public string? CPTCStatus { get; set; }
+    public string? TTCStatus { get; set; }
+    public string? FlagPmtDelayDone { get; set; }
+    public int? TermActual { get; set; }
+    public DateTime? DateStart { get; set; }
+    public DateTime? DateEnd { get; set; }
+    public string? DeliveryStatus { get; set; }
+    public string? FlagCarDeliveryOrder { get; set; }
+    public string? FlagEarlyCancel { get; set; }
+    public string? FlagInvoiceAdj { get; set; }
+    public string? FlagisHTC { get; set; }
+    public string? FlagTestCar { get; set; }
+    public string? Remark { get; set; }
+}
 
 public interface ICarCarService
 {
@@ -72,6 +118,7 @@ public interface ICarCarService
     Task<CarCar> CreateAsync(CarCar model, string user);
     Task<CarCar> UpdateFullAsync(int id, CarCar input, string user);
     Task<CarCar> UpdateFullByCarIdAsync(string carId, CarCar input, string user);
+    Task<CarCar> PatchByCarIdAsync(string carId, CarCarPatchReq patch, string user);
 
     // Các nghiệp vụ mutation lõi port 1:1 từ CarCarController.cs → Biz LIVE:
     Task<int> MapVinAsync(List<MapVinPairReq> pairs, string user);
@@ -161,7 +208,9 @@ public class CarCarService(AppDbContext db) : ICarCarService
         }
         else if (f.FlagEarlyCancel == "0")
         {
-            q = q.Where(x => x.FlagEarlyCancel == "0");
+            // Audit #3: loại thêm xe sắp đến hạn đặt cọc <= Today + 7
+            var threshold = DateTime.Today.AddDays(7);
+            q = q.Where(x => x.FlagEarlyCancel == "0" && (x.DepositDutyEndDate == null || x.DepositDutyEndDate > threshold));
         }
 
         if (f.FlagMapVIN == "1")
@@ -275,7 +324,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
             throw new CarDomainException("ErridNDMSSales.Car_Car_CarIdNullOrEmpty", "Mã xe (CarId) không được để trống.");
 
         if (await db.CarCars.AnyAsync(x => EF.Functions.Like(x.CarId, model.CarId)))
-            throw new CarDomainException("ErridNDMSSales.Car_Car_CarIdExist", $"Mã xe '{model.CarId}' đã tồn tại.", 409);
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdFound", $"Mã xe '{model.CarId}' đã tồn tại.", 409);
 
         NormalizeAndValidate(model);
         model.CreatedDate = model.CreatedDate == default ? DateTime.Now : model.CreatedDate;
@@ -291,7 +340,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
     public async Task<CarCar> UpdateFullAsync(int id, CarCar input, string user)
     {
         var entity = await db.CarCars.FirstOrDefaultAsync(x => x.Id == id)
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy xe với Id = {id}.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy xe với Id = {id}.", 404);
         return await ApplyFullUpdateAsync(entity, input, user);
     }
 
@@ -299,8 +348,65 @@ public class CarCarService(AppDbContext db) : ICarCarService
     {
         var key = (carId ?? "").Trim();
         var entity = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
         return await ApplyFullUpdateAsync(entity, input, user);
+    }
+
+    /// <summary>Cập nhật từng phần không wipe cột bỏ sót (chống lỗi partial PUT — Audit #1).</summary>
+    public async Task<CarCar> PatchByCarIdAsync(string carId, CarCarPatchReq p, string user)
+    {
+        var key = (carId ?? "").Trim();
+        var entity = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
+
+        if (p.DealerCode != null) entity.DealerCode = p.DealerCode.Trim().ToUpperInvariant();
+        if (p.DlrCtrNo != null) entity.DlrCtrNo = TrimOrNull(p.DlrCtrNo);
+        if (p.FlagDealerContractDMS40 != null) entity.FlagDealerContractDMS40 = p.FlagDealerContractDMS40.Trim();
+        if (p.SOCode != null) entity.SOCode = TrimOrNull(p.SOCode);
+        if (p.SPCode != null) entity.SPCode = TrimOrNull(p.SPCode);
+        if (p.WorkOrderNoTemp != null) entity.WorkOrderNoTemp = TrimOrNull(p.WorkOrderNoTemp);
+        if (p.ApprovedDate.HasValue) entity.ApprovedDate = p.ApprovedDate;
+        if (p.DepositDutyEndDate.HasValue) entity.DepositDutyEndDate = p.DepositDutyEndDate;
+        if (p.GrtEndDate.HasValue) entity.GrtEndDate = p.GrtEndDate;
+        if (p.OrderMonth != null) entity.OrderMonth = TrimOrNull(p.OrderMonth);
+        if (p.ModelCode != null) entity.ModelCode = p.ModelCode.Trim().ToUpperInvariant();
+        if (p.RootSpec != null) entity.RootSpec = TrimOrNull(p.RootSpec);
+        if (p.SpecCode != null) entity.SpecCode = p.SpecCode.Trim().ToUpperInvariant();
+        if (p.SpecDescription != null) entity.SpecDescription = TrimOrNull(p.SpecDescription);
+        if (p.ColorCode != null) entity.ColorCode = TrimOrNull(p.ColorCode);
+        if (p.AssemblyStatus != null) entity.AssemblyStatus = TrimOrNull(p.AssemblyStatus);
+        if (p.MapVINRanking.HasValue) entity.MapVINRanking = p.MapVINRanking;
+        if (p.MapVINType != null) entity.MapVINType = TrimOrNull(p.MapVINType);
+        if (p.MapByAreaRootCode != null) entity.MapByAreaRootCode = TrimOrNull(p.MapByAreaRootCode);
+        if (p.FlagAllowChangeVIN != null) entity.FlagAllowChangeVIN = p.FlagAllowChangeVIN.Trim();
+        if (p.ATMVNo != null) entity.ATMVNo = TrimOrNull(p.ATMVNo);
+        if (p.ATMVType != null) entity.ATMVType = TrimOrNull(p.ATMVType);
+        if (p.UnitPriceInit.HasValue) entity.UnitPriceInit = p.UnitPriceInit.Value;
+        if (p.UnitPriceActual.HasValue) entity.UnitPriceActual = p.UnitPriceActual.Value;
+        if (p.TInvoicePrice.HasValue) entity.TInvoicePrice = p.TInvoicePrice;
+        if (p.PaymentStatus != null) entity.PaymentStatus = p.PaymentStatus.Trim().ToUpperInvariant();
+        if (p.DutyCompletePercent.HasValue) entity.DutyCompletePercent = p.DutyCompletePercent.Value;
+        if (p.TotalCompletedDate.HasValue) entity.TotalCompletedDate = p.TotalCompletedDate;
+        if (p.CPTCStatus != null) entity.CPTCStatus = p.CPTCStatus.Trim();
+        if (p.TTCStatus != null) entity.TTCStatus = p.TTCStatus.Trim();
+        if (p.FlagPmtDelayDone != null) entity.FlagPmtDelayDone = p.FlagPmtDelayDone.Trim();
+        if (p.TermActual.HasValue) entity.TermActual = p.TermActual;
+        if (p.DateStart.HasValue) entity.DateStart = p.DateStart;
+        if (p.DateEnd.HasValue) entity.DateEnd = p.DateEnd;
+        if (p.DeliveryStatus != null) entity.DeliveryStatus = p.DeliveryStatus.Trim().ToUpperInvariant();
+        if (p.FlagCarDeliveryOrder != null) entity.FlagCarDeliveryOrder = p.FlagCarDeliveryOrder.Trim();
+        if (p.FlagEarlyCancel != null) entity.FlagEarlyCancel = p.FlagEarlyCancel.Trim();
+        if (p.FlagInvoiceAdj != null) entity.FlagInvoiceAdj = p.FlagInvoiceAdj.Trim();
+        if (p.FlagisHTC != null) entity.FlagisHTC = p.FlagisHTC.Trim();
+        if (p.FlagTestCar != null) entity.FlagTestCar = p.FlagTestCar.Trim();
+        if (p.Remark != null) entity.Remark = TrimOrNull(p.Remark);
+
+        NormalizeAndValidate(entity);
+        entity.LogLUDateTime = DateTime.Now;
+        entity.LogLUBy = user;
+
+        await db.SaveChangesAsync();
+        return entity;
     }
 
     private async Task<CarCar> ApplyFullUpdateAsync(CarCar entity, CarCar input, string user)
@@ -389,23 +495,23 @@ public class CarCarService(AppDbContext db) : ICarCarService
                     $"Trùng mã xe '{carId}' trong danh sách Map VIN.");
 
             var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, carId))
-                ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
 
-            // Guard MapVIN.cs:1593-1596: FlagActive='1' và FlagAllowChangeVIN='1'
+            // Guard MapVIN.cs:1593-1596 (Master.Car.1.cs:28): FlagActive='1', FlagAllowChangeVIN='1', VIN trống
             if (car.FlagActive != CarVinConst.Flag.Active)
-                throw new CarDomainException("ErridNDMSSales.Car_VIN_Map_CarNotActive",
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive",
                     $"Mã xe '{carId}' đã bị hủy (FlagActive='0'), không thể Map VIN.");
 
             if (car.FlagAllowChangeVIN != CarVinConst.Flag.Active)
-                throw new CarDomainException("ErridNDMSSales.Car_VIN_Map_FlagAllowChangeVINInactive",
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagAllowChangeVIN",
                     $"Mã xe '{carId}' đã bị khóa không cho phép ghép/đổi VIN (FlagAllowChangeVIN='0').");
 
             if (!string.IsNullOrWhiteSpace(car.VIN))
-                throw new CarDomainException("ErridNDMSSales.Car_VIN_Map_CarAlreadyMapped",
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFree",
                     $"Mã xe '{carId}' đã được ghép VIN '{car.VIN}', cần Unmap trước.");
 
             var vin = await db.CarVins.FirstOrDefaultAsync(x => EF.Functions.Like(x.VIN, vinCode))
-                ?? throw new CarDomainException("ErridNDMSSales.Car_VIN_NotFound", $"Không tìm thấy số VIN '{vinCode}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vinCode}'.", 404);
 
             var vinUsedByOther = await db.CarCars.AnyAsync(c => c.FlagActive == CarVinConst.Flag.Active && c.VIN != null && EF.Functions.Like(c.VIN, vin.VIN));
             if (vinUsedByOther)
@@ -453,7 +559,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
             if (string.IsNullOrEmpty(carId)) continue;
 
             var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, carId))
-                ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
 
             // Guard MapVIN.cs:2181-2204: FlagActive='0' hoặc FlagAllowChangeVIN='0' → UnableToUnmapVIN
             if (car.FlagActive != CarVinConst.Flag.Active || car.FlagAllowChangeVIN != CarVinConst.Flag.Active)
@@ -466,7 +572,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
                     $"Mã xe '{carId}' hiện chưa được ghép VIN nào.");
 
             if (string.Equals(car.DeliveryStatus, CarCarConst.Stage.Finished, StringComparison.OrdinalIgnoreCase))
-                throw new CarDomainException("ErridNDMSSales.Car_VIN_Unmap_AlreadyDelivered",
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidDeliveryStatus",
                     $"Mã xe '{carId}' đã hoàn tất giao xe (DeliveryStatus='F'), không thể Unmap VIN.");
 
             cars.Add(car);
@@ -475,14 +581,26 @@ public class CarCarService(AppDbContext db) : ICarCarService
         if (cars.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Car_VIN_Unmap_InvalidCarIdList", "Không có mã xe hợp lệ để hủy ghép VIN.");
 
-        // Side-effect (MapVIN.cs:2657-2663)
+        // Side-effect (MapVIN.cs:2657-2679 — Audit #3): reset Car_Car + cập nhật Car_VIN (MortageEndDate=null, FlagisHTC='0')
         var now = DateTime.Now;
+        var vinKeysToUpdate = cars.Select(c => c.VIN!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var linkedVins = await db.CarVins.Where(v => vinKeysToUpdate.Contains(v.VIN)).ToListAsync();
+        var vinMap = linkedVins.ToDictionary(v => v.VIN, StringComparer.OrdinalIgnoreCase);
+
         foreach (var car in cars)
         {
+            if (!string.IsNullOrEmpty(car.VIN) && vinMap.TryGetValue(car.VIN, out var linkedVin))
+            {
+                linkedVin.MortageEndDate = null;
+                linkedVin.FlagisHTC = CarVinConst.Flag.Inactive; // '0' theo MapVIN.cs:2679
+                linkedVin.LogLUDateTime = now;
+                linkedVin.LogLUBy = user;
+            }
             car.VIN = null;
             car.MapVINDate = null;
             car.MapVINBy = null;
             car.MapVINStorage = null;
+            car.MapVINType = "NONE";
             car.FlagMapVIN = CarVinConst.Flag.Inactive;
             car.LogLUDateTime = now;
             car.LogLUBy = user;
@@ -503,15 +621,15 @@ public class CarCarService(AppDbContext db) : ICarCarService
             throw new CarDomainException("ErridNDMSSales.Car_Car_Update01_CarIdNull", "Mã xe không được để trống.");
 
         var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{key}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{key}'.", 404);
 
         if (car.FlagActive != CarVinConst.Flag.Active)
-            throw new CarDomainException("ErridNDMSSales.Car_Car_CheckCar_FlagActiveNotMatched",
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive",
                 $"Mã xe '{key}' không ở trạng thái hoạt động (FlagActive='{car.FlagActive}').");
 
         // Guard MapVIN.cs:3895-3905: chỉ khóa với xe CHƯA map VIN
         if (!string.IsNullOrWhiteSpace(car.VIN))
-            throw new CarDomainException("ErridNDMSSales.Car_Car_Update01_VINMapped",
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFree",
                 $"Mã xe '{key}' đã được ghép VIN '{car.VIN}', không thể khóa DisableMapVin.");
 
         car.FlagAllowChangeVIN = CarVinConst.Flag.Inactive;
@@ -532,7 +650,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
                 "Danh sách xe cập nhật trạng thái CPTC/TTC không được rỗng.");
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var updates = new List<(CarCar Car, string Cptc, string? Ttc)>();
+        var updates = new List<(CarCar Car, string? Cptc, string? Ttc)>();
 
         foreach (var item in items)
         {
@@ -544,16 +662,34 @@ public class CarCarService(AppDbContext db) : ICarCarService
                 throw new CarDomainException("ErridNDMSSales.Car_Car_Update_Status_DuplicateKeyDetail",
                     $"Trùng mã xe '{carId}' trong danh sách cập nhật trạng thái.");
 
-            var cptc = (item.CPTCStatus ?? "").Trim();
-            if (string.IsNullOrEmpty(cptc))
-                throw new CarDomainException("ErridNDMSSales.CarCarUpdateStatusHQ_CPTCStatusNullOrEmpty",
-                    $"CPTCStatus của xe '{carId}' không được để trống.");
-            if (cptc != CarVinConst.Flag.Active && cptc != CarVinConst.Flag.Inactive)
-                throw new CarDomainException("ErridNDMSSales.CarCarUpdateStatusHQ_InvalidCPTCStatus",
-                    $"CPTCStatus của xe '{carId}' chỉ nhận '1' hoặc '0'.");
+            // Audit #3 (Car.1.cs:1134-1170): hỗ trợ TypeStatus ("TTC" | "CPTC") cập nhật độc lập
+            var mode = string.IsNullOrWhiteSpace(item.TypeStatus) ? null : item.TypeStatus.Trim().ToUpperInvariant();
+            if (mode != null && mode != CarCarConst.TypeStatus.CPTC && mode != CarCarConst.TypeStatus.TTC)
+                throw new CarDomainException("ErridNDMSSales.Car_Car_Update_Status_InvalidTypeStatus",
+                    $"TypeStatus '{mode}' không hợp lệ (chỉ nhận 'CPTC' hoặc 'TTC').");
 
+            string? cptc = null;
             string? ttc = null;
-            if (!string.IsNullOrWhiteSpace(item.TTCStatus))
+
+            if (mode == null || mode == CarCarConst.TypeStatus.CPTC)
+            {
+                cptc = (item.CPTCStatus ?? "").Trim();
+                if (string.IsNullOrEmpty(cptc))
+                    throw new CarDomainException("ErridNDMSSales.CarCarUpdateStatusHQ_CPTCStatusNullOrEmpty",
+                        $"CPTCStatus của xe '{carId}' không được để trống.");
+                if (cptc != CarVinConst.Flag.Active && cptc != CarVinConst.Flag.Inactive)
+                    throw new CarDomainException("ErridNDMSSales.CarCarUpdateStatusHQ_InvalidCPTCStatus",
+                        $"CPTCStatus của xe '{carId}' chỉ nhận '1' hoặc '0'.");
+            }
+
+            if (mode == CarCarConst.TypeStatus.TTC)
+            {
+                ttc = (item.TTCStatus ?? "").Trim();
+                if (string.IsNullOrEmpty(ttc) || (ttc != CarVinConst.Flag.Active && ttc != CarVinConst.Flag.Inactive))
+                    throw new CarDomainException("ErridNDMSSales.Car_Car_Update_Status_InvalidTypeTTCStatus",
+                        $"TTCStatus của xe '{carId}' chỉ nhận '1' hoặc '0'.");
+            }
+            else if (mode == null && !string.IsNullOrWhiteSpace(item.TTCStatus))
             {
                 ttc = item.TTCStatus.Trim();
                 if (ttc != CarVinConst.Flag.Active && ttc != CarVinConst.Flag.Inactive)
@@ -562,7 +698,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
             }
 
             var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, carId))
-                ?? throw new CarDomainException("ErridNDMSSales.Car_Car_Update_Status_InvalidCarId",
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound",
                     $"Không tìm thấy mã xe '{carId}'.", 404);
 
             updates.Add((car, cptc, ttc));
@@ -571,7 +707,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
         var now = DateTime.Now;
         foreach (var (car, cptc, ttc) in updates)
         {
-            car.CPTCStatus = cptc;
+            if (cptc != null) car.CPTCStatus = cptc;
             if (ttc != null) car.TTCStatus = ttc;
             car.LogLUDateTime = now;
             car.LogLUBy = user;
@@ -650,11 +786,20 @@ public class CarCarService(AppDbContext db) : ICarCarService
                     $"Mã SpecCode mới của xe '{carId}' không được để trống.");
 
             var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, carId))
-                ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{carId}'.", 404);
 
             if (car.FlagActive != CarVinConst.Flag.Active)
-                throw new CarDomainException("ErridNDMSSales.Car_Car_CheckCar_FlagActiveNotMatched",
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive",
                     $"Mã xe '{carId}' đã hủy, không được phép đổi SpecCode.");
+
+            // Audit #3 (Car.1.cs:1825-1840): phải đang cho phép đổi VIN và chưa Map VIN
+            if (car.FlagAllowChangeVIN != CarVinConst.Flag.Active)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagAllowChangeVIN",
+                    $"Mã xe '{carId}' đã khóa FlagAllowChangeVIN='0', không được phép đổi SpecCode.");
+
+            if (!string.IsNullOrWhiteSpace(car.VIN))
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFree",
+                    $"Mã xe '{carId}' đã ghép VIN '{car.VIN}', không được phép đổi SpecCode.");
 
             // Guard Car.1.cs:1851-1860: Spec mới phải khác Spec hiện tại
             if (string.Equals(newSpec, car.SpecCode, StringComparison.OrdinalIgnoreCase))
@@ -687,11 +832,11 @@ public class CarCarService(AppDbContext db) : ICarCarService
                 "Mã xe (CarId) cần kích hoạt lại không được để trống.");
 
         var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{key}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{key}'.", 404);
 
         // Guard Car.1.cs:3442: phải đang ở trạng thái đã hủy (FlagActive='0')
         if (car.FlagActive != CarVinConst.Flag.Inactive)
-            throw new CarDomainException("ErridNDMSSales.Car_Car_CheckCar_FlagActiveNotMatched",
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive",
                 $"Chỉ có thể kích hoạt lại xe đã hủy (FlagActive='0'); xe '{key}' đang hoạt động (FlagActive='{car.FlagActive}').");
 
         // Side-effect nguyên văn Car.1.cs:3455-3459
@@ -718,17 +863,26 @@ public class CarCarService(AppDbContext db) : ICarCarService
         if (string.IsNullOrEmpty(key))
             throw new CarDomainException("ErridNDMSSales.Car_Car_Cancel_CarIdNull", "Mã xe không được để trống.");
         if (cancelType == CarCarConst.CancelType.NONE || !CarCarConst.CancelType.Labels.ContainsKey(cancelType))
-            throw new CarDomainException("ErridNDMSSales.Car_Car_Cancel_InvalidCancelType",
+            throw new CarDomainException("ErridNDMSSales.Car_Car_Cancel_InvalidCarCancelType",
                 "Loại hủy xe phải là CN (Hủy thường), ED (Lỗi đại lý) hoặc EH (Lỗi HTC).");
 
         var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{key}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{key}'.", 404);
 
         if (car.FlagActive != CarVinConst.Flag.Active)
-            throw new CarDomainException("ErridNDMSSales.Car_Car_Cancel_AlreadyCancelled", $"Mã xe '{key}' đã bị hủy trước đó.");
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive", $"Mã xe '{key}' đã bị hủy trước đó.");
+
+        // Audit #3 (Car.1.cs:459): chỉ hủy khi PaymentStatus='P' và DeliveryStatus='N'
+        if (!string.Equals(car.PaymentStatus, CarCarConst.Stage.Pending, StringComparison.OrdinalIgnoreCase))
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidPaymentStatus",
+                $"Không thể hủy xe '{key}' khi PaymentStatus='{car.PaymentStatus}' (yêu cầu 'P').");
+
+        if (!string.Equals(car.DeliveryStatus, CarCarConst.Stage.Null, StringComparison.OrdinalIgnoreCase))
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidDeliveryStatus",
+                $"Không thể hủy xe '{key}' khi DeliveryStatus='{car.DeliveryStatus}' (yêu cầu 'N').");
 
         if (!string.IsNullOrWhiteSpace(car.VIN))
-            throw new CarDomainException("ErridNDMSSales.Car_Car_Cancel_VINMapped",
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFree",
                 $"Mã xe '{key}' đang gắn VIN '{car.VIN}', cần Unmap VIN trước khi hủy xe.");
 
         car.FlagActive = CarVinConst.Flag.Inactive;
@@ -750,10 +904,10 @@ public class CarCarService(AppDbContext db) : ICarCarService
     {
         var key = (req.CarId ?? "").Trim().ToUpperInvariant();
         var car = await db.CarCars.FirstOrDefaultAsync(x => EF.Functions.Like(x.CarId, key))
-            ?? throw new CarDomainException("ErridNDMSSales.Car_Car_NotFound", $"Không tìm thấy mã xe '{key}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy mã xe '{key}'.", 404);
 
         if (car.FlagActive != CarVinConst.Flag.Active)
-            throw new CarDomainException("ErridNDMSSales.Car_Car_CheckCar_FlagActiveNotMatched",
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive",
                 $"Mã xe '{key}' đã bị hủy, không thể cập nhật.");
 
         // Guard MapVIN.cs:3834-3845: chặn xe lái thử khi CheckTestCar='1'

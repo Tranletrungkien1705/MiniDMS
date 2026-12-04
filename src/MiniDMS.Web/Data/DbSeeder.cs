@@ -382,6 +382,234 @@ public class DbSeeder(
             );
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu Pmt_Guarantee & Pmt_Payment (port 1:1 2023.3.DMS.Sales Wave 2)
+        if (!await db.PmtGuarantees.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var g1 = new PmtGuarantee
+            {
+                GuaranteeNo = "2605GRT37567",
+                BankGuaranteeNo = "MB-BL-2026-00581",
+                DealerCode = "VS058",
+                BankCode = "MBB",
+                BankName = "Ngân hàng TMCP Quân Đội (MBBank)",
+                GuaranteeType = PmtGuaranteeConst.GuaranteeType.BL,
+                BankCodeMonitor = "MBB-GS",
+                PMGBankCodeMonitor = "MBBank Trung tâm Giám sát",
+                FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                DateOpen = today.AddDays(-15),
+                DateExpired = today.AddDays(45),
+                Term = 60,
+                TermActual = 60,
+                TermWarning = 57,
+                NumberOfDaysDeferredPayment = 0,
+                TotalAmount = 416_000_000m,
+                AllocatedAmount = 0m,
+                AvailableGuarantee = 416_000_000m,
+                Fee = 1.5m,
+                TypeFee = PmtGuaranteeConst.TypeFee.Percent,
+                GuaranteeStatus = CarCarConst.Stage.Approved,
+                Remark = "Bảo lãnh thanh toán 80% xe Accent 2605C64656BN7I-CKD",
+                CreatedDate = today.AddDays(-15),
+                CreatedBy = "seed",
+                ApprovedDate = today.AddDays(-14),
+                ApprovedBy = "admin@minidms.vn",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtGuaranteeDetail
+                    {
+                        GuaranteeNo = "2605GRT37567",
+                        CarId = "2605C64656BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        ColorCode = "R2P/BLK",
+                        SOCode = "SO-202605-002",
+                        DlrCtrNo = "HD-VS058-2026-002",
+                        UnitPriceActual = 520_000_000m,
+                        GuaranteeValue = 416_000_000m,
+                        GuaranteeValueOrg = 416_000_000m,
+                        GuaranteePercent = 80m,
+                        PMPDAmount_SumForGuarantee = 0m,
+                        PMPDGuaranteeRemain = 416_000_000m,
+                        DateStart = today.AddDays(-14),
+                        DateExpired = today.AddDays(45),
+                        DateWarning = today.AddDays(42),
+                        FlagDtlDiscount = CarVinConst.Flag.Active,
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                        GuaranteeDetailStatus = CarCarConst.Stage.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            var g2 = new PmtGuarantee
+            {
+                GuaranteeNo = "2606GRT40001",
+                BankGuaranteeNo = "VCB-LC-2026-00912",
+                DealerCode = "DL001",
+                BankCode = "VCB",
+                BankName = "Vietcombank Chi nhánh Hà Nội",
+                GuaranteeType = PmtGuaranteeConst.GuaranteeType.LCTC,
+                FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                DateOpen = today.AddDays(-5),
+                DateExpired = today.AddDays(85),
+                Term = 90,
+                TermActual = 90,
+                TermWarning = 87,
+                NumberOfDaysDeferredPayment = 45,
+                TotalAmount = 1_175_200_000m,
+                AllocatedAmount = 0m,
+                AvailableGuarantee = 1_175_200_000m,
+                Fee = 1.8m,
+                TypeFee = PmtGuaranteeConst.TypeFee.Percent,
+                GuaranteeStatus = CarCarConst.Stage.Pending,
+                Remark = "LC trả chậm 45 ngày xe Palisade 2606C70001LX2-CBU (chờ HQ duyệt)",
+                CreatedDate = today.AddDays(-5),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtGuaranteeDetail
+                    {
+                        GuaranteeNo = "2606GRT40001",
+                        CarId = "2606C70001LX2-CBU",
+                        ModelCode = "LX2-CBU",
+                        SpecCode = "PALISADE-CBU-01",
+                        SpecDescription = "Palisade 2.2D Exclusive 7 chỗ",
+                        ColorCode = "ABT/BRN",
+                        SOCode = "SO-202606-005",
+                        UnitPriceActual = 1_469_000_000m,
+                        GuaranteeValue = 1_175_200_000m,
+                        GuaranteeValueOrg = 1_175_200_000m,
+                        GuaranteePercent = 80m,
+                        PMPDAmount_SumForGuarantee = 0m,
+                        PMPDGuaranteeRemain = 1_175_200_000m,
+                        DateExpired = today.AddDays(85),
+                        DateWarning = today.AddDays(82),
+                        NumberOfDaysDeferredPayment = 45,
+                        FlagDtlDiscount = CarVinConst.Flag.Active,
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                        GuaranteeDetailStatus = CarCarConst.Stage.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.PmtGuarantees.AddRange(g1, g2);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPayments.AnyAsync())
+        {
+            var today = DateTime.Today;
+            var p1 = new PmtPayment
+            {
+                PaymentNo = "2605PMT00001",
+                DealerCode = "VS058",
+                CompanyName = "Hyundai Bình Dương (VS058)",
+                PaymentType = PmtPaymentConst.PaymentType.Payment,
+                PaymentTypeName = PmtPaymentConst.PaymentType.Labels[PmtPaymentConst.PaymentType.Payment],
+                PaymentType_TTCORTTBL = "TTC",
+                BankPaymentNo = "UNC260500001",
+                TotalAmount = 104_000_000m,
+                DiscountValue = 0m,
+                PaymentValue = 104_000_000m,
+                BankCodeSend = "MBB",
+                BankNameSend = "MBBank",
+                BankAccountSend = "0123456789001",
+                BankCodeReceive = "MBB",
+                BankNameReceive = "MBBank HTC",
+                BankAccountReceive = "999888777666",
+                Funds = PmtPaymentConst.Funds.Self,
+                TransferType = PmtPaymentConst.TransferType.InHouse,
+                PaymentStatus = CarCarConst.Stage.Finished,
+                AccountingRecordNo = "PT-2026-00501",
+                Remark = "Thanh toán đặt cọc 20% xe 2605C64656BN7I-CKD",
+                CreatedDate = today.AddDays(-11),
+                CreatedBy = "seed",
+                ApprovedDate = today.AddDays(-10),
+                ApprovedBy = "admin@minidms.vn",
+                PaymentEndDate = today.AddDays(-10),
+                ConfirmDate = today.AddDays(-10),
+                ConfirmBy = "admin@minidms.vn",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentDetail
+                    {
+                        PaymentNo = "2605PMT00001",
+                        CarId = "2605C64656BN7I-CKD",
+                        DlrCtrNo = "HD-VS058-2026-002",
+                        SOCode = "SO-202605-002",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        ColorCode = "R2P/BLK",
+                        Amount = 104_000_000m,
+                        UnitPriceActual = 520_000_000m,
+                        PMT_Percent_Current = 20m,
+                        PMT_Percent_Accum = 20m,
+                        PMPDAmountTotal = 104_000_000m,
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            var p2 = new PmtPayment
+            {
+                PaymentNo = "2606PMT00002",
+                DealerCode = "DL001",
+                CompanyName = "Hyundai Đông Đô (DL001)",
+                PaymentType = PmtPaymentConst.PaymentType.Payment,
+                PaymentTypeName = PmtPaymentConst.PaymentType.Labels[PmtPaymentConst.PaymentType.Payment],
+                PaymentType_TTCORTTBL = "TTC",
+                BankPaymentNo = "UNC260600002",
+                TotalAmount = 293_800_000m,
+                DiscountValue = 0m,
+                PaymentValue = 293_800_000m,
+                BankCodeSend = "VCB",
+                BankNameSend = "Vietcombank",
+                BankAccountSend = "001100223344",
+                BankCodeReceive = "MBB",
+                BankNameReceive = "MBBank HTC",
+                BankAccountReceive = "999888777666",
+                Funds = PmtPaymentConst.Funds.Loan,
+                BankLending = "VCB",
+                InterestRate = 7.5m,
+                LoanPeriod = 6m,
+                TransferType = PmtPaymentConst.TransferType.Ipbs,
+                PaymentStatus = CarCarConst.Stage.Pending,
+                Remark = "Thanh toán đặt cọc 20% xe Palisade 2606C70001LX2-CBU (chờ duyệt)",
+                CreatedDate = today.AddDays(-2),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentDetail
+                    {
+                        PaymentNo = "2606PMT00002",
+                        CarId = "2606C70001LX2-CBU",
+                        SOCode = "SO-202606-005",
+                        ModelCode = "LX2-CBU",
+                        SpecCode = "PALISADE-CBU-01",
+                        SpecDescription = "Palisade 2.2D Exclusive 7 chỗ",
+                        ColorCode = "ABT/BRN",
+                        Amount = 293_800_000m,
+                        UnitPriceActual = 1_469_000_000m,
+                        PMT_Percent_Current = 20m,
+                        PMT_Percent_Accum = 20m,
+                        PMPDAmountTotal = 293_800_000m,
+                        InterestRate = 7.5m,
+                        LoanPeriod = 6m,
+                        FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                        LogLUBy = "seed"
+                    }
+                ]
+            };
+            db.PmtPayments.AddRange(p1, p2);
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -422,7 +650,17 @@ public class DbSeeder(
         if (shouldClose) await conn.OpenAsync();
         try
         {
-            foreach (var entityType in new[] { db.Model.FindEntityType(typeof(CarVin)), db.Model.FindEntityType(typeof(CarCar)) })
+            var managedTypes = new[]
+            {
+                db.Model.FindEntityType(typeof(CarVin)),
+                db.Model.FindEntityType(typeof(CarCar)),
+                db.Model.FindEntityType(typeof(PmtPayment)),
+                db.Model.FindEntityType(typeof(PmtPaymentDetail)),
+                db.Model.FindEntityType(typeof(PmtGuarantee)),
+                db.Model.FindEntityType(typeof(PmtGuaranteeDetail)),
+                db.Model.FindEntityType(typeof(PmtGuaranteeAttachFile))
+            };
+            foreach (var entityType in managedTypes)
             {
                 if (entityType == null) continue;
                 var tableName = entityType.GetTableName();
@@ -458,12 +696,30 @@ public class DbSeeder(
         }
     }
 
-    /// <summary>DB Postgres cloud cũ: tạo Orgs + thêm cột OrgId (bảng nghiệp vụ + AspNetUsers) nếu thiếu. Idempotent.</summary>
+    /// <summary>DB Postgres cloud cũ: tạo schema/bảng mới (CarVins, CarCars, PmtPayments, PmtGuarantees...) + thêm cột OrgId nếu thiếu. Idempotent.</summary>
     private async Task MigratePostgresAsync()
     {
         if (!db.Database.IsNpgsql()) return;
+
+        // 1. Tạo bảng/chỉ mục mới sinh từ EF Model với IF NOT EXISTS (idempotent cho cả Wave 1 & Wave 2)
+        var script = db.Database.GenerateCreateScript();
+        var statements = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var raw in statements)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var stmt = Regex.Replace(raw, @"CREATE\s+TABLE\s+", "CREATE TABLE IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            stmt = Regex.Replace(stmt, @"CREATE\s+UNIQUE\s+INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            stmt = Regex.Replace(stmt, @"CREATE\s+INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+        }
+
+        // 2. Bảo đảm bảng Orgs & cột OrgId cho các bảng kế thừa cũ
         var def = TenantContext.DefaultOrgId;
-        var tables = new[] { "ProductCategories", "Products", "StockTransactions", "Customers", "Orders", "OrderLines", "CarVins", "CarCars" };
+        var tables = new[]
+        {
+            "ProductCategories", "Products", "StockTransactions", "Customers", "Orders", "OrderLines",
+            "CarVins", "CarCars", "PmtPayments", "PmtPaymentDetails", "PmtGuarantees", "PmtGuaranteeDetails", "PmtGuaranteeAttachFiles"
+        };
         var sql = new List<string>
         {
             "CREATE TABLE IF NOT EXISTS minidms.\"Orgs\" (\"Id\" uuid PRIMARY KEY, \"Name\" text NOT NULL DEFAULT '', \"ApiKey\" text NOT NULL DEFAULT '', \"CreatedAt\" timestamp NOT NULL DEFAULT now())",

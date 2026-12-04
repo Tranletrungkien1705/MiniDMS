@@ -1,0 +1,160 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PmtPaymentCreateReq
+@{
+    var cars = ViewBag.Cars as List<CarCar> ?? new List<CarCar>();
+    var approvedGrts = ViewBag.ApprovedGuarantees as List<PmtGuarantee> ?? new List<PmtGuarantee>();
+    var isEdit = ViewBag.PaymentId != null;
+}
+
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin chung phiếu thanh toán (Pmt_Payment)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3">
+            <label class="form-label small">Số thanh toán (PaymentNo) *</label>
+            @if (isEdit)
+            {
+                <input asp-for="PaymentNo" class="form-control form-control-sm font-monospace" readonly />
+            }
+            else
+            {
+                <input asp-for="PaymentNo" class="form-control form-control-sm font-monospace" required />
+            }
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Mã đại lý (DealerCode) *</label>
+            <input asp-for="DealerCode" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Loại thanh toán *</label>
+            <select asp-for="PaymentType" class="form-select form-select-sm">
+                @foreach (var kv in PmtPaymentConst.PaymentType.Labels)
+                {
+                    <option value="@kv.Key">@kv.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Số UNC (BankPaymentNo)</label>
+            <input asp-for="BankPaymentNo" class="form-control form-control-sm font-monospace" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Loại bảo lãnh / Phân loại</label>
+            <div class="input-group input-group-sm">
+                <select asp-for="GuaranteeType" class="form-select">
+                    <option value="">-- Không (Cọc) --</option>
+                    @foreach (var kv in PmtGuaranteeConst.GuaranteeType.Labels)
+                    {
+                        <option value="@kv.Key">@kv.Key</option>
+                    }
+                </select>
+                <select asp-for="PaymentType_TTCORTTBL" class="form-select">
+                    <option value="">Tự động</option>
+                    <option value="TTC">TTC</option>
+                    <option value="TTBL">TTBL</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small">Tổng tiền (TotalAmount) *</label>
+            <input asp-for="TotalAmount" id="pmtTotalAmount" type="number" step="0.01" class="form-control form-control-sm font-monospace" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Chiết khấu (DiscountValue)</label>
+            <input asp-for="DiscountValue" id="pmtDiscountValue" type="number" step="0.01" class="form-control form-control-sm font-monospace" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Thực thanh toán (PaymentValue)</label>
+            <input id="pmtNetValuePreview" class="form-control form-control-sm font-monospace bg-light fw-bold text-primary" readonly />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Số ngày ân hạn / trả chậm</label>
+            <input asp-for="NumberOfDaysDeferredPayment" type="number" class="form-control form-control-sm" />
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">2. Ngân hàng gửi / nhận & Nguồn tiền (Funds)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small">NH gửi (BankCodeSend)</label><input asp-for="BankCodeSend" class="form-control form-control-sm" placeholder="MBB / VCB" /></div>
+        <div class="col-md-2"><label class="form-label small">Tên NH gửi</label><input asp-for="BankNameSend" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">STK gửi</label><input asp-for="BankAccountSend" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small">NH nhận</label><input asp-for="BankCodeReceive" class="form-control form-control-sm" placeholder="MBB" /></div>
+        <div class="col-md-2"><label class="form-label small">Tên NH nhận</label><input asp-for="BankNameReceive" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">STK nhận *</label><input asp-for="BankAccountReceive" class="form-control form-control-sm font-monospace" required /></div>
+
+        <div class="col-md-3">
+            <label class="form-label small">Nguồn tiền (Funds) *</label>
+            <select asp-for="Funds" id="pmtFunds" class="form-select form-select-sm">
+                @foreach (var kv in PmtPaymentConst.Funds.Labels)
+                {
+                    <option value="@kv.Key">@kv.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label small">NH cho vay (khi Funds=0/2)</label><input asp-for="BankLending" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Lãi suất (%/năm)</label><input asp-for="InterestRate" type="number" step="0.01" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Kỳ hạn vay (tháng)</label><input asp-for="LoanPeriod" type="number" step="0.5" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label class="form-label small">Tên đơn vị (CompanyName)</label><input asp-for="CompanyName" class="form-control form-control-sm" /></div>
+        <div class="col-md-8"><label class="form-label small">Nội dung thanh toán (Remark)</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">3. Danh sách xe thanh toán (Pmt_PaymentDetail — liên kết Car_Car & Pmt_Guarantee)</span>
+        <button type="button" id="btnAddPmtLine" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Thêm dòng xe</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" id="pmtDetailsTable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:28%">Mã xe (CarId) *</th>
+                    <th style="width:22%">Số bảo lãnh (nếu TTBL)</th>
+                    <th style="width:20%">Số PLHĐ (DlrCtrNo)</th>
+                    <th style="width:22%">Số tiền TT (Amount) *</th>
+                    <th style="width:8%"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Details.Count; i++)
+                {
+                    <tr class="pmt-detail-row">
+                        <td>
+                            <input name="Details[@i].CarId" value="@Model.Details[i].CarId" list="pmt-car-list" class="form-control form-control-sm font-monospace" required />
+                        </td>
+                        <td>
+                            <input name="Details[@i].GuaranteeNo" value="@Model.Details[i].GuaranteeNo" list="pmt-grt-list" class="form-control form-control-sm font-monospace" placeholder="Trống nếu TT cọc" />
+                        </td>
+                        <td>
+                            <input name="Details[@i].DlrCtrNo" value="@Model.Details[i].DlrCtrNo" class="form-control form-control-sm" />
+                        </td>
+                        <td>
+                            <input name="Details[@i].Amount" value="@Model.Details[i].Amount" type="number" step="0.01" class="form-control form-control-sm font-monospace pmt-line-amount" required />
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-remove-line"><i class="bi bi-x"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<datalist id="pmt-car-list">
+    @foreach (var c in cars)
+    {
+        <option value="@c.CarId">@c.CarId (@c.DealerCode · @c.ModelCode · @c.UnitPriceActual.ToString("N0") ₫ · TT:@c.PaymentStatus)</option>
+    }
+</datalist>
+<datalist id="pmt-grt-list">
+    @foreach (var g in approvedGrts)
+    {
+        <option value="@g.GuaranteeNo">@g.GuaranteeNo (@g.DealerCode · @g.BankCode · Khả dụng: @g.AvailableGuarantee.ToString("N0") ₫)</option>
+    }
+</datalist>

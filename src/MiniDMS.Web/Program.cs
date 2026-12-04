@@ -69,6 +69,8 @@ builder.Services.AddScoped<IExcelService, ExcelService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ICarVinService, CarVinService>();
 builder.Services.AddScoped<ICarCarService, CarCarService>();
+builder.Services.AddScoped<IPmtGuaranteeService, PmtGuaranteeService>();
+builder.Services.AddScoped<IPmtPaymentService, PmtPaymentService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

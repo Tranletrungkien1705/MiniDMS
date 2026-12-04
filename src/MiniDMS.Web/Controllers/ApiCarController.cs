@@ -31,7 +31,7 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
     {
         var entity = await carVinService.GetByVinAsync(vin);
         if (entity == null)
-            return NotFound(new { errorCode = "ErridNDMSSales.Car_VIN_NotFound", error = $"Không tìm thấy số VIN '{vin}'." });
+            return NotFound(new { errorCode = "ErridNDMSSales.CommonAppData_CarVINNotFound", error = $"Không tìm thấy số VIN '{vin}'." });
         return Ok(entity);
     }
 
@@ -44,8 +44,8 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
         });
 
     [HttpPut("car-vins/{vin}")]
-    public async Task<IActionResult> UpdateCarVin(string vin, [FromBody] CarVin model)
-        => await ExecAsync(async () => Ok(await carVinService.UpdateFullByVinAsync(vin, model, CurrentUser)));
+    public async Task<IActionResult> UpdateCarVin(string vin, [FromBody] CarVinPatchReq model)
+        => await ExecAsync(async () => Ok(await carVinService.PatchByVinAsync(vin, model, CurrentUser)));
 
     [HttpPost("car-vins/update-actual-spec")]
     public async Task<IActionResult> UpdateActualSpec([FromBody] CarVinUpdateActualSpecReq req)
@@ -92,7 +92,7 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
     {
         var row = await carCarService.GetByCarIdAsync(carId);
         if (row == null)
-            return NotFound(new { errorCode = "ErridNDMSSales.Car_Car_NotFound", error = $"Không tìm thấy mã xe '{carId}'." });
+            return NotFound(new { errorCode = "ErridNDMSSales.CommonAppData_CarCarIdNotFound", error = $"Không tìm thấy mã xe '{carId}'." });
         return Ok(row);
     }
 
@@ -105,8 +105,8 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
         });
 
     [HttpPut("car-cars/{carId}")]
-    public async Task<IActionResult> UpdateCarCar(string carId, [FromBody] CarCar model)
-        => await ExecAsync(async () => Ok(await carCarService.UpdateFullByCarIdAsync(carId, model, CurrentUser)));
+    public async Task<IActionResult> UpdateCarCar(string carId, [FromBody] CarCarPatchReq model)
+        => await ExecAsync(async () => Ok(await carCarService.PatchByCarIdAsync(carId, model, CurrentUser)));
 
     [HttpPost("car-cars/map-vin")]
     public async Task<IActionResult> MapVin([FromBody] List<MapVinPairReq> pairs)

@@ -14,6 +14,10 @@
     </div>
     <div class="d-flex gap-2">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa đủ cột</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Xác nhận xóa VIN @Model.VIN?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa VIN</button>
+        </form>
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
     </div>
 </div>
@@ -148,11 +152,14 @@
                 <input type="hidden" name="id" value="@Model.Id" />
                 <input type="hidden" name="vin" value="@Model.VIN" />
                 <div class="col-6"><label class="form-label small">StoreDate</label><input name="storeDate" type="date" value="@(Model.StoreDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small">CQExpectedDate</label><input name="cqExpectedDate" type="date" value="@(Model.CQExpectedDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
                 <div class="col-6"><label class="form-label small">CQStartDate</label><input name="cqStartDate" type="date" value="@(Model.CQStartDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
                 <div class="col-6"><label class="form-label small">CQEndDate</label><input name="cqEndDate" type="date" value="@(Model.CQEndDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
                 <div class="col-6"><label class="form-label small">CustomsClearanceDate</label><input name="customsClearanceDate" type="date" value="@(Model.CustomsClearanceDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
                 <div class="col-6"><label class="form-label small">CODate</label><input name="coDate" type="date" value="@(Model.CODate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
-                <div class="col-6"><label class="form-label small">Remark</label><input name="remark" value="@Model.Remark" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small">CONo (Số CO)</label><input name="coNo" value="@Model.CONo" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small">StorageCodeInit</label><input name="storageCodeInit" value="@Model.StorageCodeInit" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label small">Remark</label><input name="remark" value="@Model.Remark" class="form-control form-control-sm" /></div>
                 <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">Cập nhật XNK</button></div>
             </form>
         </div>
