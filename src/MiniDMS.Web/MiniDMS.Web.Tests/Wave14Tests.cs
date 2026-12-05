@@ -148,11 +148,23 @@ public class Wave14Tests
             svc.CreateDLAsync(new RQBankingTransCreateReq { RQ_BankingTransNo = c.RQ_BankingTransNo, DealerCode = "VS058", BankCode = "VCB" }, "u1"));
         Assert.Equal(409, ex409.StatusCode);
 
-        // Anti-wipe update
+        // Anti-wipe update + AttachFiles non-null replace (verify no double-remove bug)
         var u = await svc.UpdateDLAsync(c.RQ_BankingTransNo, new RQBankingTransUpdateReq { Remark = "Updated" }, "u2");
         Assert.Equal("010123", u.BizResNumber);
         Assert.Single(u.PmtDtls);
         Assert.Single(u.AttachFiles);
+
+        var uAttach = await svc.UpdateDLAsync(c.RQ_BankingTransNo, new RQBankingTransUpdateReq
+        {
+            AttachFiles =
+            [
+                new RQBankingTransAttachFileInput { BkTransFileName = "hd2.pdf", BkTransFilePath = "/files/hd2.pdf", BkTransFileType = "GNBLTT" },
+                new RQBankingTransAttachFileInput { BkTransFileName = "hd3.pdf", BkTransFilePath = "/files/hd3.pdf", BkTransFileType = "HDBH" }
+            ]
+        }, "u2");
+        Assert.Equal(2, uAttach.AttachFiles.Count);
+        Assert.Equal("hd2.pdf", uAttach.AttachFiles[0].BkTransFileName);
+        Assert.Equal("Updated", uAttach.Remark);
 
         var pushed = await svc.PushBankDLAsync(c.RQ_BankingTransNo, "u2");
         Assert.Equal("A", pushed.BkTransStatus);

@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Tổng hợp thanh toán Tem Premium (Pmt_PaymentPremiumS)";
     var f = ViewBag.Filter as PmtPaymentPremiumSSearchFilter ?? new PmtPaymentPremiumSSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["DateFrom"] = f.DateFrom, ["DateTo"] = f.DateTo };
+    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["PaymentPremiumSNo"] = f.PaymentPremiumSNo, ["VIN"] = f.VIN, ["CreateDTimeFrom"] = f.CreateDTimeFrom, ["CreateDTimeTo"] = f.CreateDTimeTo, ["PmtPeriodStartDTime"] = f.PmtPeriodStartDTime, ["PmtPeriodEndDTime"] = f.PmtPeriodEndDTime };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -17,9 +17,13 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Từ ngày</label><input name="DateFrom" type="date" value="@f.DateFrom" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Đến ngày</label><input name="DateTo" type="date" value="@f.DateTo" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Số tổng hợp</label><input name="PaymentPremiumSNo" value="@f.PaymentPremiumSNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Kỳ từ ngày</label><input name="PmtPeriodStartDTime" type="date" value="@f.PmtPeriodStartDTime" class="form-control form-control-sm" /></div>
+    <div class="col-md-4"><label class="form-label small mb-1">Kỳ đến ngày</label><input name="PmtPeriodEndDTime" type="date" value="@f.PmtPeriodEndDTime" class="form-control form-control-sm" /></div>
     <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">

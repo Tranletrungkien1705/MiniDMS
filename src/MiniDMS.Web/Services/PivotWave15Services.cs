@@ -387,6 +387,9 @@ public class PivotPDIService(AppDbContext db) : IPivotPDIService
 public class ReportPivotRetailContractFilter
 {
     public string? TypeReport { get; set; }
+    public string? DateBegin { get; set; }
+    public string? CreatedDateFrom { get; set; }
+    public string? CountTuan { get; set; }
     public string? DealerCode { get; set; }
     public string? AreaCode { get; set; }
     public string? KeyWord { get; set; }
@@ -396,7 +399,7 @@ public class ReportPivotRetailContractFilter
 
 public class ReportPivotRetailContractCreateReq
 {
-    public string TypeReport { get; set; } = "THANG";
+    public string TypeReport { get; set; } = "1";
     public string DCDEALERCODE { get; set; } = "";
     public string? DEALERNAME { get; set; }
     public string SPECCODE { get; set; } = "";
@@ -424,14 +427,50 @@ public interface IReportPivotRetailContractService
 
 public class ReportPivotRetailContractService(AppDbContext db) : IReportPivotRetailContractService
 {
+    private static string NormalizeTypeReport(string? raw)
+    {
+        var t = (raw ?? "").Trim().ToUpperInvariant();
+        if (t == "0" || t == "TUAN") return "0";
+        if (t == "1" || t == "THANG") return "1";
+        return t;
+    }
+
     public async Task<PagedResult<ReportPivotRetailContractItem>> SearchAsync(ReportPivotRetailContractFilter f)
     {
-        var q = db.ReportPivotRetailContractItems.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(f.TypeReport))
+        var tr = string.IsNullOrWhiteSpace(f.TypeReport) ? "" : NormalizeTypeReport(f.TypeReport);
+        string? createdFromIso = null;
+        if (f.DateBegin is not null || f.CreatedDateFrom is not null || f.CountTuan is not null)
         {
-            var tr = f.TypeReport.Trim();
-            q = q.Where(x => x.TypeReport == tr);
+            if (string.IsNullOrWhiteSpace(f.DateBegin)
+                || !int.TryParse(f.DateBegin.Trim(), out var yearBegin) || yearBegin < 1900 || yearBegin > 2100
+                || string.IsNullOrWhiteSpace(f.CreatedDateFrom)
+                || !DateTime.TryParse(f.CreatedDateFrom.Trim(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dtFrom))
+            {
+                throw new CarDomainException("ErridNDMSSales.Report_PivotRetailContract_DateFromlessDateBeginIsEmpty",
+                    "DateBegin (năm 1900..2100) và CreatedDateFrom không được rỗng hoặc sai định dạng.");
+            }
+            if (yearBegin > dtFrom.Year)
+            {
+                throw new CarDomainException("ErridNDMSSales.Report_PivotRetailContract_DateFromlessDateBegin",
+                    "Năm bắt đầu (DateBegin) phải nhỏ hơn hoặc bằng năm của CreatedDateFrom.");
+            }
+            if (tr == "0")
+            {
+                if (string.IsNullOrWhiteSpace(f.CountTuan) || !int.TryParse(f.CountTuan.Trim(), out var cntWeek) || cntWeek <= 0 || cntWeek > 15)
+                    throw new CarDomainException("ErridNDMSSales.Report_PivotRetailContract_CountTuanInValid",
+                        "CountTuan phải từ 1 đến 15 khi TypeReport = 0 (theo tuần).");
+            }
+            createdFromIso = dtFrom.ToString("yyyy-MM-dd");
         }
+        else if (tr == "0")
+        {
+            throw new CarDomainException("ErridNDMSSales.Report_PivotRetailContract_DateFromlessDateBeginIsEmpty",
+                "Khi TypeReport = 0 (theo tuần), cần nhập DateBegin, CreatedDateFrom và CountTuan.");
+        }
+
+        var q = db.ReportPivotRetailContractItems.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrEmpty(tr)) q = q.Where(x => x.TypeReport == tr);
+        if (!string.IsNullOrEmpty(createdFromIso)) q = q.Where(x => x.CREATEDDATE != null && string.Compare(x.CREATEDDATE, createdFromIso) >= 0);
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
             var dc = f.DealerCode.Trim();
@@ -464,9 +503,13 @@ public class ReportPivotRetailContractService(AppDbContext db) : IReportPivotRet
         if (string.IsNullOrWhiteSpace(req.DCDEALERCODE) || string.IsNullOrWhiteSpace(req.SPECCODE))
             throw new CarDomainException("ErridNDMSSales.Rpt_DlrContractGet_HQ", "Mã đại lý và SpecCode không được trống.");
 
+        var tr = string.IsNullOrWhiteSpace(req.TypeReport) ? "1" : NormalizeTypeReport(req.TypeReport);
+        if (tr != "0" && tr != "1")
+            throw new CarDomainException("ErridNDMSSales.Rpt_DlrContractGet_HQ", "TypeReport phải là 0 (Tuần) hoặc 1 (Tháng).");
+
         var e = new ReportPivotRetailContractItem
         {
-            TypeReport = string.IsNullOrWhiteSpace(req.TypeReport) ? "THANG" : req.TypeReport.Trim().ToUpperInvariant(),
+            TypeReport = tr,
             DCDEALERCODE = req.DCDEALERCODE.Trim(),
             DEALERNAME = req.DEALERNAME?.Trim(),
             SPECCODE = req.SPECCODE.Trim(),
@@ -531,6 +574,26 @@ public class ReportPivotRevenueBySpecCreateReq
     public decimal TONGDOANHTHU_01 { get; set; }
     public int SOLUONG_02 { get; set; }
     public decimal TONGDOANHTHU_02 { get; set; }
+    public int SOLUONG_03 { get; set; }
+    public decimal TONGDOANHTHU_03 { get; set; }
+    public int SOLUONG_04 { get; set; }
+    public decimal TONGDOANHTHU_04 { get; set; }
+    public int SOLUONG_05 { get; set; }
+    public decimal TONGDOANHTHU_05 { get; set; }
+    public int SOLUONG_06 { get; set; }
+    public decimal TONGDOANHTHU_06 { get; set; }
+    public int SOLUONG_07 { get; set; }
+    public decimal TONGDOANHTHU_07 { get; set; }
+    public int SOLUONG_08 { get; set; }
+    public decimal TONGDOANHTHU_08 { get; set; }
+    public int SOLUONG_09 { get; set; }
+    public decimal TONGDOANHTHU_09 { get; set; }
+    public int SOLUONG_10 { get; set; }
+    public decimal TONGDOANHTHU_10 { get; set; }
+    public int SOLUONG_11 { get; set; }
+    public decimal TONGDOANHTHU_11 { get; set; }
+    public int SOLUONG_12 { get; set; }
+    public decimal TONGDOANHTHU_12 { get; set; }
 }
 
 public interface IReportPivotRevenueBySpecService
@@ -581,6 +644,8 @@ public class ReportPivotRevenueBySpecService(AppDbContext db) : IReportPivotReve
     public async Task<ReportPivotRevenueBySpecItem> CreateAsync(ReportPivotRevenueBySpecCreateReq req)
     {
         var year = string.IsNullOrWhiteSpace(req.RptYear) ? DateTime.UtcNow.Year.ToString() : req.RptYear.Trim();
+        if (!int.TryParse(year, out var yearNum) || yearNum < 1900 || yearNum > 2100)
+            throw new CarDomainException("ErridNDMSSales.Rpt_Revenue_HTCInvoice_HQ", "Năm báo cáo (RptYear) phải nằm trong khoảng 1900..2100.");
         var dc = (req.DEALERCODE ?? "").Trim();
         var spec = (req.ACTUALSPEC ?? "").Trim();
         if (string.IsNullOrWhiteSpace(dc) || string.IsNullOrWhiteSpace(spec))
@@ -598,12 +663,22 @@ public class ReportPivotRevenueBySpecService(AppDbContext db) : IReportPivotReve
             ACTUALSPEC = spec,
             SPECDESCRIPTION = req.SPECDESCRIPTION?.Trim(),
             ASSEMBLYSTATUS = req.ASSEMBLYSTATUS?.Trim(),
-            SOLUONG_01 = req.SOLUONG_01,
-            TONGDOANHTHU_01 = req.TONGDOANHTHU_01,
-            SOLUONG_02 = req.SOLUONG_02,
-            TONGDOANHTHU_02 = req.TONGDOANHTHU_02,
-            SOLUONG = req.SOLUONG_01 + req.SOLUONG_02,
-            TONGDOANHTHU = req.TONGDOANHTHU_01 + req.TONGDOANHTHU_02
+            SOLUONG_01 = req.SOLUONG_01, TONGDOANHTHU_01 = req.TONGDOANHTHU_01,
+            SOLUONG_02 = req.SOLUONG_02, TONGDOANHTHU_02 = req.TONGDOANHTHU_02,
+            SOLUONG_03 = req.SOLUONG_03, TONGDOANHTHU_03 = req.TONGDOANHTHU_03,
+            SOLUONG_04 = req.SOLUONG_04, TONGDOANHTHU_04 = req.TONGDOANHTHU_04,
+            SOLUONG_05 = req.SOLUONG_05, TONGDOANHTHU_05 = req.TONGDOANHTHU_05,
+            SOLUONG_06 = req.SOLUONG_06, TONGDOANHTHU_06 = req.TONGDOANHTHU_06,
+            SOLUONG_07 = req.SOLUONG_07, TONGDOANHTHU_07 = req.TONGDOANHTHU_07,
+            SOLUONG_08 = req.SOLUONG_08, TONGDOANHTHU_08 = req.TONGDOANHTHU_08,
+            SOLUONG_09 = req.SOLUONG_09, TONGDOANHTHU_09 = req.TONGDOANHTHU_09,
+            SOLUONG_10 = req.SOLUONG_10, TONGDOANHTHU_10 = req.TONGDOANHTHU_10,
+            SOLUONG_11 = req.SOLUONG_11, TONGDOANHTHU_11 = req.TONGDOANHTHU_11,
+            SOLUONG_12 = req.SOLUONG_12, TONGDOANHTHU_12 = req.TONGDOANHTHU_12,
+            SOLUONG = req.SOLUONG_01 + req.SOLUONG_02 + req.SOLUONG_03 + req.SOLUONG_04 + req.SOLUONG_05 + req.SOLUONG_06
+                + req.SOLUONG_07 + req.SOLUONG_08 + req.SOLUONG_09 + req.SOLUONG_10 + req.SOLUONG_11 + req.SOLUONG_12,
+            TONGDOANHTHU = req.TONGDOANHTHU_01 + req.TONGDOANHTHU_02 + req.TONGDOANHTHU_03 + req.TONGDOANHTHU_04 + req.TONGDOANHTHU_05 + req.TONGDOANHTHU_06
+                + req.TONGDOANHTHU_07 + req.TONGDOANHTHU_08 + req.TONGDOANHTHU_09 + req.TONGDOANHTHU_10 + req.TONGDOANHTHU_11 + req.TONGDOANHTHU_12
         };
         db.ReportPivotRevenueBySpecItems.Add(e);
         await db.SaveChangesAsync();

@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Thanh toán chi phí lưu kho (Pmt_PaymentStorage)";
     var f = ViewBag.Filter as PmtPaymentStorageSearchFilter ?? new PmtPaymentStorageSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["PmtMonth"] = f.PmtMonth, ["Status"] = f.Status };
+    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["PaymentStorageNo"] = f.PaymentStorageNo, ["PmtMonth"] = f.PmtMonth, ["VIN"] = f.VIN, ["CreateDateTimeFrom"] = f.CreateDateTimeFrom, ["CreateDateTimeTo"] = f.CreateDateTimeTo, ["HTVSignStatus"] = f.HTVSignStatus, ["TCMSSignStatus"] = f.TCMSSignStatus, ["Status"] = f.Status };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -17,9 +17,15 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Tháng (YYYY-MM)</label><input name="PmtMonth" value="@f.PmtMonth" class="form-control form-control-sm font-monospace" placeholder="2026-06" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số TT Lưu kho</label><input name="PaymentStorageNo" value="@f.PaymentStorageNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Tháng (YYYY-MM)</label><input name="PmtMonth" value="@f.PmtMonth" class="form-control form-control-sm font-monospace" placeholder="2026-06" /></div>
     <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PmtStorageStatusConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Từ ngày tạo</label><input name="CreateDateTimeFrom" type="date" value="@f.CreateDateTimeFrom" class="form-control form-control-sm" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Đến ngày tạo</label><input name="CreateDateTimeTo" type="date" value="@f.CreateDateTimeTo" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">HTV ký</label><input name="HTVSignStatus" value="@f.HTVSignStatus" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">TCMS ký</label><input name="TCMSSignStatus" value="@f.TCMSSignStatus" class="form-control form-control-sm" /></div>
     <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">

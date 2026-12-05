@@ -8,7 +8,13 @@ namespace MiniDMS.Services;
 public class PmtPaymentStorageSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentStorageNo { get; set; }
     public string? PmtMonth { get; set; }
+    public string? CreateDateTimeFrom { get; set; }
+    public string? CreateDateTimeTo { get; set; }
+    public string? VIN { get; set; }
+    public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
     public string? Status { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
@@ -91,6 +97,7 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
             q = q.Where(x => EF.Functions.Like(x.PaymentStorageNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentStorageNo)) { var sno = f.PaymentStorageNo.Trim(); q = q.Where(x => x.PaymentStorageNo == sno); }
         if (!string.IsNullOrWhiteSpace(f.PmtMonth))
         {
             var m = Wave15Util.NormalizeMonth(f.PmtMonth,
@@ -98,6 +105,11 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
                 "ErridNDMSSales.Pmt_PaymentStorage_Create_Input_PmtMonthIsNotDate");
             q = q.Where(x => x.PmtMonth == m);
         }
+        if (DateTime.TryParse(f.CreateDateTimeFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var df)) q = q.Where(x => x.CreateDateTime >= df.Date);
+        if (DateTime.TryParse(f.CreateDateTimeTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) q = q.Where(x => x.CreateDateTime < dt.Date.AddDays(1));
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
+        if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var s = f.Status.Trim(); q = q.Where(x => x.PaymentStorageStatus == s); }
 
         var total = await q.CountAsync();
@@ -198,9 +210,28 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
 
         var overlap = await db.PmtPaymentStorages.AsNoTracking()
             .AnyAsync(x => x.PaymentStorageStatus != PmtStorageStatusConst.Status.Rejected
+                && x.PaymentStorageStatus != "C"
                 && x.PmtPeriodStartDTime <= end && x.PmtPeriodEndDTime >= start);
         if (overlap)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_Create_Input_PmtPeriodOverlap", "Kỳ thanh toán lưu kho bị trùng lặp.", 409);
+
+        var lastPeriod = await db.PmtPaymentStorages.AsNoTracking()
+            .Where(x => x.PaymentStorageStatus != PmtStorageStatusConst.Status.Rejected
+                && x.PaymentStorageStatus != "C"
+                && x.PaymentStorageNo != no)
+            .OrderByDescending(x => x.PmtPeriodEndDTime)
+            .FirstOrDefaultAsync();
+        if (lastPeriod != null && start.Date != lastPeriod.PmtPeriodEndDTime.Date.AddDays(1))
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_Create_Input_PmtPeriodNotContinuous",
+                $"Kỳ thanh toán phải liên tiếp từ {lastPeriod.PmtPeriodEndDTime.Date.AddDays(1):yyyy-MM-dd}.");
+
+        var prevPending = await db.PmtPaymentStorages.AsNoTracking()
+            .AnyAsync(x => x.PaymentStorageStatus != PmtStorageStatusConst.Status.Finished
+                && x.PaymentStorageStatus != "C"
+                && x.PaymentStorageStatus != PmtStorageStatusConst.Status.Rejected);
+        if (prevPending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_Create_InvalidPrevPaymentStorageStatus",
+                "Chỉ tạo được thanh toán mới khi các chứng từ trước đã hoàn thành (F), hủy (C) hoặc từ chối (R).");
 
         var now = DateTime.UtcNow;
         var details = BuildDetails(no, (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: true);
@@ -242,17 +273,12 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
 
         var e = await db.PmtPaymentStorages.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentStorageNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_PaymentStorageNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentStorageStatus != PmtStorageStatusConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_StatusNotMatched", "Chỉ được sửa chứng từ ở trạng thái P.");
-
-        var vat = req.VAT ?? e.VAT;
-        if (vat < 0)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_Create_Input_VATLessThanZero", "VAT không được âm.");
+        if (e.HTVSignStatus != "P" || e.TCMSSignStatus != "P" || e.PaymentStorageStatus != PmtStorageStatusConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_StatusNotMatched", "Chỉ được sửa chứng từ ở trạng thái P và chưa ký.");
 
         var now = DateTime.UtcNow;
         return await Wave15Util.ExecTxAsync(db, async () =>
         {
-            e.VAT = vat;
             if (req.FileInvPath != null)
             {
                 e.FileInvPath = req.FileInvPath.Trim();
@@ -261,9 +287,21 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
             }
             if (req.Details != null && req.Details.Count > 0)
             {
-                db.PmtPaymentStorageDetails.RemoveRange(e.Details);
-                e.Details = BuildDetails(e.PaymentStorageNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: false);
-                foreach (var d in e.Details) d.PmtPaymentStorageId = e.Id;
+                var incoming = BuildDetails(e.PaymentStorageNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: false);
+                foreach (var inp in incoming)
+                {
+                    var dtl = e.Details.FirstOrDefault(x =>
+                        string.Equals(x.VIN, inp.VIN, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(x.RefNo, inp.RefNo, StringComparison.OrdinalIgnoreCase));
+                    if (dtl == null)
+                        throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_Update_Input_Detail_VINNotFound", $"Không tìm thấy (VIN='{inp.VIN}', RefNo='{inp.RefNo}') trong chứng từ '{e.PaymentStorageNo}'.");
+                    dtl.AmountBCP = inp.AmountBCP;
+                    dtl.AmountLK = inp.AmountLK;
+                    dtl.AmountTotal = inp.AmountBCP + inp.AmountLK;
+                    if (inp.Remark != null) dtl.Remark = inp.Remark;
+                    dtl.LogLUDateTime = now;
+                    dtl.LogLUBy = user;
+                }
                 e.AmountTotal = e.Details.Sum(d => d.AmountTotal);
             }
             e.AmountVAT = Math.Round(e.AmountTotal * e.VAT / 100m, 0);
@@ -388,8 +426,9 @@ public class PmtPaymentStorageService(AppDbContext db) : IPmtPaymentStorageServi
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentStorages.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentStorageNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_PaymentStorageNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentStorageStatus != PmtStorageStatusConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_StatusNotMatched", "Chỉ được xóa chứng từ ở trạng thái P.");
+        if (e.HTVSignStatus != "P" || e.TCMSSignStatus != "P"
+            || (e.PaymentStorageStatus != PmtStorageStatusConst.Status.Pending && e.PaymentStorageStatus != PmtStorageStatusConst.Status.Rejected))
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentStorage_CheckDB_StatusNotMatched", "Chỉ được xóa chứng từ ở trạng thái P hoặc R khi chưa ký.");
 
         await Wave15Util.ExecTxAsync(db, async () =>
         {

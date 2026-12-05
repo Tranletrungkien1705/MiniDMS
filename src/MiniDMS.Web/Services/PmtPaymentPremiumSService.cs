@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
@@ -7,6 +8,12 @@ namespace MiniDMS.Services;
 public class PmtPaymentPremiumSSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentPremiumSNo { get; set; }
+    public string? VIN { get; set; }
+    public string? CreateDTimeFrom { get; set; }
+    public string? CreateDTimeTo { get; set; }
+    public string? PmtPeriodStartDTime { get; set; }
+    public string? PmtPeriodEndDTime { get; set; }
     public string? DateFrom { get; set; }
     public string? DateTo { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -54,8 +61,12 @@ public class PmtPaymentPremiumSService(AppDbContext db) : IPmtPaymentPremiumSSer
             q = q.Where(x => EF.Functions.Like(x.PaymentPremiumSNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
-        if (DateTime.TryParse(f.DateFrom, out var df)) q = q.Where(x => x.PmtPeriodStartDTime >= df.Date);
-        if (DateTime.TryParse(f.DateTo, out var dt)) q = q.Where(x => x.PmtPeriodEndDTime <= dt.Date);
+        if (!string.IsNullOrWhiteSpace(f.PaymentPremiumSNo)) { var sno = f.PaymentPremiumSNo.Trim(); q = q.Where(x => x.PaymentPremiumSNo == sno); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
+        if (DateTime.TryParse(f.CreateDTimeFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var cdf)) q = q.Where(x => x.CreateDTime >= cdf.Date);
+        if (DateTime.TryParse(f.CreateDTimeTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var cdt)) q = q.Where(x => x.CreateDTime < cdt.Date.AddDays(1));
+        if (DateTime.TryParse(f.PmtPeriodStartDTime ?? f.DateFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var df)) q = q.Where(x => x.PmtPeriodStartDTime >= df.Date);
+        if (DateTime.TryParse(f.PmtPeriodEndDTime ?? f.DateTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) q = q.Where(x => x.PmtPeriodEndDTime <= dt.Date);
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.Id)
@@ -144,7 +155,9 @@ public class PmtPaymentPremiumSService(AppDbContext db) : IPmtPaymentPremiumSSer
             }).ToList();
 
             var amtTotal = details.Sum(d => d.UnitPrice);
-            var vatAmtTotal = Math.Round(amtTotal * vat * 0.01m, 0);
+            var vatAmtTotal = details
+                .GroupBy(d => d.PaymentPremiumNo)
+                .Sum(g => Math.Round(g.Sum(x => x.UnitPrice) * vat * 0.01m, 0, MidpointRounding.AwayFromZero));
 
             var e = new PmtPaymentPremiumS
             {

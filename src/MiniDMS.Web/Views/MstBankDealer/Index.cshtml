@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Ngân hàng liên kết đại lý (Mst_BankDealer)";
     var f = ViewBag.Filter as MstBankDealerFilter ?? new MstBankDealerFilter();
-    var routeData = new Dictionary<string, string?> { ["BankCode"] = f.BankCode, ["DealerCode"] = f.DealerCode, ["FlagActive"] = f.FlagActive };
+    var routeData = new Dictionary<string, string?> { ["BankCode"] = f.BankCode, ["DealerCode"] = f.DealerCode, ["FlagBankGrt"] = f.FlagBankGrt, ["FlagBankPmt"] = f.FlagBankPmt, ["FlagActive"] = f.FlagActive };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -17,9 +17,11 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-4"><label class="form-label small mb-1">Mã NH</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm font-monospace" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Active</label><select name="FlagActive" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.FlagActive == "1")">1</option><option value="0" selected="@(f.FlagActive == "0")">0</option></select></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Mã NH</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Bảo lãnh</label><select name="FlagBankGrt" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.FlagBankGrt == "1")">1</option><option value="0" selected="@(f.FlagBankGrt == "0")">0</option></select></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Thanh toán</label><select name="FlagBankPmt" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.FlagBankPmt == "1")">1</option><option value="0" selected="@(f.FlagBankPmt == "0")">0</option></select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Active</label><select name="FlagActive" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.FlagActive == "1")">1</option><option value="0" selected="@(f.FlagActive == "0")">0</option></select></div>
     <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">

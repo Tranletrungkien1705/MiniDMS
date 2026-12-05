@@ -1,0 +1,20 @@
+@model MiniDMS.Services.MstCarDriverTestCreateReq
+@{ ViewData["Title"] = "Thêm Xe lái thử đại lý"; }
+<h1 class="h5 fw-bold mb-3">Thêm Xe lái thử đại lý <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstCarDriverTestController.cs — Mst_CarDriverTest</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-4"><label class="form-label">Biển số *</label><input asp-for="DrvTestPlateNo" class="form-control font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label">VIN *</label><input asp-for="DrvTestVIN" class="form-control font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label">Mã ĐL *</label><input asp-for="DealerCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label">Mã Model *</label><input asp-for="ModelCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label">Mã Spec *</label><input asp-for="SpecCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label">Mã màu *</label><input asp-for="ColorCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label">Đơn giá</label><input asp-for="Price" type="number" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Hỗ trợ Đ1</label><input asp-for="AmountSupport1" type="number" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Ngày HT1</label><input asp-for="DateSupport1" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Active</label><select asp-for="FlagActive" class="form-select"><option value="1">1</option><option value="0">0</option></select></div>
+    </div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

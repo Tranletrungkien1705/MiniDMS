@@ -1,0 +1,15 @@
+@using MiniDMS.Models.Entities
+@model MiniDMS.Services.MstCarAllocationByAreaUpdateReq
+@{ var item = ViewBag.Item as MstCarAllocationByArea; ViewData["Title"] = "Sửa Phân bổ xe theo miền"; }
+<h1 class="h5 fw-bold mb-3">Sửa Phân bổ xe theo miền <span class="font-monospace text-primary">#@item?.Id</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstCarAllocationByAreaController.cs — Mst_CarAllocationByArea</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">MB (%)</label><input asp-for="MBPercent" type="number" step="0.01" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">MT (%)</label><input asp-for="MTPercent" type="number" step="0.01" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">MN (%)</label><input asp-for="MNPercent" type="number" step="0.01" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Active</label><select asp-for="FlagActive" class="form-select"><option value="1">1</option><option value="0">0</option></select></div>
+    </div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

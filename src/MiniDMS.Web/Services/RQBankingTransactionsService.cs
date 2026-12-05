@@ -452,22 +452,6 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     VIN = d.VIN?.Trim()
                 }).ToList();
             }
-            if (req.AttachFiles != null)
-            {
-                db.RQBankingTransAttachFiles.RemoveRange(e.AttachFiles);
-                e.AttachFiles = req.AttachFiles
-                    .Where(a => !string.IsNullOrWhiteSpace(a.BkTransFileName) || !string.IsNullOrWhiteSpace(a.BkTransFilePath))
-                    .Select((a, idx) => new RQBankingTransAttachFile
-                    {
-                        RQBankingTransactionId = e.Id,
-                        RQ_BankingTransNo = e.RQ_BankingTransNo,
-                        FileIndex = a.FileIndex > 0 ? a.FileIndex : idx + 1,
-                        BkTransFileType = a.BkTransFileType?.Trim(),
-                        BkTransFilePath = a.BkTransFilePath?.Trim(),
-                        BkTransFileName = a.BkTransFileName?.Trim(),
-                        FlagDlrCtr = a.FlagDlrCtr?.Trim() ?? "0"
-                    }).ToList();
-            }
 
             e.LogLUDateTime = DateTime.UtcNow;
             e.LogLUBy = user;

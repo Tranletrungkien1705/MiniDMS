@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Pivot thống kê HĐ bán lẻ";
     var f = ViewBag.Filter as ReportPivotRetailContractFilter ?? new ReportPivotRetailContractFilter();
-    var routeData = new Dictionary<string, string?> { ["TypeReport"] = f.TypeReport, ["DealerCode"] = f.DealerCode, ["AreaCode"] = f.AreaCode, ["KeyWord"] = f.KeyWord };
+    var routeData = new Dictionary<string, string?> { ["TypeReport"] = f.TypeReport, ["DateBegin"] = f.DateBegin, ["CreatedDateFrom"] = f.CreatedDateFrom, ["CountTuan"] = f.CountTuan, ["DealerCode"] = f.DealerCode, ["AreaCode"] = f.AreaCode, ["KeyWord"] = f.KeyWord };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -17,11 +17,14 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-2"><label class="form-label small mb-1">Loại kỳ</label><select name="TypeReport" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="THANG" selected="@(f.TypeReport == "THANG")">Theo tháng</option><option value="TUAN" selected="@(f.TypeReport == "TUAN")">Theo tuần</option></select></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Khu vực</label><input name="AreaCode" value="@f.AreaCode" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Loại kỳ</label><select name="TypeReport" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.TypeReport == "1")">Theo tháng (1)</option><option value="0" selected="@(f.TypeReport == "0")">Theo tuần (0)</option></select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Năm BĐ</label><input name="DateBegin" value="@f.DateBegin" placeholder="2026" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="CreatedDateFrom" type="date" value="@f.CreatedDateFrom" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Số tuần</label><input name="CountTuan" type="number" min="1" max="15" value="@f.CountTuan" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Khu vực</label><input name="AreaCode" value="@f.AreaCode" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
     <thead class="table-light"><tr><th>STT</th><th>Kỳ</th><th>Đại lý</th><th>Model / Spec</th><th class="text-end">Tồn đầu</th><th class="text-end">Phát sinh</th><th class="text-end">Giao xe</th><th class="text-end">Hủy</th><th class="text-end">Tồn cuối</th><th class="text-center">Chi tiết</th></tr></thead>

@@ -185,6 +185,29 @@ builder.Services.AddScoped<IMstProvinceService, MstProvinceService>();
 builder.Services.AddScoped<IMstBankService, MstBankService>();
 builder.Services.AddScoped<IMstBankAccountService, MstBankAccountService>();
 builder.Services.AddScoped<IMstBankDealerService, MstBankDealerService>();
+// Wave 16 Turbo-A Services (22 Mst* controllers):
+builder.Services.AddScoped<IMstAmplitudeApprOrdService, MstAmplitudeApprOrdService>();
+builder.Services.AddScoped<IMstATMVNewSpecService, MstATMVNewSpecService>();
+builder.Services.AddScoped<IMstAVMService, MstAVMService>();
+builder.Services.AddScoped<IMstAVMSpecService, MstAVMSpecService>();
+builder.Services.AddScoped<IMstAVNService, MstAVNService>();
+builder.Services.AddScoped<IMstCabinCertificateService, MstCabinCertificateService>();
+builder.Services.AddScoped<IMstCalendarService, MstCalendarService>();
+builder.Services.AddScoped<IMstCarAllocationByAreaService, MstCarAllocationByAreaService>();
+builder.Services.AddScoped<IMstCarCancelTypeService, MstCarCancelTypeService>();
+builder.Services.AddScoped<IMstCarColorService, MstCarColorService>();
+builder.Services.AddScoped<IMstCarDriverTestService, MstCarDriverTestService>();
+builder.Services.AddScoped<IMstCardTypeService, MstCardTypeService>();
+builder.Services.AddScoped<IMstCarInvoiceService, MstCarInvoiceService>();
+builder.Services.AddScoped<IMstCarModelService, MstCarModelService>();
+builder.Services.AddScoped<IMstCarOCNService, MstCarOCNService>();
+builder.Services.AddScoped<IMstCarPriceService, MstCarPriceService>();
+builder.Services.AddScoped<IMstCarSpecService, MstCarSpecService>();
+builder.Services.AddScoped<IMstCarStdOptService, MstCarStdOptService>();
+builder.Services.AddScoped<IMstContractUpdateTypeService, MstContractUpdateTypeService>();
+builder.Services.AddScoped<IMstCostTypeService, MstCostTypeService>();
+builder.Services.AddScoped<IMstCtmRangeAgeService, MstCtmRangeAgeService>();
+builder.Services.AddScoped<IMstCtrCancelTypeDtlService, MstCtrCancelTypeDtlService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

@@ -16,7 +16,7 @@ public class ReportPivotRetailContractController(IReportPivotRetailContractServi
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new ReportPivotRetailContractCreateReq { TypeReport = "THANG", CREATEDDATE = DateTime.Today.ToString("yyyy-MM-dd") });
+    public IActionResult Create() => View(new ReportPivotRetailContractCreateReq { TypeReport = "1", CREATEDDATE = DateTime.Today.ToString("yyyy-MM-dd") });
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ReportPivotRetailContractCreateReq model)

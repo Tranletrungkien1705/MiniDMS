@@ -1,0 +1,25 @@
+@using MiniDMS.Models.Entities
+@model MstCarDriverTest
+@{ ViewData["Title"] = "Chi tiết Xe lái thử đại lý"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Xe lái thử đại lý <span class="font-monospace text-primary">#@Model.Id</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstCarDriverTestController.cs — Mst_CarDriverTest</small></h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Sửa</a>
+        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="plateNo" value="@Model.DrvTestPlateNo" /><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-4"><strong>Biển số:</strong> @Model.DrvTestPlateNo</div>
+    <div class="col-md-4"><strong>VIN:</strong> @Model.DrvTestVIN</div>
+    <div class="col-md-4"><strong>Đại lý:</strong> @Model.DealerCode</div>
+    <div class="col-md-4"><strong>Model:</strong> @Model.ModelCode</div>
+    <div class="col-md-4"><strong>Spec:</strong> @Model.SpecCode</div>
+    <div class="col-md-4"><strong>Màu:</strong> @Model.ColorCode</div>
+    <div class="col-md-4"><strong>Đơn giá:</strong> @Model.Price</div>
+    <div class="col-md-4"><strong>HT Đợt 1:</strong> @Model.AmountSupport1</div>
+    <div class="col-md-4"><strong>Ngày HT1:</strong> @Model.DateSupport1</div>
+    <div class="col-md-4"><strong>HT Đợt 2:</strong> @Model.AmountSupport2</div>
+    <div class="col-md-4"><strong>Ngày HT2:</strong> @Model.DateSupport2</div>
+    <div class="col-md-4"><strong>Active:</strong> @Model.FlagActive</div>
+</div></div>

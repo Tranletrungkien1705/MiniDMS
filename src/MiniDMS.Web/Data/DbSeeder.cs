@@ -3907,6 +3907,7 @@ public class DbSeeder(
         }
 
         await SeedWave15Async();
+        await SeedWave16Async();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class
@@ -4024,7 +4025,7 @@ public class DbSeeder(
         [
             new ReportPivotRetailContractItem
             {
-                TypeReport = "THANG", DCDEALERCODE = "DL001", DEALERNAME = "Hyundai Giải Phóng",
+                TypeReport = "1", DCDEALERCODE = "DL001", DEALERNAME = "Hyundai Giải Phóng",
                 SPECCODE = "BN7I-STD-01", MODELCODE = "BN7I-CKD", COLORCODE = "W3H", SPECDESCRIPTION = "Accent 1.5 AT",
                 COLOREXTNAMEVN = "Trắng", DLRCONTRACTNO = "HD-DL001-001", TONDAUCHUAGIAO = 3, PHATSINHTRONGKY = 5,
                 GIAOXETRONGKY = 4, SOLUONGHUY = 1, SOLUONGHUYRC = 1, SOLUONGHUYPS = 0, TONCUOICHUAGIAO = 3,
@@ -4132,7 +4133,7 @@ public class DbSeeder(
             new PmtPaymentStorage
             {
                 PaymentStorageNo = "PSTG202606010001", PmtMonth = monthStart.AddMonths(-1).ToString("yyyy-MM-01"),
-                PmtPeriodStartDTime = monthStart.AddMonths(-1), PmtPeriodEndDTime = monthStart.AddMonths(-1).AddDays(14),
+                PmtPeriodStartDTime = monthStart.AddMonths(-1), PmtPeriodEndDTime = monthStart.AddDays(-1),
                 VAT = 10m, AmountTotal = 800_000m, AmountVAT = 80_000m, AmountVATTotal = 880_000m,
                 HTVSignStatus = "A2", TCMSSignStatus = "A", PaymentStorageStatus = "F",
                 CreateDateTime = now, CreateBy = "seed", LogLUDateTime = now, LogLUBy = "seed",
@@ -4149,6 +4150,172 @@ public class DbSeeder(
                     }
                 ]
             }
+        ]);
+    }
+
+    private async Task SeedWave16Async()
+    {
+        var now = DateTime.UtcNow;
+        var today = now.ToString("yyyy-MM-dd");
+
+        await SeedIfEmptyAsync(db.MstCarModels, () =>
+        [
+            new MstCarModel { ModelCode = "BN7I-CKD", ModelProductionCode = "BN7I", ModelName = "Hyundai Accent", SegmentType = "B-Sedan", QuotaDate = 30, FlagBusinessPlan = "1", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstCarModel { ModelCode = "SU2I-CKD", ModelProductionCode = "SU2I", ModelName = "Hyundai Creta", SegmentType = "B-SUV", QuotaDate = 30, FlagBusinessPlan = "1", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarStdOpts, () =>
+        [
+            new MstCarStdOpt { ModelCode = "BN7I-CKD", StdOptCode = "STD-01", GradeCode = "GLS", StdOptDescription = "Tiêu chuẩn 1.5 AT", GradeDescription = "Bản Tiêu chuẩn", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarOCNs, () =>
+        [
+            new MstCarOCN { ModelCode = "BN7I-CKD", OCNCode = "OCN-01", OCNDescription = "Gói trang bị tiêu chuẩn 2026", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarSpecs, () =>
+        [
+            new MstCarSpec
+            {
+                ModelCode = "BN7I-CKD", RootSpec = "BN7I-STD", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                StdOptCode = "STD-01", OCNCode = "OCN-01", OCNDescription = "Gói trang bị tiêu chuẩn 2026", GradeCode = "GLS",
+                AssemblyStatus = "CKD", FlagAmbulance = "0", FlagInvoiceFactory = "1", NumberOfSeats = 5, QuotaDate = 30,
+                FlagActive = "1", UnitPrice = 489_000_000m, FlagDepositPmt = "0", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarColors, () =>
+        [
+            new MstCarColor
+            {
+                ModelCode = "BN7I-CKD", ColorCode = "W3H/BLK", SpecCode = "BN7I-STD-01", ColorExtType = "Solid",
+                ColorExtCode = "W3H", ColorExtName = "Atlas White", ColorExtNameVN = "Trắng",
+                ColorIntCode = "BLK", ColorIntName = "Black", ColorIntNameVN = "Đen",
+                ColorFee = 0m, FlagActive = "1", Color_Int_Ext_VN = "Trắng / Đen", Color_Int_Ext_EN = "Atlas White / Black",
+                LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarPrices, () =>
+        [
+            new MstCarPrice
+            {
+                SOType = "NORM", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                EffectiveDate = today, UnitPrice = 489_000_000m, ModelCode = "BN7I-CKD", ColorCode = "W3H/BLK",
+                WSPriceGroupCode = "ALL", ProductionYear = now.Year, WSPriceGroupName = "Tất cả nhóm giá",
+                LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstAmplitudeApprOrds, () =>
+        [
+            new MstAmplitudeApprOrd
+            {
+                DealerCode = "DL001", ModelCode = "BN7I-CKD", AmplitudeOrdMax = 15m, AmplitudePlanMax = 20m,
+                md_DealerName = "Hyundai Giải Phóng", mcm_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstATMVNewSpecs, () =>
+        [
+            new MstATMVNewSpec
+            {
+                ATMVNSCode = "ATMVNS-2026-001", CreateDTime = now, CreateBy = "seed", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new MstATMVNewSpecDtl
+                    {
+                        ATMVNSCode = "ATMVNS-2026-001", SpecCode = "BN7I-STD-01", EffDateStart = today,
+                        EffDateEnd = now.AddMonths(3).ToString("yyyy-MM-dd"), QtyMap = 25,
+                        mcs_SpecCode = "BN7I-STD-01", mcs_ModelCode = "BN7I-CKD", mcs_SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstAVMs, () =>
+        [
+            new MstAVM { AVMCode = "AVM-360", AVMName = "Camera 360 độ AVM", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstAVMSpecs, () =>
+        [
+            new MstAVMSpec { AVMCode = "AVM-360", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT Tiêu chuẩn", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstAVNs, () =>
+        [
+            new MstAVN { AVNCode = "AVN-10", AVNName = "Màn hình AVN 10.25 inch", AVNCodeUser = "AVN10-GEN5", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCabinCertificates, () =>
+        [
+            new MstCabinCertificate { CabinCertificateNo = "GCN-CABIN-001", CarType = "Xe tải Porter H150", FlagActive = "1", CreatedDate = now, CreatedBy = "seed", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCalendars, () =>
+        [
+            new MstCalendar { CalendarType = "WORKINGDAY", Date = today, StatusValue = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarAllocationByAreas, () =>
+        [
+            new MstCarAllocationByArea
+            {
+                ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                MBPercent = 45m, MTPercent = 20m, MNPercent = 35m, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarCancelTypes, () =>
+        [
+            new MstCarCancelType { CarCancelType = "CANCEL-CUST", CarCancelTypeName = "Khách hàng thay đổi nhu cầu", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarDriverTests, () =>
+        [
+            new MstCarDriverTest
+            {
+                DrvTestPlateNo = "30A-999.01", SpecCode = "BN7I-STD-01", ModelCode = "BN7I-CKD", ColorCode = "W3H/BLK",
+                DealerCode = "DL001", DrvTestVIN = "RLH00000000009001", Remark = "Xe lái thử mẫu Accent",
+                DrvTestEngineNo = "G4FL990001", Price = 489_000_000m, AmountSupport1 = 15_000_000m, DateSupport1 = today,
+                DealerName = "Hyundai Giải Phóng", ModelName = "Hyundai Accent", SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                Color_Int_Ext_VN = "Trắng / Đen", FlagActive = "1", CreatedDate = now, LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCardTypes, () =>
+        [
+            new MstCardType { IDCardType = "CCCD", IDCardTypeName = "Căn cước công dân", CreatedDate = now, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstCardType { IDCardType = "PASSPORT", IDCardTypeName = "Hộ chiếu", CreatedDate = now, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCarInvoices, () =>
+        [
+            new MstCarInvoice { SpecCode = "BN7I-STD-01", VehiclesType = "Ô tô con chở người", NumberOfSeats = 5, CarType = "Sedan", VAT = 10m, LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstContractUpdateTypes, () =>
+        [
+            new MstContractUpdateType { ContractUpdateType = "CHANGE-SPEC", ContractUpdateTypeName = "Điều chỉnh thông số kỹ thuật xe", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCostTypes, () =>
+        [
+            new MstCostType { CostTypeCode = "COST-VC", CostTypeName = "Chi phí vận chuyển xe", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCtmRangeAges, () =>
+        [
+            new MstCtmRangeAge { RangeAgeCode = "25-34", RangeAgeName = "Từ 25 đến 34 tuổi", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstCtmRangeAge { RangeAgeCode = "35-44", RangeAgeName = "Từ 35 đến 44 tuổi", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCtrCancelTypeDtls, () =>
+        [
+            new MstCtrCancelTypeDtl { CtrCTDNo = "RC1-01", CtrCTDName = "Khách hàng không vay được ngân hàng", CtrCType = "RC1", mcct_CtrCTypeName = "Lý do tài chính", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
         ]);
     }
 
@@ -4369,7 +4536,30 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(MstProvince)),
                 db.Model.FindEntityType(typeof(MstBank)),
                 db.Model.FindEntityType(typeof(MstBankAccount)),
-                db.Model.FindEntityType(typeof(MstBankDealer))
+                db.Model.FindEntityType(typeof(MstBankDealer)),
+                db.Model.FindEntityType(typeof(MstAmplitudeApprOrd)),
+                db.Model.FindEntityType(typeof(MstATMVNewSpec)),
+                db.Model.FindEntityType(typeof(MstATMVNewSpecDtl)),
+                db.Model.FindEntityType(typeof(MstAVM)),
+                db.Model.FindEntityType(typeof(MstAVMSpec)),
+                db.Model.FindEntityType(typeof(MstAVN)),
+                db.Model.FindEntityType(typeof(MstCabinCertificate)),
+                db.Model.FindEntityType(typeof(MstCalendar)),
+                db.Model.FindEntityType(typeof(MstCarAllocationByArea)),
+                db.Model.FindEntityType(typeof(MstCarCancelType)),
+                db.Model.FindEntityType(typeof(MstCarColor)),
+                db.Model.FindEntityType(typeof(MstCarDriverTest)),
+                db.Model.FindEntityType(typeof(MstCardType)),
+                db.Model.FindEntityType(typeof(MstCarInvoice)),
+                db.Model.FindEntityType(typeof(MstCarModel)),
+                db.Model.FindEntityType(typeof(MstCarOCN)),
+                db.Model.FindEntityType(typeof(MstCarPrice)),
+                db.Model.FindEntityType(typeof(MstCarSpec)),
+                db.Model.FindEntityType(typeof(MstCarStdOpt)),
+                db.Model.FindEntityType(typeof(MstContractUpdateType)),
+                db.Model.FindEntityType(typeof(MstCostType)),
+                db.Model.FindEntityType(typeof(MstCtmRangeAge)),
+                db.Model.FindEntityType(typeof(MstCtrCancelTypeDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -4496,7 +4686,15 @@ public class DbSeeder(
             "PmtPaymentGPSs", "PmtPaymentGPSDetails",
             "PmtPaymentPremiums", "PmtPaymentPremiumDetails", "PmtPaymentPremiumSs", "PmtPaymentPremiumSDetails",
             "PmtPaymentStorages", "PmtPaymentStorageDetails",
-            "MstAreas", "MstProvinces", "MstBanks", "MstBankAccounts", "MstBankDealers"
+            "MstAreas", "MstProvinces", "MstBanks", "MstBankAccounts", "MstBankDealers",
+            "MstAmplitudeApprOrds", "MstATMVNewSpecs", "MstATMVNewSpecDtls",
+            "MstAVMs", "MstAVMSpecs", "MstAVNs",
+            "MstCabinCertificates", "MstCalendars", "MstCarAllocationByAreas",
+            "MstCarCancelTypes", "MstCarColors", "MstCarDriverTests",
+            "MstCardTypes", "MstCarInvoices", "MstCarModels",
+            "MstCarOCNs", "MstCarPrices", "MstCarSpecs",
+            "MstCarStdOpts", "MstContractUpdateTypes", "MstCostTypes",
+            "MstCtmRangeAges", "MstCtrCancelTypeDtls"
         };
         var sql = new List<string>
         {

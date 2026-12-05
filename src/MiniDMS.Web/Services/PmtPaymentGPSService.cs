@@ -8,8 +8,14 @@ namespace MiniDMS.Services;
 public class PmtPaymentGPSSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentGPSNo { get; set; }
     public string? PmtMonth { get; set; }
     public string? Status { get; set; }
+    public string? CreateDateTimeFrom { get; set; }
+    public string? CreateDateTimeTo { get; set; }
+    public string? VIN { get; set; }
+    public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -89,6 +95,7 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
             q = q.Where(x => EF.Functions.Like(x.PaymentGPSNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\") || (d.GPSID != null && EF.Functions.Like(d.GPSID, pat, "\\"))));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentGPSNo)) { var gno = f.PaymentGPSNo.Trim(); q = q.Where(x => x.PaymentGPSNo == gno); }
         if (!string.IsNullOrWhiteSpace(f.PmtMonth))
         {
             var m = Wave15Util.NormalizeMonth(f.PmtMonth,
@@ -96,11 +103,14 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
                 "ErridNDMSSales.Pmt_PaymentGPS_Save_HQ");
             q = q.Where(x => x.PmtMonth == m);
         }
-        if (!string.IsNullOrWhiteSpace(f.Status))
-        {
-            var st = f.Status.Trim();
-            q = q.Where(x => x.PaymentGPSStatus == st);
-        }
+        if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.PaymentGPSStatus == st); }
+        if (DateTime.TryParse(f.CreateDateTimeFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
+            q = q.Where(x => x.CreateDateTime >= df.Date);
+        if (DateTime.TryParse(f.CreateDateTimeTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+            q = q.Where(x => x.CreateDateTime < dt.Date.AddDays(1));
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
+        if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.PmtMonth).ThenByDescending(x => x.Id)
@@ -117,7 +127,7 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
         return await db.PmtPaymentGPSs.AsNoTracking().Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentGPSNo == k);
     }
 
-    private static List<PmtPaymentGPSDetail> BuildDetails(string no, List<PmtPaymentGPSDtlInput> inputs, DateTime now, string user, string status)
+    private async Task<List<PmtPaymentGPSDetail>> BuildDetailsAsync(string no, List<PmtPaymentGPSDtlInput> inputs, DateTime now, string user, string status)
     {
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_Save_Input_Pmt_PaymentGPSDetailTblNotFound", "Danh sách chi tiết GPS không được rỗng.");
@@ -129,6 +139,11 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
             var vin = (d.VIN ?? "").Trim();
             if (string.IsNullOrWhiteSpace(vin) || !seen.Add(vin))
                 throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidVin", $"VIN '{vin}' rỗng hoặc trùng lặp.");
+            if (!string.IsNullOrWhiteSpace(d.CostGPSStartDate) && !string.IsNullOrWhiteSpace(d.CostGPSEndDate)
+                && DateTime.TryParse(d.CostGPSStartDate.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var cs)
+                && DateTime.TryParse(d.CostGPSEndDate.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var ce)
+                && ce <= cs)
+                throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidCostGPSDate", $"CostGPSEndDate phải lớn hơn CostGPSStartDate cho VIN '{vin}'.");
             if (d.PriceGPS < 0)
                 throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidPriceGPS", $"Đơn giá GPS cho VIN '{vin}' không được âm.");
             if (d.DeductDate < 0 || d.PlanCostGPSDate < 0)
@@ -160,6 +175,16 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
                 LogLUBy = user
             });
         }
+
+        var vinList = seen.ToList();
+        var dupInDb = await db.PmtPaymentGPSDetails.AsNoTracking()
+            .AnyAsync(x => x.PaymentGPSNo != no
+                && vinList.Contains(x.VIN)
+                && x.PaymentGPSDtlStatus != "R" && x.PaymentGPSDtlStatus != "C"
+                && db.PmtPaymentGPSs.Any(h => h.PaymentGPSNo == x.PaymentGPSNo && h.PaymentGPSStatus != "R" && h.PaymentGPSStatus != "C"));
+        if (dupInDb)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidVin", "VIN đã tồn tại trong chứng từ GPS khác chưa bị hủy/từ chối.");
+
         return list;
     }
 
@@ -173,7 +198,7 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_CheckDB_PaymentGPSNoExist", $"Số thanh toán GPS '{no}' đã tồn tại.", 409);
 
         var now = DateTime.UtcNow;
-        var details = BuildDetails(no, (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, PmtGPSStatusConst.Status.Pending);
+        var details = await BuildDetailsAsync(no, (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, PmtGPSStatusConst.Status.Pending);
         var amtTotal = details.Sum(d => d.AmountGPS);
         var vatAmt = Math.Round(amtTotal * req.VAT / 100m, 0);
 
@@ -225,8 +250,9 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
             if (req.VAT.HasValue) e.VAT = req.VAT.Value;
             if (req.Details != null && req.Details.Count > 0)
             {
+                var built = await BuildDetailsAsync(e.PaymentGPSNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, e.PaymentGPSStatus);
                 db.PmtPaymentGPSDetails.RemoveRange(e.Details);
-                e.Details = BuildDetails(e.PaymentGPSNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, e.PaymentGPSStatus);
+                e.Details = built;
                 foreach (var d in e.Details) d.PmtPaymentGPSId = e.Id;
                 e.AmountTotal = e.Details.Sum(d => d.AmountGPS);
             }
@@ -284,8 +310,8 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_TCMSApproveAndSign_HQ", "Tên tệp ký TCMS không được rỗng.");
         var e = await db.PmtPaymentGPSs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentGPSNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_CheckDB_PaymentGPSNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentGPSStatus != PmtGPSStatusConst.Status.Approved2 || e.TCMSSignStatus != "P")
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_CheckDB_StatusNotMatched", "Phải duyệt A2 và chưa ký TCMS.");
+        if (e.PaymentGPSStatus != PmtGPSStatusConst.Status.Approved2 || e.TCMSSignStatus != "P" || e.HTVSignStatus != "P")
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentGPS_CheckDB_StatusNotMatched", "Phải duyệt A2 và chưa ký TCMS/HTV.");
 
         return await Wave15Util.ExecTxAsync(db, async () =>
         {

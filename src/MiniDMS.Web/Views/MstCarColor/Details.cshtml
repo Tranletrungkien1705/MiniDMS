@@ -1,0 +1,20 @@
+@using MiniDMS.Models.Entities
+@model MstCarColor
+@{ ViewData["Title"] = "Chi tiết Danh mục màu xe"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Danh mục màu xe <span class="font-monospace text-primary">#@Model.Id</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstCarColorController.cs — Mst_CarColor</small></h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Sửa</a>
+        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="modelCode" value="@Model.ModelCode" /><input type="hidden" name="colorCode" value="@Model.ColorCode" /><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-4"><strong>Model:</strong> @Model.ModelCode</div>
+    <div class="col-md-4"><strong>Mã màu:</strong> @Model.ColorCode</div>
+    <div class="col-md-4"><strong>SpecCode:</strong> @Model.SpecCode</div>
+    <div class="col-md-4"><strong>Ngoại thất (VN):</strong> @Model.ColorExtNameVN</div>
+    <div class="col-md-4"><strong>Nội thất (VN):</strong> @Model.ColorIntNameVN</div>
+    <div class="col-md-4"><strong>Phí màu:</strong> @Model.ColorFee</div>
+    <div class="col-md-4"><strong>Active:</strong> @Model.FlagActive</div>
+</div></div>

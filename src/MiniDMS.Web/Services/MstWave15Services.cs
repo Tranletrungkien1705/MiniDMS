@@ -8,6 +8,7 @@ namespace MiniDMS.Services;
 public class MstAreaFilter
 {
     public string? KeyWord { get; set; }
+    public string? Level { get; set; }
     public string? FlagActive { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
@@ -52,6 +53,7 @@ public class MstAreaService(AppDbContext db) : IMstAreaService
             var pat = Wave15Util.LikePat(f.KeyWord);
             q = q.Where(x => EF.Functions.Like(x.AreaCode, pat, "\\") || EF.Functions.Like(x.AreaName, pat, "\\"));
         }
+        if (!string.IsNullOrWhiteSpace(f.Level)) { var lv = f.Level.Trim(); q = q.Where(x => x.Level == lv); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.AreaCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
@@ -78,16 +80,29 @@ public class MstAreaService(AppDbContext db) : IMstAreaService
             throw new CarDomainException("ErridNDMSSales.Mst_Area_Create_InvalidAreaCode", "Mã khu vực không được rỗng.");
         if (string.IsNullOrWhiteSpace(name))
             throw new CarDomainException("ErridNDMSSales.Mst_Area_Create_InvalidAreaName", "Tên khu vực không được rỗng.");
+        var fa = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
+        if (fa != "1" && fa != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_Area_Create_InvalidInput", "FlagActive phải là 1 hoặc 0.");
         if (await db.MstAreas.AsNoTracking().AnyAsync(x => x.AreaCode == code))
             throw new CarDomainException("ErridNDMSSales.Mst_Area_CheckDB_AreaExist", $"Khu vực '{code}' đã tồn tại.", 409);
+
+        var root = string.IsNullOrWhiteSpace(req.AreaRootCode) ? null : req.AreaRootCode.Trim();
+        var level = req.Level?.Trim();
+        if (root != null && !string.Equals(root, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var parent = await db.MstAreas.AsNoTracking().FirstOrDefaultAsync(x => x.AreaCode == root);
+            if (parent == null)
+                throw new CarDomainException("ErridNDMSSales.Mst_Area_Create_InvalidAreaRootCode", $"Khu vực cha '{root}' không tồn tại.");
+            level = int.TryParse(parent.Level, out var plv) ? (plv + 1).ToString() : (string.IsNullOrEmpty(level) ? "2" : level);
+        }
 
         var e = new MstArea
         {
             AreaCode = code,
             AreaName = name,
-            AreaRootCode = req.AreaRootCode?.Trim(),
-            Level = req.Level?.Trim(),
-            FlagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim(),
+            AreaRootCode = root,
+            Level = level,
+            FlagActive = fa,
             LogLUDTimeUTC = DateTime.UtcNow,
             LogLUBy = user
         };
@@ -107,9 +122,26 @@ public class MstAreaService(AppDbContext db) : IMstAreaService
                 throw new CarDomainException("ErridNDMSSales.Mst_Area_Update_InvalidAreaName", "Tên khu vực không được rỗng.");
             e.AreaName = req.AreaName.Trim();
         }
-        if (req.AreaRootCode != null) e.AreaRootCode = req.AreaRootCode.Trim();
-        if (req.Level != null) e.Level = req.Level.Trim();
-        if (req.FlagActive != null) e.FlagActive = req.FlagActive.Trim();
+        if (req.AreaRootCode != null)
+        {
+            var root = req.AreaRootCode.Trim();
+            if (!string.IsNullOrEmpty(root) && !string.Equals(root, "ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                var parent = await db.MstAreas.AsNoTracking().FirstOrDefaultAsync(x => x.AreaCode == root);
+                if (parent == null)
+                    throw new CarDomainException("ErridNDMSSales.Mst_Area_Update_InvalidAreaRootCode", $"Khu vực cha '{root}' không tồn tại.");
+                e.Level = int.TryParse(parent.Level, out var plv) ? (plv + 1).ToString() : e.Level;
+            }
+            e.AreaRootCode = root;
+        }
+        if (req.Level != null && req.AreaRootCode == null) e.Level = req.Level.Trim();
+        if (req.FlagActive != null)
+        {
+            var fa = req.FlagActive.Trim();
+            if (fa != "1" && fa != "0")
+                throw new CarDomainException("ErridNDMSSales.Mst_Area_Update_InvalidInput", "FlagActive phải là 1 hoặc 0.");
+            e.FlagActive = fa;
+        }
         e.LogLUDTimeUTC = DateTime.UtcNow;
         e.LogLUBy = user;
         await db.SaveChangesAsync();
@@ -273,6 +305,8 @@ public class MstBankFilter
 {
     public string? KeyWord { get; set; }
     public string? FlagActive { get; set; }
+    public string? FlagPaymentBank { get; set; }
+    public string? FlagMortageBank { get; set; }
     public string? FlagMonitorBank { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
@@ -296,6 +330,7 @@ public class MstBankCreateReq
     public string? PICEmail { get; set; }
     public string? ProvinceCode { get; set; }
     public string? ProvinceName { get; set; }
+    public string? BenBankCode { get; set; }
     public int NumberOfGuaranteeExt { get; set; } = 15;
     public string? BizUserType { get; set; } = "BANK.HO";
     public string? Remark { get; set; }
@@ -310,10 +345,14 @@ public class MstBankUpdateReq
     public string? FlagMonitorBank { get; set; }
     public string? FlagActive { get; set; }
     public string? PhoneNo { get; set; }
+    public string? FaxNo { get; set; }
     public string? Address { get; set; }
     public string? PICName { get; set; }
     public string? PICEmail { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? BenBankCode { get; set; }
     public int? NumberOfGuaranteeExt { get; set; }
+    public string? BizUserType { get; set; }
     public string? Remark { get; set; }
 }
 
@@ -340,6 +379,8 @@ public class MstBankService(AppDbContext db) : IMstBankService
             q = q.Where(x => EF.Functions.Like(x.BankCode, pat, "\\") || EF.Functions.Like(x.BankName, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
+        if (!string.IsNullOrWhiteSpace(f.FlagPaymentBank)) { var fp = f.FlagPaymentBank.Trim(); q = q.Where(x => x.FlagPaymentBank == fp); }
+        if (!string.IsNullOrWhiteSpace(f.FlagMortageBank)) { var fmo = f.FlagMortageBank.Trim(); q = q.Where(x => x.FlagMortageBank == fmo); }
         if (!string.IsNullOrWhiteSpace(f.FlagMonitorBank)) { var fm = f.FlagMonitorBank.Trim(); q = q.Where(x => x.FlagMonitorBank == fm); }
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
@@ -371,11 +412,32 @@ public class MstBankService(AppDbContext db) : IMstBankService
         if (req.NumberOfGuaranteeExt < 0)
             throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidNumberOfGuaranteeExtLessThanZero", "Số ngày gia hạn bảo lãnh không được âm.");
         var parent = string.IsNullOrWhiteSpace(req.BankCodeParent) ? "ALL" : req.BankCodeParent.Trim();
+        var flagPayment = string.IsNullOrWhiteSpace(req.FlagPaymentBank) ? "0" : req.FlagPaymentBank.Trim();
+        var flagMortage = string.IsNullOrWhiteSpace(req.FlagMortageBank) ? "0" : req.FlagMortageBank.Trim();
         var flagMonitor = string.IsNullOrWhiteSpace(req.FlagMonitorBank) ? "0" : req.FlagMonitorBank.Trim();
+        var flagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
+        if (flagPayment != "1" && flagPayment != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidFlagPaymentBank", "FlagPaymentBank phải là 1 hoặc 0.");
+        if (flagMortage != "1" && flagMortage != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidFlagMortageBank", "FlagMortageBank phải là 1 hoặc 0.");
+        if (flagMonitor != "1" && flagMonitor != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidFlagMonitorBank", "FlagMonitorBank phải là 1 hoặc 0.");
+        if (flagActive != "1" && flagActive != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidInput", "FlagActive phải là 1 hoặc 0.");
         if (flagMonitor == "1" && !string.Equals(parent, "ALL", StringComparison.OrdinalIgnoreCase))
             throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidMonitorBank", "Chỉ hội sở (BankCodeParent=ALL) mới được làm ngân hàng giám sát.");
         if (!string.IsNullOrWhiteSpace(req.PICEmail) && !req.PICEmail.Contains('@'))
             throw new CarDomainException("ErridNDMSSales.Mst_Bank_Create_InvalidEmail", "PICEmail không hợp lệ.");
+
+        string? provCode = string.IsNullOrWhiteSpace(req.ProvinceCode) ? null : req.ProvinceCode.Trim();
+        string? provName = req.ProvinceName?.Trim();
+        if (provCode != null)
+        {
+            var prov = await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1");
+            if (prov == null)
+                throw new CarDomainException("ErridNDMSSales.Mst_Bank_Inmport_InvalidProvinceCode", $"Tỉnh/TP '{provCode}' không tồn tại hoặc ngừng hoạt động.");
+            provName ??= prov.ProvinceName;
+        }
 
         if (await db.MstBanks.AsNoTracking().AnyAsync(x => x.BankCode == code))
             throw new CarDomainException("ErridNDMSSales.Mst_Bank_CheckDB_BankExist", $"Ngân hàng '{code}' đã tồn tại.", 409);
@@ -386,18 +448,19 @@ public class MstBankService(AppDbContext db) : IMstBankService
             BankCodeParent = parent,
             BankName = name,
             BankBUCode = req.BankBUCode?.Trim(),
-            FlagPaymentBank = string.IsNullOrWhiteSpace(req.FlagPaymentBank) ? "0" : req.FlagPaymentBank.Trim(),
-            FlagMortageBank = string.IsNullOrWhiteSpace(req.FlagMortageBank) ? "0" : req.FlagMortageBank.Trim(),
+            FlagPaymentBank = flagPayment,
+            FlagMortageBank = flagMortage,
             FlagMonitorBank = flagMonitor,
-            FlagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim(),
+            FlagActive = flagActive,
             PhoneNo = req.PhoneNo?.Trim(),
             FaxNo = req.FaxNo?.Trim(),
             Address = req.Address?.Trim(),
             PICName = req.PICName?.Trim(),
             PICPhoneNo = req.PICPhoneNo?.Trim(),
             PICEmail = req.PICEmail?.Trim(),
-            ProvinceCode = req.ProvinceCode?.Trim(),
-            ProvinceName = req.ProvinceName?.Trim(),
+            ProvinceCode = provCode,
+            ProvinceName = provName,
+            BenBankCode = req.BenBankCode?.Trim(),
             NumberOfGuaranteeExt = req.NumberOfGuaranteeExt,
             BizUserType = req.BizUserType?.Trim(),
             Remark = req.Remark?.Trim(),
@@ -431,14 +494,48 @@ public class MstBankService(AppDbContext db) : IMstBankService
                 throw new CarDomainException("ErridNDMSSales.Mst_Bank_Update_InvalidBankName", "Tên ngân hàng không được rỗng.");
             e.BankName = req.BankName.Trim();
         }
-        if (req.FlagPaymentBank != null) e.FlagPaymentBank = req.FlagPaymentBank.Trim();
-        if (req.FlagMortageBank != null) e.FlagMortageBank = req.FlagMortageBank.Trim();
-        if (req.FlagMonitorBank != null) e.FlagMonitorBank = nextMonitor;
-        if (req.FlagActive != null) e.FlagActive = req.FlagActive.Trim();
+        if (req.FlagPaymentBank != null)
+        {
+            var fp = req.FlagPaymentBank.Trim();
+            if (fp != "1" && fp != "0") throw new CarDomainException("ErridNDMSSales.Mst_Bank_Update_InvalidFlagPaymentBank", "FlagPaymentBank phải là 1 hoặc 0.");
+            e.FlagPaymentBank = fp;
+        }
+        if (req.FlagMortageBank != null)
+        {
+            var fmo = req.FlagMortageBank.Trim();
+            if (fmo != "1" && fmo != "0") throw new CarDomainException("ErridNDMSSales.Mst_Bank_Update_InvalidFlagMortageBank", "FlagMortageBank phải là 1 hoặc 0.");
+            e.FlagMortageBank = fmo;
+        }
+        if (req.FlagMonitorBank != null)
+        {
+            if (nextMonitor != "1" && nextMonitor != "0") throw new CarDomainException("ErridNDMSSales.Mst_Bank_Update_InvalidFlagMonitorBank", "FlagMonitorBank phải là 1 hoặc 0.");
+            e.FlagMonitorBank = nextMonitor;
+        }
+        if (req.FlagActive != null)
+        {
+            var fa = req.FlagActive.Trim();
+            if (fa != "1" && fa != "0") throw new CarDomainException("ErridNDMSSales.Mst_Bank_Update_InvalidFlagActive", "FlagActive phải là 1 hoặc 0.");
+            e.FlagActive = fa;
+        }
         if (req.PhoneNo != null) e.PhoneNo = req.PhoneNo.Trim();
+        if (req.FaxNo != null) e.FaxNo = req.FaxNo.Trim();
         if (req.Address != null) e.Address = req.Address.Trim();
         if (req.PICName != null) e.PICName = req.PICName.Trim();
         if (req.PICEmail != null) e.PICEmail = req.PICEmail.Trim();
+        if (req.ProvinceCode != null)
+        {
+            var pc = req.ProvinceCode.Trim();
+            if (!string.IsNullOrEmpty(pc))
+            {
+                var prov = await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == pc && x.FlagActive == "1");
+                if (prov == null)
+                    throw new CarDomainException("ErridNDMSSales.Mst_Bank_Inmport_InvalidProvinceCode", $"Tỉnh/TP '{pc}' không tồn tại hoặc ngừng hoạt động.");
+                e.ProvinceName = prov.ProvinceName;
+            }
+            e.ProvinceCode = pc;
+        }
+        if (req.BenBankCode != null) e.BenBankCode = req.BenBankCode.Trim();
+        if (req.BizUserType != null) e.BizUserType = req.BizUserType.Trim();
         if (req.NumberOfGuaranteeExt.HasValue) e.NumberOfGuaranteeExt = req.NumberOfGuaranteeExt.Value;
         if (req.Remark != null) e.Remark = req.Remark.Trim();
         e.LogLUDateTime = DateTime.UtcNow;
@@ -469,6 +566,7 @@ public class MstBankService(AppDbContext db) : IMstBankService
 public class MstBankAccountFilter
 {
     public string? KeyWord { get; set; }
+    public string? AccountNo { get; set; }
     public string? DealerCode { get; set; }
     public string? FlagActive { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -521,6 +619,7 @@ public class MstBankAccountService(AppDbContext db) : IMstBankAccountService
                 || EF.Functions.Like(x.BankCode, pat, "\\")
                 || EF.Functions.Like(x.AccountName, pat, "\\"));
         }
+        if (!string.IsNullOrWhiteSpace(f.AccountNo)) { var ac = f.AccountNo.Trim(); q = q.Where(x => x.AccountNo == ac); }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
@@ -549,12 +648,21 @@ public class MstBankAccountService(AppDbContext db) : IMstBankAccountService
     {
         var acc = (req.AccountNo ?? "").Trim();
         var bank = (req.BankCode ?? "").Trim();
+        var dealer = (req.DealerCode ?? "").Trim();
         if (string.IsNullOrWhiteSpace(acc))
             throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Create_InvalidAccountNo", "Số tài khoản không được rỗng.");
         if (string.IsNullOrWhiteSpace(bank))
             throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Create_InvalidBankCode", "Mã ngân hàng không được rỗng.");
+        if (string.IsNullOrWhiteSpace(dealer))
+            throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Create_DealerCodeNullOrEmpty", "Mã đại lý (DealerCode) không được rỗng.");
         if (string.IsNullOrWhiteSpace(req.AccountName))
             throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Create_InvalidInput", "Tên tài khoản không được rỗng.");
+        var fClaim = string.IsNullOrWhiteSpace(req.FlagAccGrtClaim) ? "0" : req.FlagAccGrtClaim.Trim();
+        var fActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
+        if (fClaim != "1" && fClaim != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Create_InvalidFlagAccGrtClaim", "FlagAccGrtClaim phải là 1 hoặc 0.");
+        if (fActive != "1" && fActive != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_CheckDB_InvalidFlagActiveNotMatch", "FlagActive phải là 1 hoặc 0.");
         if (await db.MstBankAccounts.AsNoTracking().AnyAsync(x => x.AccountNo == acc && x.BankCode == bank))
             throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_CheckDB_BankAccountExist", $"Tài khoản '{acc}/{bank}' đã tồn tại.", 409);
 
@@ -562,10 +670,10 @@ public class MstBankAccountService(AppDbContext db) : IMstBankAccountService
         {
             AccountNo = acc,
             BankCode = bank,
-            DealerCode = req.DealerCode?.Trim(),
+            DealerCode = dealer,
             AccountName = req.AccountName.Trim(),
-            FlagAccGrtClaim = string.IsNullOrWhiteSpace(req.FlagAccGrtClaim) ? "0" : req.FlagAccGrtClaim.Trim(),
-            FlagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim(),
+            FlagAccGrtClaim = fClaim,
+            FlagActive = fActive,
             AccountNoHTC = req.AccountNoHTC?.Trim(),
             DealerName = req.DealerName?.Trim(),
             BankName = req.BankName?.Trim(),
@@ -583,10 +691,25 @@ public class MstBankAccountService(AppDbContext db) : IMstBankAccountService
         var b = (bankCode ?? "").Trim();
         var e = await db.MstBankAccounts.FirstOrDefaultAsync(x => x.AccountNo == a && x.BankCode == b);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_CheckDB_BankAccountNotFound", $"Không tìm thấy tài khoản '{a}/{b}'.", 404);
-        if (req.DealerCode != null) e.DealerCode = req.DealerCode.Trim();
+        if (req.DealerCode != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.DealerCode))
+                throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Update_DealerCodeNullOrEmpty", "Mã đại lý không được rỗng.");
+            e.DealerCode = req.DealerCode.Trim();
+        }
         if (req.AccountName != null) e.AccountName = req.AccountName.Trim();
-        if (req.FlagAccGrtClaim != null) e.FlagAccGrtClaim = req.FlagAccGrtClaim.Trim();
-        if (req.FlagActive != null) e.FlagActive = req.FlagActive.Trim();
+        if (req.FlagAccGrtClaim != null)
+        {
+            var fc = req.FlagAccGrtClaim.Trim();
+            if (fc != "1" && fc != "0") throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_Update_InvalidFlagAccGrtClaim", "FlagAccGrtClaim phải là 1 hoặc 0.");
+            e.FlagAccGrtClaim = fc;
+        }
+        if (req.FlagActive != null)
+        {
+            var fa = req.FlagActive.Trim();
+            if (fa != "1" && fa != "0") throw new CarDomainException("ErridNDMSSales.Mst_BankAccount_CheckDB_InvalidFlagActiveNotMatch", "FlagActive phải là 1 hoặc 0.");
+            e.FlagActive = fa;
+        }
         if (req.AccountNoHTC != null) e.AccountNoHTC = req.AccountNoHTC.Trim();
         e.LogLUDateTime = DateTime.UtcNow;
         e.LogLUBy = user;
@@ -618,6 +741,8 @@ public class MstBankDealerFilter
 {
     public string? BankCode { get; set; }
     public string? DealerCode { get; set; }
+    public string? FlagBankGrt { get; set; }
+    public string? FlagBankPmt { get; set; }
     public string? FlagActive { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
@@ -680,6 +805,8 @@ public class MstBankDealerService(AppDbContext db) : IMstBankDealerService
             var pat = Wave15Util.LikePat(f.DealerCode);
             q = q.Where(x => EF.Functions.Like(x.DealerCode, pat, "\\"));
         }
+        if (!string.IsNullOrWhiteSpace(f.FlagBankGrt)) { var fg = f.FlagBankGrt.Trim(); q = q.Where(x => x.FlagBankGrt == fg); }
+        if (!string.IsNullOrWhiteSpace(f.FlagBankPmt)) { var fp = f.FlagBankPmt.Trim(); q = q.Where(x => x.FlagBankPmt == fp); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
@@ -717,6 +844,15 @@ public class MstBankDealerService(AppDbContext db) : IMstBankDealerService
             throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Create_InvalidKeyInput", "DealerCode và BankCode không được rỗng.");
         if (req.CreditAmount < 0)
             throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Create_InvalidCreditAmount", "Hạn mức tín dụng không được âm.");
+        var fa = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
+        var fg = string.IsNullOrWhiteSpace(req.FlagBankGrt) ? "1" : req.FlagBankGrt.Trim();
+        var fp = string.IsNullOrWhiteSpace(req.FlagBankPmt) ? "1" : req.FlagBankPmt.Trim();
+        if (fa != "1" && fa != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Create_InvalidInput", "FlagActive phải là 1 hoặc 0.");
+        if (fg != "1" && fg != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Create_InvalidFlagBankGrt", "FlagBankGrt phải là 1 hoặc 0.");
+        if (fp != "1" && fp != "0")
+            throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Create_InvalidFlagBankPmt", "FlagBankPmt phải là 1 hoặc 0.");
         if (await db.MstBankDealers.AsNoTracking().AnyAsync(x => x.BankCode == b && x.DealerCode == d))
             throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_CheckDB_BankDealerExist", $"Ngân hàng đại lý '{b}/{d}' đã tồn tại.", 409);
 
@@ -726,9 +862,9 @@ public class MstBankDealerService(AppDbContext db) : IMstBankDealerService
             BankCode = b,
             BankName = req.BankName?.Trim(),
             DealerName = req.DealerName?.Trim(),
-            FlagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim(),
-            FlagBankGrt = string.IsNullOrWhiteSpace(req.FlagBankGrt) ? "1" : req.FlagBankGrt.Trim(),
-            FlagBankPmt = string.IsNullOrWhiteSpace(req.FlagBankPmt) ? "1" : req.FlagBankPmt.Trim(),
+            FlagActive = fa,
+            FlagBankGrt = fg,
+            FlagBankPmt = fp,
             BankBranchCode = req.BankBranchCode?.Trim(),
             BankBranchName = req.BankBranchName?.Trim(),
             CreditContractNo = req.CreditContractNo?.Trim(),
@@ -754,9 +890,24 @@ public class MstBankDealerService(AppDbContext db) : IMstBankDealerService
         if (req.CreditAmount.HasValue && req.CreditAmount.Value < 0)
             throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Update_InvalidCreditAmount", "Hạn mức tín dụng không được âm.");
 
-        if (req.FlagActive != null) e.FlagActive = req.FlagActive.Trim();
-        if (req.FlagBankGrt != null) e.FlagBankGrt = req.FlagBankGrt.Trim();
-        if (req.FlagBankPmt != null) e.FlagBankPmt = req.FlagBankPmt.Trim();
+        if (req.FlagActive != null)
+        {
+            var fa = req.FlagActive.Trim();
+            if (fa != "1" && fa != "0") throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Update_InvalidFlagActive", "FlagActive phải là 1 hoặc 0.");
+            e.FlagActive = fa;
+        }
+        if (req.FlagBankGrt != null)
+        {
+            var fg = req.FlagBankGrt.Trim();
+            if (fg != "1" && fg != "0") throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Update_InvalidFlagBankGrt", "FlagBankGrt phải là 1 hoặc 0.");
+            e.FlagBankGrt = fg;
+        }
+        if (req.FlagBankPmt != null)
+        {
+            var fp = req.FlagBankPmt.Trim();
+            if (fp != "1" && fp != "0") throw new CarDomainException("ErridNDMSSales.Mst_BankDealer_Update_InvalidFlagBankPmt", "FlagBankPmt phải là 1 hoặc 0.");
+            e.FlagBankPmt = fp;
+        }
         if (req.BankBranchCode != null) e.BankBranchCode = req.BankBranchCode.Trim();
         if (req.BankBranchName != null) e.BankBranchName = req.BankBranchName.Trim();
         if (req.CreditContractNo != null) e.CreditContractNo = req.CreditContractNo.Trim();

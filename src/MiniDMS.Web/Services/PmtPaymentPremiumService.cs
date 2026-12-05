@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
@@ -7,6 +8,10 @@ namespace MiniDMS.Services;
 public class PmtPaymentPremiumSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentPremiumNo { get; set; }
+    public string? VIN { get; set; }
+    public string? CreateDTimeFrom { get; set; }
+    public string? CreateDTimeTo { get; set; }
     public string? Status { get; set; }
     public string? HTVSignStatus { get; set; }
     public string? TCMSSignStatus { get; set; }
@@ -85,6 +90,12 @@ public class PmtPaymentPremiumService(AppDbContext db) : IPmtPaymentPremiumServi
             q = q.Where(x => EF.Functions.Like(x.PaymentPremiumNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentPremiumNo)) { var pno = f.PaymentPremiumNo.Trim(); q = q.Where(x => x.PaymentPremiumNo == pno); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
+        if (DateTime.TryParse(f.CreateDTimeFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
+            q = q.Where(x => x.CreateDTime >= df.Date);
+        if (DateTime.TryParse(f.CreateDTimeTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+            q = q.Where(x => x.CreateDTime < dt.Date.AddDays(1));
         if (!string.IsNullOrWhiteSpace(f.Status)) { var s = f.Status.Trim(); q = q.Where(x => x.PaymentPremiumStatus == s); }
         if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var h = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == h); }
         if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var t = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == t); }
@@ -158,8 +169,18 @@ public class PmtPaymentPremiumService(AppDbContext db) : IPmtPaymentPremiumServi
         if (await db.PmtPaymentPremiums.AsNoTracking().AnyAsync(x => x.PaymentPremiumNo == no))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPremium_CheckDB_PaymentPremiumNoExist", $"Số thanh toán Premium '{no}' đã tồn tại.", 409);
 
+        if (await db.PmtPaymentPremiums.AsNoTracking().AnyAsync(x => x.PaymentPremiumStatus != PmtPremiumStatusConst.Status.Finished && x.PaymentPremiumStatus != PmtPremiumStatusConst.Status.Rejected))
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPremium_Create_InvalidPrevPaymentPremiumStatus", "Chỉ tạo được thanh toán mới khi các chứng từ trước đã hoàn thành (F) hoặc bị từ chối (R).");
+
         var now = DateTime.UtcNow;
         var details = BuildDetails(no, (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: true);
+        var vins = details.Select(d => d.VIN).ToList();
+        var vinExists = await db.PmtPaymentPremiumDetails.AsNoTracking()
+            .AnyAsync(d => vins.Contains(d.VIN)
+                && d.PaymentPremiumDtlStatus != "R" && d.PaymentPremiumDtlStatus != "C"
+                && db.PmtPaymentPremiums.Any(h => h.PaymentPremiumNo == d.PaymentPremiumNo && h.PaymentPremiumStatus != "R" && h.PaymentPremiumStatus != "C"));
+        if (vinExists)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPremium_Create_Input_Detail_VINExistPaymentPremium", "VIN đã tồn tại trong chứng từ thanh toán Premium khác.");
 
         return await Wave15Util.ExecTxAsync(db, async () =>
         {
@@ -210,9 +231,17 @@ public class PmtPaymentPremiumService(AppDbContext db) : IPmtPaymentPremiumServi
             }
             if (req.Details != null && req.Details.Count > 0)
             {
-                db.PmtPaymentPremiumDetails.RemoveRange(e.Details);
-                e.Details = BuildDetails(e.PaymentPremiumNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: false);
-                foreach (var d in e.Details) d.PmtPaymentPremiumId = e.Id;
+                var incoming = BuildDetails(e.PaymentPremiumNo, req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList(), now, user, isCreate: false);
+                foreach (var inp in incoming)
+                {
+                    var dtl = e.Details.FirstOrDefault(x => string.Equals(x.VIN, inp.VIN, StringComparison.OrdinalIgnoreCase));
+                    if (dtl == null)
+                        throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPremium_Update_Input_Detail_VINNotFound", $"Không tìm thấy VIN '{inp.VIN}' trong chứng từ '{e.PaymentPremiumNo}'.");
+                    dtl.UnitPrice = inp.UnitPrice;
+                    if (inp.Remark != null) dtl.Remark = inp.Remark;
+                    dtl.LogLUDateTime = now;
+                    dtl.LogLUBy = user;
+                }
                 e.AmountTotal = e.Details.Sum(d => d.UnitPrice);
             }
             e.LogLUDateTime = now;

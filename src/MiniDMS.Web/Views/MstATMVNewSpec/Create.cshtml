@@ -1,0 +1,16 @@
+@model MiniDMS.Services.MstATMVNewSpecCreateReq
+@{ ViewData["Title"] = "Thêm Map VIN Spec mới"; }
+<h1 class="h5 fw-bold mb-3">Thêm Map VIN Spec mới <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstATMVNewSpecController.cs — Mst_ATMV_NewSpec</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-4"><label class="form-label">Mã thiết lập *</label><input asp-for="ATMVNSCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label">Active</label><select asp-for="FlagActive" class="form-select"><option value="1">1</option><option value="0">0</option></select></div>
+        <div class="col-md-4"><label class="form-label">SpecCode chi tiết</label><input asp-for="Details[0].SpecCode" class="form-control font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label">Số lượng map</label><input asp-for="Details[0].QtyMap" type="number" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Từ ngày (yyyy-MM-dd)</label><input asp-for="Details[0].EffDateStart" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Đến ngày (yyyy-MM-dd)</label><input asp-for="Details[0].EffDateEnd" class="form-control" /></div>
+    </div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

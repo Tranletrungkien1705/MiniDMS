@@ -301,4 +301,159 @@ public class Wave15Tests
         await bdSvc.CreateAsync(new MstBankDealerCreateReq { DealerCode = "DL01", BankCode = "VCB", CreditAmount = 10_000_000m }, "u1");
         Assert.Single(await bdSvc.GetActiveByDealerAsync("DL01", forGrt: true));
     }
+
+    // W15 Audit Queue Fixes Verification (Items #1-#10)
+    [Fact]
+    public async Task Wave15_AuditQueue_Fixes_AllTenItems()
+    {
+        var (conn, db) = NewEnv(); await using var _ = conn; await using var __ = db;
+
+        // #1 ReportPivotRetailContract: DateBegin/CreatedDateFrom/CountTuan/TypeReport 0-1
+        var retailSvc = new ReportPivotRetailContractService(db);
+        var exEmptyDate = await Assert.ThrowsAsync<CarDomainException>(() =>
+            retailSvc.SearchAsync(new ReportPivotRetailContractFilter { TypeReport = "0" }));
+        Assert.Equal("ErridNDMSSales.Report_PivotRetailContract_DateFromlessDateBeginIsEmpty", exEmptyDate.ErrorCode);
+        var exYearOrder = await Assert.ThrowsAsync<CarDomainException>(() =>
+            retailSvc.SearchAsync(new ReportPivotRetailContractFilter { TypeReport = "1", DateBegin = "2027", CreatedDateFrom = "2026-06-01" }));
+        Assert.Equal("ErridNDMSSales.Report_PivotRetailContract_DateFromlessDateBegin", exYearOrder.ErrorCode);
+        var exWeekCnt = await Assert.ThrowsAsync<CarDomainException>(() =>
+            retailSvc.SearchAsync(new ReportPivotRetailContractFilter { TypeReport = "0", DateBegin = "2026", CreatedDateFrom = "2026-06-01", CountTuan = "16" }));
+        Assert.Equal("ErridNDMSSales.Report_PivotRetailContract_CountTuanInValid", exWeekCnt.ErrorCode);
+        await retailSvc.CreateAsync(new ReportPivotRetailContractCreateReq { TypeReport = "0", DCDEALERCODE = "DL09", MODELCODE = "M1", SPECCODE = "S1", CREATEDDATE = "2026-06-10" });
+        Assert.Single((await retailSvc.SearchAsync(new ReportPivotRetailContractFilter { TypeReport = "0", DateBegin = "2026", CreatedDateFrom = "2026-06-01", CountTuan = "4" })).Items);
+
+        // #2 ReportPivotRevenueBySpec: RptYear guard & _01.._12 sum
+        var revSvc = new ReportPivotRevenueBySpecService(db);
+        await Assert.ThrowsAsync<CarDomainException>(() =>
+            revSvc.CreateAsync(new ReportPivotRevenueBySpecCreateReq { RptYear = "1899", DEALERCODE = "DL1", MODELCODE = "M1", ACTUALSPEC = "S1" }));
+        var rv12 = await revSvc.CreateAsync(new ReportPivotRevenueBySpecCreateReq
+        {
+            RptYear = "2026", DEALERCODE = "DL1", MODELCODE = "M1", ACTUALSPEC = "S1",
+            SOLUONG_01 = 1, TONGDOANHTHU_01 = 100m, SOLUONG_03 = 2, TONGDOANHTHU_03 = 300m, SOLUONG_12 = 4, TONGDOANHTHU_12 = 600m
+        });
+        Assert.Equal(7, rv12.SOLUONG);
+        Assert.Equal(1000m, rv12.TONGDOANHTHU);
+
+        // #3 PmtPaymentGPS: CostGPSEndDate <= StartDate + cross-doc dup VIN + 6 filters
+        var gpsSvc = new PmtPaymentGPSService(db);
+        var exGpsDate = await Assert.ThrowsAsync<CarDomainException>(() => gpsSvc.CreateHQAsync(new PmtPaymentGPSCreateReq
+        {
+            PmtMonth = "2026-06", Details = [new PmtPaymentGPSDtlInput { VIN = "VG1", CostGPSStartDate = "2026-06-10", CostGPSEndDate = "2026-06-05", PriceGPS = 100m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidCostGPSDate", exGpsDate.ErrorCode);
+        await gpsSvc.CreateHQAsync(new PmtPaymentGPSCreateReq
+        {
+            PaymentGPSNo = "GPS-Q1", PmtMonth = "2026-06",
+            Details = [new PmtPaymentGPSDtlInput { VIN = "VG1", CostGPSStartDate = "2026-06-01", CostGPSEndDate = "2026-06-30", PriceGPS = 100m }]
+        }, "u1");
+        var exGpsDupVin = await Assert.ThrowsAsync<CarDomainException>(() => gpsSvc.CreateHQAsync(new PmtPaymentGPSCreateReq
+        {
+            PaymentGPSNo = "GPS-Q2", PmtMonth = "2026-06", Details = [new PmtPaymentGPSDtlInput { VIN = "VG1", PriceGPS = 100m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentGPS_Save_InvalidVin", exGpsDupVin.ErrorCode);
+        Assert.Single((await gpsSvc.SearchHQAsync(new PmtPaymentGPSSearchFilter { PaymentGPSNo = "GPS-Q1", VIN = "VG1", HTVSignStatus = "P" })).Items);
+
+        // #4 PmtPaymentPremium + #5 PmtPaymentPremiumS 2-child-doc VAT GroupBy(PaymentPremiumNo)
+        var pSvc = new PmtPaymentPremiumService(db);
+        var sSvc = new PmtPaymentPremiumSService(db);
+        await pSvc.CreateHQAsync(new PmtPaymentPremiumCreateReq
+        {
+            PaymentPremiumNo = "PREM-G1", VAT = 8m,
+            Details = [new PmtPaymentPremiumDtlInput { VIN = "VP-1", UnitPrice = 106m }] // 106 * 8% = 8.48 -> 8
+        }, "u1");
+        // Cannot create second while PREM-G1 is P
+        var exPrevPrem = await Assert.ThrowsAsync<CarDomainException>(() => pSvc.CreateHQAsync(new PmtPaymentPremiumCreateReq
+        {
+            PaymentPremiumNo = "PREM-G2", VAT = 8m, Details = [new PmtPaymentPremiumDtlInput { VIN = "VP-2", UnitPrice = 106m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentPremium_Create_InvalidPrevPaymentPremiumStatus", exPrevPrem.ErrorCode);
+        // Keyed UpdateHQAsync VIN not found
+        var exPremVin404 = await Assert.ThrowsAsync<CarDomainException>(() => pSvc.UpdateHQAsync("PREM-G1", new PmtPaymentPremiumUpdateReq
+        {
+            Details = [new PmtPaymentPremiumDtlInput { VIN = "NO-SUCH-VIN", UnitPrice = 200m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentPremium_Update_Input_Detail_VINNotFound", exPremVin404.ErrorCode);
+        await pSvc.Approve1HQAsync("PREM-G1", "u1"); await pSvc.Approve2HQAsync("PREM-G1", "u2");
+        await pSvc.TCMSESignHQAsync("PREM-G1", "t1.pdf", "t"); await pSvc.HTVESignHQAsync("PREM-G1", "h1.pdf", "h");
+        // Dup VIN even after F -> InvalidVINExist
+        var exPremDupVin = await Assert.ThrowsAsync<CarDomainException>(() => pSvc.CreateHQAsync(new PmtPaymentPremiumCreateReq
+        {
+            PaymentPremiumNo = "PREM-G2", VAT = 8m, Details = [new PmtPaymentPremiumDtlInput { VIN = "VP-1", UnitPrice = 106m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentPremium_Create_Input_Detail_VINExistPaymentPremium", exPremDupVin.ErrorCode);
+        await pSvc.CreateHQAsync(new PmtPaymentPremiumCreateReq
+        {
+            PaymentPremiumNo = "PREM-G2", VAT = 8m,
+            Details = [new PmtPaymentPremiumDtlInput { VIN = "VP-2", UnitPrice = 106m }] // 106 * 8% = 8.48 -> 8
+        }, "u1");
+        await pSvc.Approve1HQAsync("PREM-G2", "u1"); await pSvc.Approve2HQAsync("PREM-G2", "u2");
+        await pSvc.TCMSESignHQAsync("PREM-G2", "t2.pdf", "t"); await pSvc.HTVESignHQAsync("PREM-G2", "h2.pdf", "h");
+
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var ps = await sSvc.CreateHQAsync(new PmtPaymentPremiumSCreateReq
+        {
+            PaymentPremiumSNo = "PREMS-G1", PmtPeriodStartDTime = today, PmtPeriodEndDTime = today
+        }, "u1");
+        Assert.Equal(212m, ps.AmountTotal);
+        Assert.Equal(16m, ps.VATAmountTotal); // 8 + 8 = 16 (NOT Round(212*8%=16.96) = 17)
+        Assert.Single((await sSvc.SearchHQAsync(new PmtPaymentPremiumSSearchFilter { PaymentPremiumSNo = "PREMS-G1", VIN = "VP-2" })).Items);
+
+        // #6 PmtPaymentStorage: continuous period, prev status, keyed update + VAT lock, delete R
+        var stgSvc = new PmtPaymentStorageService(db);
+        await stgSvc.CreateHQAsync(new PmtPaymentStorageCreateReq
+        {
+            PaymentStorageNo = "STG-Q1", PmtMonth = "2026-07", PmtPeriodStartDTime = "2026-07-01", PmtPeriodEndDTime = "2026-07-10", VAT = 10m,
+            Details = [new PmtPaymentStorageDtlInput { VIN = "VS1", RefNo = "R1", AmountBCP = 100m, AmountLK = 200m }]
+        }, "u1");
+        var exStgVin = await Assert.ThrowsAsync<CarDomainException>(() => stgSvc.UpdateHQAsync("STG-Q1", new PmtPaymentStorageUpdateReq
+        {
+            VAT = 5m, Details = [new PmtPaymentStorageDtlInput { VIN = "VS1", RefNo = "BAD-REF", AmountBCP = 50m, AmountLK = 50m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentStorage_Update_Input_Detail_VINNotFound", exStgVin.ErrorCode);
+        var stgUpd = await stgSvc.UpdateHQAsync("STG-Q1", new PmtPaymentStorageUpdateReq
+        {
+            VAT = 5m, Details = [new PmtPaymentStorageDtlInput { VIN = "VS1", RefNo = "R1", AmountBCP = 200m, AmountLK = 300m }]
+        }, "u1");
+        Assert.Equal(10m, stgUpd.VAT); // VAT locked
+        Assert.Equal(500m, stgUpd.AmountTotal);
+
+        var exGap = await Assert.ThrowsAsync<CarDomainException>(() => stgSvc.CreateHQAsync(new PmtPaymentStorageCreateReq
+        {
+            PaymentStorageNo = "STG-Q2", PmtMonth = "2026-07", PmtPeriodStartDTime = "2026-07-12", PmtPeriodEndDTime = "2026-07-15",
+            Details = [new PmtPaymentStorageDtlInput { VIN = "VS2", RefNo = "R2", AmountBCP = 100m, AmountLK = 100m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentStorage_Create_Input_PmtPeriodNotContinuous", exGap.ErrorCode);
+
+        var exPrevStg = await Assert.ThrowsAsync<CarDomainException>(() => stgSvc.CreateHQAsync(new PmtPaymentStorageCreateReq
+        {
+            PaymentStorageNo = "STG-Q2", PmtMonth = "2026-07", PmtPeriodStartDTime = "2026-07-11", PmtPeriodEndDTime = "2026-07-15",
+            Details = [new PmtPaymentStorageDtlInput { VIN = "VS2", RefNo = "R2", AmountBCP = 100m, AmountLK = 100m }]
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Pmt_PaymentStorage_Create_InvalidPrevPaymentStorageStatus", exPrevStg.ErrorCode);
+        await stgSvc.RejectHQAsync("STG-Q1", "u2");
+        await stgSvc.DeleteHQAsync("STG-Q1"); // R allowed
+
+        // #7-#10 MstArea, MstBank, MstBankAccount, MstBankDealer
+        var areaSvc = new MstAreaService(db);
+        var exRoot = await Assert.ThrowsAsync<CarDomainException>(() => areaSvc.CreateAsync(new MstAreaCreateReq { AreaCode = "HN", AreaName = "HN", AreaRootCode = "NO-PARENT" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_Area_Create_InvalidAreaRootCode", exRoot.ErrorCode);
+        await areaSvc.CreateAsync(new MstAreaCreateReq { AreaCode = "MB", AreaName = "Miền Bắc", Level = "1" }, "u1");
+        var childArea = await areaSvc.CreateAsync(new MstAreaCreateReq { AreaCode = "MB-D", AreaName = "Đông Bắc", AreaRootCode = "MB" }, "u1");
+        Assert.Equal("2", childArea.Level);
+        Assert.Single((await areaSvc.SearchAsync(new MstAreaFilter { Level = "2" })).Items);
+
+        var bankSvc = new MstBankService(db);
+        var exProv = await Assert.ThrowsAsync<CarDomainException>(() => bankSvc.CreateAsync(new MstBankCreateReq { BankCode = "BIDV", BankName = "BIDV", ProvinceCode = "NO-PROV" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_Bank_Inmport_InvalidProvinceCode", exProv.ErrorCode);
+        var exFlag = await Assert.ThrowsAsync<CarDomainException>(() => bankSvc.CreateAsync(new MstBankCreateReq { BankCode = "BIDV", BankName = "BIDV", FlagPaymentBank = "2" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_Bank_Create_InvalidFlagPaymentBank", exFlag.ErrorCode);
+
+        var accSvc = new MstBankAccountService(db);
+        var exDlrEmpty = await Assert.ThrowsAsync<CarDomainException>(() => accSvc.CreateAsync(new MstBankAccountCreateReq { AccountNo = "999", BankCode = "VCB", DealerCode = "", AccountName = "TK" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_BankAccount_Create_DealerCodeNullOrEmpty", exDlrEmpty.ErrorCode);
+
+        var bdSvc = new MstBankDealerService(db);
+        var exBdFlag = await Assert.ThrowsAsync<CarDomainException>(() => bdSvc.CreateAsync(new MstBankDealerCreateReq { DealerCode = "DL1", BankCode = "VCB", FlagBankGrt = "9" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_BankDealer_Create_InvalidFlagBankGrt", exBdFlag.ErrorCode);
+    }
 }

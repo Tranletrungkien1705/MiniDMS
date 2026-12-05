@@ -5,7 +5,7 @@
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
     <div class="card shadow-sm mb-3"><div class="card-body row g-3">
-        <div class="col-md-2"><label class="form-label">Kỳ</label><select asp-for="TypeReport" class="form-select"><option value="THANG">THANG</option><option value="TUAN">TUAN</option></select></div>
+        <div class="col-md-2"><label class="form-label">Kỳ</label><select asp-for="TypeReport" class="form-select"><option value="1">Theo tháng (1)</option><option value="0">Theo tuần (0)</option></select></div>
         <div class="col-md-2"><label class="form-label">Mã đại lý *</label><input asp-for="DCDEALERCODE" class="form-control font-monospace" required /></div>
         <div class="col-md-4"><label class="form-label">Tên đại lý</label><input asp-for="DEALERNAME" class="form-control" /></div>
         <div class="col-md-2"><label class="form-label">Model *</label><input asp-for="MODELCODE" class="form-control" required /></div>

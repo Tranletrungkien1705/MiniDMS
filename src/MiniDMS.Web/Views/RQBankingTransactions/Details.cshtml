@@ -24,3 +24,27 @@
         @foreach (var d in Model.GrtDtls) { <tr><td class="font-monospace small">@d.CarId</td><td class="font-monospace small">@d.VIN</td><td class="small">@d.ModelCode</td><td class="small">@d.DlrCtrNo</td><td class="small text-end">@d.GrtAmount.ToString("N0")</td><td class="small text-end">@d.AmountActual.ToString("N0")</td></tr> }
     </tbody>
 </table></div></div>
+@if (Model.Pmts.Count > 0)
+{
+<div class="card shadow-sm mt-3"><div class="card-header fw-semibold">Thông tin Giải ngân (@Model.Pmts.Count)</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Số HĐ</th><th>Người đại diện</th><th>Ủy quyền</th><th>Thông tin UQ</th><th>NH thanh toán</th><th class="text-end">Số tiền</th></tr></thead>
+    <tbody>
+        @foreach (var p in Model.Pmts) { <tr><td class="font-monospace small">@p.InvoiceNo</td><td class="small">@p.Representative</td><td class="small">@p.FlagAuthority</td><td class="small">@p.AuthorityInfo</td><td class="font-monospace small">@p.PaymentBankCode</td><td class="small text-end">@p.TransferAmount.ToString("N0")</td></tr> }
+    </tbody>
+</table></div></div>
+}
+@if (Model.Grts.Count > 0)
+{
+<div class="card shadow-sm mt-3"><div class="card-header fw-semibold">Thông tin Bảo lãnh (@Model.Grts.Count)</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Hình thức BL</th><th>Chức vụ nhận</th><th>Phòng ban nhận</th><th>Địa chỉ người nhận</th><th class="text-end">Tổng tiền BL</th></tr></thead>
+    <tbody>
+        @foreach (var g in Model.Grts) { <tr><td class="small">@g.GrtForm</td><td class="small">@g.GrtRecPosition</td><td class="small">@g.GrtRecDepartment</td><td class="small">@g.GrtRecPersonAddress</td><td class="small text-end">@g.TotalAmount.ToString("N0")</td></tr> }
+    </tbody>
+</table></div></div>
+}
+<div class="card shadow-sm mt-3"><div class="card-header fw-semibold">Tài liệu đính kèm (@Model.AttachFiles.Count)</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>#</th><th>Loại</th><th>Tên file</th><th>Đường dẫn</th><th>DlrCtr</th></tr></thead>
+    <tbody>
+        @foreach (var a in Model.AttachFiles) { <tr><td class="small">@a.FileIndex</td><td class="font-monospace small">@a.BkTransFileType</td><td class="small">@a.BkTransFileName</td><td class="font-monospace small">@a.BkTransFilePath</td><td class="small">@a.FlagDlrCtr</td></tr> }
+    </tbody>
+</table></div></div>

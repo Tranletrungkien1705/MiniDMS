@@ -53,7 +53,8 @@ public class MstBankController(IMstBankService service) : Controller
         {
             BankCodeParent = e.BankCodeParent, BankName = e.BankName, FlagPaymentBank = e.FlagPaymentBank,
             FlagMortageBank = e.FlagMortageBank, FlagMonitorBank = e.FlagMonitorBank, FlagActive = e.FlagActive,
-            PhoneNo = e.PhoneNo, Address = e.Address, PICName = e.PICName, PICEmail = e.PICEmail,
+            PhoneNo = e.PhoneNo, FaxNo = e.FaxNo, Address = e.Address, PICName = e.PICName, PICEmail = e.PICEmail,
+            ProvinceCode = e.ProvinceCode, BenBankCode = e.BenBankCode, BizUserType = e.BizUserType,
             NumberOfGuaranteeExt = e.NumberOfGuaranteeExt, Remark = e.Remark
         });
     }
