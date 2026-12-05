@@ -1,0 +1,58 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<DlsDealerCustomer>
+@{
+    ViewData["Title"] = "Khách hàng đại lý (DLS_DealerCustomer)";
+    var f = ViewBag.Filter as DlsDealerCustomerSearchFilter ?? new DlsDealerCustomerSearchFilter();
+    var routeData = new Dictionary<string, string?> { ["CustomerCode"] = f.CustomerCode, ["DealerCode"] = f.DealerCode, ["FullName"] = f.FullName, ["PhoneNo"] = f.PhoneNo, ["IDCardNo"] = f.IDCardNo };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-person-vcard me-2"></i>Khách hàng đại lý <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DLSDealerCustomerController.cs — DLS_DealerCustomer</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount khách hàng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm khách hàng</a>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Mã KH (LIKE)</label><input name="CustomerCode" value="@f.CustomerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đại lý (==)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Họ tên (LIKE)</label><input name="FullName" value="@f.FullName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Điện thoại (LIKE)</label><input name="PhoneNo" value="@f.PhoneNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">CCCD/CMND (LIKE)</label><input name="IDCardNo" value="@f.IDCardNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Mã KH</th><th>Đại lý</th><th>Họ tên</th><th>Điện thoại</th><th>CCCD</th><th>Tỉnh/TP</th><th>Nguồn KH</th><th class="text-center">Thao tác</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có khách hàng đại lý nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.CustomerCode</a></td>
+                        <td class="small">@item.DealerCode</td>
+                        <td class="small">@item.FullName</td>
+                        <td class="small">@item.PhoneNo</td>
+                        <td class="font-monospace small">@item.IDCardNo</td>
+                        <td class="small">@(item.ProvinceName ?? item.ProvinceCode)</td>
+                        <td class="small">@(item.CustomerBaseName ?? item.CustomerBaseCode)</td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm me-1"><i class="bi bi-eye"></i></a><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

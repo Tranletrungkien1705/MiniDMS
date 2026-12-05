@@ -212,6 +212,43 @@ public class StoTranspReqDtl : IOrgOwned
     [MaxLength(30)]
     public string? TProvinceCode { get; set; }
 
+    // ── Cột mở rộng cho luồng Đóng thùng (Sto_TranspReqDtl_DongThung.cs) ──
+
+    /// <summary>Số lệnh điều chuyển liên quan (StorageRearrangeNo).</summary>
+    [MaxLength(60)]
+    public string? StorageRearrangeNo { get; set; }
+
+    /// <summary>Ngày bắt đầu vận tải điều chuyển (RearrangeStartDate).</summary>
+    public DateTime? RearrangeStartDate { get; set; }
+
+    /// <summary>Ngày xuất kho điều chuyển (RearrangeOutDate).</summary>
+    public DateTime? RearrangeOutDate { get; set; }
+
+    /// <summary>Ngày nhận xe điều chuyển (RearrangeEndDate).</summary>
+    public DateTime? RearrangeEndDate { get; set; }
+
+    /// <summary>Ngày vận tải dự kiến (ExpectedStartDate).</summary>
+    public DateTime? ExpectedStartDate { get; set; }
+
+    /// <summary>Ngày dự kiến nhận xe (ExpectedEndDate).</summary>
+    public DateTime? ExpectedEndDate { get; set; }
+
+    /// <summary>Loại thùng (SCDLoaiThung).</summary>
+    [MaxLength(80)]
+    public string? SCDLoaiThung { get; set; }
+
+    /// <summary>Trạng thái đóng thùng (TypeCB).</summary>
+    [MaxLength(30)]
+    public string? TypeCB { get; set; }
+
+    /// <summary>Tên màu ngoại thất (ColorExtNameVN).</summary>
+    [MaxLength(100)]
+    public string? ColorExtNameVN { get; set; }
+
+    /// <summary>Số lệnh điều chuyển đóng thùng (StoRearCBNo).</summary>
+    [MaxLength(60)]
+    public string? StoRearCBNo { get; set; }
+
     /// <summary>Thời điểm cập nhật gần nhất (TblStoTranspReqDtl.LogLUDateTime :17563).</summary>
     public DateTime LogLUDateTime { get; set; } = DateTime.Now;
 

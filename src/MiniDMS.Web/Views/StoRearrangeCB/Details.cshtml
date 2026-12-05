@@ -1,0 +1,61 @@
+@using MiniDMS.Models.Entities
+@model StoRearrangeCB
+@{
+    ViewData["Title"] = $"Lệnh ĐC đóng thùng {Model.StoRearCBNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0 fw-bold">Lệnh ĐC đóng thùng <span class="font-monospace">@Model.StoRearCBNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoRearrangeCBController.cs — Sto_RearrangeCB</small></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2 small">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2 small">@TempData["Error"]</div> }
+<div class="card shadow-sm mb-3">
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><strong>Trạng thái:</strong> <span class="badge bg-info text-dark">@StoRearrangeCBConst.Status.Get(Model.RearCBStatus)</span></div>
+        <div class="col-md-3"><strong>Ngày tạo:</strong> @Model.CreatedDate.ToString("yyyy-MM-dd")</div>
+        <div class="col-md-3"><strong>Ngày duyệt:</strong> @(Model.ApprovedDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+        <div class="col-md-3"><strong>Ghi chú:</strong> @Model.Remark</div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+        @if (Model.RearCBStatus == StoRearrangeCBConst.Status.Pending)
+        {
+            <form asp-action="Approve" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="stoRearCBNo" value="@Model.StoRearCBNo" /><button type="submit" class="btn btn-success btn-sm">Duyệt lệnh</button></form>
+        }
+        @if (Model.RearCBStatus != StoRearrangeCBConst.Status.Rejected)
+        {
+            <form asp-action="Reject" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="stoRearCBNo" value="@Model.StoRearCBNo" /><button type="submit" class="btn btn-danger btn-sm">Từ chối / Hủy duyệt</button></form>
+        }
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Danh sách xe đóng thùng (@Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>VIN</th><th>Số YC ĐT</th><th>Kho xuất → Đến</th><th>Loại thùng</th><th>Trạng thái</th><th>Cập nhật ngày DK / Nghiệm thu</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="font-monospace small">@d.CBReqNo</td>
+                        <td class="small">@d.StorageCodeFrom → @d.StorageCodeTo</td>
+                        <td class="small">@d.LoaiThung</td>
+                        <td class="small"><span class="badge bg-secondary">@d.RearCBDtlStatus</span></td>
+                        <td>
+                            <form asp-action="DetailUpdate" method="post" class="d-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="stoRearCBNo" value="@Model.StoRearCBNo" />
+                                <input type="hidden" name="VIN" value="@d.VIN" />
+                                <input type="date" name="ExpectedStartDate" value="@d.ExpectedStartDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:130px" />
+                                <input type="date" name="ExpectedEndDate" value="@d.ExpectedEndDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:130px" />
+                                <input name="Remark" value="@d.Remark" placeholder="Ghi chú" class="form-control form-control-sm" style="width:120px" />
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

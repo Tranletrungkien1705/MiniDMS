@@ -1,0 +1,54 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<DlrCA>
+@{
+    ViewData["Title"] = "Chứng thư số CA đại lý (Dlr_CA)";
+    var f = ViewBag.Filter as DlrCASearchFilter ?? new DlrCASearchFilter();
+    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["DealerCode"] = f.DealerCode, ["FlagActive"] = f.FlagActive };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-shield-lock me-2"></i>Chứng thư số CA đại lý <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrCAController.cs — Dlr_CA</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount chứng thư · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm CA</a>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa (CAIssuer / DealerCode LIKE)</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái (IN: 1,0)</label><input name="FlagActive" value="@f.FlagActive" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>AutoId</th><th>Mã đại lý</th><th>CAIssuer</th><th>CASubject</th><th>Hoạt động</th><th class="text-center">Thao tác</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có chứng thư số nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.AutoId</a></td>
+                        <td class="small">@item.DealerCode</td>
+                        <td class="small">@item.CAIssuer</td>
+                        <td class="small">@item.CASubject</td>
+                        <td class="small"><span class="badge @(item.FlagActive == "1" ? "bg-success" : "bg-secondary")">@(item.FlagActive == "1" ? "Active (1)" : "Inactive (0)")</span></td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm me-1"><i class="bi bi-eye"></i></a><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

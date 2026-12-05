@@ -245,6 +245,38 @@
                href="/DlrPDIRequest">
                 <i class="bi bi-tools"></i> Yêu cầu PDI
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrContractCancel" ? "active" : "")"
+               href="/DlrContractCancel">
+                <i class="bi bi-file-earmark-x"></i> ĐN Hủy HĐBL
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrCtrCancelMinutes" ? "active" : "")"
+               href="/DlrCtrCancelMinutes">
+                <i class="bi bi-file-earmark-minus"></i> BB Hủy HĐ ĐL
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrCA" ? "active" : "")"
+               href="/DlrCA">
+                <i class="bi bi-shield-lock"></i> Chữ ký số CA
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrStorageLocal" ? "active" : "")"
+               href="/DlrStorageLocal">
+                <i class="bi bi-building"></i> Kho nội bộ ĐL
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlsDealerCustomer" ? "active" : "")"
+               href="/DlsDealerCustomer">
+                <i class="bi bi-person-vcard"></i> Khách hàng ĐL
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoRearrangeCB" ? "active" : "")"
+               href="/StoRearrangeCB">
+                <i class="bi bi-truck"></i> ĐC Kho đóng thùng
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoTranspReqDT" ? "active" : "")"
+               href="/StoTranspReqDT">
+                <i class="bi bi-truck-flatbed"></i> YCVT Đóng thùng
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtTransportIns" ? "active" : "")"
+               href="/PmtTransportIns">
+                <i class="bi bi-shield-check"></i> TT Bảo hiểm VC
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

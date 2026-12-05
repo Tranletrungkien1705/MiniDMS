@@ -1,0 +1,68 @@
+@using MiniDMS.Models.Entities
+@model PmtTransportIns
+@{
+    ViewData["Title"] = $"Chứng từ BHVC {Model.TransportInsNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0 fw-bold">Thanh toán BHVC <span class="font-monospace">@Model.TransportInsNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtTransportInsController.cs — Pmt_TransportIns</small></h1>
+    <div class="d-flex gap-2">@if (Model.TransportInsStatus == PmtTransportInsConst.Status.Pending) { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa</a> }<a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</div>
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2 small">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2 small">@TempData["Error"]</div> }
+<div class="card shadow-sm mb-3">
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><strong>Tháng TT:</strong> @Model.PmtMonth</div>
+        <div class="col-md-3"><strong>Trạng thái:</strong> <span class="badge bg-info text-dark">@PmtTransportInsConst.Status.Get(Model.TransportInsStatus)</span></div>
+        <div class="col-md-3"><strong>TCMS ký:</strong> <span class="badge bg-secondary">@PmtTransportInsConst.SignStatus.Get(Model.TCMSSignStatus)</span></div>
+        <div class="col-md-3"><strong>HTV ký:</strong> <span class="badge bg-secondary">@PmtTransportInsConst.SignStatus.Get(Model.HTVSignStatus)</span></div>
+        <div class="col-md-3"><strong>Trước VAT:</strong> <span class="font-monospace">@Model.TotalAmount.ToString("N0")</span></div>
+        <div class="col-md-3"><strong>VAT:</strong> <span class="font-monospace">@Model.UnitPriceVAT.ToString("N0")</span></div>
+        <div class="col-md-3"><strong>Sau VAT:</strong> <span class="font-monospace fw-bold">@Model.TotalAmountVAT.ToString("N0")</span></div>
+        <div class="col-md-3"><strong>Ghi chú:</strong> @Model.Remark</div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        @if (Model.TransportInsStatus == PmtTransportInsConst.Status.Pending)
+        {
+            <form asp-action="Approve1" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-primary btn-sm">Duyệt C1</button></form>
+            <form asp-action="Cancel" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-warning btn-sm">Hủy</button></form>
+        }
+        @if (Model.TransportInsStatus == PmtTransportInsConst.Status.Approved1)
+        {
+            <form asp-action="Approve2" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-primary btn-sm">Duyệt C2</button></form>
+        }
+        @if (Model.TransportInsStatus == PmtTransportInsConst.Status.Approved2 && Model.TCMSSignStatus == PmtTransportInsConst.SignStatus.Pending)
+        {
+            <form asp-action="TCMSSign" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-info btn-sm">TCMS Ký</button></form>
+        }
+        @if (Model.TransportInsStatus == PmtTransportInsConst.Status.Approved2 && Model.TCMSSignStatus == PmtTransportInsConst.SignStatus.Approved && Model.HTVSignStatus == PmtTransportInsConst.SignStatus.Pending)
+        {
+            <form asp-action="HTVSign" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-success btn-sm">HTV Ký hoàn tất</button></form>
+        }
+        @if (Model.TransportInsStatus == PmtTransportInsConst.Status.Pending || Model.TransportInsStatus == PmtTransportInsConst.Status.Cancel)
+        {
+            <form asp-action="Delete" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportInsNo" value="@Model.TransportInsNo" /><button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button></form>
+        }
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Chi tiết bảo hiểm vận chuyển (@Model.Details.Count xe)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>VIN</th><th>Tỉnh đi → Đến</th><th class="text-end">Phí VC</th><th class="text-end">Phí BH</th><th class="text-end">Phạt chậm</th><th class="text-end">Tổng dòng</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="small">@(d.FProvinceName ?? d.FStorageCode) → @(d.TProvinceName ?? d.TStorageCode)</td>
+                        <td class="small text-end font-monospace">@d.TransportCost.ToString("N0")</td>
+                        <td class="small text-end font-monospace">@d.InsuranceCost.ToString("N0")</td>
+                        <td class="small text-end font-monospace">@d.DelayPenaty.ToString("N0")</td>
+                        <td class="small text-end font-monospace fw-semibold">@d.TotalPrice.ToString("N0")</td>
+                        <td class="small"><span class="badge bg-secondary">@d.TrasportInsDtlStatus</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

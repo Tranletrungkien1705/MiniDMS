@@ -1203,6 +1203,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 6 #1: Mst_SalesMan (port 1:1 MstSalesManController.cs — Mst_SalesMan)
         if (!await db.MstSalesMen.AnyAsync())
         {
@@ -1261,6 +1534,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 6 #2: Plan_EstimateOrder (port 1:1 PlanEstimateOrderController.cs — Plan_EstimateOrder)
         if (!await db.PlanEstimateOrders.AnyAsync())
         {
@@ -1294,6 +1840,279 @@ public class DbSeeder(
                         QtyESellCusN2 = 16,
                         QtyESellCusN3 = 18,
                         PLEOrdDtlStatus = PlanEstimateOrderConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1344,6 +2163,279 @@ public class DbSeeder(
                         YearOfManufacture = "2026",
                         Remark = "Mức hỗ trợ riêng đại lý VS058",
                         CreatedBy = "seed",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1405,6 +2497,279 @@ public class DbSeeder(
                         ColorCode = "W3H/BLK",
                         ColorExtNameVN = "Trắng",
                         AssemblyStatus = "CKD",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1477,6 +2842,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 6 #6: Car_DocReqList (port 1:1 CarDocReqListController.cs — Car_DocReqList)
         if (!await db.CarDocReqLists.AnyAsync())
         {
@@ -1530,6 +3168,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 7 #1: CT_ContractOversea, CT_LC, CT_PackingList, CT_TKHQ
         if (!await db.CtContractOverseas.AnyAsync())
         {
@@ -1552,6 +3463,279 @@ public class DbSeeder(
                         Quantity = 10,
                         PortCode = "HP",
                         PlantCode = "HTMV",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1659,6 +3843,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 7 #3: Auto_MapVIN
         if (!await db.AutoMapVins.AnyAsync())
         {
@@ -1729,6 +4186,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 7 #4: Car_BankBillMinutes (nếu đã có PmtGuarantee)
         if (!await db.CarBankBillMinutes.AnyAsync())
         {
@@ -1763,6 +4493,279 @@ public class DbSeeder(
                         MD_CompanyName = "Công ty TNHH Hyundai Bình Dương",
                         MD_DealerName = "Hyundai Bình Dương",
                         ClaimAmount = 515_000_000m,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1828,6 +4831,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 8 #2: Car_DocReqTCGList
         if (!await db.CarDocReqTcgLists.AnyAsync())
         {
@@ -1864,6 +5140,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 8 #3: Car_InvoiceList
         if (!await db.CarInvoiceLists.AnyAsync())
         {
@@ -1883,6 +5432,279 @@ public class DbSeeder(
                         InvoiceNo = "HD-2605-0001",
                         InvoiceDate = DateTime.Today.AddDays(-2),
                         InvoiceDealerCode = "VS058",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1913,6 +5735,279 @@ public class DbSeeder(
                         EffDateStart = today,
                         EffDateEnd = today.AddDays(90),
                         TestCarStatusDtl = CarTestCarConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -1959,6 +6054,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 8 #6: Config_MapVINCarCarInput
         if (!await db.ConfigMapVinCarCarInputs.AnyAsync())
         {
@@ -1984,6 +6352,279 @@ public class DbSeeder(
                         ValPmtDepositPercentTo = 100m,
                         FlagIsExistGuarantee = CarVinConst.Flag.Active,
                         FlagActive = CarVinConst.Flag.Active,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -2034,6 +6675,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 9 #2: Pmt_GrtClaimExt
         if (!await db.PmtGrtClaimExts.AnyAsync())
         {
@@ -2070,6 +6984,279 @@ public class DbSeeder(
                         CC_UnitPriceActual = 515_000_000m,
                         GRTDateExpired = DateTime.Today.AddDays(30),
                         GrtClaimExtStatusDtl = PmtGrtClaimExtConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -2124,6 +7311,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 9 #4: Sto_CarRetrieve
         if (!await db.StoCarRetrieves.AnyAsync())
         {
@@ -2152,6 +7612,279 @@ public class DbSeeder(
                         ExpectedStartDate = DateTime.Today,
                         ExpectedEndDate = DateTime.Today.AddDays(3),
                         RetrieveDtlStatus = StoCarRetrieveConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -2191,6 +7924,279 @@ public class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
         // Seed mẫu Wave 9 #6: Sto_StorageRearrange
         if (!await db.StoStorageRearranges.AnyAsync())
         {
@@ -2218,6 +8224,279 @@ public class DbSeeder(
                         ExpectedStartDate = DateTime.Today,
                         ExpectedEndDate = DateTime.Today.AddDays(2),
                         RearrangeDtlStatus = StoStorageRearrangeConst.Status.Approved2,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -2280,6 +8559,279 @@ public class DbSeeder(
                         DDCFullName = "Nguyễn Văn Khách",
                         ROStatus = DlrPDIRequestConst.Status.Pending,
                         DlrPDIReqDtlStatus = DlrPDIRequestConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #1: Dlr_ContractCancel
+        if (!await db.DlrContractCancels.AnyAsync())
+        {
+            db.DlrContractCancels.Add(new DlrContractCancel
+            {
+                ContractCNo = "2606DNH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddDays(-1),
+                ApprovedBy = "seed",
+                ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+                Remark = "Đề nghị hủy HĐ bán lẻ mẫu",
+                md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách",
+                ma_AreaCode = "MIEN-NAM",
+                ma_AreaName = "Miền Nam",
+                LogLUBy = "seed",
+                Cars =
+                [
+                    new DlrContractCancelCar
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        CtrCarId = "CTRCAR-001",
+                        CtrCTDNo = "LYDO-01",
+                        CtrCType = "RC1",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        TenMauTV = "Trắng",
+                        mcctd_CtrCTDName = "Khách hàng đổi nhu cầu",
+                        Remark = "Hủy theo đề nghị đại lý",
+                        LogLUBy = "seed"
+                    }
+                ],
+                Details =
+                [
+                    new DlrContractCancelDtl
+                    {
+                        ContractCNo = "2606DNH00001",
+                        DlrContractNo = "HD-BL-001",
+                        DC_DlrContractNoUser = "HD-BL-001",
+                        ModelCode = "BN7I-CKD",
+                        MCM_ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        MCC_ColorName = "Trắng",
+                        QtyRemain = 1,
+                        Qty = 1,
+                        ContractUpdateType = "LYDO-01",
+                        DDC_CustomerCode = "2606KH00001",
+                        DDC_FullName = "Nguyễn Văn Khách",
+                        DDC_PhoneNo = "0909111222",
+                        DDC_IDCardNo = "079090001122",
+                        ma_AreaName = "Miền Nam",
+                        md_HTCStaffInCharge = "Nguyễn Văn Phụ Trách"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #2: DMS40_DlrCtr_CancelMinutes
+        if (!await db.Dms40DlrCtrCancelMinutes.AnyAsync())
+        {
+            db.Dms40DlrCtrCancelMinutes.Add(new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = "2606BBH00001",
+                DlrCtrNo = "HD-VS058-2026-001",
+                DealerCode = "VS058",
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateDate = DateTime.Today.AddDays(-1),
+                CreateBy = "seed",
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = "Biên bản hủy hợp đồng đại lý mẫu",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #3: Dlr_CA
+        if (!await db.DlrCAs.AnyAsync())
+        {
+            db.DlrCAs.Add(new DlrCA
+            {
+                AutoId = "CA-VS058-001",
+                DealerCode = "VS058",
+                CAIssuer = "VNPT Certification Authority",
+                CASubject = "CN=Cong ty TNHH Hyundai Binh Duong, MST=3700999888",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #4: Dlr_StorageLocal
+        if (!await db.DlrStorageLocals.AnyAsync())
+        {
+            db.DlrStorageLocals.Add(new DlrStorageLocal
+            {
+                StorageCode = "KHO-VS058-01",
+                StorageName = "Kho chính Hyundai Bình Dương",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #5: DLS_DealerCustomer
+        if (!await db.DlsDealerCustomers.AnyAsync())
+        {
+            db.DlsDealerCustomers.Add(new DlsDealerCustomer
+            {
+                CustomerCode = "2606KH00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                FullName = "Nguyễn Văn Khách",
+                FullNameEN = "Nguyen Van Khach",
+                Gender = DlsDealerCustomerConst.Genders.Male,
+                Address = "123 Đại lộ Bình Dương, Thủ Dầu Một",
+                PhoneNo = "0909111222",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                DistrictCode = "718",
+                DistrictName = "Thủ Dầu Một",
+                CustomerBaseCode = "WALKIN",
+                CustomerBaseName = "Khách đến Showroom",
+                Email = "khach.sample@example.com",
+                IDCardType = "CCCD",
+                IDCardNo = "079090001122",
+                CustomerType = DlsDealerCustomerConst.CustomerTypes.Individual,
+                CustomerTypeName = "Cá nhân",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #6: Sto_RearrangeCB
+        if (!await db.StoRearrangeCBs.AnyAsync())
+        {
+            db.StoRearrangeCBs.Add(new StoRearrangeCB
+            {
+                StoRearCBNo = "2606DCB00001",
+                Remark = "Lệnh điều chuyển đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                ApprovedDate = DateTime.UtcNow.AddHours(-12),
+                ApprovedBy = "seed",
+                RearCBStatus = StoRearrangeCBConst.Status.Approved,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoRearrangeCBDetail
+                    {
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CBReqNo = "2605CB00001",
+                        StorageCodeFrom = "KHO-NB",
+                        StorageCodeTo = "KHO-DT",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        LoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        RearCBDtlStatus = StoRearrangeCBConst.Status.Approved,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #7: StoTranspReqDT (TranspReqType = STORAGEREARRCB)
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "2606VTDT00001",
+                DealerCode = "HTCVN",
+                TransporterCode = "TCTRANS",
+                TransporterName = "Công ty CP Vận tải Thành Công",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                FDealerCode = "HTCVN",
+                Remark = "Yêu cầu vận tải đóng thùng mẫu",
+                CreatedDate = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "2606VTDT00001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
+                        RefOrdNo = "2606DCB00001",
+                        StoRearCBNo = "2606DCB00001",
+                        VIN = "RLUGT41DBST018249",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-DT",
+                        CVModelCode = "BN7I-CKD",
+                        CVSpecCode = "BN7I-STD-01",
+                        SCDLoaiThung = "THUNG-KIN",
+                        TypeCB = "DANG-DONG-THUNG",
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 10 #8: Pmt_TransportIns
+        if (!await db.PmtTransportIns.AnyAsync())
+        {
+            db.PmtTransportIns.Add(new PmtTransportIns
+            {
+                TransportInsNo = "2606BHVC00001",
+                PmtMonth = DateTime.Now.ToString("yyyy-MM"),
+                PmtMonthView = DateTime.Now.ToString("MM/yyyy"),
+                CreateDateTime = DateTime.UtcNow.AddDays(-1),
+                CreatedBy = "seed",
+                TotalAmount = 3_500_000m,
+                UnitPriceVAT = 280_000m,
+                TotalAmountVAT = 3_780_000m,
+                HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TCMSSignStatus = PmtTransportInsConst.SignStatus.Pending,
+                TransportInsStatus = PmtTransportInsConst.Status.Pending,
+                Remark = "Thanh toán bảo hiểm vận chuyển mẫu",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtTransportInsDetail
+                    {
+                        TransportInsNo = "2606BHVC00001",
+                        VIN = "RLUGT41DBST018249",
+                        DlvMnNo = "BBGN-2605-001",
+                        CarId = "2605C64655BN7I-CKD",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        FStorageCode = "KHO-NB",
+                        FProvinceName = "Ninh Bình",
+                        TStorageCode = "KHO-VS058",
+                        TProvinceName = "Bình Dương",
+                        ExpectedDays = 4,
+                        DelayDate = 0,
+                        TransportCost = 2_500_000m,
+                        DelayPenaty = 0m,
+                        PriceCar = 515_000_000m,
+                        InsuranceCost = 1_000_000m,
+                        TotalPrice = 3_500_000m,
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
+                        InsuranceContractNo = "HD-BH-2026-01",
+                        TrasportInsDtlStatus = PmtTransportInsConst.Status.Pending,
                         LogLUBy = "seed"
                     }
                 ]
@@ -2405,7 +8957,18 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(StoStorageRearrangeDetail)),
                 db.Model.FindEntityType(typeof(DlrDriveTest)),
                 db.Model.FindEntityType(typeof(DlrPDIRequest)),
-                db.Model.FindEntityType(typeof(DlrPDIRequestDtl))
+                db.Model.FindEntityType(typeof(DlrPDIRequestDtl)),
+                db.Model.FindEntityType(typeof(DlrContractCancel)),
+                db.Model.FindEntityType(typeof(DlrContractCancelCar)),
+                db.Model.FindEntityType(typeof(DlrContractCancelDtl)),
+                db.Model.FindEntityType(typeof(Dms40DlrCtrCancelMinutes)),
+                db.Model.FindEntityType(typeof(DlrCA)),
+                db.Model.FindEntityType(typeof(DlrStorageLocal)),
+                db.Model.FindEntityType(typeof(DlsDealerCustomer)),
+                db.Model.FindEntityType(typeof(StoRearrangeCB)),
+                db.Model.FindEntityType(typeof(StoRearrangeCBDetail)),
+                db.Model.FindEntityType(typeof(PmtTransportIns)),
+                db.Model.FindEntityType(typeof(PmtTransportInsDetail))
             };
             foreach (var entityType in managedTypes)
             {
@@ -2497,7 +9060,12 @@ public class DbSeeder(
             "StoCBReqs", "StoCBReqDetails",
             "StoStorageRearranges", "StoStorageRearrangeDetails",
             "DlrDriveTests",
-            "DlrPDIRequests", "DlrPDIRequestDtls"
+            "DlrPDIRequests", "DlrPDIRequestDtls",
+            "DlrContractCancels", "DlrContractCancelCars", "DlrContractCancelDtls",
+            "Dms40DlrCtrCancelMinutes",
+            "DlrCAs", "DlrStorageLocals", "DlsDealerCustomers",
+            "StoRearrangeCBs", "StoRearrangeCBDetails",
+            "PmtTransportIns", "PmtTransportInsDetails"
         };
         var sql = new List<string>
         {
@@ -2510,6 +9078,16 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateDateTime\" timestamp",
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateBy\" varchar(100)",
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"LogLUBy\" varchar(100)",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"StorageRearrangeNo\" varchar(60)",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"RearrangeStartDate\" timestamp",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"RearrangeOutDate\" timestamp",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"RearrangeEndDate\" timestamp",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"ExpectedStartDate\" timestamp",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"ExpectedEndDate\" timestamp",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"SCDLoaiThung\" varchar(80)",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"TypeCB\" varchar(30)",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"ColorExtNameVN\" varchar(100)",
+            "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"StoRearCBNo\" varchar(60)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

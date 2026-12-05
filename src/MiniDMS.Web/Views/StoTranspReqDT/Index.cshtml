@@ -1,0 +1,60 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<StoTranspReq>
+@{
+    ViewData["Title"] = "Yêu cầu vận tải đóng thùng (Sto_TranspReq_DongThung)";
+    var f = ViewBag.Filter as StoTranspReqDTSearchFilter ?? new StoTranspReqDTSearchFilter();
+    var routeData = new Dictionary<string, string?> { ["TranspReqNo"] = f.TranspReqNo, ["VIN"] = f.VIN, ["RefOrdNo"] = f.RefOrdNo, ["TransporterCode"] = f.TransporterCode, ["TranspReqDtlStatus"] = f.TranspReqDtlStatus, ["TranspReqType"] = f.TranspReqType };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-truck-flatbed me-2"></i>Yêu cầu vận tải đóng thùng <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoTranspReqDTController.cs — Sto_TranspReq</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount yêu cầu · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo YCVT Đóng thùng</a>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Số YCVT (LIKE)</label><input name="TranspReqNo" value="@f.TranspReqNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số lệnh ĐC ĐT (IN)</label><input name="RefOrdNo" value="@f.RefOrdNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">ĐV Vận tải (IN)</label><input name="TransporterCode" value="@f.TransporterCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái CT (==)</label>
+            <select name="TranspReqDtlStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in StoTranspReqConst.Status.Labels) { <option value="@kv.Key" selected="@(f.TranspReqDtlStatus == kv.Key)">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Số YCVT ĐT</th><th>ĐV Vận tải</th><th>Loại</th><th>Ngày tạo</th><th>Trạng thái</th><th>Số xe</th><th class="text-center">Chi tiết</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có yêu cầu vận tải đóng thùng nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.TranspReqNo</a></td>
+                        <td class="small">@item.TransporterCode · @item.TransporterName</td>
+                        <td class="small"><span class="badge bg-light text-dark border">@item.TranspReqType</span></td>
+                        <td class="small">@item.CreatedDate.ToString("yyyy-MM-dd")</td>
+                        <td class="small"><span class="badge bg-info text-dark">@StoTranspReqConst.Status.Get(item.TranspReqStatus)</span></td>
+                        <td class="small">@item.Details.Count</td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

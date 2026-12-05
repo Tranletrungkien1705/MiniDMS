@@ -1,0 +1,34 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model DlsDealerCustomerUpdateReq
+@{
+    ViewData["Title"] = $"Sửa Khách hàng {ViewBag.CustomerCode}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa Khách hàng <span class="font-monospace">@ViewBag.CustomerCode</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DLSDealerCustomerController.cs — DLS_DealerCustomer</small></h1>
+<form asp-action="Edit" asp-route-id="@ViewBag.CustomerId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-4"><label class="form-label small">Họ và tên *</label><input asp-for="FullName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2">
+                <label class="form-label small">Giới tính</label>
+                <select asp-for="Gender" class="form-select form-select-sm">@foreach (var kv in DlsDealerCustomerConst.Genders.Labels) { <option value="@kv.Key">@kv.Value</option> }</select>
+            </div>
+            <div class="col-md-3"><label class="form-label small">Điện thoại *</label><input asp-for="PhoneNo" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small">Số CCCD/CMND *</label><input asp-for="IDCardNo" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-6"><label class="form-label small">Địa chỉ *</label><input asp-for="Address" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small">Mã Tỉnh/TP *</label><input asp-for="ProvinceCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small">Mã Quận/Huyện *</label><input asp-for="DistrictCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-4"><label class="form-label small">Email</label><input asp-for="Email" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Nguồn KH</label><input asp-for="CustomerBaseCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-4">
+                <label class="form-label small d-block">Hoạt động</label>
+                <input type="checkbox" name="FlagActive" value="1" checked="@(Model.FlagActive == "1")" />
+                <input type="hidden" name="FlagActive" value="0" />
+                <span class="small">FlagActive</span>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.CustomerId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>
