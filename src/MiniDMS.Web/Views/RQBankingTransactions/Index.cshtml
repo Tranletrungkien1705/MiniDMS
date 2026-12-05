@@ -7,9 +7,12 @@
     var routeData = new Dictionary<string, string?>
     {
         ["KeyWord"] = f.KeyWord,
+        ["RQ_BankingTransNo"] = f.RQ_BankingTransNo,
         ["DealerCode"] = f.DealerCode,
         ["BankCode"] = f.BankCode,
+        ["RefBankCode"] = f.RefBankCode,
         ["BkTransStatus"] = f.BkTransStatus,
+        ["BkTransBankStatus"] = f.BkTransBankStatus,
         ["CreatedDateFrom"] = f.CreatedDateFrom,
         ["CreatedDateTo"] = f.CreatedDateTo
     };
@@ -27,12 +30,15 @@
 <form method="get" class="card shadow-sm mb-3">
     <div class="card-body row g-2">
         <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Ngân hàng (=)</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Trạng thái</label><select name="BkTransStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in RQBankingTransConst.BkTransStatus.Labels) { <option value="@kv.Key" selected="@(f.BkTransStatus == kv.Key)">@kv.Value</option> }</select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số đề nghị (=)</label><input name="RQ_BankingTransNo" value="@f.RQ_BankingTransNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">NH (=)</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">HS NH (=)</label><input name="RefBankCode" value="@f.RefBankCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Trạng thái</label><select name="BkTransStatus" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in RQBankingTransConst.BkTransStatus.Labels) { <option value="@kv.Key" selected="@(f.BkTransStatus == kv.Key)">@kv.Key</option> }</select></div>
+        <div class="col-md-1"><label class="form-label small mb-1">TT NH (=)</label><input name="BkTransBankStatus" value="@f.BkTransBankStatus" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Từ ngày</label><input name="CreatedDateFrom" type="date" value="@f.CreatedDateFrom" class="form-control form-control-sm" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Đến ngày</label><input name="CreatedDateTo" type="date" value="@f.CreatedDateTo" class="form-control form-control-sm" /></div>
-        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-1 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>
 <div class="card shadow-sm">

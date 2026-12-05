@@ -65,20 +65,32 @@ public class RecSaleAwardMinutes : IOrgOwned
 
     public DateTime CreateDTime { get; set; } = DateTime.UtcNow;
 
+    [MaxLength(20)]
+    public string? CreateDate { get; set; }
+
     [MaxLength(100)]
     public string? CreateBy { get; set; }
 
     public DateTime? Appr1DTime { get; set; }
+
+    [MaxLength(20)]
+    public string? Appr1Date { get; set; }
 
     [MaxLength(100)]
     public string? Appr1By { get; set; }
 
     public DateTime? Appr2DTime { get; set; }
 
+    [MaxLength(20)]
+    public string? Appr2Date { get; set; }
+
     [MaxLength(100)]
     public string? Appr2By { get; set; }
 
     public DateTime? FinishDTime { get; set; }
+
+    [MaxLength(20)]
+    public string? FinishDate { get; set; }
 
     [MaxLength(100)]
     public string? FinishBy { get; set; }

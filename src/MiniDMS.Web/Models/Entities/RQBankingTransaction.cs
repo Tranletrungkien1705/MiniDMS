@@ -232,6 +232,21 @@ public class RQBankingTransPmt : IOrgOwned
 
     [MaxLength(300)]
     public string? Remark { get; set; }
+
+    [MaxLength(60)]
+    public string? InvoiceNo { get; set; }
+
+    [MaxLength(150)]
+    public string? Representative { get; set; }
+
+    [MaxLength(10)]
+    public string? FlagAuthority { get; set; }
+
+    [MaxLength(300)]
+    public string? AuthorityInfo { get; set; }
+
+    [MaxLength(60)]
+    public string? PaymentBankCode { get; set; }
 }
 
 /// <summary>Tab Giải ngân thanh toán — Chi tiết xe (RQ_BankingTransPmtDtl).</summary>
@@ -326,6 +341,15 @@ public class RQBankingTransGrt : IOrgOwned
 
     [MaxLength(30)]
     public string? GrtDateEnd { get; set; }
+
+    [MaxLength(150)]
+    public string? GrtRecPosition { get; set; }
+
+    [MaxLength(150)]
+    public string? GrtRecDepartment { get; set; }
+
+    [MaxLength(300)]
+    public string? GrtRecPersonAddress { get; set; }
 }
 
 /// <summary>Tab Phát hành bảo lãnh — Chi tiết xe (RQ_BankingTransGrtDtl).</summary>

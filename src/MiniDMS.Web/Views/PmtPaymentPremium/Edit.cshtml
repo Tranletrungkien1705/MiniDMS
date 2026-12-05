@@ -1,0 +1,16 @@
+@using MiniDMS.Models.Entities
+@model MiniDMS.Services.PmtPaymentPremiumUpdateReq
+@{ var item = ViewBag.Item as PmtPaymentPremium; var dtls = Model.Details ?? []; ViewData["Title"] = $"Sửa Premium {item?.PaymentPremiumNo}"; }
+<h1 class="h5 fw-bold mb-3">Sửa thanh toán Premium <span class="font-monospace text-primary">@item?.PaymentPremiumNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtPaymentPremiumController.cs — Pmt_PaymentPremium</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-4"><label class="form-label">VAT (%)</label><input asp-for="VAT" type="number" step="0.1" class="form-control" /></div>
+    </div></div>
+    <div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Chi tiết VIN</div><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>VIN *</th><th>Mã TB</th><th>Tên TB</th><th>Đơn giá</th><th>Ghi chú</th></tr></thead>
+        <tbody>@for (int i = 0; i < dtls.Count; i++) { <tr><td><input name="Details[@i].VIN" value="@dtls[i].VIN" class="form-control form-control-sm font-monospace" required /></td><td><input name="Details[@i].AVMCode" value="@dtls[i].AVMCode" class="form-control form-control-sm" /></td><td><input name="Details[@i].AVMName" value="@dtls[i].AVMName" class="form-control form-control-sm" /></td><td><input name="Details[@i].UnitPrice" value="@dtls[i].UnitPrice" type="number" step="1000" class="form-control form-control-sm" /></td><td><input name="Details[@i].Remark" value="@dtls[i].Remark" class="form-control form-control-sm" /></td></tr> }</tbody>
+    </table></div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

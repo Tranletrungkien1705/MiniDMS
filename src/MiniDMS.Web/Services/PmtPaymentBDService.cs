@@ -9,8 +9,14 @@ namespace MiniDMS.Services;
 public class PmtPaymentBDSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentBDNo { get; set; }
+    public string? VIN { get; set; }
     public string? PmtMonth { get; set; }
     public string? Status { get; set; }
+    public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
+    public string? CreateDateTimeFrom { get; set; }
+    public string? CreateDateTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -102,12 +108,20 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
             q = q.Where(x => EF.Functions.Like(x.PaymentBDNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentBDNo)) { var bn = f.PaymentBDNo.Trim(); q = q.Where(x => x.PaymentBDNo == bn); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
         if (!string.IsNullOrWhiteSpace(f.PmtMonth))
         {
             var m = NormalizeMonth(f.PmtMonth);
             q = q.Where(x => x.PmtMonth == m);
         }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.PaymentBDStatus == st); }
+        if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
+        if (!string.IsNullOrWhiteSpace(f.CreateDateTimeFrom) && DateTime.TryParse(f.CreateDateTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
+            q = q.Where(x => x.CreateDTime >= df.Date);
+        if (!string.IsNullOrWhiteSpace(f.CreateDateTimeTo) && DateTime.TryParse(f.CreateDateTimeTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+            q = q.Where(x => x.CreateDTime < dt.Date.AddDays(1));
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.PmtMonth).ThenByDescending(x => x.Id)
@@ -147,12 +161,29 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         if (await db.PmtPaymentBDs.AsNoTracking().AnyAsync(x => x.PaymentBDNo == no))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoExist", $"Số thanh toán BD '{no}' đã tồn tại.", 409);
 
+        var hasUnfinished = await db.PmtPaymentBDs.AsNoTracking()
+            .AnyAsync(x => x.PaymentBDStatus != PmtBDStatusConst.Status.Finished
+                && x.PaymentBDStatus != PmtBDStatusConst.Status.Rejected
+                && x.PaymentBDStatus != PmtBDStatusConst.Status.Cancel);
+        if (hasUnfinished)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_Create_InvalidPrevPaymentBDStatus", "Còn chứng từ thanh toán BD trước chưa hoàn thành (F/R/C).", 409);
+
         var overlap = await db.PmtPaymentBDs.AsNoTracking()
             .AnyAsync(x => x.PaymentBDStatus != PmtBDStatusConst.Status.Cancel
                 && x.PaymentBDStatus != PmtBDStatusConst.Status.Rejected
                 && x.PmtPeriodStartDTime <= end.Date && x.PmtPeriodEndDTime >= start.Date);
         if (overlap)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_Create_Input_PmtPeriodOverlap", "Kỳ thanh toán bảo dưỡng bị trùng lặp.", 409);
+
+        var prevEnd = await db.PmtPaymentBDs.AsNoTracking()
+            .Where(x => x.PaymentBDStatus != PmtBDStatusConst.Status.Cancel
+                && x.PaymentBDStatus != PmtBDStatusConst.Status.Rejected
+                && x.PmtPeriodEndDTime < start.Date)
+            .OrderByDescending(x => x.PmtPeriodEndDTime)
+            .Select(x => (DateTime?)x.PmtPeriodEndDTime)
+            .FirstOrDefaultAsync();
+        if (prevEnd.HasValue && (start.Date - prevEnd.Value.Date).Days > 1)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_Create_Input_PmtPeriodNotContinuous", "Kỳ thanh toán bảo dưỡng phải liên tiếp với kỳ trước đó.");
 
         var inputs = (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
         if (inputs.Count == 0)
@@ -214,44 +245,65 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Chỉ được sửa chứng từ ở trạng thái P.");
-
-        var vat = req.VAT ?? e.VAT;
-        if (vat < 0)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_Create_Input_VATLessThanZero", "VAT không được âm.");
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Chỉ được sửa chứng từ ở trạng thái P (chưa ký).");
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            e.VAT = vat;
+            // Khóa VAT (không ghi đè VAT từ request Update) & cập nhật detail theo khóa (PaymentBDNo, VIN, RefNo)
             if (req.FileInvPath != null) { e.FileInvPath = req.FileInvPath.Trim(); e.FileInvUpDTime = now; e.FileInvUpBy = user; }
             if (req.Details != null && req.Details.Count > 0)
             {
                 if (req.Details.Any(d => d.BDAmount < 0))
                     throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_Create_Input_Detail_BDAmountLessThanZero", "Chi phí bảo dưỡng không được âm.");
-                db.PmtPaymentBDDetails.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).Select(d => new PmtPaymentBDDetail
+                foreach (var d in req.Details.Where(x => !string.IsNullOrWhiteSpace(x.VIN)))
                 {
-                    PmtPaymentBDId = e.Id,
-                    PaymentBDNo = e.PaymentBDNo,
-                    VIN = d.VIN.Trim(),
-                    RefNo = d.RefNo?.Trim() ?? $"STO-{d.VIN.Trim()}",
-                    StorageCode = d.StorageCode?.Trim(),
-                    StorageDateIn = d.StorageDateIn?.Trim(),
-                    BDDate1 = d.BDDate1?.Trim(),
-                    BDDate2 = d.BDDate2?.Trim(),
-                    BDCount = d.BDCount <= 0 ? 1 : d.BDCount,
-                    BDAmount = d.BDAmount,
-                    AmountTotal = d.BDAmount,
-                    ModelCode = d.ModelCode?.Trim(),
-                    ActualSpec = d.ActualSpec?.Trim(),
-                    ActualSpecDescription = d.ActualSpecDescription?.Trim(),
-                    Remark = d.Remark?.Trim(),
-                    LogLUDateTime = now,
-                    LogLUBy = user
-                }).ToList();
+                    var vin = d.VIN.Trim();
+                    var refNo = string.IsNullOrWhiteSpace(d.RefNo) ? $"STO-{vin}" : d.RefNo.Trim();
+                    var existing = e.Details.FirstOrDefault(x => x.PaymentBDNo == e.PaymentBDNo && x.VIN == vin && x.RefNo == refNo)
+                        ?? e.Details.FirstOrDefault(x => x.PaymentBDNo == e.PaymentBDNo && x.VIN == vin);
+                    if (existing != null)
+                    {
+                        existing.StorageCode = d.StorageCode?.Trim() ?? existing.StorageCode;
+                        existing.StorageDateIn = d.StorageDateIn?.Trim() ?? existing.StorageDateIn;
+                        existing.BDDate1 = d.BDDate1?.Trim() ?? existing.BDDate1;
+                        existing.BDDate2 = d.BDDate2?.Trim() ?? existing.BDDate2;
+                        existing.BDCount = d.BDCount <= 0 ? existing.BDCount : d.BDCount;
+                        existing.BDAmount = d.BDAmount;
+                        existing.AmountTotal = d.BDAmount;
+                        existing.ModelCode = d.ModelCode?.Trim() ?? existing.ModelCode;
+                        existing.ActualSpec = d.ActualSpec?.Trim() ?? existing.ActualSpec;
+                        existing.ActualSpecDescription = d.ActualSpecDescription?.Trim() ?? existing.ActualSpecDescription;
+                        existing.Remark = d.Remark?.Trim() ?? existing.Remark;
+                        existing.LogLUDateTime = now;
+                        existing.LogLUBy = user;
+                    }
+                    else
+                    {
+                        e.Details.Add(new PmtPaymentBDDetail
+                        {
+                            PmtPaymentBDId = e.Id,
+                            PaymentBDNo = e.PaymentBDNo,
+                            VIN = vin,
+                            RefNo = refNo,
+                            StorageCode = d.StorageCode?.Trim(),
+                            StorageDateIn = d.StorageDateIn?.Trim(),
+                            BDDate1 = d.BDDate1?.Trim(),
+                            BDDate2 = d.BDDate2?.Trim(),
+                            BDCount = d.BDCount <= 0 ? 1 : d.BDCount,
+                            BDAmount = d.BDAmount,
+                            AmountTotal = d.BDAmount,
+                            ModelCode = d.ModelCode?.Trim(),
+                            ActualSpec = d.ActualSpec?.Trim(),
+                            ActualSpecDescription = d.ActualSpecDescription?.Trim(),
+                            Remark = d.Remark?.Trim(),
+                            LogLUDateTime = now,
+                            LogLUBy = user
+                        });
+                    }
+                }
                 e.AmountTotal = e.Details.Sum(d => d.AmountTotal);
             }
             e.LogLUDateTime = now; e.LogLUBy = user;
@@ -266,7 +318,7 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Pending)
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Trạng thái không hợp lệ để duyệt A1.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -286,7 +338,7 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Approved1)
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Approved1)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Trạng thái không hợp lệ để duyệt A2.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -305,11 +357,11 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
     {
         var k = (no ?? "").Trim();
         if (string.IsNullOrWhiteSpace(fileName))
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Tên file ký điện tử không được rỗng.");
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_TCMSESign_Input_EContractFileNameIsEmpty", "Tên file ký điện tử không được rỗng.");
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Approved2 || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Phải duyệt A2 trước khi TCMS ký.");
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Approved2 || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Phải duyệt A2 và chưa ký trước khi TCMS ký.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -328,11 +380,11 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
     {
         var k = (no ?? "").Trim();
         if (string.IsNullOrWhiteSpace(fileName))
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Tên file ký điện tử không được rỗng.");
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_HTVESign_Input_EContractFileNameIsEmpty", "Tên file ký điện tử không được rỗng.");
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Approved2 || e.TCMSSignStatus != "A")
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Phải TCMS ký trước khi HTV ký hoàn thành.");
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Approved2 || e.TCMSSignStatus != "A")
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Phải TCMS ký và HTV chưa ký trước khi HTV ký hoàn thành.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -353,8 +405,8 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentBDs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Pending && e.PaymentBDStatus != PmtBDStatusConst.Status.Approved1 && e.PaymentBDStatus != PmtBDStatusConst.Status.Approved2)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Không thể từ chối ở trạng thái hiện tại.");
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending || e.PaymentBDStatus != PmtBDStatusConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Chỉ được từ chối chứng từ ở trạng thái P (P/P/P).", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -374,7 +426,7 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentBDs.FirstOrDefaultAsync(x => x.PaymentBDNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_PaymentBDNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.PaymentBDStatus != PmtBDStatusConst.Status.Pending && e.PaymentBDStatus != PmtBDStatusConst.Status.Rejected)
+        if (e.HTVSignStatus != PmtBDStatusConst.Status.Pending || e.TCMSSignStatus != PmtBDStatusConst.Status.Pending || (e.PaymentBDStatus != PmtBDStatusConst.Status.Pending && e.PaymentBDStatus != PmtBDStatusConst.Status.Rejected))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentBD_CheckDB_StatusNotMatched", "Chỉ được xóa chứng từ ở trạng thái P hoặc R.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -390,7 +442,10 @@ public class PmtPaymentBDService(AppDbContext db) : IPmtPaymentBDService
     {
         var list = (await SearchHQAsync(new PmtPaymentBDSearchFilter
         {
-            KeyWord = filter.KeyWord, PmtMonth = filter.PmtMonth, Status = filter.Status,
+            KeyWord = filter.KeyWord, PaymentBDNo = filter.PaymentBDNo, VIN = filter.VIN,
+            PmtMonth = filter.PmtMonth, Status = filter.Status,
+            HTVSignStatus = filter.HTVSignStatus, TCMSSignStatus = filter.TCMSSignStatus,
+            CreateDateTimeFrom = filter.CreateDateTimeFrom, CreateDateTimeTo = filter.CreateDateTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;
 

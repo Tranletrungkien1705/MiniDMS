@@ -95,6 +95,8 @@ public class Wave14Tests
 
         var ex400 = await Assert.ThrowsAsync<CarDomainException>(() => svc.GetByKeyAsync("", "", ""));
         Assert.Equal(400, ex400.StatusCode);
+        var exPartial = await Assert.ThrowsAsync<CarDomainException>(() => svc.GetByKeyAsync("2026-06-01 10:00:00", "HD1", ""));
+        Assert.Equal(400, exPartial.StatusCode);
 
         await svc.CreateSnapshotAsync(new DlrContractDtlHisCreateReq
         {
@@ -131,10 +133,13 @@ public class Wave14Tests
         var c = await svc.CreateDLAsync(new RQBankingTransCreateReq
         {
             DealerCode = "VS058", BankCode = "VCB", BizResNumber = "010123", Remark = "Initial",
-            Pmts = [new RQBankingTransPmtInput { TransferAmount = 100m, LoanPeriod = 6 }],
-            PmtDtls = [new RQBankingTransPmtDtlInput { CarId = "CAR-1", VIN = "VIN1", PMTAmount = 100m }]
+            Pmts = [new RQBankingTransPmtInput { TransferAmount = 100m, LoanPeriod = 6, InvoiceNo = "INV-01", Representative = "Rep A" }],
+            PmtDtls = [new RQBankingTransPmtDtlInput { CarId = "CAR-1", VIN = "VIN1", PMTAmount = 100m }],
+            Grts = [new RQBankingTransGrtInput { TotalAmount = 50m, GrtRecPosition = "GĐ" }],
+            AttachFiles = [new RQBankingTransAttachFileInput { BkTransFileName = "hd.pdf", BkTransFileType = "GNBLTT" }]
         }, "u1");
         Assert.Equal("P", c.BkTransStatus);
+        Assert.Single(c.AttachFiles);
         var json = JsonSerializer.Serialize(c);
         Assert.Contains("CAR-1", json);
 
@@ -147,6 +152,7 @@ public class Wave14Tests
         var u = await svc.UpdateDLAsync(c.RQ_BankingTransNo, new RQBankingTransUpdateReq { Remark = "Updated" }, "u2");
         Assert.Equal("010123", u.BizResNumber);
         Assert.Single(u.PmtDtls);
+        Assert.Single(u.AttachFiles);
 
         var pushed = await svc.PushBankDLAsync(c.RQ_BankingTransNo, "u2");
         Assert.Equal("A", pushed.BkTransStatus);
@@ -154,6 +160,14 @@ public class Wave14Tests
         // Cannot delete after push
         var exDel = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteDLAsync(c.RQ_BankingTransNo, "u2"));
         Assert.Equal(400, exDel.StatusCode);
+
+        // Cannot cancel when BkTransBankStatus == A1/A2/A3 -> 409
+        var cBankA1 = await svc.CreateDLAsync(new RQBankingTransCreateReq { DealerCode = "VS058", BankCode = "VCB" }, "u1");
+        await svc.PushBankDLAsync(cBankA1.RQ_BankingTransNo, "u2");
+        cBankA1.BkTransBankStatus = "A1";
+        await db.SaveChangesAsync();
+        var exBankCancel = await Assert.ThrowsAsync<CarDomainException>(() => svc.CancelDLAsync(cBankA1.RQ_BankingTransNo, "u2"));
+        Assert.Equal(409, exBankCancel.StatusCode);
 
         var cancelled = await svc.CancelDLAsync(c.RQ_BankingTransNo, "u2");
         Assert.Equal("C", cancelled.BkTransStatus);
@@ -170,6 +184,10 @@ public class Wave14Tests
         await using var _ = conn;
         await using var __ = db;
         var svc = new RecCretaFLAwardMinutesService(db);
+
+        var exEmptyDealer = await Assert.ThrowsAsync<CarDomainException>(() =>
+            svc.CreateHQAsync(new RecCretaFLAwardMinutesCreateReq { DealerCode = "", Details = [new RecCretaFLAwardMinutesDtlInput { RefNo = "R0", PointsBeforeVAT = 100m }] }, "u1"));
+        Assert.Equal("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_DealerCodeIsEmpty", exEmptyDealer.ErrorCode);
 
         var ex400 = await Assert.ThrowsAsync<CarDomainException>(() =>
             svc.CreateHQAsync(new RecCretaFLAwardMinutesCreateReq { DealerCode = "VS058", Details = [] }, "u1"));
@@ -188,6 +206,10 @@ public class Wave14Tests
 
         await svc.Approve1HQAsync(c.CretaFLAwardMinutesNo, "u2");
         await svc.Approve2HQAsync(c.CretaFLAwardMinutesNo, "u3");
+        // Reject at A2 -> 409 (only P/A1 allowed)
+        var exRejA2 = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.CretaFLAwardMinutesNo, "u3"));
+        Assert.Equal(409, exRejA2.StatusCode);
+
         var fin = await svc.DLESignDLAsync(c.CretaFLAwardMinutesNo, "signed.pdf", "u4");
         Assert.Equal("F", fin.CretaFLAwardMinutesStatus);
 
@@ -208,10 +230,14 @@ public class Wave14Tests
             svc.CreateHQAsync(new RecDLConfirmTVBHCreateReq { DealerCode = "VS058", Details = [] }, "u1"));
         Assert.Equal(400, ex400.StatusCode);
 
+        var exNoDis = await Assert.ThrowsAsync<CarDomainException>(() =>
+            svc.CreateHQAsync(new RecDLConfirmTVBHCreateReq { DealerCode = "VS058", Details = [new RecDLConfirmTVBHDtlInput { VIN = "V1", OficialDisNumber = "", SupportCosts = 1000m }] }, "u1"));
+        Assert.Equal(400, exNoDis.StatusCode);
+
         var c = await svc.CreateHQAsync(new RecDLConfirmTVBHCreateReq
         {
             DealerCode = "VS058", DealerName = "DL1",
-            Details = [new RecDLConfirmTVBHDtlInput { VIN = "V1", SMCode = "SM1", SupportCosts = 2_000_000m }]
+            Details = [new RecDLConfirmTVBHDtlInput { VIN = "V1", OficialDisNumber = "CV1", SMCode = "SM1", SupportCosts = 2_000_000m }]
         }, "u1");
         var u = await svc.UpdateHQAsync(c.DLConfirmTVBHAwardMinutesNo, new RecDLConfirmTVBHUpdateReq { FileName = "a.pdf" }, "u2");
         Assert.Equal("DL1", u.DealerName);
@@ -219,6 +245,9 @@ public class Wave14Tests
 
         await svc.Approve1HQAsync(c.DLConfirmTVBHAwardMinutesNo, "u2");
         await svc.Approve2HQAsync(c.DLConfirmTVBHAwardMinutesNo, "u3");
+        var exRejA2 = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.DLConfirmTVBHAwardMinutesNo, "u3"));
+        Assert.Equal(409, exRejA2.StatusCode);
+
         var fin = await svc.DLESignDLAsync(c.DLConfirmTVBHAwardMinutesNo, "dl.pdf", "u4");
         Assert.Equal("F", fin.DLConfirmTVBHAwardMinutesStatus);
 
@@ -248,11 +277,14 @@ public class Wave14Tests
         }, "u1");
         await svc.Approve1HQAsync(c.HTVConfirmTVBHAwardMinutesNo, "u2");
         await svc.Approve2HQAsync(c.HTVConfirmTVBHAwardMinutesNo, "u3");
+        var exRejA2 = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.HTVConfirmTVBHAwardMinutesNo, "u3"));
+        Assert.Equal(409, exRejA2.StatusCode);
+
         var fin = await svc.HTVESignHQAsync(c.HTVConfirmTVBHAwardMinutesNo, "htv.pdf", "u4");
         Assert.Equal("F", fin.HTVConfirmTVBHAwardMinutesStatus);
 
         var exReject = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.HTVConfirmTVBHAwardMinutesNo, "u5"));
-        Assert.Equal(400, exReject.StatusCode);
+        Assert.Equal(409, exReject.StatusCode);
     }
 
     // 7. RecSaleAwardMinutes
@@ -277,11 +309,21 @@ public class Wave14Tests
             DealerCode = "VS058", DealerName = "DL1",
             Details = [new RecSaleAwardMinutesDtlInput { VIN = "V1", DocumentNo = "CV1", AmountAward = 3_000_000m }]
         }, "u1");
+        var exEmptyDoc = await Assert.ThrowsAsync<CarDomainException>(() =>
+            svc.UpdateHQAsync(c.SaleAwardMinutesNo, new RecSaleAwardMinutesUpdateReq
+            {
+                Details = [new RecSaleAwardMinutesDtlInput { VIN = "V1", DocumentNo = "", AmountAward = 3_000_000m }]
+            }, "u2"));
+        Assert.Equal(400, exEmptyDoc.StatusCode);
+
         var u = await svc.UpdateHQAsync(c.SaleAwardMinutesNo, new RecSaleAwardMinutesUpdateReq { FileName = "s.pdf" }, "u2");
         Assert.Equal("DL1", u.DealerName);
 
         await svc.Approve1HQAsync(c.SaleAwardMinutesNo, "u2");
         await svc.Approve2HQAsync(c.SaleAwardMinutesNo, "u3");
+        var exRejA2 = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.SaleAwardMinutesNo, "u3"));
+        Assert.Equal(409, exRejA2.StatusCode);
+
         var fin = await svc.FinishDLAsync(c.SaleAwardMinutesNo, "fin.pdf", "u4");
         Assert.Equal("F", fin.SaleAwardMinutesStatus);
     }
@@ -334,6 +376,20 @@ public class Wave14Tests
                 Details = [new PmtPaymentAVMSDtlInput { VIN = "VIN-AVM-02", UnitPrice = 1000m }]
             }, "u1"));
         Assert.Equal(409, exOverlap.StatusCode);
+
+        // Mixed VAT -> 400
+        var nextDay = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd");
+        var exMixedVat = await Assert.ThrowsAsync<CarDomainException>(() =>
+            avmsSvc.CreateHQAsync(new PmtPaymentAVMSCreateReq
+            {
+                PmtPeriodStartDTime = nextDay, PmtPeriodEndDTime = nextDay,
+                Details =
+                [
+                    new PmtPaymentAVMSDtlInput { VIN = "VIN-M1", UnitPrice = 1000m, VAT = 8m },
+                    new PmtPaymentAVMSDtlInput { VIN = "VIN-M2", UnitPrice = 1000m, VAT = 10m }
+                ]
+            }, "u1"));
+        Assert.Equal(400, exMixedVat.StatusCode);
     }
 
     // 10. PmtPaymentAVN & 11. PmtPaymentAVNS
@@ -370,6 +426,19 @@ public class Wave14Tests
         await avnsSvc.TCMSESignHQAsync(avns.PaymentAVNSNo, "tcms.pdf", "u4");
         var finS = await avnsSvc.HTVESignHQAsync(avns.PaymentAVNSNo, "htv.pdf", "u5");
         Assert.Equal("F", finS.PaymentAVNSStatus);
+
+        var nextDay = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd");
+        var exMixedVat = await Assert.ThrowsAsync<CarDomainException>(() =>
+            avnsSvc.CreateHQAsync(new PmtPaymentAVNSCreateReq
+            {
+                PmtPeriodStartDTime = nextDay, PmtPeriodEndDTime = nextDay,
+                Details =
+                [
+                    new PmtPaymentAVNSDtlInput { VIN = "VIN-N1", UnitPrice = 1000m, VAT = 8m },
+                    new PmtPaymentAVNSDtlInput { VIN = "VIN-N2", UnitPrice = 1000m, VAT = 10m }
+                ]
+            }, "u1"));
+        Assert.Equal(400, exMixedVat.StatusCode);
 
         var ex404 = await Assert.ThrowsAsync<CarDomainException>(() => avnSvc.DeleteHQAsync("NO_SUCH", "u1"));
         Assert.Equal(404, ex404.StatusCode);
@@ -415,6 +484,10 @@ public class Wave14Tests
         Assert.Single(u.Details);
 
         await svc.Approve1HQAsync(c.PaymentBDNo, "u2");
+        // Reject at A1 -> 409 (BD only allows P/P/P)
+        var exRejA1 = await Assert.ThrowsAsync<CarDomainException>(() => svc.RejectHQAsync(c.PaymentBDNo, "u2"));
+        Assert.Equal(409, exRejA1.StatusCode);
+
         await svc.Approve2HQAsync(c.PaymentBDNo, "u3");
         await svc.TCMSESignHQAsync(c.PaymentBDNo, "tcms.pdf", "u4");
         var fin = await svc.HTVESignHQAsync(c.PaymentBDNo, "htv.pdf", "u5");
@@ -457,5 +530,18 @@ public class Wave14Tests
                 Details = [new PmtPaymentELBSDtlInput { VIN = "VIN-ELB-02", UnitPrice = 100m }]
             }, "u1"));
         Assert.Equal(409, exDup.StatusCode);
+
+        var nextDay = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd");
+        var exMixedVat = await Assert.ThrowsAsync<CarDomainException>(() =>
+            elbsSvc.CreateHQAsync(new PmtPaymentELBSCreateReq
+            {
+                PmtPeriodStartDTime = nextDay, PmtPeriodEndDTime = nextDay,
+                Details =
+                [
+                    new PmtPaymentELBSDtlInput { VIN = "VIN-E1", UnitPrice = 1000m, VAT = 8m },
+                    new PmtPaymentELBSDtlInput { VIN = "VIN-E2", UnitPrice = 1000m, VAT = 10m }
+                ]
+            }, "u1"));
+        Assert.Equal(400, exMixedVat.StatusCode);
     }
 }

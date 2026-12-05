@@ -168,6 +168,23 @@ builder.Services.AddScoped<IPmtPaymentAVNSService, PmtPaymentAVNSService>();
 builder.Services.AddScoped<IPmtPaymentBDService, PmtPaymentBDService>();
 builder.Services.AddScoped<IPmtPaymentELBService, PmtPaymentELBService>();
 builder.Services.AddScoped<IPmtPaymentELBSService, PmtPaymentELBSService>();
+// Wave 15 Turbo-A Services (11 remaining non-Rpt business/pivot + 5 Mst* = 16 controllers):
+builder.Services.AddScoped<IESignService, ESignService>();
+builder.Services.AddScoped<IInvoiceTempInvoiceService, InvoiceTempInvoiceService>();
+builder.Services.AddScoped<IPivotKHSXService, PivotKHSXService>();
+builder.Services.AddScoped<IPivotMnfPlanMnfSummaryService, PivotMnfPlanMnfSummaryService>();
+builder.Services.AddScoped<IPivotPDIService, PivotPDIService>();
+builder.Services.AddScoped<IReportPivotRetailContractService, ReportPivotRetailContractService>();
+builder.Services.AddScoped<IReportPivotRevenueBySpecService, ReportPivotRevenueBySpecService>();
+builder.Services.AddScoped<IPmtPaymentGPSService, PmtPaymentGPSService>();
+builder.Services.AddScoped<IPmtPaymentPremiumService, PmtPaymentPremiumService>();
+builder.Services.AddScoped<IPmtPaymentPremiumSService, PmtPaymentPremiumSService>();
+builder.Services.AddScoped<IPmtPaymentStorageService, PmtPaymentStorageService>();
+builder.Services.AddScoped<IMstAreaService, MstAreaService>();
+builder.Services.AddScoped<IMstProvinceService, MstProvinceService>();
+builder.Services.AddScoped<IMstBankService, MstBankService>();
+builder.Services.AddScoped<IMstBankAccountService, MstBankAccountService>();
+builder.Services.AddScoped<IMstBankDealerService, MstBankDealerService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

@@ -8,7 +8,7 @@
         @if (Model.PaymentBDStatus == "A1") { <form asp-action="Approve2" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentBDNo" /><button type="submit" class="btn btn-success btn-sm">Duyệt A2</button></form> }
         @if (Model.PaymentBDStatus == "A2" && Model.TCMSSignStatus == "P") { <form asp-action="TCMSESign" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentBDNo" /><button type="submit" class="btn btn-primary btn-sm">TCMS ký</button></form> }
         @if (Model.PaymentBDStatus == "A2" && Model.TCMSSignStatus == "A") { <form asp-action="HTVESign" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentBDNo" /><button type="submit" class="btn btn-primary btn-sm">HTV ký hoàn thành</button></form> }
-        @if (Model.PaymentBDStatus == "P" || Model.PaymentBDStatus == "A1" || Model.PaymentBDStatus == "A2") { <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentBDNo" /><button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button></form> }
+        @if (Model.PaymentBDStatus == "P") { <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentBDNo" /><button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button></form> }
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
     </div>
 </div>

@@ -67,6 +67,7 @@ public class AutoMapVINDistributionSumRateService(AppDbContext db) : IAutoMapVIN
         {
             var pat = LikePat(f.KeyWord);
             q = q.Where(x => EF.Functions.Like(x.ModelCode, pat, "\\")
+                || (x.ModelName != null && EF.Functions.Like(x.ModelName, pat, "\\"))
                 || EF.Functions.Like(x.SpecCode, pat, "\\")
                 || EF.Functions.Like(x.ColorExtCode, pat, "\\"));
         }

@@ -6,7 +6,8 @@
     var f = ViewBag.Filter as PmtPaymentELBSearchFilter ?? new PmtPaymentELBSearchFilter();
     var routeData = new Dictionary<string, string?>
     {
-        ["KeyWord"] = f.KeyWord, ["Status"] = f.Status, ["HTVSignStatus"] = f.HTVSignStatus,
+        ["KeyWord"] = f.KeyWord, ["PaymentELBNo"] = f.PaymentELBNo, ["VIN"] = f.VIN,
+        ["Status"] = f.Status, ["HTVSignStatus"] = f.HTVSignStatus, ["TCMSSignStatus"] = f.TCMSSignStatus,
         ["CreateDTimeFrom"] = f.CreateDTimeFrom, ["CreateDTimeTo"] = f.CreateDTimeTo
     };
 }
@@ -22,11 +23,14 @@
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
     <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Trạng thái TT</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PaymentELBConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
-    <div class="col-md-2"><label class="form-label small mb-1">HTV ký</label><select name="HTVSignStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PaymentELBConst.Status.Labels) { <option value="@kv.Key" selected="@(f.HTVSignStatus == kv.Key)">@kv.Value</option> }</select></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>
-    <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số TT ELB (=)</label><input name="PaymentELBNo" value="@f.PaymentELBNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số VIN (=)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">TT</label><select name="Status" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentELBConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">HTV ký</label><select name="HTVSignStatus" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentELBConst.Status.Labels) { <option value="@kv.Key" selected="@(f.HTVSignStatus == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">TCMS ký</label><select name="TCMSSignStatus" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentELBConst.Status.Labels) { <option value="@kv.Key" selected="@(f.TCMSSignStatus == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
     <thead class="table-light"><tr><th>STT</th><th>Số TT ELB</th><th class="text-end">Tổng tiền</th><th class="text-end">VAT %</th><th>HTV ký</th><th>TCMS ký</th><th>Trạng thái</th><th>Ngày tạo</th><th class="text-center">Chi tiết</th></tr></thead>

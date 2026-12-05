@@ -4,7 +4,13 @@
 @{
     ViewData["Title"] = "Tổng hợp thanh toán AVN theo kỳ (Pmt_PaymentAVNS)";
     var f = ViewBag.Filter as PmtPaymentAVNSSearchFilter ?? new PmtPaymentAVNSSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["KeyWord"] = f.KeyWord, ["Status"] = f.Status, ["PmtPeriodFrom"] = f.PmtPeriodFrom, ["PmtPeriodTo"] = f.PmtPeriodTo };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["KeyWord"] = f.KeyWord, ["PaymentAVNSNo"] = f.PaymentAVNSNo, ["VIN"] = f.VIN,
+        ["Status"] = f.Status, ["HTVSignStatus"] = f.HTVSignStatus, ["TCMSSignStatus"] = f.TCMSSignStatus,
+        ["PmtPeriodStartDTime"] = f.PmtPeriodStartDTime, ["PmtPeriodEndDTime"] = f.PmtPeriodEndDTime,
+        ["CreateDTimeFrom"] = f.CreateDTimeFrom, ["CreateDTimeTo"] = f.CreateDTimeTo
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -17,11 +23,17 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-3"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PaymentAVNSConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="PmtPeriodFrom" type="date" value="@f.PmtPeriodFrom" class="form-control form-control-sm" /></div>
-    <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input name="PmtPeriodTo" type="date" value="@f.PmtPeriodTo" class="form-control form-control-sm" /></div>
-    <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số kỳ AVNS (=)</label><input name="PaymentAVNSNo" value="@f.PaymentAVNSNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">VIN (=)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">TT</label><select name="Status" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentAVNSConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">HTV ký</label><select name="HTVSignStatus" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentAVNSConst.Status.Labels) { <option value="@kv.Key" selected="@(f.HTVSignStatus == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">TCMS ký</label><select name="TCMSSignStatus" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in PaymentAVNSConst.Status.Labels) { <option value="@kv.Key" selected="@(f.TCMSSignStatus == kv.Key)">@kv.Key</option> }</select></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Kỳ từ</label><input name="PmtPeriodStartDTime" type="date" value="@(f.PmtPeriodStartDTime ?? f.PmtPeriodFrom)" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Kỳ đến</label><input name="PmtPeriodEndDTime" type="date" value="@(f.PmtPeriodEndDTime ?? f.PmtPeriodTo)" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Tạo từ</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
+    <div class="col-md-1"><label class="form-label small mb-1">Tạo đến</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>
+    <div class="col-md-1 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
 </div></form>
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
     <thead class="table-light"><tr><th>STT</th><th>Số kỳ AVNS</th><th>Kỳ từ</th><th>Kỳ đến</th><th class="text-end">Tổng tiền</th><th class="text-end">VAT</th><th>HTV ký</th><th>Trạng thái</th><th class="text-center">Chi tiết</th></tr></thead>

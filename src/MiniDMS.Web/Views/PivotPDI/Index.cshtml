@@ -1,0 +1,57 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<PdiVin>
+@{
+    ViewData["Title"] = "Pivot PDI VIN";
+    var f = ViewBag.Filter as PivotPDIFilter ?? new PivotPDIFilter();
+    var summary = ViewBag.Summary as List<PivotPDISummaryRow> ?? [];
+    var routeData = new Dictionary<string, string?>
+    {
+        ["VIN"] = f.VIN, ["OrderNoMMS"] = f.OrderNoMMS, ["OrderNoMMSDelivery"] = f.OrderNoMMSDelivery,
+        ["OrdMonthMMSDelivery"] = f.OrdMonthMMSDelivery, ["PDIStorageStatus"] = f.PDIStorageStatus
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-grid-3x3-gap me-2"></i>Pivot PDI VIN <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PivotPDIController.cs — PDI_VIN</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount VIN · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm">Xuất Excel</a>
+</div>
+<form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
+    <div class="col-md-2"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">ĐH MMS SX</label><input name="OrderNoMMS" value="@f.OrderNoMMS" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">ĐH MMS Giao</label><input name="OrderNoMMSDelivery" value="@f.OrderNoMMSDelivery" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Tháng giao</label><input name="OrdMonthMMSDelivery" value="@f.OrdMonthMMSDelivery" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Trạng thái PDI</label><select name="PDIStorageStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PdiVinConst.StorageStatus.Labels) { <option value="@kv.Key" selected="@(f.PDIStorageStatus == kv.Key)">@kv.Value</option> }</select></div>
+    <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+</div></form>
+<div class="card shadow-sm mb-3"><div class="card-header fw-semibold small">Tổng hợp Pivot theo Model / Spec / Tháng giao / Trạng thái</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Model</th><th>Spec</th><th>Tháng giao</th><th>Trạng thái PDI</th><th class="text-end">Số lượng</th></tr></thead>
+    <tbody>
+        @if (!summary.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có dữ liệu tổng hợp.</td></tr> }
+        @foreach (var s in summary) { <tr><td class="small">@s.ModelCode</td><td class="small">@s.SpecCode</td><td class="font-monospace small">@s.OrdMonthMMSDelivery</td><td class="small">@PdiVinConst.StorageStatus.Get(s.PDIStorageStatus)</td><td class="small text-end fw-semibold">@s.TotalCount</td></tr> }
+    </tbody>
+</table></div></div>
+<div class="card shadow-sm"><div class="card-header fw-semibold small">Danh sách chi tiết PDI_VIN</div><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>STT</th><th>VIN</th><th>Model / Spec / Màu</th><th>ĐH SX</th><th>ĐH Giao</th><th>Tháng giao</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+        @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có dữ liệu.</td></tr> }
+        @{ int stt = Model.PageIndex * Model.PageSize; }
+        @foreach (var x in Model.Items)
+        {
+            stt++;
+            <tr>
+                <td class="small text-muted">@stt</td>
+                <td class="font-monospace small"><a asp-controller="PDIVIN" asp-action="Details" asp-route-id="@x.Id" class="fw-semibold text-decoration-none">@x.VIN</a></td>
+                <td class="small">@x.ModelCode / @x.SpecCode / @x.ColorCode</td>
+                <td class="small">@x.OrderNoMMS</td>
+                <td class="small">@x.OrderNoMMSDelivery</td>
+                <td class="font-monospace small">@x.OrdMonthMMSDelivery</td>
+                <td class="small">@PdiVinConst.StorageStatus.Get(x.PDIStorageStatus)</td>
+            </tr>
+        }
+    </tbody>
+</table></div>
+@if (Model.PageCount > 1) { <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div> }
+</div>

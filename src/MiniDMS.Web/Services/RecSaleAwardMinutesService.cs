@@ -9,7 +9,13 @@ namespace MiniDMS.Services;
 public class RecSaleAwardMinutesSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? SaleAwardMinutesNo { get; set; }
     public string? DealerCode { get; set; }
+    public string? VIN { get; set; }
+    public string? DocumentNo { get; set; }
+    public string? CarId { get; set; }
+    public string? DeliveryDateFrom { get; set; }
+    public string? DeliveryDateTo { get; set; }
     public string? Status { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
@@ -89,7 +95,13 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
                 || EF.Functions.Like(x.DealerCode, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\") || EF.Functions.Like(d.DocumentNo, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.SaleAwardMinutesNo)) { var sn = f.SaleAwardMinutesNo.Trim(); q = q.Where(x => x.SaleAwardMinutesNo == sn); }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
+        if (!string.IsNullOrWhiteSpace(f.DocumentNo)) { var doc = f.DocumentNo.Trim(); q = q.Where(x => x.Details.Any(d => d.DocumentNo == doc)); }
+        if (!string.IsNullOrWhiteSpace(f.CarId)) { var cid = f.CarId.Trim(); q = q.Where(x => x.Details.Any(d => d.CarId == cid)); }
+        if (!string.IsNullOrWhiteSpace(f.DeliveryDateFrom)) { var ddf = f.DeliveryDateFrom.Trim(); q = q.Where(x => x.Details.Any(d => d.DeliveryDate != null && string.Compare(d.DeliveryDate, ddf) >= 0)); }
+        if (!string.IsNullOrWhiteSpace(f.DeliveryDateTo)) { var ddt = f.DeliveryDateTo.Trim(); q = q.Where(x => x.Details.Any(d => d.DeliveryDate != null && string.Compare(d.DeliveryDate, ddt) <= 0)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.SaleAwardMinutesStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
@@ -143,6 +155,7 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
                 DealerName = req.DealerName?.Trim(),
                 SaleAwardMinutesStatus = SaleAwardMinutesConst.Status.Pending,
                 CreateDTime = now,
+                CreateDate = now.ToString("yyyy-MM-dd"),
                 CreateBy = user,
                 LogLUDateTime = now,
                 LogLUBy = user,
@@ -196,17 +209,33 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
             if (req.FileName != null) e.FileName = req.FileName.Trim();
             if (req.Details != null && req.Details.Count > 0)
             {
+                if (req.Details.Any(d => string.IsNullOrWhiteSpace(d.VIN)))
+                    throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_UpdateHQ_Input_Detail_VINIsEmpty", "VIN không được rỗng.");
+                if (req.Details.Any(d => string.IsNullOrWhiteSpace(d.DocumentNo)))
+                    throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_UpdateHQ_Input_Detail_DocumentNoIsEmpty", "Số công văn (DocumentNo) không được rỗng.");
                 if (req.Details.Any(d => d.AmountAward <= 0))
                     throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_UpdateHQ_Input_Detail_AmountAwardNotGreaterThanZero", "Số tiền thưởng phải lớn hơn 0.");
+
+                var hasVins = await db.CarVins.AsNoTracking().AnyAsync();
+                if (hasVins)
+                {
+                    foreach (var d in req.Details)
+                    {
+                        var vin = d.VIN.Trim();
+                        if (!await db.CarVins.AsNoTracking().AnyAsync(v => v.VIN == vin))
+                            throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_CreateMulti_Input_Detail_VINNotFound", $"VIN '{vin}' không tồn tại trong hệ thống.");
+                    }
+                }
+
                 db.RecSaleAwardMinutesDtls.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).Select(d => new RecSaleAwardMinutesDtl
+                e.Details = req.Details.Select(d => new RecSaleAwardMinutesDtl
                 {
                     RecSaleAwardMinutesId = e.Id,
                     SaleAwardMinutesNo = e.SaleAwardMinutesNo,
                     VIN = d.VIN.Trim(),
                     DealerCode = e.DealerCode,
                     DealerName = e.DealerName,
-                    DocumentNo = string.IsNullOrWhiteSpace(d.DocumentNo) ? "CV-001" : d.DocumentNo.Trim(),
+                    DocumentNo = d.DocumentNo.Trim(),
                     AmountAward = d.AmountAward,
                     Remark = d.Remark?.Trim(),
                     CarId = d.CarId?.Trim(),
@@ -248,7 +277,7 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
     }
 
     public Task<RecSaleAwardMinutes> RejectHQAsync(string no, string user)
-        => TransitionAsync(no, [SaleAwardMinutesConst.Status.Pending, SaleAwardMinutesConst.Status.Approved1, SaleAwardMinutesConst.Status.Approved2], SaleAwardMinutesConst.Status.Rejected, user);
+        => TransitionAsync(no, [SaleAwardMinutesConst.Status.Pending, SaleAwardMinutesConst.Status.Approved1], SaleAwardMinutesConst.Status.Rejected, user);
 
     public Task<RecSaleAwardMinutes> CancelHQAsync(string no, string user)
         => TransitionAsync(no, [SaleAwardMinutesConst.Status.Pending], SaleAwardMinutesConst.Status.Canceled, user);
@@ -262,16 +291,16 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_CheckDB_SaleAwardMinutesNoNotFound", $"Không tìm thấy biên bản '{k}'.", 404);
         if (!allowedFrom.Contains(e.SaleAwardMinutesStatus))
-            throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.SaleAwardMinutesStatus}' sang '{targetStatus}'.");
+            throw new CarDomainException("ErridNDMSSales.Rec_SaleAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.SaleAwardMinutesStatus}' sang '{targetStatus}'.", targetStatus == SaleAwardMinutesConst.Status.Rejected ? 409 : 400);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
             var now = DateTime.UtcNow;
             e.SaleAwardMinutesStatus = targetStatus;
-            if (targetStatus == SaleAwardMinutesConst.Status.Approved1) { e.Appr1DTime = now; e.Appr1By = user; }
-            else if (targetStatus == SaleAwardMinutesConst.Status.Approved2) { e.Appr2DTime = now; e.Appr2By = user; }
-            else if (targetStatus == SaleAwardMinutesConst.Status.Finished) { e.FinishDTime = now; e.FinishBy = user; e.FileName = fileName; e.FilePath = $"/esign/{fileName}"; }
+            if (targetStatus == SaleAwardMinutesConst.Status.Approved1) { e.Appr1DTime = now; e.Appr1Date = now.ToString("yyyy-MM-dd"); e.Appr1By = user; }
+            else if (targetStatus == SaleAwardMinutesConst.Status.Approved2) { e.Appr2DTime = now; e.Appr2Date = now.ToString("yyyy-MM-dd"); e.Appr2By = user; }
+            else if (targetStatus == SaleAwardMinutesConst.Status.Finished) { e.FinishDTime = now; e.FinishDate = now.ToString("yyyy-MM-dd"); e.FinishBy = user; e.FileName = fileName; e.FilePath = $"/esign/{fileName}"; }
             else if (targetStatus == SaleAwardMinutesConst.Status.Rejected) { e.RejectDTime = now; e.RejectBy = user; }
             else if (targetStatus == SaleAwardMinutesConst.Status.Canceled) { e.CancelDTime = now; e.CancelBy = user; }
             e.LogLUDateTime = now;
@@ -292,7 +321,9 @@ public class RecSaleAwardMinutesService(AppDbContext db) : IRecSaleAwardMinutesS
     {
         var list = (await SearchAsync(new RecSaleAwardMinutesSearchFilter
         {
-            KeyWord = filter.KeyWord, DealerCode = filter.DealerCode, Status = filter.Status,
+            KeyWord = filter.KeyWord, SaleAwardMinutesNo = filter.SaleAwardMinutesNo, DealerCode = filter.DealerCode,
+            VIN = filter.VIN, DocumentNo = filter.DocumentNo, CarId = filter.CarId,
+            DeliveryDateFrom = filter.DeliveryDateFrom, DeliveryDateTo = filter.DeliveryDateTo, Status = filter.Status,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

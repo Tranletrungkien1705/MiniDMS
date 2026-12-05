@@ -9,8 +9,11 @@ namespace MiniDMS.Services;
 public class PmtPaymentAVNSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentAVNNo { get; set; }
+    public string? VIN { get; set; }
     public string? Status { get; set; }
     public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -93,8 +96,11 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
             q = q.Where(x => EF.Functions.Like(x.PaymentAVNNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentAVNNo)) { var pno = f.PaymentAVNNo.Trim(); q = q.Where(x => x.PaymentAVNNo == pno); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.PaymentAVNStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeTo) && DateTime.TryParse(f.CreateDTimeTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
@@ -124,11 +130,28 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
         if (await db.PmtPaymentAVNs.AsNoTracking().AnyAsync(x => x.PaymentAVNNo == no))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_CheckDB_PaymentAVNNoExist", $"Số thanh toán AVN '{no}' đã tồn tại.", 409);
 
+        var hasUnfinished = await db.PmtPaymentAVNs.AsNoTracking()
+            .AnyAsync(x => x.PaymentAVNStatus != PaymentAVNConst.Status.Finished
+                && x.PaymentAVNStatus != PaymentAVNConst.Status.Rejected);
+        if (hasUnfinished)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_Create_InvalidPrevPaymentAVNStatus", "Còn thanh toán AVN trước chưa hoàn thành (F/R).", 409);
+
         var inputs = (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_Save_Input_Pmt_PaymentAVNDetailTblNotFound", "Chi tiết VIN thanh toán AVN không được rỗng.");
         if (inputs.Any(d => d.UnitPrice < 0))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_Save_InvalidVIN", "Đơn giá không được âm.");
+
+        var reqVins = inputs.Select(d => d.VIN.Trim()).Distinct().ToList();
+        var dupVin = await db.PmtPaymentAVNDetails.AsNoTracking()
+            .Where(d => reqVins.Contains(d.VIN)
+                && d.Header != null
+                && d.Header.PaymentAVNStatus != PaymentAVNConst.Status.Rejected
+                && d.Header.PaymentAVNStatus != PaymentAVNConst.Status.Cancel)
+            .Select(d => d.VIN)
+            .FirstOrDefaultAsync();
+        if (dupVin != null)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_Create_Input_Detail_VINExistPaymentAVN", $"VIN '{dupVin}' đã tồn tại trong thanh toán AVN khác chưa R/C.", 409);
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -185,8 +208,8 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
         var e = await db.PmtPaymentAVNs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentAVNNo == k);
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_CheckDB_PaymentAVNNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.HTVSignStatus != PaymentAVNConst.Status.Pending || e.PaymentAVNStatus != PaymentAVNConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_CheckDB_StatusNotMatched", "Chỉ được sửa khi chưa duyệt.");
+        if (e.HTVSignStatus != PaymentAVNConst.Status.Pending || e.TCMSSignStatus != PaymentAVNConst.Status.Pending || e.PaymentAVNStatus != PaymentAVNConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_CheckDB_StatusNotMatched", "Chỉ được sửa khi chưa duyệt (HTVSignStatus=P, TCMSSignStatus=P, Status=P).");
 
         var vat = req.VAT ?? e.VAT;
         if (vat < 0)
@@ -203,30 +226,56 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
             {
                 if (req.Details.Any(d => d.UnitPrice < 0))
                     throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVN_Save_InvalidVIN", "Đơn giá không được âm.");
-                db.PmtPaymentAVNDetails.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).Select(d => new PmtPaymentAVNDetail
+                foreach (var d in req.Details.Where(x => !string.IsNullOrWhiteSpace(x.VIN)))
                 {
-                    PmtPaymentAVNId = e.Id,
-                    PaymentAVNNo = e.PaymentAVNNo,
-                    VIN = d.VIN.Trim(),
-                    ModelCode = d.ModelCode?.Trim(),
-                    ModelName = d.ModelName?.Trim(),
-                    SpecCode = d.SpecCode?.Trim(),
-                    SpecDescription = d.SpecDescription?.Trim(),
-                    ColorCode = d.ColorCode?.Trim(),
-                    ColorExtNameVN = d.ColorExtNameVN?.Trim(),
-                    EngineNo = d.EngineNo?.Trim(),
-                    AVNDate = d.AVNDate?.Trim(),
-                    AVNSerialNo = d.AVNSerialNo?.Trim(),
-                    AVNScreenSerialNo = d.AVNScreenSerialNo?.Trim(),
-                    AVNCode = d.AVNCode?.Trim(),
-                    AVNName = d.AVNName?.Trim(),
-                    UnitPrice = d.UnitPrice,
-                    Remark = d.Remark?.Trim(),
-                    PaymentAVNDtlStatus = PaymentAVNConst.Status.Pending,
-                    LogLUDateTime = now,
-                    LogLUBy = user
-                }).ToList();
+                    var vin = d.VIN.Trim();
+                    var existing = e.Details.FirstOrDefault(x => x.PaymentAVNNo == e.PaymentAVNNo && x.VIN == vin);
+                    if (existing != null)
+                    {
+                        existing.ModelCode = d.ModelCode?.Trim() ?? existing.ModelCode;
+                        existing.ModelName = d.ModelName?.Trim() ?? existing.ModelName;
+                        existing.SpecCode = d.SpecCode?.Trim() ?? existing.SpecCode;
+                        existing.SpecDescription = d.SpecDescription?.Trim() ?? existing.SpecDescription;
+                        existing.ColorCode = d.ColorCode?.Trim() ?? existing.ColorCode;
+                        existing.ColorExtNameVN = d.ColorExtNameVN?.Trim() ?? existing.ColorExtNameVN;
+                        existing.EngineNo = d.EngineNo?.Trim() ?? existing.EngineNo;
+                        existing.AVNDate = d.AVNDate?.Trim() ?? existing.AVNDate;
+                        existing.AVNSerialNo = d.AVNSerialNo?.Trim() ?? existing.AVNSerialNo;
+                        existing.AVNScreenSerialNo = d.AVNScreenSerialNo?.Trim() ?? existing.AVNScreenSerialNo;
+                        existing.AVNCode = d.AVNCode?.Trim() ?? existing.AVNCode;
+                        existing.AVNName = d.AVNName?.Trim() ?? existing.AVNName;
+                        existing.UnitPrice = d.UnitPrice;
+                        existing.Remark = d.Remark?.Trim() ?? existing.Remark;
+                        existing.LogLUDateTime = now;
+                        existing.LogLUBy = user;
+                    }
+                    else
+                    {
+                        e.Details.Add(new PmtPaymentAVNDetail
+                        {
+                            PmtPaymentAVNId = e.Id,
+                            PaymentAVNNo = e.PaymentAVNNo,
+                            VIN = vin,
+                            ModelCode = d.ModelCode?.Trim(),
+                            ModelName = d.ModelName?.Trim(),
+                            SpecCode = d.SpecCode?.Trim(),
+                            SpecDescription = d.SpecDescription?.Trim(),
+                            ColorCode = d.ColorCode?.Trim(),
+                            ColorExtNameVN = d.ColorExtNameVN?.Trim(),
+                            EngineNo = d.EngineNo?.Trim(),
+                            AVNDate = d.AVNDate?.Trim(),
+                            AVNSerialNo = d.AVNSerialNo?.Trim(),
+                            AVNScreenSerialNo = d.AVNScreenSerialNo?.Trim(),
+                            AVNCode = d.AVNCode?.Trim(),
+                            AVNName = d.AVNName?.Trim(),
+                            UnitPrice = d.UnitPrice,
+                            Remark = d.Remark?.Trim(),
+                            PaymentAVNDtlStatus = PaymentAVNConst.Status.Pending,
+                            LogLUDateTime = now,
+                            LogLUBy = user
+                        });
+                    }
+                }
                 e.AmountTotal = e.Details.Sum(d => d.UnitPrice);
             }
             e.LogLUDateTime = now;
@@ -375,7 +424,8 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
     {
         var list = (await SearchHQAsync(new PmtPaymentAVNSearchFilter
         {
-            KeyWord = filter.KeyWord, Status = filter.Status, HTVSignStatus = filter.HTVSignStatus,
+            KeyWord = filter.KeyWord, PaymentAVNNo = filter.PaymentAVNNo, VIN = filter.VIN,
+            Status = filter.Status, HTVSignStatus = filter.HTVSignStatus, TCMSSignStatus = filter.TCMSSignStatus,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

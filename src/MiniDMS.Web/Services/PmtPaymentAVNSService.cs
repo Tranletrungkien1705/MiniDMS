@@ -9,9 +9,17 @@ namespace MiniDMS.Services;
 public class PmtPaymentAVNSSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentAVNSNo { get; set; }
+    public string? VIN { get; set; }
     public string? Status { get; set; }
+    public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
+    public string? PmtPeriodStartDTime { get; set; }
+    public string? PmtPeriodEndDTime { get; set; }
     public string? PmtPeriodFrom { get; set; }
     public string? PmtPeriodTo { get; set; }
+    public string? CreateDTimeFrom { get; set; }
+    public string? CreateDTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -25,7 +33,7 @@ public class PmtPaymentAVNSDtlInput
     public string? AVNScreenSerialNo { get; set; }
     public string? AVNCode { get; set; }
     public decimal UnitPrice { get; set; }
-    public decimal VAT { get; set; } = 10m;
+    public decimal? VAT { get; set; }
     public string? PaymentAVNNo { get; set; }
     public string? ModelCode { get; set; }
     public string? SpecCode { get; set; }
@@ -91,11 +99,21 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
             q = q.Where(x => EF.Functions.Like(x.PaymentAVNSNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentAVNSNo)) { var pno = f.PaymentAVNSNo.Trim(); q = q.Where(x => x.PaymentAVNSNo == pno); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.PaymentAVNSStatus == st); }
-        if (!string.IsNullOrWhiteSpace(f.PmtPeriodFrom) && DateTime.TryParse(f.PmtPeriodFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
+        if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
+        var pFromRaw = !string.IsNullOrWhiteSpace(f.PmtPeriodStartDTime) ? f.PmtPeriodStartDTime : f.PmtPeriodFrom;
+        var pToRaw = !string.IsNullOrWhiteSpace(f.PmtPeriodEndDTime) ? f.PmtPeriodEndDTime : f.PmtPeriodTo;
+        if (!string.IsNullOrWhiteSpace(pFromRaw) && DateTime.TryParse(pFromRaw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.PmtPeriodEndDTime >= df.Date);
-        if (!string.IsNullOrWhiteSpace(f.PmtPeriodTo) && DateTime.TryParse(f.PmtPeriodTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+        if (!string.IsNullOrWhiteSpace(pToRaw) && DateTime.TryParse(pToRaw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
             q = q.Where(x => x.PmtPeriodStartDTime <= dt.Date);
+        if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var cf))
+            q = q.Where(x => x.CreateDTime >= cf.Date);
+        if (!string.IsNullOrWhiteSpace(f.CreateDTimeTo) && DateTime.TryParse(f.CreateDTimeTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var ct))
+            q = q.Where(x => x.CreateDTime < ct.Date.AddDays(1));
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.PmtPeriodStartDTime).ThenByDescending(x => x.Id)
@@ -125,6 +143,13 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
         var no = string.IsNullOrWhiteSpace(req.PaymentAVNSNo) ? await GetSeqAsync() : req.PaymentAVNSNo.Trim();
         if (await db.PmtPaymentAVNSs.AsNoTracking().AnyAsync(x => x.PaymentAVNSNo == no))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVNS_CheckDB_PaymentAVNSNoExist", $"Số thanh toán AVNS '{no}' đã tồn tại.", 409);
+
+        var hasUnfinished = await db.PmtPaymentAVNSs.AsNoTracking()
+            .AnyAsync(x => x.PaymentAVNSStatus != PaymentAVNSConst.Status.Finished
+                && x.PaymentAVNSStatus != PaymentAVNSConst.Status.Rejected
+                && x.PaymentAVNSStatus != PaymentAVNSConst.Status.Cancel);
+        if (hasUnfinished)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVNS_Create_InvalidPrevPaymentAVNSStatus", "Còn chứng từ AVNS trước chưa hoàn thành (F/R/C).", 409);
 
         var overlap = await db.PmtPaymentAVNSs.AsNoTracking()
             .AnyAsync(x => x.PaymentAVNSStatus != PaymentAVNSConst.Status.Rejected
@@ -162,6 +187,11 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVNS_Create_InvalidInputDetail", "Không tìm thấy VIN hợp lệ trong kỳ thanh toán.");
 
+        var resolvedVats = inputs.Select(d => d.VAT ?? req.VAT ?? 10m).Distinct().ToList();
+        if (resolvedVats.Count > 1)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentAVNS_Create_Input_Detail_VATNotSame", "Chỉ lưu được khi các xe có chung VAT.");
+        var vat = resolvedVats[0];
+
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -177,7 +207,7 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
                 AVNCode = d.AVNCode?.Trim(),
                 AVNName = d.AVNName?.Trim(),
                 UnitPrice = d.UnitPrice,
-                VAT = req.VAT ?? d.VAT,
+                VAT = vat,
                 PaymentAVNNo = d.PaymentAVNNo?.Trim(),
                 ModelCode = d.ModelCode?.Trim(),
                 SpecCode = d.SpecCode?.Trim(),
@@ -189,8 +219,8 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
             }).ToList();
 
             var amtTotal = details.Sum(d => d.UnitPrice);
-            var vat = req.VAT ?? details[0].VAT;
-            var vatTotal = Math.Round(amtTotal * vat / 100m, 0);
+            var vatTotal = details.GroupBy(d => d.PaymentAVNNo ?? "")
+                .Sum(g => Math.Round(g.Sum(x => x.UnitPrice) * vat * 0.01m, 0, MidpointRounding.AwayFromZero));
 
             var e = new PmtPaymentAVNS
             {
@@ -399,7 +429,11 @@ public class PmtPaymentAVNSService(AppDbContext db) : IPmtPaymentAVNSService
     {
         var list = (await SearchHQAsync(new PmtPaymentAVNSSearchFilter
         {
-            KeyWord = filter.KeyWord, Status = filter.Status, PmtPeriodFrom = filter.PmtPeriodFrom, PmtPeriodTo = filter.PmtPeriodTo,
+            KeyWord = filter.KeyWord, PaymentAVNSNo = filter.PaymentAVNSNo, VIN = filter.VIN,
+            Status = filter.Status, HTVSignStatus = filter.HTVSignStatus, TCMSSignStatus = filter.TCMSSignStatus,
+            PmtPeriodStartDTime = filter.PmtPeriodStartDTime, PmtPeriodEndDTime = filter.PmtPeriodEndDTime,
+            PmtPeriodFrom = filter.PmtPeriodFrom, PmtPeriodTo = filter.PmtPeriodTo,
+            CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;
 

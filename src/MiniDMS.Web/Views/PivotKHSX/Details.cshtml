@@ -1,0 +1,20 @@
+@using MiniDMS.Models.Entities
+@model PivotKHSXItem
+@{ ViewData["Title"] = $"KHSX {Model.MNFPLNO}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">KHSX <span class="font-monospace text-primary">@Model.MNFPLNO</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PivotKHSXController.cs — Rpt_MnfPlanSummary_ForMonth</small></h1>
+    <div class="d-flex gap-2">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Xưởng / Line:</strong> @Model.SHOPCCCODE / @Model.LINECODE</div>
+    <div class="col-md-3"><strong>Lot / ĐH:</strong> @Model.LOTNO / @Model.ORDERNO</div>
+    <div class="col-md-3"><strong>Model / Spec:</strong> @Model.MODELCODE / @Model.SPECCODE</div>
+    <div class="col-md-3"><strong>Màu:</strong> @(Model.VIN_COLOR_VN_COMBINED ?? Model.COLORCODE)</div>
+    <div class="col-md-3"><strong>Ngày:</strong> @Model.DATE</div>
+    <div class="col-md-3"><strong>SL kế hoạch:</strong> @Model.QTYPLAN</div>
+    <div class="col-md-3"><strong>Thứ tự:</strong> @Model.MONHTMNFIDX</div>
+    <div class="col-md-3"><strong>Trạng thái:</strong> @Model.MNFPLSTATUS</div>
+</div></div>

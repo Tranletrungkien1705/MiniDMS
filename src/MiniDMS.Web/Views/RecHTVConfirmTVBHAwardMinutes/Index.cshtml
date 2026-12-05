@@ -6,7 +6,8 @@
     var f = ViewBag.Filter as RecHTVConfirmTVBHAwardMinutesSearchFilter ?? new RecHTVConfirmTVBHAwardMinutesSearchFilter();
     var routeData = new Dictionary<string, string?>
     {
-        ["KeyWord"] = f.KeyWord, ["Status"] = f.Status,
+        ["KeyWord"] = f.KeyWord, ["HTVConfirmTVBHAwardMinutesNo"] = f.HTVConfirmTVBHAwardMinutesNo,
+        ["DealerCode"] = f.DealerCode, ["RefNo"] = f.RefNo, ["Status"] = f.Status,
         ["CreateDTimeFrom"] = f.CreateDTimeFrom, ["CreateDTimeTo"] = f.CreateDTimeTo
     };
 }
@@ -21,8 +22,11 @@
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-    <div class="col-md-3"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
-    <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in HTVConfirmTVBHAwardMinutesConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số biên bản (=)</label><input name="HTVConfirmTVBHAwardMinutesNo" value="@f.HTVConfirmTVBHAwardMinutesNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Mã ĐL (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số CV (=)</label><input name="RefNo" value="@f.RefNo" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in HTVConfirmTVBHAwardMinutesConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
     <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
     <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>
     <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>

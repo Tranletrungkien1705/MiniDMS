@@ -9,6 +9,9 @@ namespace MiniDMS.Services;
 public class RecHTVConfirmTVBHAwardMinutesSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? HTVConfirmTVBHAwardMinutesNo { get; set; }
+    public string? DealerCode { get; set; }
+    public string? RefNo { get; set; }
     public string? Status { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
@@ -78,6 +81,9 @@ public class RecHTVConfirmTVBHAwardMinutesService(AppDbContext db) : IRecHTVConf
             q = q.Where(x => EF.Functions.Like(x.HTVConfirmTVBHAwardMinutesNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.DealerCode, pat, "\\") || EF.Functions.Like(d.RefNo, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.HTVConfirmTVBHAwardMinutesNo)) { var no = f.HTVConfirmTVBHAwardMinutesNo.Trim(); q = q.Where(x => x.HTVConfirmTVBHAwardMinutesNo == no); }
+        if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.Details.Any(d => d.DealerCode == dc)); }
+        if (!string.IsNullOrWhiteSpace(f.RefNo)) { var rf = f.RefNo.Trim(); q = q.Where(x => x.Details.Any(d => d.RefNo == rf)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.HTVConfirmTVBHAwardMinutesStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
@@ -209,7 +215,7 @@ public class RecHTVConfirmTVBHAwardMinutesService(AppDbContext db) : IRecHTVConf
     }
 
     public Task<RecHTVConfirmTVBHAwardMinutes> RejectHQAsync(string no, string user)
-        => TransitionAsync(no, [HTVConfirmTVBHAwardMinutesConst.Status.Pending, HTVConfirmTVBHAwardMinutesConst.Status.Approved1, HTVConfirmTVBHAwardMinutesConst.Status.Approved2], HTVConfirmTVBHAwardMinutesConst.Status.Rejected, user);
+        => TransitionAsync(no, [HTVConfirmTVBHAwardMinutesConst.Status.Pending, HTVConfirmTVBHAwardMinutesConst.Status.Approved1], HTVConfirmTVBHAwardMinutesConst.Status.Rejected, user);
 
     public Task<RecHTVConfirmTVBHAwardMinutes> CancelHQAsync(string no, string user)
         => TransitionAsync(no, [HTVConfirmTVBHAwardMinutesConst.Status.Pending], HTVConfirmTVBHAwardMinutesConst.Status.Cancel, user);
@@ -223,7 +229,7 @@ public class RecHTVConfirmTVBHAwardMinutesService(AppDbContext db) : IRecHTVConf
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.Rec_HTVConfirmTVBHAwardMinutes_CheckDB_HTVConfirmTVBHAwardMinutesNoNotFound", $"Không tìm thấy biên bản '{k}'.", 404);
         if (!allowedFrom.Contains(e.HTVConfirmTVBHAwardMinutesStatus))
-            throw new CarDomainException("ErridNDMSSales.Rec_HTVConfirmTVBHAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.HTVConfirmTVBHAwardMinutesStatus}' sang '{targetStatus}'.");
+            throw new CarDomainException("ErridNDMSSales.Rec_HTVConfirmTVBHAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.HTVConfirmTVBHAwardMinutesStatus}' sang '{targetStatus}'.", targetStatus == HTVConfirmTVBHAwardMinutesConst.Status.Rejected ? 409 : 400);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -253,7 +259,8 @@ public class RecHTVConfirmTVBHAwardMinutesService(AppDbContext db) : IRecHTVConf
     {
         var list = (await SearchHQAsync(new RecHTVConfirmTVBHAwardMinutesSearchFilter
         {
-            KeyWord = filter.KeyWord, Status = filter.Status,
+            KeyWord = filter.KeyWord, HTVConfirmTVBHAwardMinutesNo = filter.HTVConfirmTVBHAwardMinutesNo,
+            DealerCode = filter.DealerCode, RefNo = filter.RefNo, Status = filter.Status,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

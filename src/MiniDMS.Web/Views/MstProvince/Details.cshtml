@@ -1,0 +1,16 @@
+@using MiniDMS.Models.Entities
+@model MstProvince
+@{ ViewData["Title"] = $"Tỉnh/thành {Model.ProvinceCode}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tỉnh/thành <span class="font-monospace text-primary">@Model.ProvinceCode</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstProvinceController.cs — Mst_Province</small></h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Sửa</a>
+        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="code" value="@Model.ProvinceCode" /><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-5"><strong>Tên Tỉnh/TP:</strong> @Model.ProvinceName</div>
+    <div class="col-md-4"><strong>Khu vực:</strong> @Model.AreaCode</div>
+    <div class="col-md-3"><strong>Active:</strong> @Model.FlagActive</div>
+</div></div>

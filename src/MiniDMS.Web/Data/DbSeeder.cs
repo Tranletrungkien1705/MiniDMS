@@ -3780,9 +3780,9 @@ public class DbSeeder(
                 PmtPeriodEndDTime = new DateTime(now.Year, now.Month, 15),
                 CreateDTime = now,
                 CreateBy = "seed",
-                HTVSignStatus = PaymentAVNSConst.Status.Pending,
-                TCMSSignStatus = PaymentAVNSConst.Status.Pending,
-                PaymentAVNSStatus = PaymentAVNSConst.Status.Pending,
+                HTVSignStatus = PaymentAVNSConst.Status.Approved2,
+                TCMSSignStatus = "A",
+                PaymentAVNSStatus = PaymentAVNSConst.Status.Finished,
                 LogLUDateTime = now,
                 LogLUBy = "seed",
                 Details =
@@ -3796,7 +3796,7 @@ public class DbSeeder(
                         UnitPrice = 8_000_000m,
                         VAT = 10m,
                         PaymentAVNNo = "PAVN202606010001",
-                        PaymentAVNSDtlStatus = PaymentAVNSConst.Status.Pending,
+                        PaymentAVNSDtlStatus = PaymentAVNSConst.Status.Finished,
                         LogLUDateTime = now,
                         LogLUBy = "seed"
                     }
@@ -3817,9 +3817,9 @@ public class DbSeeder(
                 AmountTotal = 1_200_000m,
                 CreateDTime = now,
                 CreateBy = "seed",
-                HTVSignStatus = PmtBDStatusConst.Status.Pending,
-                TCMSSignStatus = PmtBDStatusConst.Status.Pending,
-                PaymentBDStatus = PmtBDStatusConst.Status.Pending,
+                HTVSignStatus = PmtBDStatusConst.Status.Approved2,
+                TCMSSignStatus = "A",
+                PaymentBDStatus = PmtBDStatusConst.Status.Finished,
                 LogLUDateTime = now,
                 LogLUBy = "seed",
                 Details =
@@ -3905,6 +3905,251 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        await SeedWave15Async();
+    }
+
+    private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class
+    {
+        if (await set.AnyAsync()) return;
+        set.AddRange(factory());
+        await db.SaveChangesAsync();
+    }
+
+    private async Task SeedWave15Async()
+    {
+        var now = DateTime.UtcNow;
+        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var pmtMonth = monthStart.ToString("yyyy-MM-01");
+        var pmtMonthView = monthStart.ToString("yyyy-MM");
+
+        await SeedIfEmptyAsync(db.MstAreas, () =>
+        [
+            new MstArea { AreaCode = "MB", AreaName = "Miền Bắc", Level = "1", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstArea { AreaCode = "MT", AreaName = "Miền Trung", Level = "1", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstArea { AreaCode = "MN", AreaName = "Miền Nam", Level = "1", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstProvinces, () =>
+        [
+            new MstProvince { ProvinceCode = "HN", AreaCode = "MB", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstProvince { ProvinceCode = "DN", AreaCode = "MT", ProvinceName = "Thành phố Đà Nẵng", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstProvince { ProvinceCode = "HCM", AreaCode = "MN", ProvinceName = "Thành phố Hồ Chí Minh", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstBanks, () =>
+        [
+            new MstBank
+            {
+                BankCode = "VCB", BankCodeParent = "ALL", BankName = "Ngân hàng TMCP Ngoại thương Việt Nam",
+                FlagPaymentBank = "1", FlagMortageBank = "1", FlagMonitorBank = "1", FlagActive = "1",
+                ProvinceCode = "HN", ProvinceName = "Thành phố Hà Nội", NumberOfGuaranteeExt = 30, BizUserType = "BANK.HO",
+                PICEmail = "vcb-ho@example.com", LogLUDateTime = now, LogLUBy = "seed"
+            },
+            new MstBank
+            {
+                BankCode = "TCB", BankCodeParent = "ALL", BankName = "Ngân hàng TMCP Kỹ thương Việt Nam",
+                FlagPaymentBank = "1", FlagMortageBank = "1", FlagMonitorBank = "0", FlagActive = "1",
+                ProvinceCode = "HN", ProvinceName = "Thành phố Hà Nội", NumberOfGuaranteeExt = 15, BizUserType = "BANK.HO",
+                PICEmail = "tcb-ho@example.com", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstBankAccounts, () =>
+        [
+            new MstBankAccount
+            {
+                AccountNo = "0011001234567", BankCode = "VCB", DealerCode = "HTC", AccountName = "Công ty CP Liên doanh Ô tô Hyundai Thành Công",
+                FlagAccGrtClaim = "1", FlagActive = "1", AccountNoHTC = "0011001234567", DealerName = "HTC", BankName = "Vietcombank",
+                LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstBankDealers, () =>
+        [
+            new MstBankDealer
+            {
+                DealerCode = "DL001", BankCode = "VCB", BankName = "Vietcombank", DealerName = "Hyundai Giải Phóng",
+                FlagActive = "1", FlagBankGrt = "1", FlagBankPmt = "1", CreditContractNo = "HDTD-2026-001",
+                CreditContractDate = pmtMonth, CreditAmount = 50_000_000_000m, LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.ESignFiles, () =>
+        [
+            new ESignFile
+            {
+                FileName = "sample-esign-2026.pdf", FileType = ".pdf", FilePath = "/TempFiles/sample-esign-2026.pdf",
+                FileDate = now.ToString("yyyy-MM-dd HH:mm:ss"), BusinessCode = "PmtPaymentStorage", RecordKey = "PSTG202606010001",
+                SignStep = "TCMS", FileSizeBytes = 102400, UploadBy = "seed", UploadDTime = now
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.InvoiceTempInvoices, () =>
+        [
+            new InvoiceTempInvoice
+            {
+                TInvoiceCode = "TINV-HTC-01", NetworkID = "4056000", DealerCode = "DL001", MST = "0108123456",
+                PaymentMethodCode = "CK", InvoiceType = "01GTKT", TInvoiceName = "Hóa đơn GTGT bán xe ô tô",
+                FormNo = "1", Sign = "C26THT", InvoiceCode = "QINV-01", NNTName = "Đại lý Hyundai Giải Phóng",
+                NNTAddress = "Số 5 Ngọc Hồi, Hoàng Mai, Hà Nội", NNTAccNo = "0011001234567", NNTBankName = "Vietcombank",
+                FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PivotKHSXItems, () =>
+        [
+            new PivotKHSXItem
+            {
+                AUTOID = "1", MNFPLNO = "KHSX-2026-06", MNFPLTYPE = "M", SHOPCCCODE = "ASSY1", LINECODE = "LINE-A",
+                ORDERNO = "ORD-SX-001", SPECCODE = "BN7I-STD-01", LOTNO = "LOT-2606-01", MODELCODE = "BN7I-CKD",
+                COLORCODE = "W3H/BLK", CALENDARTYPE = "D", DATE = now.ToString("yyyy-MM-dd"), QTYPLAN = 12, MNFPLIDX = 1,
+                MNFPLSTATUS = "A", FACTORYCODE = "HTMV1", MCS_SPECDESCRIPTION = "Accent 1.5 AT Tiêu chuẩn",
+                VIN_COLOR_VN_COMBINED = "Trắng/Đen", MONHTMNFIDX = "1.1", SHOPCCCODEIDX = 1, LOTIDX = 1, SHOPCCCODECP = "ASSY1"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PivotMnfPlanMnfSummaryItems, () =>
+        [
+            new PivotMnfPlanMnfSummaryItem
+            {
+                LOTNO = "LOT-2606-01", SHOPCCCODE = "ASSY1", ORDERNO = "ORD-SX-001", SPECCODE = "BN7I-STD-01",
+                SPECDESCRIPTION = "Accent 1.5 AT Tiêu chuẩn", MODELCODE = "BN7I-CKD", MODELNAME = "Hyundai Accent",
+                COLORCODE = "W3H", COLORNAMEVN = "Trắng", EFFDATE = now.ToString("yyyy-MM-dd"),
+                QTYMNF = 10, QTYPLAN = 12, QTYRESULT = -2
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.ReportPivotRetailContractItems, () =>
+        [
+            new ReportPivotRetailContractItem
+            {
+                TypeReport = "THANG", DCDEALERCODE = "DL001", DEALERNAME = "Hyundai Giải Phóng",
+                SPECCODE = "BN7I-STD-01", MODELCODE = "BN7I-CKD", COLORCODE = "W3H", SPECDESCRIPTION = "Accent 1.5 AT",
+                COLOREXTNAMEVN = "Trắng", DLRCONTRACTNO = "HD-DL001-001", TONDAUCHUAGIAO = 3, PHATSINHTRONGKY = 5,
+                GIAOXETRONGKY = 4, SOLUONGHUY = 1, SOLUONGHUYRC = 1, SOLUONGHUYPS = 0, TONCUOICHUAGIAO = 3,
+                AREACODEDEALER = "MB", AREANAMEDEALER = "Miền Bắc", BANKCODE = "VCB", BANKNAME = "Vietcombank",
+                SALESTYPENAMEVN = "Bán lẻ thông thường", UNITPRICE = 489_000_000m, CREATEDDATE = now.ToString("yyyy-MM-dd"),
+                ZONECODE = "Z1", ZONENAME = "Vùng 1", COLTHANG = pmtMonthView, COLTONCUOICHUAGIAO = 3, COLPHATSINHTRONGKY = 5
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.ReportPivotRevenueBySpecItems, () =>
+        [
+            new ReportPivotRevenueBySpecItem
+            {
+                RptYear = now.Year.ToString(), DEALERCODE = "DL001", DEALERNAME = "Hyundai Giải Phóng",
+                COMPANYNAME = "Công ty CP Giải Phóng", MODELCODE = "BN7I-CKD", ACTUALSPEC = "BN7I-STD-01",
+                SPECDESCRIPTION = "Accent 1.5 AT Tiêu chuẩn", ASSEMBLYSTATUS = "CKD",
+                SOLUONG_01 = 4, TONGDOANHTHU_01 = 1_956_000_000m, SOLUONG_02 = 6, TONGDOANHTHU_02 = 2_934_000_000m,
+                SOLUONG = 10, TONGDOANHTHU = 4_890_000_000m
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PmtPaymentGPSs, () =>
+        [
+            new PmtPaymentGPS
+            {
+                PaymentGPSNo = "PGPS202606010001", PmtMonth = pmtMonth, PmtMonthView = pmtMonthView,
+                CreateDateTime = now, CreateBy = "seed", AmountTotal = 1_500_000m, VAT = 10m,
+                UnitPriceVAT = 150_000m, TotalAmountVAT = 1_650_000m, HTVSignStatus = "P", TCMSSignStatus = "P",
+                PaymentGPSStatus = "P", LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentGPSDetail
+                    {
+                        PaymentGPSNo = "PGPS202606010001", VIN = "RLH00000000000001", ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT",
+                        GPSID = "GPS-88001", GPSStartDate = pmtMonth, PlanCostGPSDate = 30, PriceGPS = 50_000m,
+                        ContractGPS = "HD-GPS-2026", CostGPSStartDate = pmtMonth, CostGPSEndDate = monthStart.AddDays(29).ToString("yyyy-MM-dd"),
+                        DeductDate = 0, ActualCostGPSDate = 30, AmountGPS = 1_500_000m, PaymentGPSDtlStatus = "P",
+                        LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PmtPaymentPremiums, () =>
+        [
+            new PmtPaymentPremium
+            {
+                PaymentPremiumNo = "PPREM202606010001", AmountTotal = 1_200_000m, VAT = 10m,
+                CreateDTime = now, CreateBy = "seed", HTVSignStatus = "F", HTVSignDTime = now, HTVSignBy = "seed",
+                TCMSSignStatus = "A", TCMSSignDTime = now, TCMSSignBy = "seed", PaymentPremiumStatus = "F",
+                LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentPremiumDetail
+                    {
+                        PaymentPremiumNo = "PPREM202606010001", VIN = "RLH00000000000001", EngineNo = "G4FL123456",
+                        InStorageDate = pmtMonth, SpecCode = "BN7I-STD-01", AVMCode = "PREM-01", AVMName = "Tem Premium",
+                        UnitPrice = 1_200_000m, PaymentPremiumDtlStatus = "F", ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent",
+                        ColorExtNameVN = "Trắng", LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            },
+            new PmtPaymentPremium
+            {
+                PaymentPremiumNo = "PPREM202606010002", AmountTotal = 1_300_000m, VAT = 10m,
+                CreateDTime = now, CreateBy = "seed", HTVSignStatus = "P", TCMSSignStatus = "P", PaymentPremiumStatus = "P",
+                LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentPremiumDetail
+                    {
+                        PaymentPremiumNo = "PPREM202606010002", VIN = "RLH00000000000002", EngineNo = "G4FL654321",
+                        InStorageDate = pmtMonth, SpecCode = "BN7I-STD-01", AVMCode = "PREM-01", AVMName = "Tem Premium",
+                        UnitPrice = 1_300_000m, PaymentPremiumDtlStatus = "P", ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent",
+                        ColorExtNameVN = "Đen", LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PmtPaymentPremiumSs, () =>
+        [
+            new PmtPaymentPremiumS
+            {
+                PaymentPremiumSNo = "PPREMS202606010001", AmountTotal = 1_200_000m, VAT = 10m, VATAmountTotal = 120_000m,
+                PmtPeriodStartDTime = monthStart.AddMonths(-1), PmtPeriodEndDTime = monthStart.AddMonths(-1).AddDays(14),
+                CreateDTime = now, CreateBy = "seed", LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentPremiumSDetail
+                    {
+                        PaymentPremiumSNo = "PPREMS202606010001", VIN = "RLH00000000000001", EngineNo = "G4FL123456",
+                        InStorageDate = pmtMonth, PaymentPremiumNo = "PPREM202606010001", VAT = 10m,
+                        SpecCode = "BN7I-STD-01", AVMCode = "PREM-01", AVMName = "Tem Premium", UnitPrice = 1_200_000m,
+                        ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", ColorExtNameVN = "Trắng",
+                        LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.PmtPaymentStorages, () =>
+        [
+            new PmtPaymentStorage
+            {
+                PaymentStorageNo = "PSTG202606010001", PmtMonth = monthStart.AddMonths(-1).ToString("yyyy-MM-01"),
+                PmtPeriodStartDTime = monthStart.AddMonths(-1), PmtPeriodEndDTime = monthStart.AddMonths(-1).AddDays(14),
+                VAT = 10m, AmountTotal = 800_000m, AmountVAT = 80_000m, AmountVATTotal = 880_000m,
+                HTVSignStatus = "A2", TCMSSignStatus = "A", PaymentStorageStatus = "F",
+                CreateDateTime = now, CreateBy = "seed", LogLUDateTime = now, LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentStorageDetail
+                    {
+                        PaymentStorageNo = "PSTG202606010001", VIN = "RLH00000000000001", RefNo = "REF-STG-001",
+                        StorageCode = "KHO-NB", DealerCode = "DL001", DateBegin = pmtMonth,
+                        DateEnd = monthStart.AddDays(14).ToString("yyyy-MM-dd"), DateCount = 15, DelayTransport = 5,
+                        AmountBCP = 200_000m, AmountLK = 600_000m, AmountTotal = 800_000m,
+                        ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", ActualSpec = "BN7I-STD-01",
+                        LogLUDateTime = now, LogLUBy = "seed"
+                    }
+                ]
+            }
+        ]);
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -4105,7 +4350,26 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(PmtPaymentELB)),
                 db.Model.FindEntityType(typeof(PmtPaymentELBDetail)),
                 db.Model.FindEntityType(typeof(PmtPaymentELBS)),
-                db.Model.FindEntityType(typeof(PmtPaymentELBSDetail))
+                db.Model.FindEntityType(typeof(PmtPaymentELBSDetail)),
+                db.Model.FindEntityType(typeof(ESignFile)),
+                db.Model.FindEntityType(typeof(InvoiceTempInvoice)),
+                db.Model.FindEntityType(typeof(PivotKHSXItem)),
+                db.Model.FindEntityType(typeof(PivotMnfPlanMnfSummaryItem)),
+                db.Model.FindEntityType(typeof(ReportPivotRetailContractItem)),
+                db.Model.FindEntityType(typeof(ReportPivotRevenueBySpecItem)),
+                db.Model.FindEntityType(typeof(PmtPaymentGPS)),
+                db.Model.FindEntityType(typeof(PmtPaymentGPSDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentPremium)),
+                db.Model.FindEntityType(typeof(PmtPaymentPremiumDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentPremiumS)),
+                db.Model.FindEntityType(typeof(PmtPaymentPremiumSDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentStorage)),
+                db.Model.FindEntityType(typeof(PmtPaymentStorageDetail)),
+                db.Model.FindEntityType(typeof(MstArea)),
+                db.Model.FindEntityType(typeof(MstProvince)),
+                db.Model.FindEntityType(typeof(MstBank)),
+                db.Model.FindEntityType(typeof(MstBankAccount)),
+                db.Model.FindEntityType(typeof(MstBankDealer))
             };
             foreach (var entityType in managedTypes)
             {
@@ -4226,7 +4490,13 @@ public class DbSeeder(
             "RecSaleAwardMinutess", "RecSaleAwardMinutesDtls",
             "PmtPaymentAVMs", "PmtPaymentAVMDetails", "PmtPaymentAVMSs", "PmtPaymentAVMSDetails",
             "PmtPaymentAVNs", "PmtPaymentAVNDetails", "PmtPaymentAVNSs", "PmtPaymentAVNSDetails",
-            "PmtPaymentBDs", "PmtPaymentBDDetails", "PmtPaymentELBs", "PmtPaymentELBDetails", "PmtPaymentELBSs", "PmtPaymentELBSDetails"
+            "PmtPaymentBDs", "PmtPaymentBDDetails", "PmtPaymentELBs", "PmtPaymentELBDetails", "PmtPaymentELBSs", "PmtPaymentELBSDetails",
+            "ESignFiles", "InvoiceTempInvoices", "PivotKHSXItems", "PivotMnfPlanMnfSummaryItems",
+            "ReportPivotRetailContractItems", "ReportPivotRevenueBySpecItems",
+            "PmtPaymentGPSs", "PmtPaymentGPSDetails",
+            "PmtPaymentPremiums", "PmtPaymentPremiumDetails", "PmtPaymentPremiumSs", "PmtPaymentPremiumSDetails",
+            "PmtPaymentStorages", "PmtPaymentStorageDetails",
+            "MstAreas", "MstProvinces", "MstBanks", "MstBankAccounts", "MstBankDealers"
         };
         var sql = new List<string>
         {
@@ -4279,6 +4549,18 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateTypeName\" varchar(200)",
             "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateDateStart\" varchar(30)",
             "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateDateEnd\" varchar(30)",
+            "ALTER TABLE minidms.\"RecSaleAwardMinutess\" ADD COLUMN IF NOT EXISTS \"CreateDate\" varchar(20)",
+            "ALTER TABLE minidms.\"RecSaleAwardMinutess\" ADD COLUMN IF NOT EXISTS \"Appr1Date\" varchar(20)",
+            "ALTER TABLE minidms.\"RecSaleAwardMinutess\" ADD COLUMN IF NOT EXISTS \"Appr2Date\" varchar(20)",
+            "ALTER TABLE minidms.\"RecSaleAwardMinutess\" ADD COLUMN IF NOT EXISTS \"FinishDate\" varchar(20)",
+            "ALTER TABLE minidms.\"RQBankingTransPmts\" ADD COLUMN IF NOT EXISTS \"InvoiceNo\" varchar(60)",
+            "ALTER TABLE minidms.\"RQBankingTransPmts\" ADD COLUMN IF NOT EXISTS \"Representative\" varchar(150)",
+            "ALTER TABLE minidms.\"RQBankingTransPmts\" ADD COLUMN IF NOT EXISTS \"FlagAuthority\" varchar(10)",
+            "ALTER TABLE minidms.\"RQBankingTransPmts\" ADD COLUMN IF NOT EXISTS \"AuthorityInfo\" varchar(300)",
+            "ALTER TABLE minidms.\"RQBankingTransPmts\" ADD COLUMN IF NOT EXISTS \"PaymentBankCode\" varchar(60)",
+            "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecPosition\" varchar(150)",
+            "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecDepartment\" varchar(150)",
+            "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecPersonAddress\" varchar(300)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

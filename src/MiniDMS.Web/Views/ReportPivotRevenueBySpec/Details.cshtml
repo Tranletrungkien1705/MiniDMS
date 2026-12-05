@@ -1,0 +1,18 @@
+@using MiniDMS.Models.Entities
+@model ReportPivotRevenueBySpecItem
+@{ ViewData["Title"] = $"Doanh thu Spec {Model.ACTUALSPEC}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Doanh thu Spec <span class="font-monospace text-primary">@Model.ACTUALSPEC</span> (@Model.RptYear) <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 ReportPivotRevenueBySpecController.cs — Rpt_Revenue_HTCInvoice</small></h1>
+    <div class="d-flex gap-2">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Đại lý:</strong> @Model.DEALERCODE — @Model.DEALERNAME</div>
+    <div class="col-md-3"><strong>Model / Spec:</strong> @Model.MODELCODE / @Model.ACTUALSPEC</div>
+    <div class="col-md-3"><strong>Tổng SL:</strong> @Model.SOLUONG</div>
+    <div class="col-md-3"><strong>Tổng doanh thu:</strong> @Model.TONGDOANHTHU.ToString("N0")</div>
+    <div class="col-md-3"><strong>T1:</strong> @Model.SOLUONG_01 xe / @Model.TONGDOANHTHU_01.ToString("N0")</div>
+    <div class="col-md-3"><strong>T2:</strong> @Model.SOLUONG_02 xe / @Model.TONGDOANHTHU_02.ToString("N0")</div>
+</div></div>

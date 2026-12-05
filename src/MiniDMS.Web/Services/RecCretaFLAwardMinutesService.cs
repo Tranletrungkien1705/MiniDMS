@@ -9,7 +9,10 @@ namespace MiniDMS.Services;
 public class RecCretaFLAwardMinutesSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? CretaFLAwardMinutesNo { get; set; }
     public string? DealerCode { get; set; }
+    public string? MemberCode { get; set; }
+    public string? LicensePlate { get; set; }
     public string? Status { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
@@ -91,7 +94,10 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
                 || EF.Functions.Like(x.DealerCode, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.RefNo, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.CretaFLAwardMinutesNo)) { var no = f.CretaFLAwardMinutesNo.Trim(); q = q.Where(x => x.CretaFLAwardMinutesNo == no); }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
+        if (!string.IsNullOrWhiteSpace(f.MemberCode)) { var mc = f.MemberCode.Trim(); q = q.Where(x => x.Details.Any(d => d.MemberCode == mc)); }
+        if (!string.IsNullOrWhiteSpace(f.LicensePlate)) { var lp = f.LicensePlate.Trim(); q = q.Where(x => x.Details.Any(d => d.LicensePlate == lp)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.CretaFLAwardMinutesStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
@@ -118,7 +124,7 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
     {
         var dc = (req.DealerCode ?? "").Trim();
         if (string.IsNullOrWhiteSpace(dc))
-            throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_InvalidInput", "Mã đại lý (DealerCode) không được rỗng.");
+            throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_DealerCodeIsEmpty", "Mã đại lý (DealerCode) không được rỗng.");
         var no = string.IsNullOrWhiteSpace(req.CretaFLAwardMinutesNo) ? await GetSeqAsync() : req.CretaFLAwardMinutesNo.Trim();
         if (await db.RecCretaFLAwardMinutess.AsNoTracking().AnyAsync(x => x.CretaFLAwardMinutesNo == no))
             throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_CheckDB_CretaFLAwardMinutesNoExist", $"Số biên bản '{no}' đã tồn tại.", 409);
@@ -126,6 +132,13 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
         var inputs = (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.RefNo)).ToList();
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_Rec_CretaFLAwardMinutesDetailTblInvalid", "Chi tiết biên bản không được rỗng.");
+        foreach (var d in inputs)
+        {
+            if (d.PointsBeforeVAT < 0)
+                throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_Detail_PointsBeforeVATLessThanZero", "Điểm trước VAT không được âm.");
+            if (d.VAT < 0 || d.VAT > 100)
+                throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Create_Detail_VATLessThanZero", "Thuế suất VAT phải nằm trong khoảng 0..100.");
+        }
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -197,8 +210,16 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
             if (req.FilePath != null) e.FilePath = req.FilePath.Trim();
             if (req.Details != null && req.Details.Count > 0)
             {
+                var updInputs = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.RefNo)).ToList();
+                foreach (var d in updInputs)
+                {
+                    if (d.PointsBeforeVAT < 0)
+                        throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Update_Detail_PointsBeforeVATLessThanZero", "Điểm trước VAT không được âm.");
+                    if (d.VAT < 0 || d.VAT > 100)
+                        throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_Update_Detail_VATLessThanZero", "Thuế suất VAT phải nằm trong khoảng 0..100.");
+                }
                 db.RecCretaFLAwardMinutesDetails.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.RefNo)).Select(d =>
+                e.Details = updInputs.Select(d =>
                 {
                     var vatAmt = Math.Round(d.PointsBeforeVAT * d.VAT / 100m, 2);
                     return new RecCretaFLAwardMinutesDetail
@@ -252,7 +273,7 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
     }
 
     public async Task<RecCretaFLAwardMinutes> RejectHQAsync(string no, string user)
-        => await TransitionAsync(no, [CretaFLAwardMinutesConst.Status.Pending, CretaFLAwardMinutesConst.Status.Approved1, CretaFLAwardMinutesConst.Status.Approved2], CretaFLAwardMinutesConst.Status.Rejected, user);
+        => await TransitionAsync(no, [CretaFLAwardMinutesConst.Status.Pending, CretaFLAwardMinutesConst.Status.Approved1], CretaFLAwardMinutesConst.Status.Rejected, user);
 
     public async Task<RecCretaFLAwardMinutes> CancelHQAsync(string no, string user)
         => await TransitionAsync(no, [CretaFLAwardMinutesConst.Status.Pending], CretaFLAwardMinutesConst.Status.Cancel, user);
@@ -266,7 +287,7 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_CheckDB_CretaFLAwardMinutesNoNotFound", $"Không tìm thấy biên bản '{k}'.", 404);
         if (!allowedFrom.Contains(e.CretaFLAwardMinutesStatus))
-            throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.CretaFLAwardMinutesStatus}' sang '{targetStatus}'.");
+            throw new CarDomainException("ErridNDMSSales.Rec_CretaFLAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.CretaFLAwardMinutesStatus}' sang '{targetStatus}'.", targetStatus == CretaFLAwardMinutesConst.Status.Rejected ? 409 : 400);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -296,7 +317,8 @@ public class RecCretaFLAwardMinutesService(AppDbContext db) : IRecCretaFLAwardMi
     {
         var list = (await SearchHQAsync(new RecCretaFLAwardMinutesSearchFilter
         {
-            KeyWord = filter.KeyWord, DealerCode = filter.DealerCode, Status = filter.Status,
+            KeyWord = filter.KeyWord, CretaFLAwardMinutesNo = filter.CretaFLAwardMinutesNo, DealerCode = filter.DealerCode,
+            MemberCode = filter.MemberCode, LicensePlate = filter.LicensePlate, Status = filter.Status,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

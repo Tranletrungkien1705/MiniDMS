@@ -1,0 +1,20 @@
+@model MiniDMS.Services.InvoiceTempInvoiceCreateReq
+@{ ViewData["Title"] = "Thêm mẫu hóa đơn QInvoice"; }
+<h1 class="h5 fw-bold mb-3">Thêm mẫu hóa đơn QInvoice <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 InvoiceTempInvoiceController.cs — Invoice_TempInvoice</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">Mã mẫu HĐ *</label><input asp-for="TInvoiceCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label">Mã đại lý *</label><input asp-for="DealerCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-6"><label class="form-label">Tên mẫu hóa đơn *</label><input asp-for="TInvoiceName" class="form-control" required /></div>
+        <div class="col-md-3"><label class="form-label">MST</label><input asp-for="MST" class="form-control font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label">Mẫu số</label><input asp-for="FormNo" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Ký hiệu</label><input asp-for="Sign" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Active</label><select asp-for="FlagActive" class="form-select"><option value="1">1 - Hoạt động</option><option value="0">0 - Ngừng</option></select></div>
+        <div class="col-md-4"><label class="form-label">Tên đơn vị (NNTName)</label><input asp-for="NNTName" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Số TK (NNTAccNo)</label><input asp-for="NNTAccNo" class="form-control font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label">Ngân hàng</label><input asp-for="NNTBankName" class="form-control" /></div>
+    </div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

@@ -9,8 +9,11 @@ namespace MiniDMS.Services;
 public class PmtPaymentELBSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? PaymentELBNo { get; set; }
+    public string? VIN { get; set; }
     public string? Status { get; set; }
     public string? HTVSignStatus { get; set; }
+    public string? TCMSSignStatus { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -92,8 +95,11 @@ public class PmtPaymentELBService(AppDbContext db) : IPmtPaymentELBService
             q = q.Where(x => EF.Functions.Like(x.PaymentELBNo, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.PaymentELBNo)) { var pno = f.PaymentELBNo.Trim(); q = q.Where(x => x.PaymentELBNo == pno); }
+        if (!string.IsNullOrWhiteSpace(f.VIN)) { var v = f.VIN.Trim(); q = q.Where(x => x.Details.Any(d => d.VIN == v)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.PaymentELBStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.HTVSignStatus)) { var hs = f.HTVSignStatus.Trim(); q = q.Where(x => x.HTVSignStatus == hs); }
+        if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus)) { var ts = f.TCMSSignStatus.Trim(); q = q.Where(x => x.TCMSSignStatus == ts); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeTo) && DateTime.TryParse(f.CreateDTimeTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
@@ -123,11 +129,28 @@ public class PmtPaymentELBService(AppDbContext db) : IPmtPaymentELBService
         if (await db.PmtPaymentELBs.AsNoTracking().AnyAsync(x => x.PaymentELBNo == no))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_CheckDB_PaymentELBNoExist", $"Số thanh toán ELB '{no}' đã tồn tại.", 409);
 
+        var hasUnfinished = await db.PmtPaymentELBs.AsNoTracking()
+            .AnyAsync(x => x.PaymentELBStatus != PaymentELBConst.Status.Finished
+                && x.PaymentELBStatus != PaymentELBConst.Status.Rejected);
+        if (hasUnfinished)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_Create_InvalidPrevPaymentELBStatus", "Còn thanh toán ELB trước chưa hoàn thành (F/R).", 409);
+
         var inputs = (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_Save_Input_Pmt_PaymentELBDetailTblNotFound", "Chi tiết VIN thanh toán ELB không được rỗng.");
         if (inputs.Any(d => d.UnitPrice < 0))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_Save_InvalidVIN", "Đơn giá không được âm.");
+
+        var reqVins = inputs.Select(d => d.VIN.Trim()).Distinct().ToList();
+        var dupVin = await db.PmtPaymentELBDetails.AsNoTracking()
+            .Where(d => reqVins.Contains(d.VIN)
+                && d.Header != null
+                && d.Header.PaymentELBStatus != PaymentELBConst.Status.Rejected
+                && d.Header.PaymentELBStatus != PaymentELBConst.Status.Cancel)
+            .Select(d => d.VIN)
+            .FirstOrDefaultAsync();
+        if (dupVin != null)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_Create_Input_Detail_VINExistPaymentELB", $"VIN '{dupVin}' đã tồn tại trong thanh toán ELB khác chưa R/C.", 409);
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -182,8 +205,8 @@ public class PmtPaymentELBService(AppDbContext db) : IPmtPaymentELBService
         var k = (no ?? "").Trim();
         var e = await db.PmtPaymentELBs.Include(x => x.Details).FirstOrDefaultAsync(x => x.PaymentELBNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_CheckDB_PaymentELBNoNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (e.HTVSignStatus != PaymentELBConst.Status.Pending || e.PaymentELBStatus != PaymentELBConst.Status.Pending)
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_CheckDB_StatusNotMatched", "Chỉ được sửa khi chưa duyệt.");
+        if (e.HTVSignStatus != PaymentELBConst.Status.Pending || e.TCMSSignStatus != PaymentELBConst.Status.Pending || e.PaymentELBStatus != PaymentELBConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_CheckDB_StatusNotMatched", "Chỉ được sửa khi chưa duyệt (HTVSignStatus=P, TCMSSignStatus=P, Status=P).");
 
         var vat = req.VAT ?? e.VAT;
         if (vat < 0)
@@ -200,29 +223,54 @@ public class PmtPaymentELBService(AppDbContext db) : IPmtPaymentELBService
             {
                 if (req.Details.Any(d => d.UnitPrice < 0))
                     throw new CarDomainException("ErridNDMSSales.Pmt_PaymentELB_Save_InvalidVIN", "Đơn giá không được âm.");
-                db.PmtPaymentELBDetails.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).Select(d => new PmtPaymentELBDetail
+                foreach (var d in req.Details.Where(x => !string.IsNullOrWhiteSpace(x.VIN)))
                 {
-                    PmtPaymentELBId = e.Id,
-                    PaymentELBNo = e.PaymentELBNo,
-                    VIN = d.VIN.Trim(),
-                    EngineNo = d.EngineNo?.Trim(),
-                    InStorageDate = d.InStorageDate?.Trim(),
-                    InvoiceDateFactory = d.InvoiceDateFactory?.Trim(),
-                    SpecCode = d.SpecCode?.Trim(),
-                    AVMCode = d.AVMCode?.Trim(),
-                    UnitPrice = d.UnitPrice,
-                    Remark = d.Remark?.Trim(),
-                    PaymentELBDtlStatus = PaymentELBConst.Status.Pending,
-                    ModelCode = d.ModelCode?.Trim(),
-                    ModelName = d.ModelName?.Trim(),
-                    SpecDescription = d.SpecDescription?.Trim(),
-                    ColorCode = d.ColorCode?.Trim(),
-                    ColorExtNameVN = d.ColorExtNameVN?.Trim(),
-                    AVMName = d.AVMName?.Trim(),
-                    LogLUDateTime = now,
-                    LogLUBy = user
-                }).ToList();
+                    var vin = d.VIN.Trim();
+                    var existing = e.Details.FirstOrDefault(x => x.PaymentELBNo == e.PaymentELBNo && x.VIN == vin);
+                    if (existing != null)
+                    {
+                        existing.EngineNo = d.EngineNo?.Trim() ?? existing.EngineNo;
+                        existing.InStorageDate = d.InStorageDate?.Trim() ?? existing.InStorageDate;
+                        existing.InvoiceDateFactory = d.InvoiceDateFactory?.Trim() ?? existing.InvoiceDateFactory;
+                        existing.SpecCode = d.SpecCode?.Trim() ?? existing.SpecCode;
+                        existing.AVMCode = d.AVMCode?.Trim() ?? existing.AVMCode;
+                        existing.UnitPrice = d.UnitPrice;
+                        existing.Remark = d.Remark?.Trim() ?? existing.Remark;
+                        existing.ModelCode = d.ModelCode?.Trim() ?? existing.ModelCode;
+                        existing.ModelName = d.ModelName?.Trim() ?? existing.ModelName;
+                        existing.SpecDescription = d.SpecDescription?.Trim() ?? existing.SpecDescription;
+                        existing.ColorCode = d.ColorCode?.Trim() ?? existing.ColorCode;
+                        existing.ColorExtNameVN = d.ColorExtNameVN?.Trim() ?? existing.ColorExtNameVN;
+                        existing.AVMName = d.AVMName?.Trim() ?? existing.AVMName;
+                        existing.LogLUDateTime = now;
+                        existing.LogLUBy = user;
+                    }
+                    else
+                    {
+                        e.Details.Add(new PmtPaymentELBDetail
+                        {
+                            PmtPaymentELBId = e.Id,
+                            PaymentELBNo = e.PaymentELBNo,
+                            VIN = vin,
+                            EngineNo = d.EngineNo?.Trim(),
+                            InStorageDate = d.InStorageDate?.Trim(),
+                            InvoiceDateFactory = d.InvoiceDateFactory?.Trim(),
+                            SpecCode = d.SpecCode?.Trim(),
+                            AVMCode = d.AVMCode?.Trim(),
+                            UnitPrice = d.UnitPrice,
+                            Remark = d.Remark?.Trim(),
+                            PaymentELBDtlStatus = PaymentELBConst.Status.Pending,
+                            ModelCode = d.ModelCode?.Trim(),
+                            ModelName = d.ModelName?.Trim(),
+                            SpecDescription = d.SpecDescription?.Trim(),
+                            ColorCode = d.ColorCode?.Trim(),
+                            ColorExtNameVN = d.ColorExtNameVN?.Trim(),
+                            AVMName = d.AVMName?.Trim(),
+                            LogLUDateTime = now,
+                            LogLUBy = user
+                        });
+                    }
+                }
                 e.AmountTotal = e.Details.Sum(d => d.UnitPrice);
             }
             e.LogLUDateTime = now; e.LogLUBy = user;
@@ -369,7 +417,8 @@ public class PmtPaymentELBService(AppDbContext db) : IPmtPaymentELBService
     {
         var list = (await SearchHQAsync(new PmtPaymentELBSearchFilter
         {
-            KeyWord = filter.KeyWord, Status = filter.Status, HTVSignStatus = filter.HTVSignStatus,
+            KeyWord = filter.KeyWord, PaymentELBNo = filter.PaymentELBNo, VIN = filter.VIN,
+            Status = filter.Status, HTVSignStatus = filter.HTVSignStatus, TCMSSignStatus = filter.TCMSSignStatus,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

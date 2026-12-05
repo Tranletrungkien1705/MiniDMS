@@ -129,8 +129,8 @@ public class DlrContractDtlHisService(AppDbContext db) : IDlrContractDtlHisServi
         var v = (versionDTimeCurr ?? "").Trim();
         var no = (dlrContractNo ?? "").Trim();
         var u = (updateBy ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(v) && string.IsNullOrWhiteSpace(no) && string.IsNullOrWhiteSpace(u))
-            throw new CarDomainException("ErridNDMSSales.Dlr_ContractHis_GetByKey_KeyIsEmpty", "Khóa tìm kiếm lịch sử hợp đồng không được đồng thời rỗng.");
+        if (string.IsNullOrWhiteSpace(v) || string.IsNullOrWhiteSpace(no) || string.IsNullOrWhiteSpace(u))
+            throw new CarDomainException("ErridNDMSSales.Dlr_ContractHis_GetByKey_KeyIsEmpty", "Khóa tìm kiếm lịch sử hợp đồng (VersionDTimeCurr, DlrContractNo, UpdateBy) không được để trống.");
 
         var q = db.DlrContractDtlHiss.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(v)) q = q.Where(x => x.VersionDTimeCurr == v);
@@ -230,7 +230,7 @@ public class DlrContractDtlHisService(AppDbContext db) : IDlrContractDtlHisServi
         wsM.Cells.AutoFitColumns();
 
         var wsD = pkg.Workbook.Worksheets.Add("Dlr_ContractDtlHis");
-        string[] hdrD = ["STT", "DlrContractNo", "VersionDTimeCurr", "UpdateBy", "ModelCode", "ModelName", "SpecCode", "SpecDescription", "ColorCode", "ColorPairVn", "Qty", "ContractUpdateType", "DlvExpectedDate"];
+        string[] hdrD = ["STT", "DlrContractNo", "VersionDTimeCurr", "UpdateBy", "ModelCode", "ModelName", "SpecCode", "SpecDescription", "ColorCode", "ColorPairVn", "ColorPairEn", "Qty", "ContractUpdateType", "DlvExpectedDate"];
         for (int i = 0; i < hdrD.Length; i++) wsD.Cells[1, i + 1].Value = hdrD[i];
         r = 2;
         foreach (var d in details)
@@ -245,9 +245,10 @@ public class DlrContractDtlHisService(AppDbContext db) : IDlrContractDtlHisServi
             wsD.Cells[r, 8].Value = d.SpecDescription;
             wsD.Cells[r, 9].Value = d.ColorCode;
             wsD.Cells[r, 10].Value = d.ColorPairVn;
-            wsD.Cells[r, 11].Value = d.Qty;
-            wsD.Cells[r, 12].Value = d.ContractUpdateType;
-            wsD.Cells[r, 13].Value = d.DlvExpectedDate;
+            wsD.Cells[r, 11].Value = d.ColorPairEn;
+            wsD.Cells[r, 12].Value = d.Qty;
+            wsD.Cells[r, 13].Value = d.ContractUpdateType;
+            wsD.Cells[r, 14].Value = d.DlvExpectedDate;
             r++;
         }
         wsD.Cells.AutoFitColumns();

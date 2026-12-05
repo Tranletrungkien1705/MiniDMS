@@ -1,0 +1,20 @@
+@using MiniDMS.Models.Entities
+@model ReportPivotRetailContractItem
+@{ ViewData["Title"] = $"Pivot HĐ {Model.DCDEALERCODE}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Pivot HĐ <span class="font-monospace text-primary">@Model.DCDEALERCODE</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 ReportPivotRetailContractController.cs — Rpt_DlrContract</small></h1>
+    <div class="d-flex gap-2">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Kỳ:</strong> @Model.TypeReport</div>
+    <div class="col-md-3"><strong>Đại lý:</strong> @Model.DCDEALERCODE — @Model.DEALERNAME</div>
+    <div class="col-md-3"><strong>Model / Spec:</strong> @Model.MODELCODE / @Model.SPECCODE</div>
+    <div class="col-md-3"><strong>Đơn giá:</strong> @Model.UNITPRICE.ToString("N0")</div>
+    <div class="col-md-3"><strong>Tồn đầu:</strong> @Model.TONDAUCHUAGIAO</div>
+    <div class="col-md-3"><strong>Phát sinh:</strong> @Model.PHATSINHTRONGKY</div>
+    <div class="col-md-3"><strong>Giao xe / Hủy:</strong> @Model.GIAOXETRONGKY / @Model.SOLUONGHUY</div>
+    <div class="col-md-3"><strong>Tồn cuối:</strong> @Model.TONCUOICHUAGIAO</div>
+</div></div>

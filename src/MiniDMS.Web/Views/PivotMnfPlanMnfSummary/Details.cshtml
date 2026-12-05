@@ -1,0 +1,17 @@
+@using MiniDMS.Models.Entities
+@model PivotMnfPlanMnfSummaryItem
+@{ ViewData["Title"] = $"Tổng hợp SX {Model.LOTNO}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tổng hợp SX <span class="font-monospace text-primary">@Model.LOTNO</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PivotMnfPlanMnfSummaryController.cs — Rpt_MnfPlan_MnfSummary</small></h1>
+    <div class="d-flex gap-2">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Xưởng:</strong> @Model.SHOPCCCODE</div>
+    <div class="col-md-3"><strong>Đơn hàng:</strong> @Model.ORDERNO</div>
+    <div class="col-md-3"><strong>Model / Spec:</strong> @Model.MODELCODE / @Model.SPECCODE</div>
+    <div class="col-md-3"><strong>Ngày:</strong> @Model.EFFDATE</div>
+    <div class="col-md-3"><strong>SL SX / KH / Chênh:</strong> @Model.QTYMNF / @Model.QTYPLAN / @Model.QTYRESULT</div>
+</div></div>

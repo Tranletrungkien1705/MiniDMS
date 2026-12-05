@@ -1,0 +1,19 @@
+@using MiniDMS.Models.Entities
+@model PmtPaymentPremiumS
+@{ ViewData["Title"] = $"Tổng hợp Premium {Model.PaymentPremiumSNo}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tổng hợp Premium <span class="font-monospace text-primary">@Model.PaymentPremiumSNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtPaymentPremiumSController.cs — Pmt_PaymentPremiumS</small></h1>
+    <div class="d-flex gap-2">
+        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.PaymentPremiumSNo" /><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
+    <div class="col-md-4"><strong>Kỳ tổng hợp:</strong> @Model.PmtPeriodStartDTime.ToString("yyyy-MM-dd") → @Model.PmtPeriodEndDTime.ToString("yyyy-MM-dd")</div>
+    <div class="col-md-4"><strong>Tổng trước VAT:</strong> @Model.AmountTotal.ToString("N0")</div>
+    <div class="col-md-4"><strong>VAT (@Model.VAT%):</strong> @Model.VATAmountTotal.ToString("N0")</div>
+</div></div>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>VIN</th><th>Số TT nguồn</th><th>Thiết bị</th><th class="text-end">Đơn giá</th></tr></thead>
+    <tbody>@foreach (var d in Model.Details) { <tr><td class="font-monospace small">@d.VIN</td><td class="font-monospace small">@d.PaymentPremiumNo</td><td class="small">@d.AVMName</td><td class="small text-end fw-semibold">@d.UnitPrice.ToString("N0")</td></tr> }</tbody>
+</table></div></div>

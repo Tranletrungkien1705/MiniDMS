@@ -9,7 +9,11 @@ namespace MiniDMS.Services;
 public class RecDLConfirmTVBHAwardMinutesSearchFilter
 {
     public string? KeyWord { get; set; }
+    public string? DLConfirmTVBHAwardMinutesNo { get; set; }
     public string? DealerCode { get; set; }
+    public string? SMName { get; set; }
+    public string? SMPhoneNo { get; set; }
+    public string? IdentityCardNo { get; set; }
     public string? Status { get; set; }
     public string? CreateDTimeFrom { get; set; }
     public string? CreateDTimeTo { get; set; }
@@ -87,7 +91,11 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
                 || EF.Functions.Like(x.DealerCode, pat, "\\")
                 || x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.DLConfirmTVBHAwardMinutesNo)) { var no = f.DLConfirmTVBHAwardMinutesNo.Trim(); q = q.Where(x => x.DLConfirmTVBHAwardMinutesNo == no); }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
+        if (!string.IsNullOrWhiteSpace(f.SMName)) { var smPat = LikePat(f.SMName); q = q.Where(x => x.Details.Any(d => d.SMName != null && EF.Functions.Like(d.SMName, smPat, "\\"))); }
+        if (!string.IsNullOrWhiteSpace(f.SMPhoneNo)) { var sp = f.SMPhoneNo.Trim(); q = q.Where(x => x.Details.Any(d => d.SMPhoneNo == sp)); }
+        if (!string.IsNullOrWhiteSpace(f.IdentityCardNo)) { var idc = f.IdentityCardNo.Trim(); q = q.Where(x => x.Details.Any(d => d.IdentityCardNo == idc)); }
         if (!string.IsNullOrWhiteSpace(f.Status)) { var st = f.Status.Trim(); q = q.Where(x => x.DLConfirmTVBHAwardMinutesStatus == st); }
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeFrom) && DateTime.TryParse(f.CreateDTimeFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreateDTime >= df.Date);
@@ -114,7 +122,7 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
     {
         var dc = (req.DealerCode ?? "").Trim();
         if (string.IsNullOrWhiteSpace(dc))
-            throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_DLConfirmTVBHAwardMinutesNoIsEmpty", "Mã đại lý (DealerCode) không được rỗng.");
+            throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_DealerCodeIsEmpty", "Mã đại lý (DealerCode) không được rỗng.");
         var no = string.IsNullOrWhiteSpace(req.DLConfirmTVBHAwardMinutesNo) ? await GetSeqAsync() : req.DLConfirmTVBHAwardMinutesNo.Trim();
         if (await db.RecDLConfirmTVBHAwardMinutess.AsNoTracking().AnyAsync(x => x.DLConfirmTVBHAwardMinutesNo == no))
             throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_CheckDB_DLConfirmTVBHAwardMinutesNoExist", $"Số biên bản '{no}' đã tồn tại.", 409);
@@ -122,6 +130,13 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
         var inputs = (req.Details ?? []).Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
         if (inputs.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutesDetail_CheckDB_VINNotFound", "Chi tiết VIN không được rỗng.");
+        foreach (var d in inputs)
+        {
+            if (string.IsNullOrWhiteSpace(d.OficialDisNumber))
+                throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_Detail_OficialDisNumberIsEmpty", "Số công văn (OficialDisNumber) không được rỗng.");
+            if (d.SupportCosts < 0)
+                throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_Detail_SupportCostsLessThanZero", "Chi phí hỗ trợ TVBH không được âm.");
+        }
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -183,8 +198,16 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
             if (req.FileName != null) e.FileName = req.FileName.Trim();
             if (req.Details != null && req.Details.Count > 0)
             {
+                var updInputs = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
+                foreach (var d in updInputs)
+                {
+                    if (string.IsNullOrWhiteSpace(d.OficialDisNumber))
+                        throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_Detail_OficialDisNumberIsEmpty", "Số công văn (OficialDisNumber) không được rỗng.");
+                    if (d.SupportCosts < 0)
+                        throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_Create_Detail_SupportCostsLessThanZero", "Chi phí hỗ trợ TVBH không được âm.");
+                }
                 db.RecDLConfirmTVBHAwardMinutesDetails.RemoveRange(e.Details);
-                e.Details = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).Select(d => new RecDLConfirmTVBHAwardMinutesDetail
+                e.Details = updInputs.Select(d => new RecDLConfirmTVBHAwardMinutesDetail
                 {
                     RecDLConfirmTVBHAwardMinutesId = e.Id,
                     DLConfirmTVBHAwardMinutesNo = e.DLConfirmTVBHAwardMinutesNo,
@@ -229,7 +252,7 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
     }
 
     public Task<RecDLConfirmTVBHAwardMinutes> RejectHQAsync(string no, string user)
-        => TransitionAsync(no, [DLConfirmTVBHAwardMinutesConst.Status.Pending, DLConfirmTVBHAwardMinutesConst.Status.Approved1, DLConfirmTVBHAwardMinutesConst.Status.Approved2], DLConfirmTVBHAwardMinutesConst.Status.Rejected, user);
+        => TransitionAsync(no, [DLConfirmTVBHAwardMinutesConst.Status.Pending, DLConfirmTVBHAwardMinutesConst.Status.Approved1], DLConfirmTVBHAwardMinutesConst.Status.Rejected, user);
 
     public Task<RecDLConfirmTVBHAwardMinutes> CancelHQAsync(string no, string user)
         => TransitionAsync(no, [DLConfirmTVBHAwardMinutesConst.Status.Pending], DLConfirmTVBHAwardMinutesConst.Status.Cancel, user);
@@ -243,7 +266,7 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_CheckDB_DLConfirmTVBHAwardMinutesNoNotFound", $"Không tìm thấy biên bản '{k}'.", 404);
         if (!allowedFrom.Contains(e.DLConfirmTVBHAwardMinutesStatus))
-            throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.DLConfirmTVBHAwardMinutesStatus}' sang '{targetStatus}'.");
+            throw new CarDomainException("ErridNDMSSales.Rec_DLConfirmTVBHAwardMinutes_CheckDB_StatusNotMatched", $"Không thể chuyển trạng thái từ '{e.DLConfirmTVBHAwardMinutesStatus}' sang '{targetStatus}'.", targetStatus == DLConfirmTVBHAwardMinutesConst.Status.Rejected ? 409 : 400);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -273,7 +296,8 @@ public class RecDLConfirmTVBHAwardMinutesService(AppDbContext db) : IRecDLConfir
     {
         var list = (await SearchHQAsync(new RecDLConfirmTVBHAwardMinutesSearchFilter
         {
-            KeyWord = filter.KeyWord, DealerCode = filter.DealerCode, Status = filter.Status,
+            KeyWord = filter.KeyWord, DLConfirmTVBHAwardMinutesNo = filter.DLConfirmTVBHAwardMinutesNo, DealerCode = filter.DealerCode,
+            SMName = filter.SMName, SMPhoneNo = filter.SMPhoneNo, IdentityCardNo = filter.IdentityCardNo, Status = filter.Status,
             CreateDTimeFrom = filter.CreateDTimeFrom, CreateDTimeTo = filter.CreateDTimeTo,
             PageIndex = 0, PageSize = 5000
         })).Items;

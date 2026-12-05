@@ -6,7 +6,8 @@
     var f = ViewBag.Filter as RecCretaFLAwardMinutesSearchFilter ?? new RecCretaFLAwardMinutesSearchFilter();
     var routeData = new Dictionary<string, string?>
     {
-        ["KeyWord"] = f.KeyWord, ["DealerCode"] = f.DealerCode, ["Status"] = f.Status,
+        ["KeyWord"] = f.KeyWord, ["CretaFLAwardMinutesNo"] = f.CretaFLAwardMinutesNo, ["DealerCode"] = f.DealerCode,
+        ["MemberCode"] = f.MemberCode, ["LicensePlate"] = f.LicensePlate, ["Status"] = f.Status,
         ["CreateDTimeFrom"] = f.CreateDTimeFrom, ["CreateDTimeTo"] = f.CreateDTimeTo
     };
 }
@@ -22,7 +23,10 @@
 </div>
 <form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
     <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Số biên bản (=)</label><input name="CretaFLAwardMinutesNo" value="@f.CretaFLAwardMinutesNo" class="form-control form-control-sm font-monospace" /></div>
     <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Mã hội viên (=)</label><input name="MemberCode" value="@f.MemberCode" class="form-control form-control-sm font-monospace" /></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Biển số (=)</label><input name="LicensePlate" value="@f.LicensePlate" class="form-control form-control-sm font-monospace" /></div>
     <div class="col-md-2"><label class="form-label small mb-1">Trạng thái</label><select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in CretaFLAwardMinutesConst.Status.Labels) { <option value="@kv.Key" selected="@(f.Status == kv.Key)">@kv.Value</option> }</select></div>
     <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" type="date" value="@f.CreateDTimeFrom" class="form-control form-control-sm" /></div>
     <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" type="date" value="@f.CreateDTimeTo" class="form-control form-control-sm" /></div>

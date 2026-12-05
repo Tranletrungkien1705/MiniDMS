@@ -10,9 +10,12 @@ namespace MiniDMS.Services;
 public class RQBankingTransSearchFilter
 {
     public string? KeyWord { get; set; } // LIKE RQ_BankingTransNo / DealerCode / BankCode / RefBankCode
+    public string? RQ_BankingTransNo { get; set; } // ==
     public string? DealerCode { get; set; } // ==
     public string? BankCode { get; set; } // ==
+    public string? RefBankCode { get; set; } // ==
     public string? BkTransStatus { get; set; } // ==
+    public string? BkTransBankStatus { get; set; } // ==
     public string? CreatedDateFrom { get; set; }
     public string? CreatedDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -34,6 +37,11 @@ public class RQBankingTransPmtInput
     public string? ProvinceName { get; set; }
     public string? DisbursementRequestDate { get; set; }
     public string? Remark { get; set; }
+    public string? InvoiceNo { get; set; }
+    public string? Representative { get; set; }
+    public string? FlagAuthority { get; set; }
+    public string? AuthorityInfo { get; set; }
+    public string? PaymentBankCode { get; set; }
 }
 
 public class RQBankingTransPmtDtlInput
@@ -58,6 +66,9 @@ public class RQBankingTransGrtInput
     public string? GrtReceive { get; set; }
     public string? GrtReceiveAddress { get; set; }
     public string? DisbursementRequestDate { get; set; }
+    public string? GrtRecPosition { get; set; }
+    public string? GrtRecDepartment { get; set; }
+    public string? GrtRecPersonAddress { get; set; }
 }
 
 public class RQBankingTransGrtDtlInput
@@ -70,6 +81,15 @@ public class RQBankingTransGrtDtlInput
     public string? ModelCode { get; set; }
     public string? SpecDescription { get; set; }
     public string? VIN { get; set; }
+}
+
+public class RQBankingTransAttachFileInput
+{
+    public int FileIndex { get; set; }
+    public string? BkTransFileType { get; set; }
+    public string? BkTransFilePath { get; set; }
+    public string? BkTransFileName { get; set; }
+    public string? FlagDlrCtr { get; set; }
 }
 
 public class RQBankingTransCreateReq
@@ -86,6 +106,7 @@ public class RQBankingTransCreateReq
     public List<RQBankingTransPmtDtlInput> PmtDtls { get; set; } = [];
     public List<RQBankingTransGrtInput> Grts { get; set; } = [];
     public List<RQBankingTransGrtDtlInput> GrtDtls { get; set; } = [];
+    public List<RQBankingTransAttachFileInput> AttachFiles { get; set; } = [];
 }
 
 public class RQBankingTransUpdateReq
@@ -100,6 +121,7 @@ public class RQBankingTransUpdateReq
     public List<RQBankingTransPmtDtlInput>? PmtDtls { get; set; }
     public List<RQBankingTransGrtInput>? Grts { get; set; }
     public List<RQBankingTransGrtDtlInput>? GrtDtls { get; set; }
+    public List<RQBankingTransAttachFileInput>? AttachFiles { get; set; }
 }
 
 public interface IRQBankingTransactionsService
@@ -150,9 +172,12 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                 || EF.Functions.Like(x.BankCode, pat, "\\")
                 || (x.RefBankCode != null && EF.Functions.Like(x.RefBankCode, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.RQ_BankingTransNo)) { var rno = f.RQ_BankingTransNo.Trim(); q = q.Where(x => x.RQ_BankingTransNo == rno); }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
         if (!string.IsNullOrWhiteSpace(f.BankCode)) { var bc = f.BankCode.Trim(); q = q.Where(x => x.BankCode == bc); }
+        if (!string.IsNullOrWhiteSpace(f.RefBankCode)) { var rbc = f.RefBankCode.Trim(); q = q.Where(x => x.RefBankCode == rbc); }
         if (!string.IsNullOrWhiteSpace(f.BkTransStatus)) { var st = f.BkTransStatus.Trim(); q = q.Where(x => x.BkTransStatus == st); }
+        if (!string.IsNullOrWhiteSpace(f.BkTransBankStatus)) { var bst = f.BkTransBankStatus.Trim(); q = q.Where(x => x.BkTransBankStatus == bst); }
         if (!string.IsNullOrWhiteSpace(f.CreatedDateFrom) && DateTime.TryParse(f.CreatedDateFrom.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var df))
             q = q.Where(x => x.CreatedDate >= df.Date);
         if (!string.IsNullOrWhiteSpace(f.CreatedDateTo) && DateTime.TryParse(f.CreatedDateTo.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
@@ -236,7 +261,12 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     BankNameReceive = p.BankNameReceive?.Trim(),
                     ProvinceName = p.ProvinceName?.Trim(),
                     DisbursementRequestDate = p.DisbursementRequestDate?.Trim(),
-                    Remark = p.Remark?.Trim()
+                    Remark = p.Remark?.Trim(),
+                    InvoiceNo = p.InvoiceNo?.Trim(),
+                    Representative = p.Representative?.Trim(),
+                    FlagAuthority = p.FlagAuthority?.Trim(),
+                    AuthorityInfo = p.AuthorityInfo?.Trim(),
+                    PaymentBankCode = p.PaymentBankCode?.Trim()
                 }).ToList(),
                 PmtDtls = (req.PmtDtls ?? []).Where(d => !string.IsNullOrWhiteSpace(d.CarId)).Select(d => new RQBankingTransPmtDtl
                 {
@@ -260,7 +290,10 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     GrtForm = g.GrtForm?.Trim(),
                     GrtReceive = g.GrtReceive?.Trim(),
                     GrtReceiveAddress = g.GrtReceiveAddress?.Trim(),
-                    DisbursementRequestDate = g.DisbursementRequestDate?.Trim()
+                    DisbursementRequestDate = g.DisbursementRequestDate?.Trim(),
+                    GrtRecPosition = g.GrtRecPosition?.Trim(),
+                    GrtRecDepartment = g.GrtRecDepartment?.Trim(),
+                    GrtRecPersonAddress = g.GrtRecPersonAddress?.Trim()
                 }).ToList(),
                 GrtDtls = (req.GrtDtls ?? []).Where(d => !string.IsNullOrWhiteSpace(d.CarId)).Select(d => new RQBankingTransGrtDtl
                 {
@@ -273,7 +306,18 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     ModelCode = d.ModelCode?.Trim(),
                     SpecDescription = d.SpecDescription?.Trim(),
                     VIN = d.VIN?.Trim()
-                }).ToList()
+                }).ToList(),
+                AttachFiles = (req.AttachFiles ?? [])
+                    .Where(a => !string.IsNullOrWhiteSpace(a.BkTransFileName) || !string.IsNullOrWhiteSpace(a.BkTransFilePath))
+                    .Select((a, idx) => new RQBankingTransAttachFile
+                    {
+                        RQ_BankingTransNo = no,
+                        FileIndex = a.FileIndex > 0 ? a.FileIndex : idx + 1,
+                        BkTransFileType = a.BkTransFileType?.Trim(),
+                        BkTransFilePath = a.BkTransFilePath?.Trim(),
+                        BkTransFileName = a.BkTransFileName?.Trim(),
+                        FlagDlrCtr = a.FlagDlrCtr?.Trim() ?? "0"
+                    }).ToList()
             };
             db.RQBankingTransactions.Add(e);
             await db.SaveChangesAsync();
@@ -294,6 +338,7 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
         var e = await db.RQBankingTransactions
             .Include(x => x.Pmts).Include(x => x.PmtDtls)
             .Include(x => x.Grts).Include(x => x.GrtDtls)
+            .Include(x => x.AttachFiles)
             .FirstOrDefaultAsync(x => x.RQ_BankingTransNo == k);
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.RQ_BankingTransactions_CheckDB_BankingTransNoNotFound", $"Không tìm thấy đề nghị '{k}'.", 404);
@@ -329,7 +374,12 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     BankNameReceive = p.BankNameReceive?.Trim(),
                     ProvinceName = p.ProvinceName?.Trim(),
                     DisbursementRequestDate = p.DisbursementRequestDate?.Trim(),
-                    Remark = p.Remark?.Trim()
+                    Remark = p.Remark?.Trim(),
+                    InvoiceNo = p.InvoiceNo?.Trim(),
+                    Representative = p.Representative?.Trim(),
+                    FlagAuthority = p.FlagAuthority?.Trim(),
+                    AuthorityInfo = p.AuthorityInfo?.Trim(),
+                    PaymentBankCode = p.PaymentBankCode?.Trim()
                 }).ToList();
             }
             if (req.PmtDtls != null)
@@ -349,6 +399,22 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     VIN = d.VIN?.Trim()
                 }).ToList();
             }
+            if (req.AttachFiles != null)
+            {
+                db.RQBankingTransAttachFiles.RemoveRange(e.AttachFiles);
+                e.AttachFiles = req.AttachFiles
+                    .Where(a => !string.IsNullOrWhiteSpace(a.BkTransFileName) || !string.IsNullOrWhiteSpace(a.BkTransFilePath))
+                    .Select((a, idx) => new RQBankingTransAttachFile
+                    {
+                        RQBankingTransactionId = e.Id,
+                        RQ_BankingTransNo = e.RQ_BankingTransNo,
+                        FileIndex = a.FileIndex > 0 ? a.FileIndex : idx + 1,
+                        BkTransFileType = a.BkTransFileType?.Trim(),
+                        BkTransFilePath = a.BkTransFilePath?.Trim(),
+                        BkTransFileName = a.BkTransFileName?.Trim(),
+                        FlagDlrCtr = a.FlagDlrCtr?.Trim() ?? "0"
+                    }).ToList();
+            }
             if (req.Grts != null)
             {
                 db.RQBankingTransGrts.RemoveRange(e.Grts);
@@ -363,7 +429,10 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     GrtForm = g.GrtForm?.Trim(),
                     GrtReceive = g.GrtReceive?.Trim(),
                     GrtReceiveAddress = g.GrtReceiveAddress?.Trim(),
-                    DisbursementRequestDate = g.DisbursementRequestDate?.Trim()
+                    DisbursementRequestDate = g.DisbursementRequestDate?.Trim(),
+                    GrtRecPosition = g.GrtRecPosition?.Trim(),
+                    GrtRecDepartment = g.GrtRecDepartment?.Trim(),
+                    GrtRecPersonAddress = g.GrtRecPersonAddress?.Trim()
                 }).ToList();
             }
             if (req.GrtDtls != null)
@@ -382,6 +451,22 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
                     SpecDescription = d.SpecDescription?.Trim(),
                     VIN = d.VIN?.Trim()
                 }).ToList();
+            }
+            if (req.AttachFiles != null)
+            {
+                db.RQBankingTransAttachFiles.RemoveRange(e.AttachFiles);
+                e.AttachFiles = req.AttachFiles
+                    .Where(a => !string.IsNullOrWhiteSpace(a.BkTransFileName) || !string.IsNullOrWhiteSpace(a.BkTransFilePath))
+                    .Select((a, idx) => new RQBankingTransAttachFile
+                    {
+                        RQBankingTransactionId = e.Id,
+                        RQ_BankingTransNo = e.RQ_BankingTransNo,
+                        FileIndex = a.FileIndex > 0 ? a.FileIndex : idx + 1,
+                        BkTransFileType = a.BkTransFileType?.Trim(),
+                        BkTransFilePath = a.BkTransFilePath?.Trim(),
+                        BkTransFileName = a.BkTransFileName?.Trim(),
+                        FlagDlrCtr = a.FlagDlrCtr?.Trim() ?? "0"
+                    }).ToList();
             }
 
             e.LogLUDateTime = DateTime.UtcNow;
@@ -441,7 +526,11 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
         if (e == null)
             throw new CarDomainException("ErridNDMSSales.RQ_BankingTransactions_CheckDB_BankingTransNoNotFound", $"Không tìm thấy đề nghị '{k}'.", 404);
         if (e.BkTransStatus != RQBankingTransConst.BkTransStatus.Pending && e.BkTransStatus != RQBankingTransConst.BkTransStatus.Approve)
-            throw new CarDomainException("ErridNDMSSales.RQ_BankingTransactions_CheckDB_StatusNotMatched", $"Không thể hủy đề nghị ở trạng thái '{e.BkTransStatus}'.");
+            throw new CarDomainException("ErridNDMSSales.RQ_BankingTransactions_CheckDB_StatusNotMatched", $"Không thể hủy đề nghị ở trạng thái '{e.BkTransStatus}'.", 409);
+        if (e.BkTransBankStatus is RQBankingTransConst.BkTransBankStatus.Approve1
+            or RQBankingTransConst.BkTransBankStatus.Approve2
+            or "A3")
+            throw new CarDomainException("ErridNDMSSales.RQ_BankingTransactions_CheckDB_StatusNotMatched", $"Không thể hủy đề nghị khi trạng thái ngân hàng đã duyệt ({e.BkTransBankStatus}).", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -496,9 +585,12 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
         var list = (await SearchAsync(new RQBankingTransSearchFilter
         {
             KeyWord = filter.KeyWord,
+            RQ_BankingTransNo = filter.RQ_BankingTransNo,
             DealerCode = filter.DealerCode,
             BankCode = filter.BankCode,
+            RefBankCode = filter.RefBankCode,
             BkTransStatus = filter.BkTransStatus,
+            BkTransBankStatus = filter.BkTransBankStatus,
             CreatedDateFrom = filter.CreatedDateFrom,
             CreatedDateTo = filter.CreatedDateTo,
             PageIndex = 0,
