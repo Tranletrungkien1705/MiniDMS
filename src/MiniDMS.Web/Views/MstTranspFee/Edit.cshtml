@@ -6,7 +6,54 @@
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
     <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">Mã phiên bản</label><input value="@item?.TFVCode" class="form-control font-monospace" disabled /></div>
         <div class="col-md-3"><label class="form-label">Hoạt động</label><select asp-for="FlagActive" class="form-select"><option value="1">1 - Có / Hoạt động</option><option value="0">0 - Không / Ngưng</option></select></div>
     </div></div>
-    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">Danh sách tuyến cước (@(Model.Details?.Count ?? 0))</span>
+            <button type="submit" name="submitAction" value="addRow" formnovalidate class="btn btn-outline-primary btn-sm">+ Thêm dòng tuyến cước</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tỉnh giao *</th>
+                        <th>Huyện giao *</th>
+                        <th>Tỉnh nhận *</th>
+                        <th>Huyện nhận *</th>
+                        <th>ĐVVT *</th>
+                        <th>Model *</th>
+                        <th>Cước phí *</th>
+                        <th>Số ngày DK *</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Details == null || Model.Details.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-3">Chưa có dòng nào — nhấn "+ Thêm dòng tuyến cước".</td></tr>
+                    }
+                    else
+                    {
+                        for (int i = 0; i < Model.Details.Count; i++)
+                        {
+                            <tr>
+                                <td><input name="Details[@i].ProvinceCodeFrom" value="@Model.Details[i].ProvinceCodeFrom" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].DistrictCodeFrom" value="@Model.Details[i].DistrictCodeFrom" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].ProvinceCodeTo" value="@Model.Details[i].ProvinceCodeTo" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].DistrictCodeTo" value="@Model.Details[i].DistrictCodeTo" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].TransporterCode" value="@Model.Details[i].TransporterCode" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].ModelCode" value="@Model.Details[i].ModelCode" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].ValFee" value="@Model.Details[i].ValFee" type="number" step="0.01" min="0" class="form-control form-control-sm text-end" required /></td>
+                                <td><input name="Details[@i].ExpectedDays" value="@Model.Details[i].ExpectedDays" type="number" min="0" class="form-control form-control-sm text-end" required /></td>
+                                <td><button type="submit" name="submitAction" value="remove:@i" formnovalidate class="btn btn-outline-danger btn-sm">Xóa</button></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" name="submitAction" value="save" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
 </form>

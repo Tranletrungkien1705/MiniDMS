@@ -434,7 +434,7 @@ public class MstOrgCKSService(AppDbContext db) : IMstOrgCKSService
         if (req.Subject is not null) e.Subject = Wave17Guard.RequireKey(req.Subject, "ErridNDMSSales.MstOrgCKSUpdate_InvalidSubject", "Subject không được rỗng.");
         if (req.MST is not null) e.MST = Wave17Guard.RequireKey(req.MST, "ErridNDMSSales.MstOrgCKSUpdate_InvalidMST", "MST không được rỗng.");
         if (req.NNTFullName is not null) e.NNTFullName = Wave17Guard.RequireKey(req.NNTFullName, "ErridNDMSSales.MstOrgCKSUpdate_InvalidNNTFullName", "NNTFullName không được rỗng.");
-        if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErridNDMSSales.Mst_OrgCKS_CheckDB_FlagActiveNotMatched", "FlagActive");
+        // FlagActive chỉ chuyển qua ApproveAsync (0->1) / CancelAsync (1->0), không cho cập nhật trực tiếp trong UpdateAsync
         e.LogLUDTime = DateTime.UtcNow; e.LogLUBy = user;
         await db.SaveChangesAsync();
         return e;
@@ -1552,8 +1552,8 @@ public class MstQuotaService(AppDbContext db) : IMstQuotaService
         if (sc == sp)
             throw new CarDomainException("ErridNDMSSales.Mst_Quota_Create_InvalidSpecCodeConditionAndSpecCodePromotion", "SpecCodeCondition và SpecCodePromotion không được trùng nhau.");
         var df = Wave15Util.ParseDateReq(req.SOApprDateFrom, "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateFrom", "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateFrom", "SOApprDateFrom");
-        if (df > DateTime.UtcNow.Date)
-            throw new CarDomainException("ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateFromAfterSysDate", "SOApprDateFrom không được lớn hơn ngày hệ thống.");
+        if (df <= DateTime.UtcNow.Date)
+            throw new CarDomainException("ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateFromAfterSysDate", "SOApprDateFrom phải lớn hơn ngày hệ thống.");
         var dt = Wave15Util.ParseDateReq(req.SOApprDateTo, "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateTo", "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateTo", "SOApprDateTo");
         var dInit = string.IsNullOrWhiteSpace(req.SOApprDateToInit) ? dt : Wave15Util.ParseDateReq(req.SOApprDateToInit, "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateToInit", "ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateToInit", "SOApprDateToInit");
         if (df > dt) throw new CarDomainException("ErridNDMSSales.Mst_Quota_Create_InvalidSOApprDateToAfterSOApprDateFrom", "SOApprDateFrom phải <= SOApprDateTo.");

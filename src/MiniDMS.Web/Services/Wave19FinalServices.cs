@@ -117,6 +117,10 @@ public class MstStorageAreaRateService(AppDbContext db) : IMstStorageAreaRateSer
         var mt = Wave19Guard.RequireNonNeg(req.MTVal, "ErridNDMSSales.Mst_StorageAreaRate_Create_InvalidMTVal", "MTVal");
         var mn = Wave19Guard.RequireNonNeg(req.MNVal, "ErridNDMSSales.Mst_StorageAreaRate_Create_InvalidMNVal", "MNVal");
         var mbt = Wave19Guard.RequireNonNeg(req.MBTVal, "ErridNDMSSales.Mst_StorageAreaRate_Create_InvalidValue", "MBTVal");
+        if (mb + mt + mn != 100m)
+            throw new CarDomainException("ErridNDMSSales.Mst_StorageAreaRate_Create_InvalidValue", "Tổng tỷ lệ 3 miền MBVal + MTVal + MNVal phải bằng 100.");
+        if (await db.DlrStorageLocals.AsNoTracking().AnyAsync() && !await db.DlrStorageLocals.AsNoTracking().AnyAsync(x => x.StorageCode == s))
+            throw new CarDomainException("ErridNDMSSales.Mst_StorageAreaRate_Create_StorageCodeNotInStorageLocal", $"Mã kho '{s}' không tồn tại trong Dlr_StorageLocal.");
         if (await db.MstStorageAreaRates.AsNoTracking().AnyAsync(x => x.StorageCode == s && x.ModelCode == m && x.SpecCode == sp && x.ColorExtCode == c))
             throw new CarDomainException("ErridNDMSSales.Mst_StorageAreaRate_CheckDB_StorageRateExist", $"Tỷ lệ '{s}/{m}/{sp}/{c}' đã tồn tại.", 409);
         var e = new MstStorageAreaRate
@@ -144,6 +148,8 @@ public class MstStorageAreaRateService(AppDbContext db) : IMstStorageAreaRateSer
         if (req.MBVal.HasValue) e.MBVal = Wave19Guard.RequireNonNeg(req.MBVal, "ErridNDMSSales.Mst_StorageAreaRate_Update_InvalidMBVal", "MBVal");
         if (req.MTVal.HasValue) e.MTVal = Wave19Guard.RequireNonNeg(req.MTVal, "ErridNDMSSales.Mst_StorageAreaRate_Update_InvalidMTVal", "MTVal");
         if (req.MNVal.HasValue) e.MNVal = Wave19Guard.RequireNonNeg(req.MNVal, "ErridNDMSSales.Mst_StorageAreaRate_Update_InvalidMNVal", "MNVal");
+        if (e.MBVal + e.MTVal + e.MNVal != 100m)
+            throw new CarDomainException("ErridNDMSSales.Mst_StorageAreaRate_Update_InvalidMNVal", "Tổng tỷ lệ 3 miền MBVal + MTVal + MNVal phải bằng 100.");
         e.LogLUDateTime = DateTime.UtcNow; e.LogLUBy = user;
         await db.SaveChangesAsync();
         return e;
@@ -543,7 +549,18 @@ public class MstTCGCarSalePriceService(AppDbContext db) : IMstTCGCarSalePriceSer
 }
 
 // 6. MstTraining
-public class MstTrainingFilter { public string? KeyWord { get; set; } public string? FlagActive { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
+public class MstTrainingFilter
+{
+    public string? KeyWord { get; set; }
+    public string? TrainingUserCode { get; set; }
+    public string? TrainingName { get; set; }
+    public string? TrainingDepartment { get; set; }
+    public string? DealerCode { get; set; }
+    public string? Trainer { get; set; }
+    public string? FlagActive { get; set; }
+    public int PageIndex { get; set; } = 0;
+    public int PageSize { get; set; } = 50;
+}
 public class MstTrainingCreateReq
 {
     public string? TrainingCode { get; set; }
@@ -597,6 +614,19 @@ public class MstTrainingService(AppDbContext db) : IMstTrainingService
                 || EF.Functions.Like(x.TrainingName, pat, "\\")
                 || EF.Functions.Like(x.DealerCode, pat, "\\"));
         }
+        if (!string.IsNullOrWhiteSpace(f.TrainingUserCode))
+        {
+            var pat = Wave15Util.LikePat(f.TrainingUserCode);
+            q = q.Where(x => EF.Functions.Like(x.TrainingUserCode, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TrainingName))
+        {
+            var pat = Wave15Util.LikePat(f.TrainingName);
+            q = q.Where(x => EF.Functions.Like(x.TrainingName, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TrainingDepartment)) q = q.Where(x => x.TrainingDepartment == f.TrainingDepartment.Trim());
+        if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.Trainer)) q = q.Where(x => x.Trainer == f.Trainer.Trim());
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         return q;
     }
@@ -693,7 +723,19 @@ public class MstTrainingService(AppDbContext db) : IMstTrainingService
 }
 
 // 7. MstTrainingDtl
-public class MstTrainingDtlFilter { public string? KeyWord { get; set; } public string? TrainingCode { get; set; } public string? SMHyundaiCode { get; set; } public string? FlagActive { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
+public class MstTrainingDtlFilter
+{
+    public string? KeyWord { get; set; }
+    public string? TrainingCode { get; set; }
+    public string? SMHyundaiCode { get; set; }
+    public string? OrganizeDate { get; set; }
+    public string? SMName { get; set; }
+    public string? TrainingName { get; set; }
+    public string? TrainingUserCode { get; set; }
+    public string? FlagActive { get; set; }
+    public int PageIndex { get; set; } = 0;
+    public int PageSize { get; set; } = 50;
+}
 public class MstTrainingDtlCreateReq
 {
     public string? TrainingDtlCode { get; set; }
@@ -752,6 +794,22 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
         }
         if (!string.IsNullOrWhiteSpace(f.TrainingCode)) q = q.Where(x => x.TrainingCode == f.TrainingCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.SMHyundaiCode)) q = q.Where(x => x.SMHyundaiCode == f.SMHyundaiCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.OrganizeDate)) q = q.Where(x => x.OrganizeDate == f.OrganizeDate.Trim());
+        if (!string.IsNullOrWhiteSpace(f.SMName))
+        {
+            var pat = Wave15Util.LikePat(f.SMName);
+            q = q.Where(x => x.MS_SMName != null && EF.Functions.Like(x.MS_SMName, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TrainingName))
+        {
+            var pat = Wave15Util.LikePat(f.TrainingName);
+            q = q.Where(x => x.MST_TrainingName != null && EF.Functions.Like(x.MST_TrainingName, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TrainingUserCode))
+        {
+            var pat = Wave15Util.LikePat(f.TrainingUserCode);
+            q = q.Where(x => x.MST_TrainingUserCode != null && EF.Functions.Like(x.MST_TrainingUserCode, pat, "\\"));
+        }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         return q;
     }
@@ -784,8 +842,12 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
         {
             var header = await db.MstTrainings.AsNoTracking().FirstOrDefaultAsync(x => x.TrainingCode == tCode);
             if (header == null) throw new CarDomainException("ErrHTC.MstTrainingDtlCreateHQ_TrainingCodeNotExist", $"Khóa đào tạo '{tCode}' không tồn tại.");
+            if (await db.MstSalesMen.AsNoTracking().AnyAsync() && !await db.MstSalesMen.AsNoTracking().AnyAsync(x => x.SMHyundaiCode == smCode))
+                throw new CarDomainException("ErrHTC.MstTrainingDtlCreateHQ_SMHyundaiCodeNotExist", $"Nhân viên '{smCode}' không tồn tại trong Mst_SalesMan.");
             if (await db.MstTrainingDtls.AsNoTracking().AnyAsync(x => x.TrainingCode == tCode && x.SMHyundaiCode == smCode && x.OrganizeDate == orgDate))
                 throw new CarDomainException("ErrHTC.MstTrainingDtlCreateHQ_MstTrainingDtlExist", $"Chi tiết '{tCode}/{smCode}/{orgDate}' đã tồn tại.", 409);
+            if (await db.MstTrainingDtls.AsNoTracking().AnyAsync(x => x.SMHyundaiCode == smCode && x.OrganizeDate == orgDate && x.TrainingCode != tCode))
+                throw new CarDomainException("ErrHTC.Mst_TrainingDtl_CreateMulti_ExistOrganizeDate", $"Nhân viên '{smCode}' đã học khóa khác trong ngày '{orgDate}'.", 409);
             var dtlCode = string.IsNullOrWhiteSpace(req.TrainingDtlCode) ? $"TD-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}" : req.TrainingDtlCode.Trim();
             if (await db.MstTrainingDtls.AsNoTracking().AnyAsync(x => x.TrainingDtlCode == dtlCode))
                 throw new CarDomainException("ErrHTC.CommonAppData_MstTrainingDtlExist", $"Mã chi tiết '{dtlCode}' đã tồn tại.", 409);
@@ -818,7 +880,13 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
                 e.TrainingCode = tc; e.MstTrainingId = header.Id;
                 e.MST_TrainingUserCode = header.TrainingUserCode; e.MST_TrainingDepartment = header.TrainingDepartment; e.MST_TrainingName = header.TrainingName;
             }
-            if (req.SMHyundaiCode is not null) { e.SMHyundaiCode = Wave17Guard.RequireKey(req.SMHyundaiCode, "ErrHTC.MstTrainingDtlCreateHQ_SMHyundaiCodeNullOrEmpty", "SMHyundaiCode"); e.MS_SMHyundaiCode = e.SMHyundaiCode; }
+            if (req.SMHyundaiCode is not null)
+            {
+                var sm = Wave17Guard.RequireKey(req.SMHyundaiCode, "ErrHTC.MstTrainingDtlCreateHQ_SMHyundaiCodeNullOrEmpty", "SMHyundaiCode");
+                if (await db.MstSalesMen.AsNoTracking().AnyAsync() && !await db.MstSalesMen.AsNoTracking().AnyAsync(x => x.SMHyundaiCode == sm))
+                    throw new CarDomainException("ErrHTC.MstTrainingDtlCreateHQ_SMHyundaiCodeNotExist", $"Nhân viên '{sm}' không tồn tại trong Mst_SalesMan.");
+                e.SMHyundaiCode = sm; e.MS_SMHyundaiCode = sm;
+            }
             if (req.SMCode is not null) e.SMCode = req.SMCode.Trim();
             if (req.FormalityTraining is not null) e.FormalityTraining = req.FormalityTraining.Trim();
             if (req.OrganizeDate is not null) e.OrganizeDate = Wave15Util.ParseDateReq(req.OrganizeDate, "ErrHTC.MstTrainingDtlCreateHQ_OrganizeDateNullOrEmpty", "ErrHTC.Mst_TrainingDtl_CreateMulti_InvalidOrganizeDate", "OrganizeDate").ToString("yyyy-MM-dd");
@@ -831,6 +899,8 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
             if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErrHTC.CommonAppData_InvalidFlagActiveMstTrainingDtlNotMatch", "FlagActive");
             if (await db.MstTrainingDtls.AsNoTracking().AnyAsync(x => x.TrainingCode == e.TrainingCode && x.SMHyundaiCode == e.SMHyundaiCode && x.OrganizeDate == e.OrganizeDate && x.TrainingDtlCode != k))
                 throw new CarDomainException("ErrHTC.MstTrainingDtlCreateHQ_MstTrainingDtlExist", "Bản ghi trùng khóa đào tạo/nhân sự/ngày.", 409);
+            if (await db.MstTrainingDtls.AsNoTracking().AnyAsync(x => x.SMHyundaiCode == e.SMHyundaiCode && x.OrganizeDate == e.OrganizeDate && x.TrainingCode != e.TrainingCode && x.TrainingDtlCode != k))
+                throw new CarDomainException("ErrHTC.Mst_TrainingDtl_CreateMulti_ExistOrganizeDate", $"Nhân viên '{e.SMHyundaiCode}' đã học khóa khác trong ngày '{e.OrganizeDate}'.", 409);
             e.LogLUDateTime = DateTime.UtcNow; e.LogLUBy = user;
             await db.SaveChangesAsync();
             return e;
@@ -852,7 +922,7 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
 }
 
 // 8. MstTranspFee (Mst_TranspFeeVer + Mst_TranspFee)
-public class MstTranspFeeFilter { public string? KeyWord { get; set; } public string? TFVCode { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
+public class MstTranspFeeFilter { public string? KeyWord { get; set; } public string? TFVCode { get; set; } public string? FlagActive { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
 public class MstTranspFeeItemInput
 {
     public string ProvinceCodeFrom { get; set; } = "";
@@ -917,6 +987,7 @@ public class MstTranspFeeService(AppDbContext db) : IMstTranspFeeService
                 || EF.Functions.Like(x.ModelCode, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.TFVCode)) q = q.Where(x => x.TFVCode == f.TFVCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.Version != null && x.Version.FlagActive == f.FlagActive.Trim());
         return q;
     }
     public async Task<PagedResult<MstTranspFee>> SearchAsync(MstTranspFeeFilter f)
@@ -947,6 +1018,8 @@ public class MstTranspFeeService(AppDbContext db) : IMstTranspFeeService
             var df = Wave17Guard.RequireKey(d.DistrictCodeFrom, "ErrHTC.MstTranspFee_Import_InvalidDistrictCodeFrom", "DistrictCodeFrom không được rỗng.");
             var pt = Wave17Guard.RequireKey(d.ProvinceCodeTo, "ErrHTC.MstTranspFee_Import_InvalidProvinceCodeTo", "ProvinceCodeTo không được rỗng.");
             var dt = Wave17Guard.RequireKey(d.DistrictCodeTo, "ErrHTC.MstTranspFee_Import_InvalidDistrictCodeTo", "DistrictCodeTo không được rỗng.");
+            if (string.Equals(pf, pt, StringComparison.OrdinalIgnoreCase) && string.Equals(df, dt, StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErrHTC.Mst_TranspFeeVer_Create_InvalidDistrict", $"Điểm đi ({pf}/{df}) không được trùng điểm đến ({pt}/{dt}).");
             var tr = Wave17Guard.RequireKey(d.TransporterCode, "ErrHTC.Mst_TranspFeeVer_Create_InvalidInput", "TransporterCode không được rỗng.");
             var mc = Wave17Guard.RequireKey(d.ModelCode, "ErrHTC.Mst_TranspFeeVer_Create_InvalidInput", "ModelCode không được rỗng.");
             var fee = Wave19Guard.RequireNonNeg(d.ValFee, "ErrHTC.MstTranspFee_Import_InvalidValFee", "ValFee");
@@ -2544,7 +2617,19 @@ public class SysGroupService(AppDbContext db) : ISysGroupService
 }
 
 // 25. SysUser (Sys_User — tuyệt đối không trả UserPassword / VerificationCode)
-public class SysUserFilter { public string? KeyWord { get; set; } public string? DealerCode { get; set; } public string? FlagActive { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
+public class SysUserFilter
+{
+    public string? KeyWord { get; set; }
+    public string? UserCode { get; set; }
+    public string? UserName { get; set; }
+    public string? DealerCode { get; set; }
+    public string? BankCode { get; set; }
+    public string? TransporterCode { get; set; }
+    public string? InsCompanyCode { get; set; }
+    public string? FlagActive { get; set; }
+    public int PageIndex { get; set; } = 0;
+    public int PageSize { get; set; } = 50;
+}
 public class SysUserCreateReq
 {
     public string UserCode { get; set; } = "";
@@ -2568,6 +2653,9 @@ public class SysUserCreateReq
     public string? Position { get; set; }
     public string? MST { get; set; }
     public string? NetworkID { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? FlagHQ { get; set; } = "0";
+    public string? ZoneCode { get; set; }
 }
 public class SysUserUpdateReq
 {
@@ -2590,6 +2678,9 @@ public class SysUserUpdateReq
     public string? Position { get; set; }
     public string? MST { get; set; }
     public string? NetworkID { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? FlagHQ { get; set; }
+    public string? ZoneCode { get; set; }
 }
 public class SysUserChangePasswordReq
 {
@@ -2623,7 +2714,20 @@ public class SysUserService(AppDbContext db) : ISysUserService
                 || (x.Email != null && EF.Functions.Like(x.Email, pat, "\\"))
                 || (x.DealerCode != null && EF.Functions.Like(x.DealerCode, pat, "\\")));
         }
+        if (!string.IsNullOrWhiteSpace(f.UserCode))
+        {
+            var pat = Wave15Util.LikePat(f.UserCode);
+            q = q.Where(x => EF.Functions.Like(x.UserCode, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.UserName))
+        {
+            var pat = Wave15Util.LikePat(f.UserName);
+            q = q.Where(x => EF.Functions.Like(x.UserName, pat, "\\"));
+        }
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.BankCode)) q = q.Where(x => x.BankCode == f.BankCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.TransporterCode)) q = q.Where(x => x.TransporterCode == f.TransporterCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.InsCompanyCode)) q = q.Where(x => x.InsCompanyCode == f.InsCompanyCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         return q;
     }
@@ -2662,6 +2766,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagActive");
         var fAdmin = Wave17Guard.Flag01(req.FlagSysAdmin, "0", "ErridNDMSSales.Sys_User_CheckDB_FlagSysAdminNotMatched", "FlagSysAdmin");
         var fViewer = Wave17Guard.Flag01(req.FlagSysViewer, "0", "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagSysViewer");
+        var fHq = Wave17Guard.Flag01(req.FlagHQ, "0", "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagHQ");
         return await Wave15Util.ExecTxAsync(db, async () =>
         {
             if (await db.SysUsers.AsNoTracking().AnyAsync(x => x.UserCode == k))
@@ -2680,6 +2785,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
                 FlagActive = fa, BizUserType = string.IsNullOrWhiteSpace(req.BizUserType) ? "MAIN.HQ" : req.BizUserType.Trim(),
                 DepartmentCode = req.DepartmentCode?.Trim(), Position = req.Position?.Trim(),
                 MST = req.MST?.Trim(), NetworkID = req.NetworkID?.Trim(),
+                PartnerCode = req.PartnerCode?.Trim(), FlagHQ = fHq, ZoneCode = req.ZoneCode?.Trim(),
                 LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = actor
             };
             db.SysUsers.Add(e);
@@ -2711,6 +2817,9 @@ public class SysUserService(AppDbContext db) : ISysUserService
         if (req.Position is not null) e.Position = req.Position.Trim();
         if (req.MST is not null) e.MST = req.MST.Trim();
         if (req.NetworkID is not null) e.NetworkID = req.NetworkID.Trim();
+        if (req.PartnerCode is not null) e.PartnerCode = req.PartnerCode.Trim();
+        if (req.FlagHQ is not null) e.FlagHQ = Wave17Guard.RequireFlag01(req.FlagHQ, "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagHQ");
+        if (req.ZoneCode is not null) e.ZoneCode = req.ZoneCode.Trim();
         e.LogLUDTimeUTC = DateTime.UtcNow; e.LogLUBy = actor;
         await db.SaveChangesAsync();
         return e;
@@ -2826,5 +2935,106 @@ public class ZTempMstProvinceService(AppDbContext db) : IZTempMstProvinceService
     {
         var rows = await BuildQuery(f).OrderBy(x => x.ProvinceName).ToListAsync();
         return Wave15Util.ExportExcel("ZTemp_MstProvince", ["Mã tỉnh", "Khu vực", "Tên tỉnh", "Hoạt động"], rows, x => [x.ProvinceCode, x.AreaCode, x.ProvinceName, x.FlagActive]);
+    }
+}
+
+// 27. OrdSalesOrder.UpdateStatusHQ (FlagPmtDelayDone batch update trên Car_Car — Order.cs:4031-4295)
+public class OrdSalesOrderUpdateStatusHqItem
+{
+    public string CarId { get; set; } = "";
+    public string FlagPmtDelayDone { get; set; } = "";
+}
+public class OrdSalesOrderUpdateStatusHqReq
+{
+    public List<OrdSalesOrderUpdateStatusHqItem> Items { get; set; } = [];
+    public string? CarId { get; set; }
+    public string? FlagPmtDelayDone { get; set; }
+    public string? UserBUPattern { get; set; }
+}
+public class OrdSalesOrderUpdateStatusHqResult
+{
+    public int UpdatedCount { get; set; }
+    public List<OrdSalesOrderUpdateStatusHqItem> UpdatedCars { get; set; } = [];
+}
+public interface IOrdSalesOrderStatusHqService
+{
+    Task<OrdSalesOrderUpdateStatusHqResult> UpdateStatusHQAsync(OrdSalesOrderUpdateStatusHqReq req, string actor);
+}
+public class OrdSalesOrderStatusHqService(AppDbContext db) : IOrdSalesOrderStatusHqService
+{
+    public async Task<OrdSalesOrderUpdateStatusHqResult> UpdateStatusHQAsync(OrdSalesOrderUpdateStatusHqReq req, string actor)
+    {
+        var rawItems = req.Items.Count > 0
+            ? req.Items
+            : (!string.IsNullOrWhiteSpace(req.CarId) || !string.IsNullOrWhiteSpace(req.FlagPmtDelayDone)
+                ? [new OrdSalesOrderUpdateStatusHqItem { CarId = req.CarId ?? "", FlagPmtDelayDone = req.FlagPmtDelayDone ?? "" }]
+                : []);
+        if (rawItems.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_Input_CarTblNotFound", "Danh sách Car_Car cập nhật không được rỗng.");
+
+        var normalized = new List<OrdSalesOrderUpdateStatusHqItem>(rawItems.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in rawItems)
+        {
+            var carId = item.CarId?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(carId))
+                throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_InvalidCarId", "CarId không được rỗng.");
+            var flag = item.FlagPmtDelayDone?.Trim() ?? "";
+            if (flag != "1" && flag != "0")
+                throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_InvalidFlagPmtDelayDone", $"FlagPmtDelayDone '{flag}' phải là '1' hoặc '0'.");
+            if (!seen.Add(carId))
+                throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_DuplicateCarId", $"Trùng CarId '{carId}' trong batch.");
+            normalized.Add(new OrdSalesOrderUpdateStatusHqItem { CarId = carId, FlagPmtDelayDone = flag });
+        }
+
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            var hasDealers = await db.MstDealers.AsNoTracking().AnyAsync();
+            var sysUser = string.IsNullOrWhiteSpace(actor)
+                ? null
+                : await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == actor);
+            string? effectiveBuPattern = !string.IsNullOrWhiteSpace(req.UserBUPattern) ? req.UserBUPattern.Trim() : null;
+            if (effectiveBuPattern == null && sysUser != null && sysUser.FlagSysAdmin != "1" && !string.IsNullOrWhiteSpace(sysUser.DealerCode))
+            {
+                var actorDealer = await db.MstDealers.AsNoTracking().FirstOrDefaultAsync(x => x.DealerCode == sysUser.DealerCode);
+                effectiveBuPattern = actorDealer?.BUPattern ?? sysUser.DealerCode;
+            }
+
+            var updated = new List<OrdSalesOrderUpdateStatusHqItem>(normalized.Count);
+            var now = DateTime.UtcNow;
+            foreach (var item in normalized)
+            {
+                var car = await db.CarCars.FirstOrDefaultAsync(x => x.CarId == item.CarId)
+                    ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarCarIdNotFound", $"Không tìm thấy xe '{item.CarId}'.", 404);
+                if (car.FlagActive != "1")
+                    throw new CarDomainException("ErridNDMSSales.CommonAppData_CarInvalidFlagActive", $"Xe '{item.CarId}' không ở trạng thái hoạt động.");
+
+                if (hasDealers)
+                {
+                    var dealer = await db.MstDealers.AsNoTracking().FirstOrDefaultAsync(x => x.DealerCode == car.DealerCode)
+                        ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_MstDealerNotFound", $"Không tìm thấy đại lý '{car.DealerCode}'.", 404);
+                    if (dealer.FlagActive != "1")
+                        throw new CarDomainException("ErridNDMSSales.CommonAppData_MstDealerInvalidFlagActive", $"Đại lý '{car.DealerCode}' không ở trạng thái hoạt động.");
+                    if (!string.IsNullOrWhiteSpace(effectiveBuPattern) && effectiveBuPattern != "%" && effectiveBuPattern != "*")
+                    {
+                        var prefix = effectiveBuPattern.EndsWith('%') ? effectiveBuPattern[..^1] : effectiveBuPattern;
+                        var buCode = dealer.BUCode ?? "";
+                        var matched = buCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(dealer.BUPattern, effectiveBuPattern, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(dealer.DealerCode, effectiveBuPattern, StringComparison.OrdinalIgnoreCase);
+                        if (!matched)
+                            throw new CarDomainException("ErridNDMSSales.CommonAppData_MstDealerCannotAccessData", $"Không có quyền truy cập dữ liệu đại lý '{car.DealerCode}'.", 403);
+                    }
+                }
+
+                car.FlagPmtDelayDone = item.FlagPmtDelayDone;
+                car.LogLUDateTime = now;
+                car.LogLUBy = actor;
+                updated.Add(item);
+            }
+
+            await db.SaveChangesAsync();
+            return new OrdSalesOrderUpdateStatusHqResult { UpdatedCount = updated.Count, UpdatedCars = updated };
+        });
     }
 }

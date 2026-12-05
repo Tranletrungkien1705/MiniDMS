@@ -12,3 +12,48 @@
 <div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
     <div class="col-md-4"><strong>Phiên bản:</strong> @Model.TFVCode</div><div class="col-md-4"><strong>Ngày tạo:</strong> @Model.CreatedDate</div><div class="col-md-4"><strong>Hoạt động:</strong> @Model.FlagActive</div><div class="col-md-4"><strong>Số tuyến:</strong> @Model.Details.Count</div><div class="col-md-4"><strong>Cập nhật bởi:</strong> @Model.LogLUBy</div>
 </div></div>
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold small">Danh sách tuyến cước phí vận chuyển (@Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Tỉnh giao</th>
+                    <th>Huyện giao</th>
+                    <th>Tỉnh nhận</th>
+                    <th>Huyện nhận</th>
+                    <th>ĐVVT</th>
+                    <th>Model</th>
+                    <th class="text-end">Cước phí</th>
+                    <th class="text-end">Số ngày DK</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Details.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Chưa có tuyến cước chi tiết.</td></tr>
+                }
+                else
+                {
+                    int stt = 0;
+                    foreach (var d in Model.Details.OrderBy(x => x.ProvinceCodeFrom).ThenBy(x => x.ProvinceCodeTo))
+                    {
+                        stt++;
+                        <tr>
+                            <td class="small text-muted">@stt</td>
+                            <td class="font-monospace small">@d.ProvinceCodeFrom @(!string.IsNullOrWhiteSpace(d.ProvinceNameFrom) ? $"({d.ProvinceNameFrom})" : "")</td>
+                            <td class="font-monospace small">@d.DistrictCodeFrom @(!string.IsNullOrWhiteSpace(d.DistrictNameFrom) ? $"({d.DistrictNameFrom})" : "")</td>
+                            <td class="font-monospace small">@d.ProvinceCodeTo @(!string.IsNullOrWhiteSpace(d.ProvinceNameTo) ? $"({d.ProvinceNameTo})" : "")</td>
+                            <td class="font-monospace small">@d.DistrictCodeTo @(!string.IsNullOrWhiteSpace(d.DistrictNameTo) ? $"({d.DistrictNameTo})" : "")</td>
+                            <td class="font-monospace small">@d.TransporterCode @(!string.IsNullOrWhiteSpace(d.TransporterName) ? $"({d.TransporterName})" : "")</td>
+                            <td class="font-monospace small">@d.ModelCode @(!string.IsNullOrWhiteSpace(d.ModelName) ? $"({d.ModelName})" : "")</td>
+                            <td class="small text-end">@d.ValFee.ToString("N0")</td>
+                            <td class="small text-end">@d.ExpectedDays</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

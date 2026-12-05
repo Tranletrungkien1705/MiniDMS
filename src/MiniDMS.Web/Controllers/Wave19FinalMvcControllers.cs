@@ -293,12 +293,48 @@ public class MstTranspFeeController(IMstTranspFeeService service) : Controller
     {
         var e = await service.GetVerByIdAsync(id); if (e == null) return NotFound();
         ViewBag.Item = e;
-        return View(new MstTranspFeeUpdateReq { FlagActive = e.FlagActive });
+        return View(new MstTranspFeeUpdateReq
+        {
+            FlagActive = e.FlagActive,
+            Details = e.Details.Select(d => new MstTranspFeeItemInput
+            {
+                ProvinceCodeFrom = d.ProvinceCodeFrom,
+                DistrictCodeFrom = d.DistrictCodeFrom,
+                ProvinceCodeTo = d.ProvinceCodeTo,
+                DistrictCodeTo = d.DistrictCodeTo,
+                TransporterCode = d.TransporterCode,
+                ModelCode = d.ModelCode,
+                ValFee = d.ValFee,
+                ExpectedDays = d.ExpectedDays,
+                ProvinceNameFrom = d.ProvinceNameFrom,
+                ProvinceNameTo = d.ProvinceNameTo,
+                DistrictNameFrom = d.DistrictNameFrom,
+                DistrictNameTo = d.DistrictNameTo,
+                TransporterName = d.TransporterName,
+                ModelName = d.ModelName
+            }).ToList()
+        });
     }
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, MstTranspFeeUpdateReq model)
+    public async Task<IActionResult> Edit(int id, MstTranspFeeUpdateReq model, string? submitAction = null)
     {
         var e = await service.GetVerByIdAsync(id); if (e == null) return NotFound();
+        model.Details ??= [];
+        if (submitAction == "addRow")
+        {
+            ModelState.Clear();
+            model.Details.Add(new MstTranspFeeItemInput { ExpectedDays = 2 });
+            ViewBag.Item = e;
+            return View(model);
+        }
+        if (!string.IsNullOrWhiteSpace(submitAction) && submitAction.StartsWith("remove:", StringComparison.Ordinal)
+            && int.TryParse(submitAction.AsSpan(7), out var rmIdx) && rmIdx >= 0 && rmIdx < model.Details.Count)
+        {
+            ModelState.Clear();
+            model.Details.RemoveAt(rmIdx);
+            ViewBag.Item = e;
+            return View(model);
+        }
         try { await service.UpdateAsync(e.TFVCode, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
         catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; return View(model); }
     }
@@ -888,12 +924,16 @@ public class SysGroupController(ISysGroupService service) : Controller
 {
     private string CurrentUser => User.Identity?.Name ?? "system";
     [HttpGet] public async Task<IActionResult> Index([FromQuery] SysGroupFilter filter) { ViewBag.Filter = filter; return View(await service.SearchAsync(filter)); }
-    [HttpGet] public IActionResult Create() => View(new SysGroupCreateReq { FlagActive = "1", BizUserType = "MAIN.HQ", PartnerCode = "WEBHTC" });
+    [HttpGet] public IActionResult Create() { ViewBag.ObjectCodes = ""; ViewBag.UserCodes = ""; return View(new SysGroupCreateReq { FlagActive = "1", BizUserType = "MAIN.HQ", PartnerCode = "WEBHTC" }); }
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(SysGroupCreateReq model)
+    public async Task<IActionResult> Create(SysGroupCreateReq model, string? objectCodes = null, string? userCodes = null)
     {
+        if (!string.IsNullOrWhiteSpace(objectCodes))
+            model.Accesses = ParseCodeList(objectCodes).Select(c => new SysGroupAccessInput { ObjectCode = c }).ToList();
+        if (!string.IsNullOrWhiteSpace(userCodes))
+            model.UsersInGroup = ParseCodeList(userCodes).Select(c => new SysGroupUserInput { UserCode = c }).ToList();
         try { var c = await service.CreateAsync(model, CurrentUser); TempData["Success"] = $"Đã tạo nhóm '{c.GroupCode}'."; return RedirectToAction(nameof(Details), new { id = c.Id }); }
-        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); return View(model); }
+        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.ObjectCodes = objectCodes; ViewBag.UserCodes = userCodes; return View(model); }
     }
     [HttpGet] public async Task<IActionResult> Details(int id) { var e = await service.GetByIdAsync(id); return e == null ? NotFound() : View(e); }
     [HttpGet]
@@ -901,15 +941,26 @@ public class SysGroupController(ISysGroupService service) : Controller
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
         ViewBag.Item = e;
+        ViewBag.ObjectCodes = string.Join(", ", e.Accesses.Select(x => x.ObjectCode));
+        ViewBag.UserCodes = string.Join(", ", e.UsersInGroup.Select(x => x.UserCode));
         return View(new SysGroupUpdateReq { GroupName = e.GroupName, MST = e.MST, PartnerCode = e.PartnerCode, BizUserType = e.BizUserType, FlagActive = e.FlagActive });
     }
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, SysGroupUpdateReq model)
+    public async Task<IActionResult> Edit(int id, SysGroupUpdateReq model, string? objectCodes = null, string? userCodes = null)
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
+        if (objectCodes is not null)
+            model.Accesses = ParseCodeList(objectCodes).Select(c => new SysGroupAccessInput { ObjectCode = c }).ToList();
+        if (userCodes is not null)
+            model.UsersInGroup = ParseCodeList(userCodes).Select(c => new SysGroupUserInput { UserCode = c }).ToList();
         try { await service.UpdateAsync(e.GroupCode, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
-        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; return View(model); }
+        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; ViewBag.ObjectCodes = objectCodes; ViewBag.UserCodes = userCodes; return View(model); }
     }
+    private static List<string> ParseCodeList(string raw)
+        => raw.Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+              .Where(x => !string.IsNullOrWhiteSpace(x))
+              .Distinct(StringComparer.OrdinalIgnoreCase)
+              .ToList();
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string groupCode)
     {
@@ -945,7 +996,15 @@ public class SysUserController(ISysUserService service) : Controller
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
         ViewBag.Item = e;
-        return View(new SysUserUpdateReq { UserName = e.UserName, Email = e.Email, DealerCode = e.DealerCode, PhoneNo = e.PhoneNo, BizUserType = e.BizUserType, DepartmentCode = e.DepartmentCode, Position = e.Position, FlagSysAdmin = e.FlagSysAdmin, FlagSysViewer = e.FlagSysViewer, FlagActive = e.FlagActive });
+        return View(new SysUserUpdateReq
+        {
+            UserName = e.UserName, Email = e.Email, DealerCode = e.DealerCode,
+            BankCode = e.BankCode, TransporterCode = e.TransporterCode, InsCompanyCode = e.InsCompanyCode,
+            Language = e.Language, PhoneNo = e.PhoneNo, TimeZone = e.TimeZone,
+            BizUserType = e.BizUserType, DepartmentCode = e.DepartmentCode, Position = e.Position,
+            MST = e.MST, NetworkID = e.NetworkID, PartnerCode = e.PartnerCode, FlagHQ = e.FlagHQ, ZoneCode = e.ZoneCode,
+            FlagSysAdmin = e.FlagSysAdmin, FlagSysViewer = e.FlagSysViewer, FlagDLAdmin = e.FlagDLAdmin, FlagNNTAdmin = e.FlagNNTAdmin, FlagActive = e.FlagActive
+        });
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, SysUserUpdateReq model)
@@ -953,6 +1012,14 @@ public class SysUserController(ISysUserService service) : Controller
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
         try { await service.UpdateAsync(e.UserCode, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
         catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; return View(model); }
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(int id, SysUserChangePasswordReq model)
+    {
+        var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
+        try { await service.UpdateUserPasswordAsync(e.UserCode, model, CurrentUser); TempData["Success"] = "Đã đổi mật khẩu thành công."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string userCode)

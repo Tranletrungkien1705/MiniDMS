@@ -45,13 +45,22 @@ public class Wave19FinalTests
         var trSvc = new MstTrainingService(db);
         var trdSvc = new MstTrainingDtlService(db);
 
-        // 1. MstStorageAreaRate
-        await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "S1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "C1", MBVal = -1 }, "u1"));
+        // 1. MstStorageAreaRate (+ tổng 3 miền == 100 + check DlrStorageLocals)
+        db.DlrStorageLocals.Add(new DlrStorageLocal { StorageCode = "KHO%1", StorageName = "Kho 1", DealerCode = "D1", FlagActive = "1" });
+        db.DlrStorageLocals.Add(new DlrStorageLocal { StorageCode = "KHOX1", StorageName = "Kho X", DealerCode = "D1", FlagActive = "1" });
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHO%1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "C1", MBVal = -1, MTVal = 50, MNVal = 51 }, "u1"));
+        var exSumCreate = await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHO%1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "C1", MBVal = 40, MTVal = 30, MNVal = 20 }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_StorageAreaRate_Create_InvalidValue", exSumCreate.ErrorCode);
+        var exBadStorage = await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "NO_KHO", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "C1", MBVal = 40, MTVal = 30, MNVal = 30 }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_StorageAreaRate_Create_StorageCodeNotInStorageLocal", exBadStorage.ErrorCode);
         await arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHO%1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "W3H", ModelName = "Accent", MBVal = 40, MTVal = 30, MNVal = 30 }, "u1");
         await arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHOX1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "W3H", MBVal = 50, MTVal = 25, MNVal = 25 }, "u1");
         Assert.Single((await arSvc.SearchAsync(new MstStorageAreaRateFilter { KeyWord = "KHO%1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHO%1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "W3H" }, "u1"))).StatusCode);
-        var arUpd = await arSvc.UpdateAsync("KHO%1", "M1", "SP1", "W3H", new MstStorageAreaRateUpdateReq { MBVal = 45 }, "u2");
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => arSvc.CreateAsync(new MstStorageAreaRateCreateReq { StorageCode = "KHO%1", ModelCode = "M1", SpecCode = "SP1", ColorExtCode = "W3H", MBVal = 40, MTVal = 30, MNVal = 30 }, "u1"))).StatusCode);
+        var exSumUpd = await Assert.ThrowsAsync<CarDomainException>(() => arSvc.UpdateAsync("KHO%1", "M1", "SP1", "W3H", new MstStorageAreaRateUpdateReq { MBVal = 45 }, "u2"));
+        Assert.Equal("ErridNDMSSales.Mst_StorageAreaRate_Update_InvalidMNVal", exSumUpd.ErrorCode);
+        var arUpd = await arSvc.UpdateAsync("KHO%1", "M1", "SP1", "W3H", new MstStorageAreaRateUpdateReq { MBVal = 45, MTVal = 25, MNVal = 30 }, "u2");
         Assert.Equal("Accent", arUpd.ModelName);
         Assert.Equal(45m, arUpd.MBVal);
         await arSvc.DeleteAsync("KHO%1", "M1", "SP1", "W3H");
@@ -108,15 +117,17 @@ public class Wave19FinalTests
         await Assert.ThrowsAsync<CarDomainException>(() => trSvc.CreateAsync(new MstTrainingCreateReq { TrainingUserCode = "T1", TrainingName = "N", TrainingDepartment = "SALES", DealerCode = "HTC", Trainer = "NOIBO", TrainerName = "" }, "u1"));
         await trSvc.CreateAsync(new MstTrainingCreateReq { TrainingCode = "TR%1", TrainingUserCode = "TU%1", TrainingName = "TVBH", TrainingDepartment = "SALES", DealerCode = "HTC", Trainer = "NOIBO", TrainerName = "Giảng viên A", Description = "Ghi chú" }, "u1");
         await trSvc.CreateAsync(new MstTrainingCreateReq { TrainingCode = "TRX1", TrainingUserCode = "TUX1", TrainingName = "Khác", TrainingDepartment = "SALES", DealerCode = "HTC", Trainer = "BENTHU3" }, "u1");
-        Assert.Single((await trSvc.SearchAsync(new MstTrainingFilter { KeyWord = "TR%1" })).Items);
+        Assert.Single((await trSvc.SearchAsync(new MstTrainingFilter { KeyWord = "TR%1", TrainingUserCode = "TU%1", TrainingName = "TVBH", TrainingDepartment = "SALES", DealerCode = "HTC", Trainer = "NOIBO" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => trSvc.CreateAsync(new MstTrainingCreateReq { TrainingCode = "TR%1", TrainingUserCode = "TU%1", TrainingName = "Dup", TrainingDepartment = "SALES", DealerCode = "HTC", Trainer = "BENTHU3" }, "u1"))).StatusCode);
 
         await Assert.ThrowsAsync<CarDomainException>(() => trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingCode = "NO_SUCH", SMHyundaiCode = "SM1", OrganizeDate = "2026-01-01", Place = "HN" }, "u1"));
-        await trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TD%1", TrainingCode = "TR%1", SMHyundaiCode = "SM01", OrganizeDate = "2026-01-10", Place = "Hà Nội", ResultIn = "80" }, "u1");
+        await trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TD%1", TrainingCode = "TR%1", SMHyundaiCode = "SM01", MS_SMName = "Nguyễn Văn A", OrganizeDate = "2026-01-10", Place = "Hà Nội", ResultIn = "80" }, "u1");
         await trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TDX1", TrainingCode = "TRX1", SMHyundaiCode = "SM02", OrganizeDate = "2026-01-10", Place = "HCM" }, "u1");
-        Assert.Single((await trdSvc.SearchAsync(new MstTrainingDtlFilter { KeyWord = "TD%1" })).Items);
+        Assert.Single((await trdSvc.SearchAsync(new MstTrainingDtlFilter { KeyWord = "TD%1", OrganizeDate = "2026-01-10", SMName = "Văn A", TrainingName = "TVBH", TrainingUserCode = "TU%1" })).Items);
         Assert.Single(await trdSvc.SearchBySMHyundaiCodeAsync("SM01"));
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TD-DUP", TrainingCode = "TR%1", SMHyundaiCode = "SM01", OrganizeDate = "2026-01-10", Place = "HN" }, "u1"))).StatusCode);
+        var exSameDateOtherCourse = await Assert.ThrowsAsync<CarDomainException>(() => trdSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TD-CONFLICT", TrainingCode = "TRX1", SMHyundaiCode = "SM01", OrganizeDate = "2026-01-10", Place = "HN" }, "u1"));
+        Assert.Equal("ErrHTC.Mst_TrainingDtl_CreateMulti_ExistOrganizeDate", exSameDateOtherCourse.ErrorCode);
         var trdUpd = await trdSvc.UpdateAsync("TD%1", new MstTrainingDtlUpdateReq { ResultOut = "95" }, "u2");
         Assert.Equal("80", trdUpd.ResultIn);
         Assert.Equal("95", trdUpd.ResultOut);
@@ -141,8 +152,14 @@ public class Wave19FinalTests
         var gpsSvc = new MstUnitPriceGPSService(db);
         var avmSvc = new MstUPAVMSpecService(db);
 
-        // 8. MstTranspFee
+        // 8. MstTranspFee (+ chặn điểm đi trùng điểm đến + filter FlagActive)
         await Assert.ThrowsAsync<CarDomainException>(() => tfSvc.CreateAsync(new MstTranspFeeCreateReq { TFVCode = "TF1" }, "u1"));
+        var exSameDistrict = await Assert.ThrowsAsync<CarDomainException>(() => tfSvc.CreateAsync(new MstTranspFeeCreateReq
+        {
+            TFVCode = "TF-SAME",
+            Details = [new MstTranspFeeItemInput { ProvinceCodeFrom = "HN", DistrictCodeFrom = "HM", ProvinceCodeTo = "HN", DistrictCodeTo = "HM", TransporterCode = "VT1", ModelCode = "M1", ValFee = 100 }]
+        }, "u1"));
+        Assert.Equal("ErrHTC.Mst_TranspFeeVer_Create_InvalidDistrict", exSameDistrict.ErrorCode);
         await Assert.ThrowsAsync<CarDomainException>(() => tfSvc.CreateAsync(new MstTranspFeeCreateReq
         {
             TFVCode = "TF-DUP",
@@ -154,7 +171,8 @@ public class Wave19FinalTests
         }, "u1"));
         await tfSvc.CreateAsync(new MstTranspFeeCreateReq { TFVCode = "TFV%1", ProvinceCodeFrom = "NB", DistrictCodeFrom = "GV", ProvinceCodeTo = "HN", DistrictCodeTo = "HM", TransporterCode = "VT1", ModelCode = "M1", ValFee = 3_000_000m, ExpectedDays = 2 }, "u1");
         await tfSvc.CreateAsync(new MstTranspFeeCreateReq { TFVCode = "TFVX1", ProvinceCodeFrom = "NB", DistrictCodeFrom = "GV", ProvinceCodeTo = "HP", DistrictCodeTo = "HA", TransporterCode = "VT1", ModelCode = "M1", ValFee = 2_000_000m, ExpectedDays = 1 }, "u1");
-        Assert.Single((await tfSvc.SearchAsync(new MstTranspFeeFilter { KeyWord = "TFV%1" })).Items);
+        Assert.Single((await tfSvc.SearchAsync(new MstTranspFeeFilter { KeyWord = "TFV%1", FlagActive = "1" })).Items);
+        Assert.Empty((await tfSvc.SearchAsync(new MstTranspFeeFilter { KeyWord = "TFV%1", FlagActive = "0" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => tfSvc.CreateAsync(new MstTranspFeeCreateReq { TFVCode = "TFV%1", ProvinceCodeFrom = "NB", DistrictCodeFrom = "GV", ProvinceCodeTo = "HN", DistrictCodeTo = "HM", TransporterCode = "VT1", ModelCode = "M1", ValFee = 1 }, "u1"))).StatusCode);
         var tfUpd = await tfSvc.UpdateAsync("TFV%1", new MstTranspFeeUpdateReq { FlagActive = "0" }, "u2");
         Assert.Single(tfUpd.Details);
@@ -371,23 +389,27 @@ public class Wave19FinalTests
         Assert.Equal("Nhóm 1", sgUpd.GroupName);
         Assert.Single(sgUpd.Accesses);
 
-        // 25. SysUser (+ JSON never leaks UserPassword or VerificationCode + UpdateUserPassword)
+        // 25. SysUser (+ JSON never leaks UserPassword or VerificationCode + UpdateUserPassword + PartnerCode/FlagHQ/ZoneCode + 5 filters)
         await Assert.ThrowsAsync<CarDomainException>(() => suSvc.CreateAsync(new SysUserCreateReq { UserCode = "u1", UserName = "U1", UserPassword = "" }, "u1"));
-        var su = await suSvc.CreateAsync(new SysUserCreateReq { UserCode = "u%1@test.local", UserName = "Nguyễn A", UserPassword = "MySecretPassword!123", DealerCode = "DL001", PhoneNo = "0909" }, "u1");
+        var su = await suSvc.CreateAsync(new SysUserCreateReq { UserCode = "u%1@test.local", UserName = "Nguyễn A", UserPassword = "MySecretPassword!123", DealerCode = "DL001", BankCode = "TCB", TransporterCode = "VT01", InsCompanyCode = "PVI", PartnerCode = "WEBHTC", FlagHQ = "1", ZoneCode = "MB", PhoneNo = "0909" }, "u1");
         var suJson = JsonSerializer.Serialize(su);
         Assert.DoesNotContain("MySecretPassword", suJson);
         Assert.DoesNotContain("UserPassword", suJson);
         Assert.DoesNotContain("VerificationCode", suJson);
         Assert.NotEqual("MySecretPassword!123", su.UserPassword);
+        Assert.Equal("WEBHTC", su.PartnerCode);
+        Assert.Equal("1", su.FlagHQ);
+        Assert.Equal("MB", su.ZoneCode);
         Assert.Single(await suSvc.GetGroupsByUserCodeAsync("u%1@test.local"));
         Assert.Single(await suSvc.GetObjectsByUserCodeAsync("u%1@test.local"));
         await suSvc.CreateAsync(new SysUserCreateReq { UserCode = "ux1@test.local", UserName = "User X", UserPassword = "P1" }, "u1");
-        Assert.Single((await suSvc.SearchAsync(new SysUserFilter { KeyWord = "u%1" })).Items);
+        Assert.Single((await suSvc.SearchAsync(new SysUserFilter { KeyWord = "u%1", UserCode = "u%1", UserName = "Nguyễn A", BankCode = "TCB", TransporterCode = "VT01", InsCompanyCode = "PVI" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => suSvc.CreateAsync(new SysUserCreateReq { UserCode = "u%1@test.local", UserName = "Dup", UserPassword = "P1" }, "u1"))).StatusCode);
         await Assert.ThrowsAsync<CarDomainException>(() => suSvc.UpdateUserPasswordAsync("u%1@test.local", new SysUserChangePasswordReq { OldPassword = "WRONG", NewPassword = "NewPass!456" }, "u2"));
         await suSvc.UpdateUserPasswordAsync("u%1@test.local", new SysUserChangePasswordReq { OldPassword = "MySecretPassword!123", NewPassword = "NewPass!456" }, "u2");
-        var suUpd = await suSvc.UpdateAsync("u%1@test.local", new SysUserUpdateReq { FlagActive = "0" }, "u2");
+        var suUpd = await suSvc.UpdateAsync("u%1@test.local", new SysUserUpdateReq { FlagActive = "0", ZoneCode = "MN" }, "u2");
         Assert.Equal("0909", suUpd.PhoneNo);
+        Assert.Equal("MN", suUpd.ZoneCode);
         await suSvc.DeleteAsync("u%1@test.local");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => suSvc.DeleteAsync("u%1@test.local"))).StatusCode);
         await sgSvc.DeleteAsync("GRP%1");
@@ -417,5 +439,79 @@ public class Wave19FinalTests
         await smcSvc.CreateAsync(new MstSalesManCertificateCreateReq { SMCerNo = "C-NEW", SMCode = "SM01", DepartmentCode = "SALES", SMType = "TVBH", CertificateCode = "CERT-NEW", EffStartCertificate = new DateTime(2026, 1, 1) }, "u1");
         var smRefreshed = await db.MstSalesMen.AsNoTracking().FirstAsync(x => x.SMCode == "SM01");
         Assert.Equal("CERT-NEW", smRefreshed.CertificateCode);
+
+        // MstTrainingDtl check tồn tại MstSalesMen khi bảng có dữ liệu
+        var trCheckSvc = new MstTrainingService(db);
+        var trdCheckSvc = new MstTrainingDtlService(db);
+        await trCheckSvc.CreateAsync(new MstTrainingCreateReq { TrainingCode = "TR-SM", TrainingUserCode = "TU-SM", TrainingName = "Check SM", TrainingDepartment = "SALES", DealerCode = "DL001", Trainer = "NOIBO", TrainerName = "GV" }, "u1");
+        var exBadSm = await Assert.ThrowsAsync<CarDomainException>(() => trdCheckSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingCode = "TR-SM", SMHyundaiCode = "NO_SUCH_SM", OrganizeDate = "2026-03-01", Place = "HN" }, "u1"));
+        Assert.Equal("ErrHTC.MstTrainingDtlCreateHQ_SMHyundaiCodeNotExist", exBadSm.ErrorCode);
+        await trdCheckSvc.CreateAsync(new MstTrainingDtlCreateReq { TrainingDtlCode = "TD-SM-OK", TrainingCode = "TR-SM", SMHyundaiCode = "HYU-01", OrganizeDate = "2026-03-01", Place = "HN" }, "u1");
+    }
+
+    // Mục 6: OrdSalesOrder.UpdateStatusHQ (FlagPmtDelayDone batch update trên CarCar + check quyền đại lý + ExecTxAsync)
+    [Fact]
+    public async Task FinalPolish_OrdSalesOrderUpdateStatusHQ_BatchFlagPmtDelayDone()
+    {
+        var (conn, db) = NewEnv(); await using var _ = conn; await using var __ = db;
+        db.MstDealers.Add(new MstDealer { DealerCode = "DL-MB", DealerName = "Đại lý MB", BUCode = "BU1.DLMB", BUPattern = "BU1%", FlagActive = "1" });
+        db.MstDealers.Add(new MstDealer { DealerCode = "DL-MN", DealerName = "Đại lý MN", BUCode = "BU2.DLMN", BUPattern = "BU2%", FlagActive = "1" });
+        db.CarCars.Add(new CarCar { CarId = "CAR-01", DealerCode = "DL-MB", ModelCode = "M1", SpecCode = "S1", ColorCode = "C1", FlagActive = "1", FlagPmtDelayDone = "0" });
+        db.CarCars.Add(new CarCar { CarId = "CAR-02", DealerCode = "DL-MN", ModelCode = "M1", SpecCode = "S1", ColorCode = "C1", FlagActive = "1", FlagPmtDelayDone = "0" });
+        db.CarCars.Add(new CarCar { CarId = "CAR-INACTIVE", DealerCode = "DL-MB", ModelCode = "M1", SpecCode = "S1", ColorCode = "C1", FlagActive = "0", FlagPmtDelayDone = "0" });
+        await db.SaveChangesAsync();
+
+        var svc = new OrdSalesOrderStatusHqService(db);
+
+        // Negative: empty / invalid flag / duplicate / not found / inactive / dealer access denied
+        var exEmpty = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq(), "hq_admin"));
+        Assert.Equal("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_Input_CarTblNotFound", exEmpty.ErrorCode);
+
+        var exFlag = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq { CarId = "CAR-01", FlagPmtDelayDone = "9" }, "hq_admin"));
+        Assert.Equal("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_InvalidFlagPmtDelayDone", exFlag.ErrorCode);
+
+        var exDup = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq
+        {
+            Items =
+            [
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-01", FlagPmtDelayDone = "1" },
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-01", FlagPmtDelayDone = "0" }
+            ]
+        }, "hq_admin"));
+        Assert.Equal("ErridNDMSSales.Ord_SalesOrder_UpdateStatus_DuplicateCarId", exDup.ErrorCode);
+
+        var ex404 = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq { CarId = "CAR-NONE", FlagPmtDelayDone = "1" }, "hq_admin"));
+        Assert.Equal(404, ex404.StatusCode);
+        Assert.Equal("ErridNDMSSales.CommonAppData_CarCarIdNotFound", ex404.ErrorCode);
+
+        var exInact = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq { CarId = "CAR-INACTIVE", FlagPmtDelayDone = "1" }, "hq_admin"));
+        Assert.Equal("ErridNDMSSales.CommonAppData_CarInvalidFlagActive", exInact.ErrorCode);
+
+        var exDenied = await Assert.ThrowsAsync<CarDomainException>(() => svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq
+        {
+            UserBUPattern = "BU1%",
+            Items =
+            [
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-01", FlagPmtDelayDone = "1" },
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-02", FlagPmtDelayDone = "1" }
+            ]
+        }, "user_bu1"));
+        Assert.Equal(403, exDenied.StatusCode);
+        Assert.Equal("ErridNDMSSales.CommonAppData_MstDealerCannotAccessData", exDenied.ErrorCode);
+        // Atomic rollback check: CAR-01 must still be "0" after CAR-02 failed
+        Assert.Equal("0", (await db.CarCars.AsNoTracking().FirstAsync(x => x.CarId == "CAR-01")).FlagPmtDelayDone);
+
+        // Positive batch update with HQ access
+        var res = await svc.UpdateStatusHQAsync(new OrdSalesOrderUpdateStatusHqReq
+        {
+            Items =
+            [
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-01", FlagPmtDelayDone = "1" },
+                new OrdSalesOrderUpdateStatusHqItem { CarId = "CAR-02", FlagPmtDelayDone = "1" }
+            ]
+        }, "hq_admin");
+        Assert.Equal(2, res.UpdatedCount);
+        Assert.Equal("1", (await db.CarCars.AsNoTracking().FirstAsync(x => x.CarId == "CAR-01")).FlagPmtDelayDone);
+        Assert.Equal("1", (await db.CarCars.AsNoTracking().FirstAsync(x => x.CarId == "CAR-02")).FlagPmtDelayDone);
     }
 }

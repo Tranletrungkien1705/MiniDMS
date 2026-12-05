@@ -1,6 +1,6 @@
 @using MiniDMS.Models.Entities
 @model SysUser
-@{ ViewData["Title"] = "Chi tiết Người dùng hệ thống"; }
+@{ ViewData["Title"] = "Chi tiết Người dùng hệ thống"; var groups = ViewBag.Groups as List<SysUserInGroup> ?? new List<SysUserInGroup>(); }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h5 fw-bold mb-0">Người dùng hệ thống <span class="font-monospace text-primary">#@Model.Id</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 SysUserController.cs — Sys_User</small></h1>
     <div class="d-flex gap-2">
@@ -10,5 +10,34 @@
     </div>
 </div>
 <div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
-    <div class="col-md-4"><strong>Tài khoản:</strong> @Model.UserCode</div><div class="col-md-4"><strong>Họ tên:</strong> @Model.UserName</div><div class="col-md-4"><strong>Email:</strong> @Model.Email</div><div class="col-md-4"><strong>Đại lý:</strong> @Model.DealerCode</div><div class="col-md-4"><strong>SĐT:</strong> @Model.PhoneNo</div><div class="col-md-4"><strong>Loại ĐV:</strong> @Model.BizUserType</div><div class="col-md-4"><strong>SysAdmin:</strong> @Model.FlagSysAdmin</div><div class="col-md-4"><strong>SysViewer:</strong> @Model.FlagSysViewer</div><div class="col-md-4"><strong>Hoạt động:</strong> @Model.FlagActive</div><div class="col-md-4"><strong>Cập nhật bởi:</strong> @Model.LogLUBy</div>
+    <div class="col-md-4"><strong>Tài khoản:</strong> @Model.UserCode</div><div class="col-md-4"><strong>Họ tên:</strong> @Model.UserName</div><div class="col-md-4"><strong>Email:</strong> @Model.Email</div>
+    <div class="col-md-4"><strong>Đại lý:</strong> @Model.DealerCode</div><div class="col-md-4"><strong>Ngân hàng:</strong> @Model.BankCode</div><div class="col-md-4"><strong>ĐVVT:</strong> @Model.TransporterCode</div>
+    <div class="col-md-4"><strong>Bảo hiểm:</strong> @Model.InsCompanyCode</div><div class="col-md-4"><strong>SĐT:</strong> @Model.PhoneNo</div><div class="col-md-4"><strong>Loại ĐV:</strong> @Model.BizUserType</div>
+    <div class="col-md-4"><strong>Phòng ban:</strong> @Model.DepartmentCode</div><div class="col-md-4"><strong>Chức vụ:</strong> @Model.Position</div><div class="col-md-4"><strong>MST:</strong> @Model.MST</div>
+    <div class="col-md-4"><strong>PartnerCode:</strong> @Model.PartnerCode</div><div class="col-md-4"><strong>FlagHQ:</strong> @Model.FlagHQ</div><div class="col-md-4"><strong>ZoneCode:</strong> @Model.ZoneCode</div>
+    <div class="col-md-4"><strong>SysAdmin / SysViewer:</strong> @Model.FlagSysAdmin / @Model.FlagSysViewer</div><div class="col-md-4"><strong>DLAdmin / NNTAdmin:</strong> @Model.FlagDLAdmin / @Model.FlagNNTAdmin</div><div class="col-md-4"><strong>Hoạt động:</strong> @Model.FlagActive</div>
+    <div class="col-md-4"><strong>Cập nhật bởi:</strong> @Model.LogLUBy</div>
 </div></div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold small">Đổi mật khẩu (ChangePassword)</div>
+    <div class="card-body">
+        <form asp-action="ChangePassword" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4"><label class="form-label small mb-1">Mật khẩu hiện tại (tùy chọn với Admin)</label><input name="OldPassword" type="password" autocomplete="off" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small mb-1">Mật khẩu mới *</label><input name="NewPassword" type="password" autocomplete="new-password" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm">Đổi mật khẩu</button></div>
+        </form>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold small">Nhóm quyền tham gia (@groups.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Mã nhóm</th></tr></thead>
+            <tbody>
+                @if (!groups.Any()) { <tr><td colspan="2" class="text-center text-muted py-3">Chưa thuộc nhóm quyền nào.</td></tr> }
+                else { int stt = 0; foreach (var g in groups) { stt++; <tr><td class="small text-muted">@stt</td><td class="font-monospace small">@g.GroupCode</td></tr> } }
+            </tbody>
+        </table>
+    </div>
+</div>

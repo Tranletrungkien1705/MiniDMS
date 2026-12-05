@@ -291,6 +291,7 @@ builder.Services.AddScoped<IMMSMstMnfPlOrderTypeService, MMSMstMnfPlOrderTypeSer
 builder.Services.AddScoped<ISysGroupService, SysGroupService>();
 builder.Services.AddScoped<ISysUserService, SysUserService>();
 builder.Services.AddScoped<IZTempMstProvinceService, ZTempMstProvinceService>();
+builder.Services.AddScoped<IOrdSalesOrderStatusHqService, OrdSalesOrderStatusHqService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

@@ -37,7 +37,8 @@ public class ApiWave19FinalController(
     IMMSMstMnfPlOrderTypeService mmsOrdTypeSvc,
     ISysGroupService sysGroupSvc,
     ISysUserService sysUserSvc,
-    IZTempMstProvinceService ztempProvSvc) : ControllerBase
+    IZTempMstProvinceService ztempProvSvc,
+    IOrdSalesOrderStatusHqService ordStatusHqSvc) : ControllerBase
 {
     private string CurrentUser => User.Identity?.Name ?? "api";
 
@@ -518,6 +519,10 @@ public class ApiWave19FinalController(
     public async Task<IActionResult> UpdateZTempProvince(string provinceCode, [FromBody] ZTempMstProvinceUpdateReq req) => await ExecAsync(async () => Ok(await ztempProvSvc.UpdateAsync(provinceCode, req, CurrentUser)));
     [HttpDelete("ztemp-mst-provinces/{provinceCode}")]
     public async Task<IActionResult> DeleteZTempProvince(string provinceCode) => await ExecAsync(async () => { await ztempProvSvc.DeleteAsync(provinceCode); return Ok(new { deleted = provinceCode }); });
+
+    // 27. OrdSalesOrder.UpdateStatusHQ (FlagPmtDelayDone batch update trên Car_Car)
+    [HttpPost("ord-sales-orders/update-status-hq")]
+    public async Task<IActionResult> UpdateStatusHQ([FromBody] OrdSalesOrderUpdateStatusHqReq req) => await ExecAsync(async () => Ok(await ordStatusHqSvc.UpdateStatusHQAsync(req, CurrentUser)));
 
     private async Task<IActionResult> ExecAsync(Func<Task<IActionResult>> fn)
     {

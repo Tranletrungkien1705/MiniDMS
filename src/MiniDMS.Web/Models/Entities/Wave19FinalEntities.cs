@@ -1295,6 +1295,18 @@ public class SysUser : IOrgOwned
     [MaxLength(5)]
     public string? FlagOrdTCG { get; set; }
 
+    /// <summary>Mã đối tác (PartnerCode).</summary>
+    [MaxLength(60)]
+    public string? PartnerCode { get; set; }
+
+    /// <summary>Cờ tài khoản hội sở HQ 1/0 (FlagHQ).</summary>
+    [MaxLength(5)]
+    public string? FlagHQ { get; set; } = "0";
+
+    /// <summary>Mã phân vùng đại lý (ZoneCode).</summary>
+    [MaxLength(60)]
+    public string? ZoneCode { get; set; }
+
     public DateTime LogLUDTimeUTC { get; set; } = DateTime.UtcNow;
     [MaxLength(100)]
     public string? LogLUBy { get; set; }

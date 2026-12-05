@@ -5434,6 +5434,9 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecPosition\" varchar(150)",
             "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecDepartment\" varchar(150)",
             "ALTER TABLE minidms.\"RQBankingTransGrts\" ADD COLUMN IF NOT EXISTS \"GrtRecPersonAddress\" varchar(300)",
+            "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"PartnerCode\" varchar(60)",
+            "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"FlagHQ\" varchar(5)",
+            "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ZoneCode\" varchar(60)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
