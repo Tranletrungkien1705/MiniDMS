@@ -315,7 +315,7 @@ public class RptPmtPaymentDtlByDealerService(AppDbContext db) : IRptPmtPaymentDt
         var dEnd = (f.RptDateEnd ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
         var flagHtc = TurboBWave4ReportHelper.MapFlagHtc(f.FlagIsHTC);
 
-        var carQ = db.CarCars.AsNoTracking().Where(c => c.CreatedDate >= yearStart);
+        var carQ = db.CarCars.AsNoTracking().Where(c => c.CreatedDate >= yearStart && c.CarCancelDate == null);
         if (!string.IsNullOrWhiteSpace(f.DealerCodeInput))
         {
             var dc = f.DealerCodeInput.Trim();
@@ -335,9 +335,9 @@ public class RptPmtPaymentDtlByDealerService(AppDbContext db) : IRptPmtPaymentDt
             .Where(d => carIds.Contains(d.CarId) && d.Payment != null)
             .ToListAsync();
 
-        // Lọc ứng viên 1:1 theo Common.cs:8484-8519: PaymentStatus != "F" HOẶC max(PaymentEndDate) >= dEnd
+        // Lọc ứng viên 1:1 theo Common.cs:8484-8519: PaymentStatus != "F" HOẶC max(PaymentEndDate của PmtPayment.Finished) >= dEnd
         var pmtMaxEnd = pmtDtls
-            .Where(d => d.Payment!.PaymentEndDate.HasValue)
+            .Where(d => d.Payment!.PaymentStatus == CarCarConst.Stage.Finished && d.Payment.PaymentEndDate.HasValue)
             .GroupBy(d => d.CarId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Max(x => x.Payment!.PaymentEndDate!.Value), StringComparer.OrdinalIgnoreCase);
 
@@ -1392,9 +1392,24 @@ public class RptSaleBaoCaoTongHopGetService(AppDbContext db) : IRptSaleBaoCaoTon
             allDealers = allDealers.Where(d => string.Equals(d, dc, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
+        var prevDate = tDate.AddYears(-1);
+        var prevDateEnd = prevDate.AddDays(1).AddTicks(-1);
         var soldRetailCarIds = dealDtls
             .Where(d => d.Deal!.DealerCodeBuyer == null && (d.DeliveryStatus == "A" || d.DeliveryStatus == "F") && d.DeliveryDate <= endOfDay)
             .Select(d => d.CarId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var soldRetailBeforePrevYearIds = dealDtls
+            .Where(d => d.Deal!.DealerCodeBuyer == null && (d.DeliveryStatus == "A" || d.DeliveryStatus == "F") && d.DeliveryDate <= prevDateEnd)
+            .Select(d => d.CarId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var custCodesBcth = dealDtls
+            .Select(d => d.Deal!.CustomerCodeBuyer ?? d.Deal.CustomerCodeDriver)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var custMapBcth = custCodesBcth.Count == 0
+            ? new Dictionary<string, DlsDealerCustomer>(StringComparer.OrdinalIgnoreCase)
+            : await db.DlsDealerCustomers.AsNoTracking().Where(c => custCodesBcth.Contains(c.CustomerCode))
+                .GroupBy(c => c.CustomerCode).ToDictionaryAsync(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var rows = new List<Rpt_Sale_BaoCaoTongHopGetDto>();
         foreach (var dc in allDealers)
@@ -1411,13 +1426,25 @@ public class RptSaleBaoCaoTongHopGetService(AppDbContext db) : IRptSaleBaoCaoTon
                                              && (d.DeliveryStatus == "A" || d.DeliveryStatus == "F")).ToList();
 
             var doanhSoBanHang = dDlvs.Count(d => d.DeliveryOutDate >= monthStart && d.DeliveryOutDate <= endOfDay);
-            var banLe = dDeals.Count(d => d.Deal!.DealerCodeBuyer == null && d.DeliveryDate >= monthStart && d.DeliveryDate <= endOfDay);
+            var banLeDeals = dDeals.Where(d => d.Deal!.DealerCodeBuyer == null && d.DeliveryDate >= monthStart && d.DeliveryDate <= endOfDay).ToList();
+            var banLe = banLeDeals.Count;
+            var xeBanTaiTinh = banLeDeals.Count(d =>
+            {
+                var deal = d.Deal!;
+                var custCode = deal.CustomerCodeBuyer ?? deal.CustomerCodeDriver;
+                custMapBcth.TryGetValue(custCode ?? "", out var cust);
+                var dealerArea = deal.AreaNameDealer ?? zoneCode;
+                var cusArea = deal.AreaNameCus ?? cust?.ProvinceName ?? deal.BuyerProvince;
+                if (string.IsNullOrWhiteSpace(cusArea) || string.IsNullOrWhiteSpace(dealerArea)) return false;
+                return string.Equals(cusArea.Trim(), dealerArea.Trim(), StringComparison.OrdinalIgnoreCase);
+            });
             var banNgang = dDeals.Count(d => !string.IsNullOrWhiteSpace(d.Deal!.DealerCodeBuyer) && d.DeliveryDate >= monthStart && d.DeliveryDate <= endOfDay);
             var muaNgang = dealDtls.Count(d => string.Equals(d.Deal!.DealerCodeBuyer, dc, StringComparison.OrdinalIgnoreCase) && d.DeliveryDate >= monthStart && d.DeliveryDate <= endOfDay);
             var banTaxi = dDeals.Count(d => (d.Deal!.SalesType ?? "").Contains("TAXI", StringComparison.OrdinalIgnoreCase) && d.DeliveryDate >= monthStart && d.DeliveryDate <= endOfDay);
             var doanhSoTtc = dCars.Count(c => c.TTCStatus == "1" && c.CreatedDate >= monthStart && c.CreatedDate <= endOfDay);
             var tvbh = salesmen.Count(s => string.Equals(s.DealerCode, dc, StringComparison.OrdinalIgnoreCase));
             var tonKho = dCars.Count(c => c.FlagActive == "1" && c.CarCancelType == CarCarConst.CancelType.NONE && c.DeliveryStatus == CarCarConst.Stage.Approved && !soldRetailCarIds.Contains(c.CarId));
+            var tonKhoNamTruoc = dCars.Count(c => c.FlagActive == "1" && c.CarCancelType == CarCarConst.CancelType.NONE && c.CreatedDate <= prevDateEnd && c.DeliveryStatus == CarCarConst.Stage.Approved && !soldRetailBeforePrevYearIds.Contains(c.CarId));
             var boTon = dCars.Count(c => c.FlagActive == "1" && c.CarCancelType == CarCarConst.CancelType.NONE && c.DeliveryStatus != CarCarConst.Stage.Approved && c.DeliveryStatus != CarCarConst.Stage.Finished);
             var nhapKhoHtc = dCars.Count(c => c.FlagActive == "1" && c.CreatedDate >= monthStart && c.CreatedDate <= endOfDay);
             var chuaGiaoHd = contracts.Where(ct => string.Equals(ct.DealerCode, dc, StringComparison.OrdinalIgnoreCase) && ct.DlrCtrStatus != DlrContractConst.Status.Cancel)
@@ -1439,14 +1466,14 @@ public class RptSaleBaoCaoTongHopGetService(AppDbContext db) : IRptSaleBaoCaoTon
                 Sale_BanXeTaxi = banTaxi,
                 Sale_BanNgang = banNgang,
                 Sale_DoanhSoTTC = doanhSoTtc,
-                Sale_XeBanTaiTinh = banLe,
+                Sale_XeBanTaiTinh = xeBanTaiTinh,
                 Sale_TVBH = tvbh,
                 Sale_TonKho = tonKho,
                 Sale_XeChuaGiaoTrongHD = chuaGiaoHd,
                 Sale_BOTon = boTon,
                 Sale_NhapKhoHTC = nhapKhoHtc,
                 Sale_MuaNgang = muaNgang,
-                Sale_TonKhoNamTruoc = 0,
+                Sale_TonKhoNamTruoc = tonKhoNamTruoc,
                 Sale_DoanhSoBanHangNamTruoc = dsNamTruoc,
                 Sale_DoanhSoBanHangThangTruoc = dsThangTruoc,
                 Sale_TonKho6Thang = ton6Thang,
@@ -1513,6 +1540,7 @@ public class RptSalesBalanceOrderService(AppDbContext db) : IRptSalesBalanceOrde
         var piDtls = await db.OrdPerformanceInvoiceDetails.AsNoTracking().ToListAsync();
         var bplDtls = await db.BplBusinessPlanDetails.AsNoTracking().ToListAsync();
         var ords = await db.OrdSalesOrderRootDetails.AsNoTracking().Include(o => o.SalesOrderRoot).ToListAsync();
+        var contractsSbo = await db.DlrContracts.AsNoTracking().Include(c => c.Details).Where(c => c.DlrCtrStatus != DlrContractConst.Status.Cancel).ToListAsync();
 
         var shippedVins = dlvDtls.Where(d => !string.IsNullOrWhiteSpace(d.DeliveryVIN)).Select(d => d.DeliveryVIN!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var soldCarIds = dealDtls.Where(d => d.DeliveryStatus == "A" || d.DeliveryStatus == "F").Select(d => d.CarId).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1529,20 +1557,42 @@ public class RptSalesBalanceOrderService(AppDbContext db) : IRptSalesBalanceOrde
 
         var curMonthStr = refDate.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var nextMonthStr = refDate.AddMonths(1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var prevMonthStart = monthStart.AddMonths(-1);
+        var prevMonthEnd = monthStart.AddTicks(-1);
+        var daysInMonth = DateTime.DaysInMonth(refDate.Year, refDate.Month);
 
         var details = new List<Rpt_SalesBalanceOrderDtlDto>();
+        var salesMonthAgoMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var sp in specs)
         {
             var htcStock = vins.Count(v => string.Equals(v.ActualSpec ?? v.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && !shippedVins.Contains(v.VIN));
             var dlStock = cars.Count(c => string.Equals(c.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && c.DeliveryStatus == CarCarConst.Stage.Approved && !soldCarIds.Contains(c.CarId));
             var boBal = cars.Count(c => string.Equals(c.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && c.DeliveryStatus != CarCarConst.Stage.Approved && c.DeliveryStatus != CarCarConst.Stage.Finished);
             var soldInMonth = dealDtls.Count(d => string.Equals(d.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && d.DeliveryDate >= monthStart && d.DeliveryDate <= endDay);
+            var soldPrevMonth = dealDtls.Count(d => string.Equals(d.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && d.DeliveryDate >= prevMonthStart && d.DeliveryDate <= prevMonthEnd);
             var sold12M = dealDtls.Count(d => string.Equals(d.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && d.DeliveryDate >= refDate.AddMonths(-12) && d.DeliveryDate <= endDay);
             var planNow = piDtls.Where(p => string.Equals(p.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && p.ProductionMonth == curMonthStr).Sum(p => p.Quantity);
             var planNext = piDtls.Where(p => string.Equals(p.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && p.ProductionMonth == nextMonthStr).Sum(p => p.Quantity);
             var ordAppr = ords.Where(o => string.Equals(o.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && (o.SalesOrderRoot?.SORStatus == OrdSalesOrderRootConst.Status.Approved || o.SalesOrderRoot?.SORStatus == OrdSalesOrderRootConst.Status.Finished)).Sum(o => o.Approved2Quantity);
             var rtlTarget = bplDtls.Where(b => string.Equals(b.ModelCode, sp.ModelCode, StringComparison.OrdinalIgnoreCase)).Sum(b => b.Rtl_QtyM);
             var wsTarget = bplDtls.Where(b => string.Equals(b.ModelCode, sp.ModelCode, StringComparison.OrdinalIgnoreCase)).Sum(b => b.Ord_QtyM);
+
+            var spContracts = contractsSbo.SelectMany(ct => ct.Details.Where(dtl => string.Equals(dtl.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase)).Select(dtl => (ct.CreatedDate, dtl))).ToList();
+            var phatSinhTrongKy = spContracts.Where(x => x.CreatedDate >= monthStart && x.CreatedDate <= endDay).Sum(x => x.dtl.Qty);
+            var phatSinhCungKy = spContracts.Where(x => x.CreatedDate >= prevMonthStart && x.CreatedDate <= prevMonthEnd).Sum(x => x.dtl.Qty);
+            var tonCuoiChuaGiao = spContracts.Sum(x => Math.Max(0, x.dtl.Qty - x.dtl.QtyCancel - x.dtl.QtyDelivery));
+
+            var contractGrowth = phatSinhCungKy == 0 ? 0m : Math.Round((decimal)phatSinhTrongKy / phatSinhCungKy - 1m, 4);
+            var salesGrowth = soldPrevMonth == 0 ? 0m : Math.Round((decimal)soldInMonth / soldPrevMonth - 1m, 4);
+            var progressContract = actualFlagMonth == "1"
+                ? (decimal)phatSinhTrongKy
+                : (refDate.Day <= 1 ? 0m : Math.Round((decimal)phatSinhTrongKy / (refDate.Day - 1) * daysInMonth, 2));
+            var progressSales = actualFlagMonth == "1"
+                ? (decimal)soldInMonth
+                : (refDate.Day <= 1 ? 0m : Math.Round((decimal)soldInMonth / (refDate.Day - 1) * daysInMonth, 2));
+
+            var salesMonthAgo = actualFlagMonth == "1" ? soldInMonth : soldPrevMonth;
+            salesMonthAgoMap[sp.SpecCode] = salesMonthAgo;
 
             var avg12 = sold12M / 12m;
             var balHtcHtmv = htcStock;
@@ -1558,12 +1608,16 @@ public class RptSalesBalanceOrderService(AppDbContext db) : IRptSalesBalanceOrde
                 QtyBlance_HTC = htcStock,
                 QtyBlance_HTMV = 0,
                 QtyBalance_DL = dlStock,
+                TonCuoiChuaGiao = tonCuoiChuaGiao,
+                PHATSINHTRONGKY = phatSinhTrongKy,
+                PHATSINHCUNGKY = phatSinhCungKy,
                 Qty_BOBalance = boBal,
                 Total_SpecOrder = ordAppr,
                 QTYPLAN_Now = planNow,
                 QTYPLAN_Next = planNext,
                 QtyLXX_HTC = dlvDtls.Count(d => string.Equals(d.SpecCode, sp.SpecCode, StringComparison.OrdinalIgnoreCase) && d.DeliveryOutDate >= monthStart && d.DeliveryOutDate <= endDay),
                 Total_QtyMN = soldInMonth,
+                Total_QtyMAG = soldPrevMonth,
                 QtySold = soldInMonth,
                 Sum_Sales12M = sold12M,
                 Avg_Sales12M = Math.Round(avg12, 2),
@@ -1574,7 +1628,11 @@ public class RptSalesBalanceOrderService(AppDbContext db) : IRptSalesBalanceOrde
                 TotalBalance_Avg_Sales12M = avg12 != 0m ? Math.Round(balAll / avg12, 2) : balAll,
                 TotalPG = totalPg,
                 TotalPG_Avg_Sales12M = avg12 != 0m ? Math.Round(totalPg / avg12, 2) : totalPg,
-                ProGress_Sales = soldInMonth,
+                Contract_Growth = contractGrowth,
+                Sales_Growth = salesGrowth,
+                ProGress_Contract = progressContract,
+                ProGress_Sales = progressSales,
+                Sold_BalanceContract = tonCuoiChuaGiao + soldInMonth,
                 Total_BalanceDL = dlStock + rtlTarget + wsTarget,
                 Total_BalanceHTC = balHtcHtmv + planNow - wsTarget,
                 Total_BalanceALL = dlStock + rtlTarget + balHtcHtmv + planNow,
@@ -1587,13 +1645,18 @@ public class RptSalesBalanceOrderService(AppDbContext db) : IRptSalesBalanceOrde
 
         var sumBalAll = details.Sum(d => (decimal)d.QtyBalanceHTC_HTMV_DL);
         var sumSales12 = details.Sum(d => (decimal)d.Sum_Sales12M);
+        var sumSalesMonthAgo = details.Sum(d => (decimal)salesMonthAgoMap.GetValueOrDefault(d.SpecCode));
         var sumPg = details.Sum(d => (decimal)d.TotalPG);
         foreach (var d in details)
         {
+            var salesMonthAgo = (decimal)salesMonthAgoMap.GetValueOrDefault(d.SpecCode);
             d.BalanceRate = sumBalAll != 0m ? Math.Round(d.QtyBalanceHTC_HTMV_DL / sumBalAll, 4) : 0m;
             d.SalesRate_11M = sumSales12 != 0m ? Math.Round(d.Sum_Sales12M / sumSales12, 4) : 0m;
+            d.SalesRate_1M = sumSalesMonthAgo != 0m ? Math.Round(salesMonthAgo / sumSalesMonthAgo, 4) : 0m;
             d.PlanRate = sumPg != 0m ? Math.Round(d.TotalPG / sumPg, 4) : 0m;
-            d.SalesRate = Math.Round(d.SalesRate_11M * 0.4m + d.SalesRate_1M * 0.6m, 4);
+            d.SalesRate = (sumSales12 != 0m && sumSalesMonthAgo != 0m)
+                ? Math.Round(d.SalesRate_11M * 0.4m + d.SalesRate_1M * 0.6m, 4)
+                : 0m;
         }
 
         var master = new Rpt_SalesBalanceOrderDto
@@ -1714,11 +1777,23 @@ public class RptSalesCtmCare01Service(AppDbContext db) : IRptSalesCtmCare01Servi
             : await db.CarVins.AsNoTracking().Where(v => vins.Contains(v.VIN))
                 .GroupBy(v => v.VIN).ToDictionaryAsync(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        var drvCodes = dtls.Select(d => d.Deal!.CustomerCodeDriver).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct().ToList();
-        var custMap = drvCodes.Count == 0
+        var custCodes = dtls
+            .Select(d => d.Deal!.CustomerCodeBuyer ?? d.Deal.CustomerCodeDriver)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!)
+            .Distinct()
+            .ToList();
+        var custMap = custCodes.Count == 0
             ? new Dictionary<string, DlsDealerCustomer>(StringComparer.OrdinalIgnoreCase)
-            : await db.DlsDealerCustomers.AsNoTracking().Where(c => drvCodes.Contains(c.CustomerCode))
+            : await db.DlsDealerCustomers.AsNoTracking().Where(c => custCodes.Contains(c.CustomerCode))
                 .GroupBy(c => c.CustomerCode).ToDictionaryAsync(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var staffByDealer = (await db.BplBusinessPlans.AsNoTracking()
+            .Where(b => !string.IsNullOrWhiteSpace(b.HTCStaffInCharge))
+            .OrderByDescending(b => b.LogLUDateTime)
+            .ToListAsync())
+            .GroupBy(b => b.DealerCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().HTCStaffInCharge!, StringComparer.OrdinalIgnoreCase);
 
         var areaMap = await TurboBWave4ReportHelper.BuildDealerAreaMapAsync(db);
         var zoneFilter = string.IsNullOrWhiteSpace(f.ZoneCode) ? null : f.ZoneCode.Trim();
@@ -1731,8 +1806,9 @@ public class RptSalesCtmCare01Service(AppDbContext db) : IRptSalesCtmCare01Servi
             var vinStr = cc?.VIN ?? d.VIN;
             CarVin? cv = null;
             if (!string.IsNullOrWhiteSpace(vinStr)) vinMap.TryGetValue(vinStr, out cv);
-            DlsDealerCustomer? drv = null;
-            if (!string.IsNullOrWhiteSpace(deal.CustomerCodeDriver)) custMap.TryGetValue(deal.CustomerCodeDriver, out drv);
+            DlsDealerCustomer? cust = null;
+            var custKey = deal.CustomerCodeBuyer ?? deal.CustomerCodeDriver;
+            if (!string.IsNullOrWhiteSpace(custKey)) custMap.TryGetValue(custKey, out cust);
 
             var zoneCode = areaMap.TryGetValue(deal.DealerCode, out var z) ? z : TurboBWave4ReportHelper.AreaFromDealerPrefix(deal.DealerCode);
             if (zoneFilter != null && !string.Equals(zoneCode, zoneFilter, StringComparison.OrdinalIgnoreCase)) continue;
@@ -1774,13 +1850,14 @@ public class RptSalesCtmCare01Service(AppDbContext db) : IRptSalesCtmCare01Servi
                 CV_KEYNO = cv?.KeyNo,
                 ACTUALSPEC = cv?.ActualSpec ?? d.ActualSpec,
                 SERIALNO = cv?.SerialNo,
-                DLSDC_DRIVER_PROVINCECODE = drv?.ProvinceCode,
+                DLSDC_DRIVER_PROVINCECODE = cust?.ProvinceCode,
                 AREANAMECUS = deal.AreaNameCus,
                 AREANAMEDEALER = deal.AreaNameDealer,
+                HTCSTAFFINCHARGE = staffByDealer.GetValueOrDefault(deal.DealerCode),
                 CC_UNITPRICEACTUAL = cc?.UnitPriceActual ?? d.UnitPrice,
                 SPECDESCRIPTION = d.SpecDescription ?? cc?.SpecDescription,
                 AC_SPECDESCRIPTION = cv?.InvoiceSpecName ?? d.SpecDescription,
-                PROVINCENAME = drv?.ProvinceName ?? deal.DriverProvince,
+                PROVINCENAME = cust?.ProvinceName ?? deal.BuyerProvince ?? deal.DriverProvince,
                 ZONECODE = zoneCode,
                 ZONENAME = zoneCode switch { "MB" => "Miền Bắc", "MT" => "Miền Trung", "MN" => "Miền Nam", _ => zoneCode },
                 CTRCARID = d.CtrCarId
