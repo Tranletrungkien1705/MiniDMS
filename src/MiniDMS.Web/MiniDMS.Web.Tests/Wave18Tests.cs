@@ -90,20 +90,23 @@ public class Wave18Tests
         await rtSvc.DeleteAsync("D%1", "M1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => rtSvc.DeleteAsync("D%1", "M1"))).StatusCode);
 
-        // 5. MstOrgCKS (+ Approve / Cancel)
-        await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "C1", EffDTimeStart = "2026-12-31", EffDTimeEnd = "2026-01-01" }, "u1"));
-        await ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKS%1", OrgCKSOrg = "VNPT", MST = "010123", FlagActive = "0" }, "u1");
-        await ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKSX1", OrgCKSOrg = "BKAV", FlagActive = "0" }, "u1");
-        Assert.Single((await ckSvc.SearchAsync(new MstOrgCKSFilter { KeyWord = "CKS%1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKS%1" }, "u1"))).StatusCode);
-        var ckApp = await ckSvc.ApproveAsync("D1", "CKS%1", "u2");
+        // 5. MstOrgCKS (+ regex OrgCKSNumber + Force FlagActive="0" + Update guard FlagActive=="0" + Tx Approve/Cancel)
+        await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "C1", OrgCKSOrg = "VNPT", EffDTimeStart = "2026-12-31", EffDTimeEnd = "2026-01-01", Subject = "CN=Test" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKS%BAD", OrgCKSOrg = "VNPT", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2027-01-01", Subject = "CN=Test" }, "u1"));
+        await ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKS-101", OrgCKSOrg = "VNPT", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2027-01-01", Subject = "CN=DL01", MST = "010123", FlagActive = "1" }, "u1");
+        await ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKSX1", OrgCKSOrg = "BKAV", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2027-01-01", Subject = "CN=DL02" }, "u1");
+        Assert.Single((await ckSvc.SearchAsync(new MstOrgCKSFilter { KeyWord = "CKS-101" })).Items);
+        Assert.Equal("0", (await ckSvc.GetByCodeAsync("D1", "CKS-101"))!.FlagActive);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.CreateAsync(new MstOrgCKSCreateReq { DealerCode = "D1", OrgCKSNumber = "CKS-101", OrgCKSOrg = "VNPT", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2027-01-01", Subject = "CN=DL01" }, "u1"))).StatusCode);
+        var ckApp = await ckSvc.ApproveAsync("D1", "CKS-101", "u2");
         Assert.Equal("1", ckApp.FlagActive);
-        var ckCan = await ckSvc.CancelAsync("D1", "CKS%1", "u2");
+        await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.UpdateAsync("D1", "CKS-101", new MstOrgCKSUpdateReq { OrgCKSOrg = "DeniedWhileActive" }, "u2"));
+        var ckCan = await ckSvc.CancelAsync("D1", "CKS-101", "u2");
         Assert.Equal("0", ckCan.FlagActive);
-        var ckUpd = await ckSvc.UpdateAsync("D1", "CKS%1", new MstOrgCKSUpdateReq { OrgCKSOrg = "Viettel-CA" }, "u2");
+        var ckUpd = await ckSvc.UpdateAsync("D1", "CKS-101", new MstOrgCKSUpdateReq { OrgCKSOrg = "Viettel-CA" }, "u2");
         Assert.Equal("010123", ckUpd.MST);
-        await ckSvc.DeleteAsync("D1", "CKS%1");
-        Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.DeleteAsync("D1", "CKS%1"))).StatusCode);
+        await ckSvc.DeleteAsync("D1", "CKS-101");
+        Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ckSvc.DeleteAsync("D1", "CKS-101"))).StatusCode);
 
         // 6. MstParamPDI
         await Assert.ThrowsAsync<CarDomainException>(() => pdSvc.CreateAsync(new MstParamPDICreateReq { ParamCode = "P1", ParamValue = "abc" }, "u1"));
@@ -143,8 +146,9 @@ public class Wave18Tests
         await ptSvc.DeleteAsync("PT%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ptSvc.DeleteAsync("PT%1"))).StatusCode);
 
-        // 8. MstPaymentTerm (+ Details + Dealers + Seq + Tx)
+        // 8. MstPaymentTerm (+ Details + Dealers + TableBlank/SpecOverlap guards + Seq + Tx)
         await Assert.ThrowsAsync<CarDomainException>(() => tmSvc.CreateAsync(new MstPaymentTermCreateReq { PMTermNo = "T1", EffectiveDateFrom = "2026-12-01", EffectiveDateTo = "2026-01-01" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => tmSvc.CreateAsync(new MstPaymentTermCreateReq { PMTermNo = "T-BLANK", EffectiveDateFrom = "2026-01-01", EffectiveDateTo = "2026-12-31" }, "u1"));
         var seq = await tmSvc.GetSeqForPMTermNoAsync();
         Assert.StartsWith("PT-", seq);
         await tmSvc.CreateAsync(new MstPaymentTermCreateReq
@@ -154,9 +158,25 @@ public class Wave18Tests
             Details = [new MstPaymentTermDetailInput { ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", FlagDepositPmt = "1" }],
             Dealers = [new MstPaymentTermDealerInput { DealerCode = "DL001" }]
         }, "u1");
-        await tmSvc.CreateAsync(new MstPaymentTermCreateReq { PMTermNo = "PTX1", EffectiveDateFrom = "2026-01-01", EffectiveDateTo = "2026-12-31" }, "u1");
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => tmSvc.CreateAsync(new MstPaymentTermCreateReq
+        {
+            PMTermNo = "PT-OVERLAP", EffectiveDateFrom = "2026-06-01", EffectiveDateTo = "2026-09-30",
+            Details = [new MstPaymentTermDetailInput { ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01" }],
+            Dealers = [new MstPaymentTermDealerInput { DealerCode = "DL001" }]
+        }, "u1"))).StatusCode);
+        await tmSvc.CreateAsync(new MstPaymentTermCreateReq
+        {
+            PMTermNo = "PTX1", EffectiveDateFrom = "2026-01-01", EffectiveDateTo = "2026-12-31",
+            Details = [new MstPaymentTermDetailInput { ModelCode = "BN7I-CKD", SpecCode = "BN7I-HIGH-01", FlagDepositPmt = "1" }],
+            Dealers = [new MstPaymentTermDealerInput { DealerCode = "DL002" }]
+        }, "u1");
         Assert.Single((await tmSvc.SearchAsync(new MstPaymentTermFilter { KeyWord = "PT%1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => tmSvc.CreateAsync(new MstPaymentTermCreateReq { PMTermNo = "PT%1", EffectiveDateFrom = "2026-01-01", EffectiveDateTo = "2026-12-31" }, "u1"))).StatusCode);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => tmSvc.CreateAsync(new MstPaymentTermCreateReq
+        {
+            PMTermNo = "PT%1", EffectiveDateFrom = "2026-01-01", EffectiveDateTo = "2026-12-31",
+            Details = [new MstPaymentTermDetailInput { ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01" }],
+            Dealers = [new MstPaymentTermDealerInput { DealerCode = "DL001" }]
+        }, "u1"))).StatusCode);
         var tmUpd = await tmSvc.UpdateAsync("PT%1", new MstPaymentTermUpdateReq { GuaranteeDays = 60 }, "u2");
         Assert.Single(tmUpd.Details);
         Assert.Single(tmUpd.Dealers);
@@ -205,6 +225,9 @@ public class Wave18Tests
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => poSvc.CreateAsync(new MstPortCreateReq { PortCode = "PO_1", PortName = "Dup", ProvinceCode = "HP", PortType = "SEA" }, "u1"))).StatusCode);
         var poUpd = await poSvc.UpdateAsync("PO_1", new MstPortUpdateReq { PortName = "Cảng Tân Vũ" }, "u2");
         Assert.Equal("Đình Vũ", poUpd.PortAddress);
+        db.CtPackingLists.Add(new CtPackingList { PackingListNo = "PL-INUSE", LCNo = "LC-1", PortCode = "POX1" });
+        await db.SaveChangesAsync();
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => poSvc.DeleteAsync("POX1"))).StatusCode);
         await poSvc.DeleteAsync("PO_1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => poSvc.DeleteAsync("PO_1"))).StatusCode);
 
@@ -255,14 +278,20 @@ public class Wave18Tests
         await qulSvc.DeleteAsync("QL_1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => qulSvc.DeleteAsync("QL_1"))).StatusCode);
 
-        // 16. MstQuota (+ GetForUpgradeOrder + QtyCondition == 1 guard)
-        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 2, QtyPromotion = 1, SOApprDateFrom = "2026-01-01", SOApprDateTo = "2026-12-31" }, "u1"));
-        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = "2026-12-31", SOApprDateTo = "2026-01-01" }, "u1"));
-        await qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QT%1", DealerCode = "D1", QuotaName = "Nâng cấp", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 2, SOApprDateFrom = "2026-01-01", SOApprDateTo = "2026-12-31" }, "u1");
-        await qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QTX1", DealerCode = "D1", QuotaName = "Khác", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = "2026-01-01", SOApprDateTo = "2026-12-31" }, "u1");
+        // 16. MstQuota (+ SpecCondition!=Promotion + DateFrom<=SysDate + DateRangeOverlap + MngQuota side-effect)
+        var pastFrom = DateTime.UtcNow.AddDays(-10).ToString("yyyy-MM-dd");
+        var futureFrom = DateTime.UtcNow.AddDays(5).ToString("yyyy-MM-dd");
+        var futureTo = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd");
+        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S1", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = pastFrom, SOApprDateTo = futureTo }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = futureFrom, SOApprDateTo = futureTo }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 2, QtyPromotion = 1, SOApprDateFrom = pastFrom, SOApprDateTo = futureTo }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "Q1", DealerCode = "D1", QuotaName = "N", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = "2026-02-01", SOApprDateTo = "2025-01-01" }, "u1"));
+        await qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QT%1", DealerCode = "D1", QuotaName = "Nâng cấp", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 2, SOApprDateFrom = pastFrom, SOApprDateTo = futureTo }, "u1");
+        Assert.True(await db.MngQuotas.AsNoTracking().AnyAsync(x => x.DealerCode == "D1" && x.SpecCode == "S2"));
+        await qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QTX1", DealerCode = "D2", QuotaName = "Khác", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = pastFrom, SOApprDateTo = futureTo }, "u1");
         Assert.Single((await qtSvc.SearchAsync(new MstQuotaFilter { KeyWord = "QT%1" })).Items);
-        Assert.Equal(2, (await qtSvc.GetForUpgradeOrderAsync("D1", "M1", "S1")).Count);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QT%1", DealerCode = "D1", QuotaName = "Dup", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = "2026-01-01", SOApprDateTo = "2026-12-31" }, "u1"))).StatusCode);
+        Assert.Single((await qtSvc.GetForUpgradeOrderAsync("D1", "M1", "S1")));
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => qtSvc.CreateAsync(new MstQuotaCreateReq { QuotaCode = "QT%1", DealerCode = "D1", QuotaName = "Dup", ModelCondition = "M1", ModelPromotion = "M1", SpecCodeCondition = "S1", SpecCodePromotion = "S2", QtyCondition = 1, QtyPromotion = 1, SOApprDateFrom = pastFrom, SOApprDateTo = futureTo }, "u1"))).StatusCode);
         var qtUpd = await qtSvc.UpdateAsync("QT%1", "D1", new MstQuotaUpdateReq { QtyPromotion = 5 }, "u2");
         Assert.Equal("Nâng cấp", qtUpd.QuotaName);
         Assert.Equal(5, qtUpd.QtyPromotion);

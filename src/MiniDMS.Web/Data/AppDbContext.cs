@@ -298,6 +298,37 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<MstSourceInvoice> MstSourceInvoices => Set<MstSourceInvoice>();
     public DbSet<MstStorage> MstStorages => Set<MstStorage>();
 
+    // Wave 19 FINAL-A: 26 controller phi-Rpt* cuối cùng (29 thực thể EF)
+    public DbSet<MstStorageAreaRate> MstStorageAreaRates => Set<MstStorageAreaRate>();
+    public DbSet<MstStorageGlobal> MstStorageGlobals => Set<MstStorageGlobal>();
+    public DbSet<MstSysConfigInvoice> MstSysConfigInvoices => Set<MstSysConfigInvoice>();
+    public DbSet<MstTCGCarPrice> MstTCGCarPrices => Set<MstTCGCarPrice>();
+    public DbSet<MstTCGCarSalePrice> MstTCGCarSalePrices => Set<MstTCGCarSalePrice>();
+    public DbSet<MstTraining> MstTrainings => Set<MstTraining>();
+    public DbSet<MstTrainingDtl> MstTrainingDtls => Set<MstTrainingDtl>();
+    public DbSet<MstTranspFeeVer> MstTranspFeeVers => Set<MstTranspFeeVer>();
+    public DbSet<MstTranspFee> MstTranspFees => Set<MstTranspFee>();
+    public DbSet<MstTransporter> MstTransporters => Set<MstTransporter>();
+    public DbSet<MstTransporterCar> MstTransporterCars => Set<MstTransporterCar>();
+    public DbSet<MstTransporterDriver> MstTransporterDrivers => Set<MstTransporterDriver>();
+    public DbSet<MstUnitPriceAVN> MstUnitPriceAVNs => Set<MstUnitPriceAVN>();
+    public DbSet<MstUnitPriceGPS> MstUnitPriceGPSs => Set<MstUnitPriceGPS>();
+    public DbSet<MstUPAVMSpec> MstUPAVMSpecs => Set<MstUPAVMSpec>();
+    public DbSet<MstVINProductionYearActual> MstVINProductionYearActuals => Set<MstVINProductionYearActual>();
+    public DbSet<MstWarrantyExpires> MstWarrantyExpiress => Set<MstWarrantyExpires>();
+    public DbSet<MstWSPriceGroup> MstWSPriceGroups => Set<MstWSPriceGroup>();
+    public DbSet<MstWSPriceGroupProvince> MstWSPriceGroupProvinces => Set<MstWSPriceGroupProvince>();
+    public DbSet<MstZone> MstZones => Set<MstZone>();
+    public DbSet<MMSMstCarColor> MMSMstCarColors => Set<MMSMstCarColor>();
+    public DbSet<MMSMstCarModel> MMSMstCarModels => Set<MMSMstCarModel>();
+    public DbSet<MMSMstCarSpec> MMSMstCarSpecs => Set<MMSMstCarSpec>();
+    public DbSet<MMSMstMnfPlOrderType> MMSMstMnfPlOrderTypes => Set<MMSMstMnfPlOrderType>();
+    public DbSet<SysGroup> SysGroups => Set<SysGroup>();
+    public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
+    public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
+    public DbSet<SysUser> SysUsers => Set<SysUser>();
+    public DbSet<ZTempMstProvince> ZTempMstProvinces => Set<ZTempMstProvince>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minidms");
@@ -2458,6 +2489,169 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<MstStorage>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.StorageCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // Wave 19 FINAL-A
+        b.Entity<MstStorageAreaRate>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageCode, x.ModelCode, x.SpecCode, x.ColorExtCode }).IsUnique();
+            e.Property(x => x.MBTVal).HasPrecision(18, 4);
+            e.Property(x => x.MBVal).HasPrecision(18, 4);
+            e.Property(x => x.MTVal).HasPrecision(18, 4);
+            e.Property(x => x.MNVal).HasPrecision(18, 4);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstStorageGlobal>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageCode, x.ModelCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstSysConfigInvoice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTCGCarPrice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SOType, x.SpecCode, x.EffectiveDate }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTCGCarSalePrice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SpecCode }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTraining>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TrainingCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.TrainingUserCode }).IsUnique();
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.MstTrainingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTrainingDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TrainingDtlCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.TrainingCode, x.SMHyundaiCode, x.OrganizeDate }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTranspFeeVer>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TFVCode }).IsUnique();
+            e.HasMany(x => x.Details).WithOne(d => d.Version).HasForeignKey(d => d.MstTranspFeeVerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTranspFee>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TFVCode, x.ProvinceCodeFrom, x.DistrictCodeFrom, x.ProvinceCodeTo, x.DistrictCodeTo, x.TransporterCode, x.ModelCode }).IsUnique();
+            e.Property(x => x.ValFee).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTransporter>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TransporterCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTransporterCar>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TransporterCode, x.PlateNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstTransporterDriver>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TransporterCode, x.DriverId }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstUnitPriceAVN>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.AVNCode }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstUnitPriceGPS>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ContractNo }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstUPAVMSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.AVMCode, x.SpecCode }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstVINProductionYearActual>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.AssemblyStatus, x.VINCharacters }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstWarrantyExpires>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ModelCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstWSPriceGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.WSPriceGroupCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstWSPriceGroupProvince>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.WSPriceGroupCode, x.ProvinceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstZone>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ZoneCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MMSMstCarColor>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ModelCode, x.ColorCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MMSMstCarModel>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ModelCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MMSMstCarSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SpecCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MMSMstMnfPlOrderType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrdType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<SysGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique();
+            e.HasMany(x => x.Accesses).WithOne(d => d.Group).HasForeignKey(d => d.SysGroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.UsersInGroup).WithOne(d => d.Group).HasForeignKey(d => d.SysGroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<SysAccess>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<SysUserInGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<SysUser>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ZTempMstProvince>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ProvinceCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

@@ -1,0 +1,14 @@
+@using MiniDMS.Models.Entities
+@model SysGroup
+@{ ViewData["Title"] = "Chi tiết Nhóm quyền người dùng"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Nhóm quyền người dùng <span class="font-monospace text-primary">#@Model.Id</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 SysGroupController.cs — Sys_Group</small></h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Sửa</a>
+        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="groupCode" value="@Model.GroupCode" /><button type="submit" class="btn btn-danger btn-sm">Xóa</button></form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
+    <div class="col-md-4"><strong>Mã nhóm:</strong> @Model.GroupCode</div><div class="col-md-4"><strong>Tên nhóm:</strong> @Model.GroupName</div><div class="col-md-4"><strong>Loại ĐV:</strong> @Model.BizUserType</div><div class="col-md-4"><strong>Partner:</strong> @Model.PartnerCode</div><div class="col-md-4"><strong>MST:</strong> @Model.MST</div><div class="col-md-4"><strong>Số đối tượng:</strong> @Model.Accesses.Count</div><div class="col-md-4"><strong>Số thành viên:</strong> @Model.UsersInGroup.Count</div><div class="col-md-4"><strong>Hoạt động:</strong> @Model.FlagActive</div><div class="col-md-4"><strong>Cập nhật bởi:</strong> @Model.LogLUBy</div>
+</div></div>

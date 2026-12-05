@@ -264,6 +264,33 @@ builder.Services.AddScoped<IMstSalesPolicyService, MstSalesPolicyService>();
 builder.Services.AddScoped<IMstSettingRunJobService, MstSettingRunJobService>();
 builder.Services.AddScoped<IMstSourceInvoiceService, MstSourceInvoiceService>();
 builder.Services.AddScoped<IMstStorageService, MstStorageService>();
+// Wave 19 FINAL-A Services (26 non-Rpt* controllers cuối cùng):
+builder.Services.AddScoped<IMstStorageAreaRateService, MstStorageAreaRateService>();
+builder.Services.AddScoped<IMstStorageGlobalService, MstStorageGlobalService>();
+builder.Services.AddScoped<IMstSysConfigInvoiceService, MstSysConfigInvoiceService>();
+builder.Services.AddScoped<IMstTCGCarPriceService, MstTCGCarPriceService>();
+builder.Services.AddScoped<IMstTCGCarSalePriceService, MstTCGCarSalePriceService>();
+builder.Services.AddScoped<IMstTrainingService, MstTrainingService>();
+builder.Services.AddScoped<IMstTrainingDtlService, MstTrainingDtlService>();
+builder.Services.AddScoped<IMstTranspFeeService, MstTranspFeeService>();
+builder.Services.AddScoped<IMstTransporterService, MstTransporterService>();
+builder.Services.AddScoped<IMstTransporterCarService, MstTransporterCarService>();
+builder.Services.AddScoped<IMstTransporterDriverService, MstTransporterDriverService>();
+builder.Services.AddScoped<IMstUnitPriceAVNService, MstUnitPriceAVNService>();
+builder.Services.AddScoped<IMstUnitPriceGPSService, MstUnitPriceGPSService>();
+builder.Services.AddScoped<IMstUPAVMSpecService, MstUPAVMSpecService>();
+builder.Services.AddScoped<IMstVINProductionYearActualService, MstVINProductionYearActualService>();
+builder.Services.AddScoped<IMstWarrantyExpiresService, MstWarrantyExpiresService>();
+builder.Services.AddScoped<IMstWSPriceGroupService, MstWSPriceGroupService>();
+builder.Services.AddScoped<IMstWSPriceGroupProvinceService, MstWSPriceGroupProvinceService>();
+builder.Services.AddScoped<IMstZoneService, MstZoneService>();
+builder.Services.AddScoped<IMMSMstCarColorService, MMSMstCarColorService>();
+builder.Services.AddScoped<IMMSMstCarModelService, MMSMstCarModelService>();
+builder.Services.AddScoped<IMMSMstCarSpecService, MMSMstCarSpecService>();
+builder.Services.AddScoped<IMMSMstMnfPlOrderTypeService, MMSMstMnfPlOrderTypeService>();
+builder.Services.AddScoped<ISysGroupService, SysGroupService>();
+builder.Services.AddScoped<ISysUserService, SysUserService>();
+builder.Services.AddScoped<IZTempMstProvinceService, ZTempMstProvinceService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.
