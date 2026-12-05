@@ -30,6 +30,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Model (=)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input type="date" name="CreateDTimeFrom" value="@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input type="date" name="CreateDTimeTo" value="@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến ngày</label><input type="date" name="ApprDTimeTo" value="@(f.ApprDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">TT Trả hàng</label><select name="OrderStatusQtyReturn" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="CHUATRA" selected="@(f.OrderStatusQtyReturn == "CHUATRA" ? "selected" : null)">Chưa trả hết</option><option value="DATRA" selected="@(f.OrderStatusQtyReturn == "DATRA" ? "selected" : null)">Đã trả hết</option></select></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>

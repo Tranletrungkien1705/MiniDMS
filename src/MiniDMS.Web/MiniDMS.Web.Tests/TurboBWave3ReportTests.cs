@@ -402,6 +402,8 @@ public class TurboBWave3ReportTests
             SpecCode = "BN7I-STD-01",
             ColorCode = "PW6",
             OrderNoMMSDelivery = "MMS-W3-01",
+            OrdCategoryTypeMMSDelivery = "MTO",
+            PDIStorageStatus = PdiVinConst.StorageStatus.Finished,
             FlagActive = "1"
         });
 
@@ -559,6 +561,9 @@ public class TurboBWave3ReportTests
         Assert.Equal("VCB-MON", res.Items[0].BankCodeMonitor);
         Assert.Equal(1, res.Items[0].SLDauKy);
         Assert.Equal(350_000_000m, res.Items[0].GiaTriDauKy);
+        Assert.Equal(150_000_000m, res.Items[0].GiaTriGiamKy);
+        Assert.Equal(200_000_000m, res.Items[0].GiaTriCuoiKy);
+        Assert.Equal(res.Items[0].GiaTriDauKy + res.Items[0].GiaTriTangKy - res.Items[0].GiaTriGiamKy, res.Items[0].GiaTriCuoiKy);
 
         var dtl = await svc.SearchDetailAsync(new RptNXTQuyenDoiNoSearchFilter { VIN = "00001" });
         Assert.Equal(1, dtl.TotalCount);
@@ -569,7 +574,7 @@ public class TurboBWave3ReportTests
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptNXTQuyenDoiNoSearchFilter
         { TDate_From = DateTime.Today, TDate_To = DateTime.Today.AddDays(-1) }));
         Assert.Equal(400, ex.StatusCode);
-        Assert.Equal(TurboBWave3Errors.Rpt_NXT_QuyenDoiNo_InvalidDateInput02, ex.ErrorCode);
+        Assert.Equal(TurboBWave3Errors.Rpt_NXT_QuyenDoiNo_InvalidDateInput, ex.ErrorCode);
     }
 
     [Fact]
@@ -600,7 +605,10 @@ public class TurboBWave3ReportTests
         SeedRichData(db);
         var svc = new RptPayment01TCKTService(db);
 
-        var res = await svc.SearchAsync(new RptPayment01SearchFilter { DealerCode = "DL01" });
+        var resAll = await svc.SearchAsync(new RptPayment01SearchFilter { DealerCode = "DL01" });
+        Assert.Equal(2, resAll.TotalCount);
+
+        var res = await svc.SearchAsync(new RptPayment01SearchFilter { DealerCode = "DL01", PMGDCancelDTimeFrom = DateTime.Today.AddDays(-11) });
         Assert.Equal(1, res.TotalCount);
         Assert.Equal("CAR-W3-01", res.Items[0].CARID);
 
@@ -620,9 +628,12 @@ public class TurboBWave3ReportTests
         SeedRichData(db);
         var svc = new RptPenaltyPmtDelayService(db);
 
-        var res = await svc.SearchAsync(new RptPenaltyPmtDelaySearchFilter { SOCode = "SO-W3-001" });
+        var res = await svc.SearchAsync(new RptPenaltyPmtDelaySearchFilter { SOCode = "SO-W3-001", FlagisHTC = "HTC" });
         Assert.Equal(1, res.TotalCount);
         Assert.True(res.Items[0].MAX_QTYDATEDELAYPMTCOC > 0);
+        Assert.Equal(18m, res.Items[0].MDC_PENALTYPERCENT);
+        var expectedPenalty = Math.Round(res.Items[0].TOTALDATEPENALTY * ((18m / 100m) / 360m) * res.Items[0].TOTALUNITPRICEACTUAL, 2);
+        Assert.Equal(expectedPenalty, res.Items[0].AMOUNTPENALTYTTC);
         Assert.True(res.Items[0].AMOUNTPENALTYTTC > 0);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptPenaltyPmtDelaySearchFilter()));
@@ -767,13 +778,17 @@ public class TurboBWave3ReportTests
         SeedRichData(db);
         var svc = new RptPivotTransPlanService(db);
 
-        var res = await svc.SearchAsync(new RptPivotTransPlanSearchFilter { DealerCode = "DL01" });
+        var res = await svc.SearchAsync(new RptPivotTransPlanSearchFilter { DealerCode = "DL01", ExpectedDateFrom = DateTime.Today.AddDays(-30) });
         Assert.Equal(2, res.TotalCount);
         Assert.Contains(res.Items, x => x.FLAG_CHUNGCHUNG == "KH");
         Assert.Contains(res.Items, x => x.FLAG_CHUNGCHUNG == "TT");
 
-        var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptPivotTransPlanSearchFilter()));
+        var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptPivotTransPlanSearchFilter { ExpectedDateFrom = DateTime.Today.AddDays(-30) }));
         Assert.Contains("KMHW3000000000001", csv);
+
+        var exNull = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptPivotTransPlanSearchFilter { DealerCode = "DL01" }));
+        Assert.Equal(400, exNull.StatusCode);
+        Assert.Equal(TurboBWave3Errors.Rpt_PivotTransPlan_Search_ExpectedDateFromNullOrEmpty, exNull.ErrorCode);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptPivotTransPlanSearchFilter
         { ExpectedDateFrom = DateTime.Today, ExpectedDateTo = DateTime.Today.AddDays(-1) }));

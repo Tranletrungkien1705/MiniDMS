@@ -376,7 +376,7 @@ public class RptNXTQuyenDoiNoService(AppDbContext db) : IRptNXTQuyenDoiNoService
 {
     private async Task<List<Rpt_NXT_QuyenDoiNo_ChiTietDto>> QueryDetailAsync(RptNXTQuyenDoiNoSearchFilter f)
     {
-        TurboBWave3ReportHelper.ValidateDateRange(f.TDate_From, f.TDate_To, TurboBWave3Errors.Rpt_NXT_QuyenDoiNo_InvalidDateInput02, "NXT quyền đòi nợ");
+        TurboBWave3ReportHelper.ValidateDateRange(f.TDate_From, f.TDate_To, TurboBWave3Errors.Rpt_NXT_QuyenDoiNo_InvalidDateInput, "NXT quyền đòi nợ");
         var df = f.TDate_From?.Date ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         var dt = f.TDate_To?.Date.AddDays(1).AddTicks(-1) ?? DateTime.Today.AddDays(1).AddTicks(-1);
 
@@ -445,11 +445,15 @@ public class RptNXTQuyenDoiNoService(AppDbContext db) : IRptNXTQuyenDoiNoService
             int slTangKy = dateStart >= df && dateStart <= dt ? 1 : 0;
             decimal gtTangKy = slTangKy == 1 ? Math.Max(0m, unitPrice - paidBeforeStart) : 0m;
 
-            int slGiamKy = (slDauKy == 1 || slTangKy == 1) && pctBeforeTo >= 100m ? 1 : 0;
-            decimal gtGiamKy = slGiamKy == 1 ? (gtDauKy + gtTangKy) : 0m;
+            var effStart = dateStart > df ? dateStart : df;
+            var paidInPeriod = (slDauKy == 1 || slTangKy == 1)
+                ? carPmts.Where(p => p.Payment!.PaymentEndDate!.Value >= effStart && p.Payment.PaymentEndDate.Value <= dt).Sum(p => p.Amount)
+                : 0m;
+            decimal gtGiamKy = Math.Min(gtDauKy + gtTangKy, paidInPeriod);
+            int slGiamKy = gtGiamKy > 0m && pctBeforeTo >= 100m ? 1 : 0;
 
-            int slCuoiKy = Math.Max(0, slDauKy + slTangKy - slGiamKy);
-            decimal gtCuoiKy = slCuoiKy == 1 ? Math.Max(0m, unitPrice - paidBeforeTo) : 0m;
+            int slCuoiKy = (slDauKy == 1 || slTangKy == 1) && pctBeforeTo < 100m ? 1 : 0;
+            decimal gtCuoiKy = Math.Max(0m, gtDauKy + gtTangKy - gtGiamKy);
 
             if (slDauKy == 0 && slTangKy == 0 && slGiamKy == 0 && slCuoiKy == 0) continue;
 
@@ -615,6 +619,8 @@ internal static class RptPayment01Shared
         if (cars.Count == 0) return [];
 
         var carIds = cars.Select(c => c.CarId).ToHashSet();
+        var vinKeys = cars.Where(c => !string.IsNullOrEmpty(c.VIN)).Select(c => c.VIN!).Distinct().ToList();
+        var vinMap = vinKeys.Count == 0 ? [] : await db.CarVins.AsNoTracking().Where(v => vinKeys.Contains(v.VIN)).ToDictionaryAsync(v => v.VIN);
         var soCodes = cars.Where(c => !string.IsNullOrEmpty(c.SOCode)).Select(c => c.SOCode!).Distinct().ToList();
         var sos = soCodes.Count == 0 ? [] : await db.OrdSalesOrderRoots.AsNoTracking().Where(s => soCodes.Contains(s.SORCode)).ToDictionaryAsync(s => s.SORCode);
 
@@ -627,7 +633,7 @@ internal static class RptPayment01Shared
             .GroupBy(g => g.CarId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.LogLUDateTime).First());
 
         HashSet<string>? tcktAllowedCars = null;
-        if (isTckt)
+        if (isTckt && (f.PMGDCancelDTimeFrom.HasValue || f.PMGDCancelDTimeTo.HasValue))
         {
             var cancelGrtNo = grtDtls
                 .Where(g => g.Guarantee!.GuaranteeStatus == "A" && g.GuaranteeDetailStatus is "C" or "R"
@@ -702,7 +708,7 @@ internal static class RptPayment01Shared
             decimal cmpMinAccum = 0m;
             DateTime? cmp60Date = null;
             decimal accum = 0m;
-            var minRatio = string.Equals(c.AssemblyStatus, "CKD", StringComparison.OrdinalIgnoreCase) ? 0.15m : 0.30m;
+            var minRatio = isTckt ? 0.15m : (string.Equals(c.AssemblyStatus, "CKD", StringComparison.OrdinalIgnoreCase) ? 0.15m : 0.30m);
             foreach (var p in carPmts)
             {
                 accum += p.Amount;
@@ -721,6 +727,20 @@ internal static class RptPayment01Shared
             var g1 = grtPmts.ElementAtOrDefault(0);
             var g2 = grtPmts.ElementAtOrDefault(1);
             var g3 = grtPmts.ElementAtOrDefault(2);
+            CarVin? vin = !string.IsNullOrEmpty(c.VIN) && vinMap.TryGetValue(c.VIN, out var vObj) ? vObj : null;
+            var dutyDate = (depositPaid + grtVal) >= unitPrice && unitPrice > 0
+                ? (gd?.Guarantee?.DateOpen, cocCompleted) switch
+                {
+                    (DateTime openDt, DateTime cocDt) => openDt >= cocDt ? openDt : cocDt,
+                    (DateTime openDt, null) => openDt,
+                    (null, DateTime cocDt) => cocDt,
+                    _ => (DateTime?)null
+                }
+                : null;
+            int DiscountDays(PmtPaymentDetail? pd)
+                => gd?.DateEnd != null && pd?.Payment?.PaymentEndDate != null
+                    ? (gd.DateEnd.Value.Date - pd.Payment.PaymentEndDate.Value.Date).Days
+                    : 0;
 
             rows.Add(new RptPayment_01Dto
             {
@@ -728,7 +748,7 @@ internal static class RptPayment01Shared
                 OSO_APPROVEDDATE2 = so?.ApprDTime ?? c.ApprovedDate,
                 CARCANCELDATE = c.CarCancelDate,
                 PMG_BANKCODE = gd?.Guarantee?.BankCode,
-                DUTYCOMPLETEDDATE = (depositPaid + grtVal) >= unitPrice && unitPrice > 0 ? (gd?.Guarantee?.DateOpen ?? cocCompleted) : null,
+                DUTYCOMPLETEDDATE = dutyDate,
                 DEALERCODE = c.DealerCode,
                 DLRCTRNO = c.DlrCtrNo,
                 FLAGDEALERCONTRACTDMS40 = c.FlagDealerContractDMS40,
@@ -745,6 +765,9 @@ internal static class RptPayment01Shared
                 PMGD_GUARANTEEPERCENT = gd?.GuaranteePercent ?? 0m,
                 SOCODE = c.SOCode,
                 PMG_TERMACTUAL = c.TermActual ?? gd?.NumberOfDaysDeferredPayment ?? 0,
+                PM1_DISCOUNTDAYS = DiscountDays(g1),
+                PM2_DISCOUNTDAYS = DiscountDays(g2),
+                PM3_DISCOUNTDAYS = DiscountDays(g3),
                 PM1_PMTDTLAMOUNT = g1?.Amount ?? 0m,
                 PM2_PMTDTLAMOUNT = g2?.Amount ?? 0m,
                 PM3_PMTDTLAMOUNT = g3?.Amount ?? 0m,
@@ -768,9 +791,9 @@ internal static class RptPayment01Shared
                 CDOAPPROVEDDATE2 = cdo?.DeliveryOrder?.ApprovedDate2,
                 CDODDELIVERYENDDATE = cdo?.DeliveryEndDate,
                 CDODDELIVERYOUTDATE = cdo?.DeliveryOutDate,
-                MYCOLORCODE = c.ColorCode,
-                MYMODELCODE = c.ModelCode,
-                MYSPECCODE = c.SpecCode,
+                MYCOLORCODE = vin?.ColorCode ?? c.ColorCode,
+                MYMODELCODE = vin?.ModelCode ?? c.ModelCode,
+                MYSPECCODE = vin?.SpecCode ?? c.SpecCode,
                 OSOD_APPROVEDDATE = c.ApprovedDate,
                 MD_DEALERNAME = so?.DealerName ?? c.DealerCode,
                 DISCOUNTVALUE = gd?.PMPDDiscount_Sum ?? 0m,
@@ -864,7 +887,12 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
         var carsQ = db.CarCars.AsNoTracking().Where(c => c.SOCode != null && soCodes.Contains(c.SOCode));
         if (!string.IsNullOrWhiteSpace(f.FlagisHTC))
         {
-            var fh = f.FlagisHTC.Trim();
+            var fh = f.FlagisHTC.Trim().ToUpperInvariant() switch
+            {
+                "HTC" => "1",
+                "HTV" => "2",
+                _ => f.FlagisHTC.Trim()
+            };
             carsQ = carsQ.Where(c => c.FlagisHTC == fh);
         }
         if (!string.IsNullOrWhiteSpace(f.TTCStatus))
@@ -893,11 +921,12 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
             .ToListAsync();
         var cdoByCar = cdos.GroupBy(d => d.CarId).ToDictionary(g => g.Key, g => g.First());
 
-        const decimal penaltyRatePerDay = 0.0005m; // 0.05%/ngày chuẩn chính sách phạt chậm TT
+        const decimal penaltyPercent = 18m; // 18%/năm chuẩn chính sách phạt chậm TT (/360 ngày)
         var result = new List<Rpt_Ord_SalesOrder_CalcPmtDelayPenaltyDto>();
 
         foreach (var so in orders)
         {
+            var totalApprovedQty = so.Details.Sum(d => d.Approved2QuantityTotal > 0 ? d.Approved2QuantityTotal : d.RequestedQuantity);
             var soCars = cars.Where(c => c.SOCode == so.SORCode && (c.PaymentStatus == "F" || c.CarCancelDate != null)).ToList();
             if (f.PaymentEndDateTo.HasValue)
             {
@@ -909,7 +938,7 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
                     return maxEnd.HasValue && maxEnd.Value <= pmtTo;
                 }).ToList();
             }
-            if (soCars.Count == 0) continue;
+            if (soCars.Count == 0 || (totalApprovedQty > 0 && soCars.Count != totalApprovedQty)) continue;
 
             int maxCoc = 0, maxOpenGrm = 0, maxPmtGrm = 0, max60 = 0, max40 = 0, max100 = 0;
             foreach (var c in soCars)
@@ -957,8 +986,8 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
             }
 
             var totalPrice = soCars.Sum(x => x.UnitPriceActual);
-            var totalDelay = maxCoc + maxOpenGrm + maxPmtGrm + max60 + max100 + max40;
-            var amountPenalty = Math.Round(totalPrice * penaltyRatePerDay * totalDelay, 0);
+            var totalDelay = maxCoc + maxOpenGrm + maxPmtGrm + max100;
+            var amountPenalty = Math.Round(totalDelay * ((penaltyPercent / 100m) / 360m) * totalPrice, 2);
 
             result.Add(new Rpt_Ord_SalesOrder_CalcPmtDelayPenaltyDto
             {
@@ -966,7 +995,7 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
                 DEALERNAME = so.DealerName ?? so.DealerCode,
                 SOCODE = so.SORCode,
                 OSO_APPROVEDDATE2 = so.ApprDTime,
-                TOTALAPPROVEDQUANTITY = so.Details.Sum(d => d.Approved2QuantityTotal > 0 ? d.Approved2QuantityTotal : d.RequestedQuantity),
+                TOTALAPPROVEDQUANTITY = totalApprovedQty,
                 TOTALUNITPRICEACTUAL = totalPrice,
                 MAX_QTYDATEDELAYPMTCOC = maxCoc,
                 MAX_QTYDATEDELAYOPENGRM = maxOpenGrm,
@@ -975,7 +1004,7 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
                 MAX_QTYDATEDELAY100PMT = max100,
                 MAX_QTYDELAY40PMTREMAIN = max40,
                 TOTALDATEPENALTY = totalDelay,
-                MDC_PENALTYPERCENT = penaltyRatePerDay * 100m,
+                MDC_PENALTYPERCENT = penaltyPercent,
                 AMOUNTPENALTYTTC = amountPenalty,
                 PENALIZEACTUAL = amountPenalty
             });
@@ -1285,7 +1314,8 @@ internal static class RptPlanRetailShared
                     9 => d.Rtl_QtyM9, 10 => d.Rtl_QtyM10, 11 => d.Rtl_QtyM11, _ => d.Rtl_QtyM12
                 };
                 var specFilter = string.IsNullOrWhiteSpace(specCode) ? null : specCode.Trim();
-                var inv = cars.Count(c => c.DealerCode == b.DealerCode && c.ModelCode == d.ModelCode && (specFilter == null || c.SpecCode == specFilter) && c.DeliveryStatus == "A");
+                var retailSoldCarIds = deals.Where(x => x.DeliveryStatus is "A" or "F" or DlsDealConst.DeliveryStatus.Finish).Select(x => x.CarId).ToHashSet();
+                var inv = cars.Count(c => c.DealerCode == b.DealerCode && c.ModelCode == d.ModelCode && (specFilter == null || c.SpecCode == specFilter) && c.DeliveryStatus == "A" && !retailSoldCarIds.Contains(c.CarId));
                 var dlv = cars.Count(c => c.DealerCode == b.DealerCode && c.ModelCode == d.ModelCode && (specFilter == null || c.SpecCode == specFilter) && c.FlagCarDeliveryOrder == "1" && c.DeliveryStatus != "A");
                 var bo = cars.Count(c => c.DealerCode == b.DealerCode && c.ModelCode == d.ModelCode && (specFilter == null || c.SpecCode == specFilter) && string.IsNullOrEmpty(c.VIN));
                 var retailed = deals.Count(x => x.Deal!.DealerCode == b.DealerCode && x.ModelCode == d.ModelCode && (specFilter == null || x.SpecCode == specFilter) && x.Deal.DealDate.ToString("yyyy-MM", CultureInfo.InvariantCulture) == targetMonth);
@@ -1424,7 +1454,11 @@ public class RptPivotQLDatHangTraHangService(AppDbContext db) : IRptPivotQLDatHa
 
         var orderNos = orders.Select(o => o.OrderNo).ToHashSet();
         var pdiVins = await db.PdiVins.AsNoTracking()
-            .Where(p => p.FlagActive == "1" && p.OrderNoMMSDelivery != null && orderNos.Contains(p.OrderNoMMSDelivery))
+            .Where(p => p.FlagActive == "1"
+                && p.OrdCategoryTypeMMSDelivery == "MTO"
+                && p.PDIStorageStatus == PdiVinConst.StorageStatus.Finished
+                && p.OrderNoMMSDelivery != null
+                && orderNos.Contains(p.OrderNoMMSDelivery))
             .ToListAsync();
 
         var result = new List<Rpt_Statistic_MnfPlOrderDto>();
@@ -1656,7 +1690,9 @@ public class RptPivotShippingReportService(AppDbContext db) : IRptPivotShippingR
         var tkhqs = declNos.Count == 0 ? [] : await db.CtTkhqs.AsNoTracking().Where(t => declNos.Contains(t.DeclarationNo)).ToDictionaryAsync(t => t.DeclarationNo);
         var cars = (await db.CarCars.AsNoTracking().Where(c => c.VIN != null && vinSet.Contains(c.VIN)).ToListAsync())
             .GroupBy(c => c.VIN!).ToDictionary(g => g.Key, g => g.First());
-        var dlvByVin = (await db.StoDlvMinutes.AsNoTracking().Where(s => vinSet.Contains(s.VIN)).ToListAsync())
+        var dlvByVin = (await db.StoDlvMinutes.AsNoTracking()
+                .Where(s => vinSet.Contains(s.VIN) && s.FDlvMnStatus != "R" && s.FDlvMnStatus != "C" && s.TDlvMnStatus != "R" && s.TDlvMnStatus != "C")
+                .ToListAsync())
             .GroupBy(s => s.VIN).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.DlvMnNo).First());
         var cbByVin = (await db.StoRearrangeCBDetails.AsNoTracking().Include(d => d.Header)
             .Where(d => d.Header != null && vinSet.Contains(d.VIN)).ToListAsync())
@@ -1779,6 +1815,8 @@ internal static class RptPivotTransPlanShared
     public static async Task<List<Rpt_PivotTransPlanDto>> QueryAsync(AppDbContext db, RptPivotTransPlanSearchFilter f, bool onlyFinished)
     {
         var err = onlyFinished ? TurboBWave3Errors.Rpt_PivotTransPlanF : TurboBWave3Errors.Rpt_PivotTransPlan;
+        if (!onlyFinished && !f.ExpectedDateFrom.HasValue)
+            throw new CarDomainException(TurboBWave3Errors.Rpt_PivotTransPlan_Search_ExpectedDateFromNullOrEmpty, "Ngày dự kiến vận chuyển từ (ExpectedDateFrom) bắt buộc nhập.", 400);
         TurboBWave3ReportHelper.ValidateDateRange(f.ExpectedDateFrom, f.ExpectedDateTo, err, "ngày dự kiến vận chuyển");
         TurboBWave3ReportHelper.ValidateDateRange(f.SDMDlvStartDateFrom, f.SDMDlvStartDateTo, err, "ngày xuất kho thực tế");
 

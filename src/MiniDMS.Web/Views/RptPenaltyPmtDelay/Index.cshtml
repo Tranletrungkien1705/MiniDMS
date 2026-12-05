@@ -29,6 +29,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Tiền về đến</label><input type="date" name="PaymentEndDateTo" value="@(f.PaymentEndDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Số ĐH (=)</label><input name="SOCode" value="@f.SOCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCodeInput" value="@f.DealerCodeInput" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT Chậm TT</label><select name="TTCStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="1" selected="@(f.TTCStatus == "1" ? "selected" : null)">Đã phạt (1)</option><option value="0" selected="@(f.TTCStatus == "0" ? "selected" : null)">Chưa phạt (0)</option></select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nguồn (HTC/HTV)</label><select name="FlagisHTC" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="HTC" selected="@(f.FlagisHTC == "HTC" ? "selected" : null)">HTC</option><option value="HTV" selected="@(f.FlagisHTC == "HTV" ? "selected" : null)">HTV</option></select></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

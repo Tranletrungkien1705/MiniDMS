@@ -1,0 +1,68 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_PrincipleContractDto>
+@{
+    ViewData["Title"] = "Quản lý thông tin HĐ nguyên tắc";
+    var f = ViewBag.Filter as RptPrincipleContractSearchFilter ?? new RptPrincipleContractSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["PrincipleContractNo"] = f.PrincipleContractNo,
+        ["DealerCode"] = f.DealerCode,
+        ["PrincipleContractDateFrom"] = f.PrincipleContractDateFrom?.ToString("yyyy-MM-dd"),
+        ["PrincipleContractDateTo"] = f.PrincipleContractDateTo?.ToString("yyyy-MM-dd"),
+        ["CreateDTimeFrom"] = f.CreateDTimeFrom?.ToString("yyyy-MM-dd"),
+        ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd"),
+        ["NPPSignStatus"] = f.NPPSignStatus,
+        ["DealerSignStatus"] = f.DealerSignStatus
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-file-earmark-ruled me-2"></i>Quản lý HĐ nguyên tắc <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptPrincipleContractController.cs — Rpt_PrincipleContract</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Số HĐNT</label><input name="PrincipleContractNo" value="@f.PrincipleContractNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ từ</label><input type="date" name="PrincipleContractDateFrom" value="@(f.PrincipleContractDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ đến</label><input type="date" name="PrincipleContractDateTo" value="@(f.PrincipleContractDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày tạo từ</label><input type="date" name="CreateDTimeFrom" value="@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày tạo đến</label><input type="date" name="CreateDTimeTo" value="@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT HTV ký</label><input name="NPPSignStatus" value="@f.NPPSignStatus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT ĐL ký</label><input name="DealerSignStatus" value="@f.DealerSignStatus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Số HĐNT</th><th>Đại lý</th><th>Ngày HĐ</th><th>Ngân hàng</th><th>Đại diện</th><th>ĐL ký</th><th>HTV ký</th><th>Hiệu lực</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có hợp đồng nguyên tắc.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small fw-semibold">@item.PrincipleContractNo</td>
+                        <td class="font-monospace small">@item.DealerCode</td>
+                        <td class="small">@item.PrincipleContractDate?.ToString("yyyy-MM-dd")</td>
+                        <td class="small">@item.BankInfo</td>
+                        <td class="small">@item.Representative</td>
+                        <td><span class="badge bg-info text-dark">@item.DealerSignStatus</span></td>
+                        <td><span class="badge bg-primary">@item.NPPSignStatus</span></td>
+                        <td><span class="badge @(item.FlagActive == "1" ? "bg-success" : "bg-secondary")">@item.FlagActive</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

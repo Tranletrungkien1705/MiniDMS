@@ -201,7 +201,10 @@ public class RptPivotTransPlanController(IRptPivotTransPlanService service) : Tu
 {
     [HttpGet]
     public Task<IActionResult> Index([FromQuery] RptPivotTransPlanSearchFilter filter)
-        => RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    {
+        filter.ExpectedDateFrom ??= new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        return RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    }
 
     [HttpGet]
     public Task<IActionResult> ExportCsv([FromQuery] RptPivotTransPlanSearchFilter filter)
