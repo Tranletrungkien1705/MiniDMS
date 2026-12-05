@@ -1,0 +1,62 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_BaoCaoXeThieuBBBGDto>
+@{
+    ViewData["Title"] = "Báo cáo xe thiếu BBBG";
+    var f = ViewBag.Filter as RptBaoCaoXeThieuBBBGSearchFilter ?? new RptBaoCaoXeThieuBBBGSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["ReportFrom"] = f.ReportFrom?.ToString("yyyy-MM-dd"),
+        ["ReportTo"] = f.ReportTo?.ToString("yyyy-MM-dd"),
+        ["DealerCode"] = f.DealerCode,
+        ["VIN"] = f.VIN
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-file-earmark-x me-2"></i>Xe thiếu Biên bản bàn giao <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptBaoCaoXeThieuBBBGController.cs — Rpt_BaoCaoXeThieuBBBG</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount đại lý · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Xuất kho từ</label><input type="date" name="ReportFrom" value="@(f.ReportFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Báo cáo đến ngày</label><input type="date" name="ReportTo" value="@(f.ReportTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Đại lý</th><th>Tên đại lý</th><th class="text-end">Tổng VIN</th><th class="text-end">Trong ĐM</th><th class="text-end">1-2 ngày</th><th class="text-end">3-6 ngày</th><th class="text-end">7-10 ngày</th><th class="text-end">11-15 ngày</th><th class="text-end">&gt;15 ngày</th><th class="text-end">Tổng chậm</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Không có xe thiếu BBBG.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small fw-semibold">@item.DEALERCODE</td>
+                        <td class="small">@item.DEALERNAME</td>
+                        <td class="small text-end fw-semibold">@item.TONGSOVIN</td>
+                        <td class="small text-end">@item.SOVINCHAMTRONGDINHMUC</td>
+                        <td class="small text-end">@item.DAYS_RANGEBBBG_1_2</td>
+                        <td class="small text-end">@item.DAYS_RANGEBBBG_3_6</td>
+                        <td class="small text-end">@item.DAYS_RANGEBBBG_7_10</td>
+                        <td class="small text-end">@item.DAYS_RANGEBBBG_11_15</td>
+                        <td class="small text-end">@item.DAYS_RANGEBBBG_15</td>
+                        <td class="small text-end text-danger fw-semibold">@item.TONGCHAMBBBG</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

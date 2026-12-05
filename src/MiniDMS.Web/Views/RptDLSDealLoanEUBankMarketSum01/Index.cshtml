@@ -1,0 +1,58 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_DLSDealLoanEUBankMarketSum01Dto>
+@{
+    ViewData["Title"] = "Tổng hợp thị phần ngân hàng vay KH";
+    var f = ViewBag.Filter as RptDLSDealLoanEUBankMarketSum01SearchFilter ?? new RptDLSDealLoanEUBankMarketSum01SearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["DealDateFrom"] = f.DealDateFrom?.ToString("yyyy-MM-dd"),
+        ["DealDateTo"] = f.DealDateTo?.ToString("yyyy-MM-dd"),
+        ["DealerCode"] = f.DealerCode,
+        ["BankCode"] = f.BankCode
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-pie-chart me-2"></i>Thị phần NH vay KH <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptDLSDealLoanEUBankMarketSum01Controller.cs — Rpt_DLSDealLoanEUBankMarketSum_01</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Từ ngày GD</label><input type="date" name="DealDateFrom" value="@(f.DealDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến ngày GD</label><input type="date" name="DealDateTo" value="@(f.DealDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Ngân hàng (=)</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Tháng GD</th><th>Mã NH</th><th>Tên ngân hàng</th><th class="text-end">Số lượng</th><th class="text-end">Tổng tháng</th><th class="text-end">Thị phần %</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có dữ liệu thị phần ngân hàng.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small">@item.DealMonth</td>
+                        <td class="font-monospace small fw-semibold">@item.BankCode</td>
+                        <td class="small">@item.BankName</td>
+                        <td class="small text-end fw-semibold">@item.Qty</td>
+                        <td class="small text-end">@item.QtyAll</td>
+                        <td class="small text-end"><span class="badge bg-info text-dark">@item.BankPercent.ToString("0.##")%</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

@@ -1,0 +1,60 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_Statistic_DMS40CarDeliveryOrderDto>
+@{
+    ViewData["Title"] = "Xe đủ ĐK tạo LXX đang ĐC nội bộ";
+    var f = ViewBag.Filter as RptStatisticDMS40CarDeliveryOrderSearchFilter ?? new RptStatisticDMS40CarDeliveryOrderSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["DealerCodeInput"] = f.DealerCodeInput,
+        ["Vin"] = f.Vin,
+        ["FlagDataWH"] = f.FlagDataWH
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-truck me-2"></i>Xe đủ ĐK tạo LXX đang ĐC nội bộ <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptStatisticDMS40CarDeliveryOrderController.cs — Rpt_Statistic_DMS40CarDeliveryOrder</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small mb-1">Mã đại lý</label><input name="DealerCodeInput" value="@f.DealerCodeInput" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Số khung VIN</label><input name="Vin" value="@f.Vin" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kho WH</label><select name="FlagDataWH" class="form-select form-select-sm"><option value="">-- Mặc định --</option><option value="0" selected="@(f.FlagDataWH == "0" ? "selected" : null)">Hiện hành (0)</option><option value="1" selected="@(f.FlagDataWH == "1" ? "selected" : null)">Kho WH (1)</option></select></div>
+        <div class="col-md-4 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Mã xe</th><th>VIN</th><th>Đại lý</th><th>Model / Spec</th><th class="text-end">Giá thực tế</th><th class="text-end">Đã TT</th><th class="text-end">% AF</th><th>Lệnh ĐC kho</th><th>Ngày ĐC</th><th>Ngày BBGN</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Không có xe đang điều chuyển nội bộ đủ ĐK tạo LXX.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small fw-semibold">@item.CarId</td>
+                        <td class="font-monospace small">@item.VIN</td>
+                        <td class="font-monospace small">@item.DealerCode</td>
+                        <td class="small">@item.ModelCode / @item.SpecCode</td>
+                        <td class="small text-end">@item.UnitPriceActual.ToString("N0")</td>
+                        <td class="small text-end">@item.PMPDAmountTotal.ToString("N0")</td>
+                        <td class="small text-end">@item.DUTYCOMPLETEPERCENT_AF.ToString("N1")%</td>
+                        <td class="font-monospace small">@item.ssr_StorageRearrangeNo</td>
+                        <td class="small">@(item.ssr_CreatedDate?.ToString("yyyy-MM-dd"))</td>
+                        <td class="small">@(item.sdm_DlvStartDate?.ToString("yyyy-MM-dd"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

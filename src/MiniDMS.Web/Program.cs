@@ -140,6 +140,7 @@ builder.Services.AddScoped<IMngQuotaService, MngQuotaService>();
 builder.Services.AddScoped<IMngDeviceCarService, MngDeviceCarService>();
 builder.Services.AddScoped<IMMSMnfPlOrderService, MMSMnfPlOrderService>();
 builder.Services.AddScoped<IMMSQCDocReqService, MMSQCDocReqService>();
+<<<<<<< HEAD
 // Wave 13 Turbo-A Services (12 non-report controllers):
 builder.Services.AddScoped<IDlrCtmVisitService, DlrCtmVisitService>();
 builder.Services.AddScoped<IDlrCtrPaymentTypeService, DlrCtrPaymentTypeService>();
@@ -292,6 +293,13 @@ builder.Services.AddScoped<ISysGroupService, SysGroupService>();
 builder.Services.AddScoped<ISysUserService, SysUserService>();
 builder.Services.AddScoped<IZTempMstProvinceService, ZTempMstProvinceService>();
 builder.Services.AddScoped<IOrdSalesOrderStatusHqService, OrdSalesOrderStatusHqService>();
+// Turbo-B Reports Services (89/89 Rpt*):
+builder.Services.AddTurboBWave1Reports();
+builder.Services.AddTurboBWave2Reports();
+builder.Services.AddTurboBWave3Reports();
+builder.Services.AddTurboBWave4Reports();
+builder.Services.AddTurboBWave5Reports();
+builder.Services.AddTurboBWave6Reports();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

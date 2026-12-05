@@ -1,0 +1,91 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_ProfileGuaranteeEffectDto>
+@{
+    ViewData["Title"] = "Hồ sơ hiệu lực bảo lãnh";
+    var f = ViewBag.Filter as RptProfileGuaranteeEffectSearchFilter ?? new RptProfileGuaranteeEffectSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["ApprovedDateFrom"] = f.ApprovedDateFrom?.ToString("yyyy-MM-dd"),
+        ["ApprovedDateTo"] = f.ApprovedDateTo?.ToString("yyyy-MM-dd"),
+        ["StatusMortageEnd"] = f.StatusMortageEnd,
+        ["TypeReport"] = f.TypeReport,
+        ["MortageEndDateFrom"] = f.MortageEndDateFrom?.ToString("yyyy-MM-dd"),
+        ["MortageEndDateTo"] = f.MortageEndDateTo?.ToString("yyyy-MM-dd"),
+        ["DateStartFrom"] = f.DateStartFrom?.ToString("yyyy-MM-dd"),
+        ["DateStartTo"] = f.DateStartTo?.ToString("yyyy-MM-dd"),
+        ["DateEndFrom"] = f.DateEndFrom?.ToString("yyyy-MM-dd"),
+        ["DateEndTo"] = f.DateEndTo?.ToString("yyyy-MM-dd"),
+        ["DocumentsStatus"] = f.DocumentsStatus,
+        ["GrtBankCode"] = f.GrtBankCode,
+        ["PaymentEndDateTo"] = f.PaymentEndDateTo?.ToString("yyyy-MM-dd"),
+        ["VIN"] = f.VIN,
+        ["CarId"] = f.CarId,
+        ["DealerCodeInput"] = f.DealerCodeInput,
+        ["DlrCtrNo"] = f.DlrCtrNo,
+        ["SOCode"] = f.SOCode,
+        ["BankGuaranteeNo"] = f.BankGuaranteeNo
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-shield-check me-2"></i>Hồ sơ hiệu lực bảo lãnh <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptProfileGuaranteeEffectController.cs — Rpt_ProfileGuaranteeEffect</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">CarId</label><input name="CarId" value="@f.CarId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đại lý</label><input name="DealerCodeInput" value="@f.DealerCodeInput" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số ĐH</label><input name="SOCode" value="@f.SOCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số PLHĐ</label><input name="DlrCtrNo" value="@f.DlrCtrNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số BL NH</label><input name="BankGuaranteeNo" value="@f.BankGuaranteeNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">NH bảo lãnh</label><input name="GrtBankCode" value="@f.GrtBankCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Loại giao HS</label><select name="TypeReport" class="form-select form-select-sm"><option value="">-- Tất cả --</option><option value="0" selected="@(f.TypeReport == "0" ? "selected" : null)">Theo QĐN (0)</option><option value="1" selected="@(f.TypeReport == "1" ? "selected" : null)">Trực tiếp ĐL (1)</option></select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT giao HS</label><input name="StatusMortageEnd" value="@f.StatusMortageEnd" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT giấy tờ</label><input name="DocumentsStatus" value="@f.DocumentsStatus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">XN ĐH từ</label><input type="date" name="ApprovedDateFrom" value="@(f.ApprovedDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">XN ĐH đến</label><input type="date" name="ApprovedDateTo" value="@(f.ApprovedDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Giao HS từ</label><input type="date" name="MortageEndDateFrom" value="@(f.MortageEndDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Giao HS đến</label><input type="date" name="MortageEndDateTo" value="@(f.MortageEndDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Hiệu lực từ</label><input type="date" name="DateStartFrom" value="@(f.DateStartFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Hiệu lực đến</label><input type="date" name="DateStartTo" value="@(f.DateStartTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kết thúc từ</label><input type="date" name="DateEndFrom" value="@(f.DateEndFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kết thúc đến</label><input type="date" name="DateEndTo" value="@(f.DateEndTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tiền về đến</label><input type="date" name="PaymentEndDateTo" value="@(f.PaymentEndDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>CarId</th><th>VIN</th><th>Đại lý</th><th>Số BL NH</th><th>NH BL</th><th class="text-end">Giá trị BL</th><th class="text-end">Đã TT BL</th><th class="text-end">Còn đòi</th><th>Loại giao HS</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có dữ liệu hồ sơ hiệu lực bảo lãnh.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small fw-semibold">@item.cc_CarId</td>
+                        <td class="font-monospace small">@item.cv_VIN</td>
+                        <td class="font-monospace small">@item.md_DealerCode</td>
+                        <td class="font-monospace small">@item.pg_BankGuaranteeNo</td>
+                        <td class="font-monospace small">@item.pg_BankCode</td>
+                        <td class="small text-end">@item.pgd_GuaranteeValue.ToString("N0")</td>
+                        <td class="small text-end">@item.GuarenteePmtAmount_AF.ToString("N0")</td>
+                        <td class="small text-end fw-semibold">@item.GuaranteeValue_Remain.ToString("N0")</td>
+                        <td class="small">@item.TextReport</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

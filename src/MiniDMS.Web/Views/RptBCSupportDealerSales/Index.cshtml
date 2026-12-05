@@ -1,0 +1,87 @@
+@using MiniDMS.Services
+@model RptBCSupportDealerSalesResult
+@{
+    ViewData["Title"] = "Báo cáo hỗ trợ bán hàng đại lý";
+    var f = ViewBag.Filter as RptBCSupportDealerSalesSearchFilter ?? new RptBCSupportDealerSalesSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["DateUpdFrom"] = f.DateUpdFrom?.ToString("yyyy-MM-dd"),
+        ["DateUpdTo"] = f.DateUpdTo?.ToString("yyyy-MM-dd"),
+        ["DealNo"] = f.DealNo,
+        ["CtmCode"] = f.CtmCode,
+        ["indexCmbSupportType"] = f.indexCmbSupportType.ToString()
+    };
+    var isCust = Model.SupportType == 7;
+    var total = isCust ? Model.Customers.TotalCount : Model.Deals.TotalCount;
+    var pageIdx = isCust ? Model.Customers.PageIndex : Model.Deals.PageIndex;
+    var pageCnt = isCust ? Model.Customers.PageCount : Model.Deals.PageCount;
+    var pageSz = isCust ? Model.Customers.PageSize : Model.Deals.PageSize;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-headset me-2"></i>Hỗ trợ bán hàng / Deal đại lý <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptBCSupportDealerSalesController.cs — DLS_Upd</small></h1>
+        <small class="text-muted">Tổng @total dòng · Trang @(pageIdx + 1)/@Math.Max(1, pageCnt)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Cập nhật từ</label><input type="date" name="DateUpdFrom" value="@(f.DateUpdFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="date" name="DateUpdTo" value="@(f.DateUpdTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số Deal</label><input name="DealNo" value="@f.DealNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã KH</label><input name="CtmCode" value="@f.CtmCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại hỗ trợ</label>
+            <select name="indexCmbSupportType" class="form-select form-select-sm">
+                <option value="0" selected="@(f.indexCmbSupportType == 0)">0 - Chăm sóc KH</option>
+                <option value="1" selected="@(f.indexCmbSupportType == 1)">1 - Đổi mã KH</option>
+                <option value="2" selected="@(f.indexCmbSupportType == 2)">2 - Đổi kiểu bán lẻ</option>
+                <option value="3" selected="@(f.indexCmbSupportType == 3)">3 - Đổi ngày giao</option>
+                <option value="4" selected="@(f.indexCmbSupportType == 4)">4 - File đính kèm</option>
+                <option value="5" selected="@(f.indexCmbSupportType == 5)">5 - Biển số</option>
+                <option value="6" selected="@(f.indexCmbSupportType == 6)">6 - Xóa Deal</option>
+                <option value="7" selected="@(f.indexCmbSupportType == 7)">7 - Khách hàng ĐL</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        @if (isCust)
+        {
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead class="table-light"><tr><th>STT</th><th>Mã KH</th><th>Đại lý</th><th>Họ tên</th><th>SĐT</th><th>CCCD/MST</th><th>Cập nhật</th><th>Người sửa</th></tr></thead>
+                <tbody>
+                    @if (!Model.Customers.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có bản ghi khách hàng.</td></tr> }
+                    @{ int stt = pageIdx * pageSz; }
+                    @foreach (var c in Model.Customers.Items)
+                    {
+                        stt++;
+                        <tr><td class="small text-muted">@stt</td><td class="font-monospace small fw-semibold">@c.CustomerCode</td><td class="font-monospace small">@c.DealerCode</td><td class="small">@c.FullName</td><td class="small">@c.PhoneNo</td><td class="small">@(c.IDCardNo ?? c.TaxCode)</td><td class="small">@(c.UpdDTime?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td><td class="small">@c.UpdBy</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead class="table-light"><tr><th>STT</th><th>Số Deal</th><th>CarId</th><th>Ngày Deal</th><th>Kiểu BL</th><th>KH Mua</th><th>Biển số</th><th>Cập nhật</th><th>Người sửa</th></tr></thead>
+                <tbody>
+                    @if (!Model.Deals.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có bản ghi Deal.</td></tr> }
+                    @{ int stt = pageIdx * pageSz; }
+                    @foreach (var d in Model.Deals.Items)
+                    {
+                        stt++;
+                        <tr><td class="small text-muted">@stt</td><td class="font-monospace small fw-semibold">@d.DealNo</td><td class="font-monospace small">@d.CarId</td><td class="small">@(d.DealDate?.ToString("yyyy-MM-dd") ?? "-")</td><td class="small">@d.SalesType</td><td class="small">@d.CustomerCodeBuyer @d.Buyer_Name</td><td class="small">@d.PlateNo</td><td class="small">@(d.UpdDTime?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td><td class="small">@d.UpdBy</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    @if (pageCnt > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(pageIdx + 1)/@pageCnt</span><div class="btn-group btn-group-sm">@for (int p = 0; p < pageCnt; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>
