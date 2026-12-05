@@ -140,6 +140,19 @@ builder.Services.AddScoped<IMngQuotaService, MngQuotaService>();
 builder.Services.AddScoped<IMngDeviceCarService, MngDeviceCarService>();
 builder.Services.AddScoped<IMMSMnfPlOrderService, MMSMnfPlOrderService>();
 builder.Services.AddScoped<IMMSQCDocReqService, MMSQCDocReqService>();
+// Wave 13 Turbo-A Services (12 non-report controllers):
+builder.Services.AddScoped<IDlrCtmVisitService, DlrCtmVisitService>();
+builder.Services.AddScoped<IDlrCtrPaymentTypeService, DlrCtrPaymentTypeService>();
+builder.Services.AddScoped<IDlrMstDealerContractFormPrintService, DlrMstDealerContractFormPrintService>();
+builder.Services.AddScoped<IDLSLogCarSvService, DLSLogCarSvService>();
+builder.Services.AddScoped<IHRSalesManOfMonthService, HRSalesManOfMonthService>();
+builder.Services.AddScoped<IMngReportDataMonthService, MngReportDataMonthService>();
+builder.Services.AddScoped<IStMinInvBalanceService, StMinInvBalanceService>();
+builder.Services.AddScoped<IStoStorageTransactionService, StoStorageTransactionService>();
+builder.Services.AddScoped<IWOScheduleService, WOScheduleService>();
+builder.Services.AddScoped<IMapSGSOService, MapSGSOService>();
+builder.Services.AddScoped<IMapSGSUService, MapSGSUService>();
+builder.Services.AddScoped<IAutoMapVINStorageRateService, AutoMapVINStorageRateService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

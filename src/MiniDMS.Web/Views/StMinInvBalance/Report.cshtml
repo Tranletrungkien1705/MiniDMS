@@ -1,0 +1,16 @@
+@using MiniDMS.Services
+@model List<StMinInvBalanceBySpecRow>
+@{ ViewData["Title"] = "Tổng hợp định mức tồn theo Spec"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Định mức tồn kho tối thiểu theo Spec <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StMinInvBalanceController.cs — St_MinInvBalanceBySpec</small></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Mã thiết lập</th><th>Model</th><th>SpecCode</th><th>Mô tả Spec</th><th class="text-end">Tồn tối thiểu</th><th>Đại lý áp dụng</th></tr></thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td class="font-monospace small">@r.StMinInvNo</td><td class="font-monospace small">@r.ModelCode</td><td class="font-monospace small">@r.SpecCode</td><td class="small">@r.SpecDescription</td><td class="small text-end fw-semibold">@r.TotalQty</td><td class="small">@r.ListDealer</td></tr>
+        }
+    </tbody>
+</table></div></div>

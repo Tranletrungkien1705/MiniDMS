@@ -1,0 +1,66 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<DLSLogCarSv>
+@{
+    ViewData["Title"] = "Nhật ký dịch vụ xe (DLS_LogCarSv)";
+    var f = ViewBag.Filter as DLSLogCarSvSearchFilter ?? new DLSLogCarSvSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["KeyWord"] = f.KeyWord,
+        ["VIN"] = f.VIN,
+        ["CarId"] = f.CarId,
+        ["DealerCode"] = f.DealerCode,
+        ["DealNo"] = f.DealNo,
+        ["CreatedDateTimeFrom"] = f.CreatedDateTimeFrom?.ToString("yyyy-MM-dd"),
+        ["CreatedDateTimeTo"] = f.CreatedDateTimeTo?.ToString("yyyy-MM-dd")
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-journal-text me-2"></i>Nhật ký dịch vụ xe bán lẻ <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DLSLogCarSvController.cs — DLS_LogCarSv</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Ghi log mới</a>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="KeyWord" value="@f.KeyWord" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN (=)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">CarId (=)</label><input name="CarId" value="@f.CarId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input name="CreatedDateTimeFrom" type="date" value="@(f.CreatedDateTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input name="CreatedDateTimeTo" type="date" value="@(f.CreatedDateTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-12 d-flex justify-content-end gap-2 mt-2"><button type="submit" class="btn btn-primary btn-sm">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>AutoID</th><th>Đại lý</th><th>DealNo</th><th>CarId</th><th>VIN</th><th>FuncCode</th><th>ErrCode</th><th>Thời điểm</th><th class="text-center">Chi tiết</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có bản ghi nào.</td></tr> }
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">#@item.AutoID</a></td>
+                        <td class="font-monospace small">@item.DealerCode</td>
+                        <td class="font-monospace small">@item.DealNo</td>
+                        <td class="font-monospace small">@item.CarId</td>
+                        <td class="font-monospace small">@item.VIN</td>
+                        <td class="small">@item.FuncCode</td>
+                        <td class="small">@item.ErrCode</td>
+                        <td class="small">@item.CreatedDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

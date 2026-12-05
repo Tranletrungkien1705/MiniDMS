@@ -159,6 +159,45 @@ public class SplSPSupportRetailService(AppDbContext db) : ISplSPSupportRetailSer
             var specCode = !string.IsNullOrWhiteSpace(item.SpecCode) ? item.SpecCode.Trim() : (carVin?.SpecCode ?? car?.SpecCode);
             var modelCode = !string.IsNullOrWhiteSpace(item.ModelCode) ? item.ModelCode.Trim() : (carVin?.ModelCode ?? car?.ModelCode);
 
+            // Guard 1: CarDeliveryOrderDetail — nếu xe có lệnh xuất chưa hủy thì phải có DeliveryEndDate != null
+            var carId = car?.CarId;
+            var hasAnyDlvOrder = await db.CarDeliveryOrderDetails.AsNoTracking().AnyAsync(d =>
+                (d.DeliveryVIN == vin || (carId != null && d.CarId == carId)) && d.ConfirmStatus != "R" && d.ConfirmStatus != "C");
+            if (hasAnyDlvOrder)
+            {
+                var delivered = await db.CarDeliveryOrderDetails.AsNoTracking().AnyAsync(d =>
+                    (d.DeliveryVIN == vin || (carId != null && d.CarId == carId)) && d.DeliveryEndDate != null && d.ConfirmStatus != "R" && d.ConfirmStatus != "C");
+                if (!delivered)
+                    throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetailCreate_Car_DeliveryOrderDetailNotFound",
+                        $"Xe VIN '{vin}' chưa có ngày nhận xe thực tế (DeliveryEndDate) trên lệnh xuất xe.", 409);
+            }
+
+            // Guard 2: SplSalesPolicyMstDetails / DetailDealers — nếu chính sách có cấu hình detail thì (Model, Spec[, Dealer]) phải khớp
+            var hasPolicyDtl = await db.SplSalesPolicyMstDetails.AsNoTracking().AnyAsync(d => d.SPSRCode == spsrCode)
+                || await db.SplSalesPolicyMstDetailDealers.AsNoTracking().AnyAsync(d => d.SPSRCode == spsrCode);
+            if (hasPolicyDtl)
+            {
+                var matchSpec = await db.SplSalesPolicyMstDetails.AsNoTracking().AnyAsync(d =>
+                    d.SPSRCode == spsrCode && d.SpecCode == specCode && d.ModelCode == modelCode);
+                var matchDealer = await db.SplSalesPolicyMstDetailDealers.AsNoTracking().AnyAsync(d =>
+                    d.SPSRCode == spsrCode && d.SpecCode == specCode && d.ModelCode == modelCode && d.DealerCode == dealerCode);
+                if (!matchSpec && !matchDealer)
+                    throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetailCreate_InvalidSPSRCode",
+                        $"Xe VIN '{vin}' ({modelCode}/{specCode}/{dealerCode}) không thuộc phạm vi chính sách '{spsrCode}'.", 409);
+            }
+
+            // Guard 3: PrdPaymentReqDiscountDetails — nếu đã gắn PRDiscountNo hoặc có đề nghị CK thì phải ở trạng thái A2
+            if (!string.IsNullOrWhiteSpace(item.PRDiscountNo))
+            {
+                var prNo = item.PRDiscountNo.Trim();
+                var prOk = await db.PrdPaymentReqDiscountDetails.AsNoTracking()
+                    .Include(d => d.Request)
+                    .AnyAsync(d => d.PRDiscountNo == prNo && d.VIN == vin && d.Request != null && d.Request.PRDiscountStatus == PrdDiscountConst.Status.Approve2);
+                if (!prOk)
+                    throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetail_Create_InvalidVIN",
+                        $"Đề nghị CK '{prNo}' cho VIN '{vin}' không tồn tại hoặc chưa duyệt A2.", 409);
+            }
+
             toAdd.Add(new SplSPSupportRetail
             {
                 DealerCode = dealerCode,
@@ -238,7 +277,35 @@ public class SplSPSupportRetailService(AppDbContext db) : ISplSPSupportRetailSer
                 if (item.HTCDatePayment.HasValue)
                     entity.HTCDatePayment = item.HTCDatePayment.Value;
                 if (item.PRDiscountNo != null)
-                    entity.PRDiscountNo = item.PRDiscountNo.Trim();
+                {
+                    var prNo = item.PRDiscountNo.Trim();
+                    if (!string.IsNullOrWhiteSpace(prNo))
+                    {
+                        var prOk = await db.PrdPaymentReqDiscountDetails.AsNoTracking()
+                            .Include(d => d.Request)
+                            .AnyAsync(d => d.PRDiscountNo == prNo && d.VIN == vin && d.Request != null && d.Request.PRDiscountStatus == PrdDiscountConst.Status.Approve2);
+                        if (!prOk)
+                            throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetail_Create_InvalidVIN",
+                                $"Đề nghị CK '{prNo}' cho VIN '{vin}' không tồn tại hoặc chưa duyệt A2.", 409);
+                    }
+                    entity.PRDiscountNo = prNo;
+                }
+                var carVinUpd = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vin);
+                var carUpd = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.VIN == vin);
+                if (carVinUpd == null && carUpd == null)
+                    throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetailCreate_InvalidCar_Vin", $"Không tìm thấy xe với VIN '{vin}'.", 404);
+                var hasPolicyDtlUpd = await db.SplSalesPolicyMstDetails.AsNoTracking().AnyAsync(d => d.SPSRCode == spsrCode)
+                    || await db.SplSalesPolicyMstDetailDealers.AsNoTracking().AnyAsync(d => d.SPSRCode == spsrCode);
+                if (hasPolicyDtlUpd)
+                {
+                    var matchSpec = await db.SplSalesPolicyMstDetails.AsNoTracking().AnyAsync(d =>
+                        d.SPSRCode == spsrCode && d.SpecCode == entity.SpecCode && d.ModelCode == entity.ModelCode);
+                    var matchDealer = await db.SplSalesPolicyMstDetailDealers.AsNoTracking().AnyAsync(d =>
+                        d.SPSRCode == spsrCode && d.SpecCode == entity.SpecCode && d.ModelCode == entity.ModelCode && d.DealerCode == entity.DealerCode);
+                    if (!matchSpec && !matchDealer)
+                        throw new CarDomainException("ErridNDMSSales.SPL_SPSupportRetailCreate_InvalidSPSRCode",
+                            $"Xe VIN '{vin}' không thuộc phạm vi chính sách '{spsrCode}'.", 409);
+                }
                 if (item.Remark != null)
                     entity.Remark = item.Remark.Trim();
 

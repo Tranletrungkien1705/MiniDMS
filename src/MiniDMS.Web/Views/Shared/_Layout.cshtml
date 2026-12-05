@@ -342,6 +342,19 @@
                href="/MMSQCDocReq">
                 <i class="bi bi-file-earmark-check"></i> ĐN Giao HS QC
             </a>
+            <div class="nav-section">Wave 13 Turbo-A</div>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrCtmVisit" ? "active" : "")" href="/DlrCtmVisit"><i class="bi bi-people"></i> Khách ghé showroom</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrCtrPaymentType" ? "active" : "")" href="/DlrCtrPaymentType"><i class="bi bi-credit-card"></i> PTTT Hợp đồng</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrMstDealerContractFormPrint" ? "active" : "")" href="/DlrMstDealerContractFormPrint"><i class="bi bi-printer"></i> Mẫu in HĐ đại lý</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DLSLogCarSv" ? "active" : "")" href="/DLSLogCarSv"><i class="bi bi-journal-text"></i> Nhật ký DV xe</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "HRSalesManOfMonth" ? "active" : "")" href="/HRSalesManOfMonth"><i class="bi bi-calendar2-check"></i> Chốt NVBH tháng</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MngReportDataMonth" ? "active" : "")" href="/MngReportDataMonth"><i class="bi bi-archive"></i> Dữ liệu tháng HQ</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StMinInvBalance" ? "active" : "")" href="/StMinInvBalance"><i class="bi bi-layers"></i> Tồn kho tối thiểu</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoStorageTransaction" ? "active" : "")" href="/StoStorageTransaction"><i class="bi bi-arrow-left-right"></i> Giao dịch kho VIN</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WOSchedule" ? "active" : "")" href="/WOSchedule"><i class="bi bi-calendar-week"></i> Kế hoạch SX WO</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MapSGSO" ? "active" : "")" href="/MapSGSO"><i class="bi bi-shield-lock"></i> Phân quyền Nhóm-CN</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MapSGSU" ? "active" : "")" href="/MapSGSU"><i class="bi bi-person-badge"></i> Phân quyền Nhóm-User</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AutoMapVINStorageRate" ? "active" : "")" href="/AutoMapVINStorageRate"><i class="bi bi-pie-chart"></i> Tỷ lệ MapVIN kho</a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

@@ -1,0 +1,21 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model DlrCtrPaymentTypeUpdateReq
+@{
+    var item = ViewBag.Item as DlrCtrPaymentType;
+    ViewData["Title"] = $"Sửa PTTT {item?.DCPType}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa PTTT <span class="font-monospace text-primary">@item?.DCPType</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrCtrPaymentTypeController.cs — DlrCtr_PaymentType</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-5"><label class="form-label small">Tên PTTT</label><input asp-for="DCPTypeName" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small">Trạng thái</label>
+            <select asp-for="FlagActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngừng (0)</option></select>
+        </div>
+        <div class="col-md-4"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

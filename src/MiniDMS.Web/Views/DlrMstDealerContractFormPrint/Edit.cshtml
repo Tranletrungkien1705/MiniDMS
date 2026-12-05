@@ -1,0 +1,27 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model DlrMstDealerContractFormPrintSaveReq
+@{
+    var item = ViewBag.Item as DlrMstDealerContractFormPrint;
+    ViewData["Title"] = $"Sửa mẫu in {item?.TempPrint}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa mẫu in <span class="font-monospace text-primary">@item?.TempPrint</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrMstDealerContractFormPrintController.cs — Dlr_Mst_DealerContractFormPrint</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-4">
+            <label class="form-label small">Loại mẫu in</label>
+            <select asp-for="TempPrintType" class="form-select form-select-sm">
+                @foreach (var kv in DlrMstDealerContractFormPrintConst.TempPrintTypeConst.Labels)
+                { <option value="@kv.Key">@kv.Value</option> }
+            </select>
+        </div>
+        <div class="col-md-4"><label class="form-label small">Đại lý</label><input asp-for="DealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small">Tên mẫu in</label><input asp-for="TempPrintName" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label class="form-label small">Trạng thái</label><select asp-for="FlagActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngừng (0)</option></select></div>
+        <div class="col-md-8"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+        <div class="col-md-12"><label class="form-label small">Nội dung mẫu (JSON/HTML)</label><textarea asp-for="TempPrintBody" rows="3" class="form-control form-control-sm font-monospace"></textarea></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

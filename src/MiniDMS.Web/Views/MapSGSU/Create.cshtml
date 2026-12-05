@@ -1,0 +1,27 @@
+@using MiniDMS.Services
+@model MapSGSUSaveGroupReq
+@{ ViewData["Title"] = "Gán tài khoản vào nhóm"; var items = Model.Items ?? []; }
+<h1 class="h5 fw-bold mb-3">Lưu tài khoản theo nhóm quyền <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MapSGSUController.cs — Map_SG_SU</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-2">
+        <div class="col-md-4"><label class="form-label small">Mã nhóm (GroupCode) *</label><input asp-for="GroupCode" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-5"><label class="form-label small">Tên nhóm</label><input asp-for="sg_GroupName" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Trạng thái nhóm</label><select asp-for="sg_FlagActive" class="form-select form-select-sm"><option value="1">1</option><option value="0">0</option></select></div>
+    </div></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold">Danh sách tài khoản (Map_SG_SU)</div>
+        <table class="table table-sm mb-0"><thead class="table-light"><tr><th>UserCode *</th><th>Tên người dùng</th><th>PartnerCode</th></tr></thead><tbody>
+            @for (int i = 0; i < items.Count; i++)
+            {
+                <tr>
+                    <td><input name="Items[@i].UserCode" value="@items[i].UserCode" class="form-control form-control-sm font-monospace" required /></td>
+                    <td><input name="Items[@i].su_UserName" value="@items[i].su_UserName" class="form-control form-control-sm" /></td>
+                    <td><select name="Items[@i].PartnerCode" class="form-select form-select-sm"><option value="WEBHTC">WEBHTC</option><option value="DESKTOPAPPHTC">DESKTOPAPPHTC</option></select></td>
+                </tr>
+            }
+        </tbody></table>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu gán tài khoản</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

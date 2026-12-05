@@ -2884,6 +2884,7 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
     }
 
     private async Task SeedWave12Async()
@@ -3155,6 +3156,295 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        // Wave 13 Turbo-A: 12 cụm nghiệp vụ/Master/System phi-báo-cáo (idempotent)
+        if (!await db.DlrCtmVisits.AnyAsync())
+        {
+            db.DlrCtmVisits.Add(new DlrCtmVisit
+            {
+                DealerCode = "VS058",
+                CtmVisitCode = "VISIT-2606-001",
+                Gender = DlrCtmVisitConst.Gender.Male,
+                RangeAgeCode = "25-35",
+                ModelCode = "BN7I-CKD",
+                VisitDTime = now,
+                FlagActive = "1",
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DlrCtrPaymentTypes.AnyAsync())
+        {
+            db.DlrCtrPaymentTypes.AddRange(
+                new DlrCtrPaymentType { DCPType = CtDealerContractConst.DcpType.DepositAndGuarantee, DCPTypeName = "Đặt cọc + Bảo lãnh (TTBL)", FlagActive = "1", Remark = "Seed Wave 13", LogLUDateTime = now, LogLUBy = "seed" },
+                new DlrCtrPaymentType { DCPType = CtDealerContractConst.DcpType.Full100, DCPTypeName = "Thanh toán 100% trước giao xe", FlagActive = "1", Remark = "Seed Wave 13", LogLUDateTime = now, LogLUBy = "seed" },
+                new DlrCtrPaymentType { DCPType = CtDealerContractConst.DcpType.Guarantee, DCPTypeName = "Bảo lãnh ngân hàng (BL)", FlagActive = "1", Remark = "Seed Wave 13", LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DlrMstDealerContractFormPrints.AnyAsync())
+        {
+            db.DlrMstDealerContractFormPrints.Add(new DlrMstDealerContractFormPrint
+            {
+                TempPrint = "TPL-DLRCTR-001",
+                DealerCode = "VS058",
+                TempPrintType = DlrMstDealerContractFormPrintConst.TempPrintTypeConst.DlrContract,
+                TempPrintName = "Mẫu hợp đồng bán lẻ chuẩn 2026",
+                TempPrintBody = "{\"outputFormat\":\"pdf\",\"title\":\"HopDongBanLe\"}",
+                CreateDTimeUTC = now,
+                CreateBy = "seed",
+                Remark = "Seed Wave 13",
+                FlagActive = "1",
+                LogLUDTimeUTC = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DLSLogCarSvs.AnyAsync())
+        {
+            db.DLSLogCarSvs.Add(new DLSLogCarSv
+            {
+                AutoID = 1,
+                DealerCode = "VS058",
+                DealNo = "DEAL-2606-001",
+                CarId = "CAR-0001",
+                VIN = "RLUGT41DBST018249",
+                FuncCode = "DLS_Deal_Approve_DL",
+                ErrCode = "0",
+                CreatedDateTime = now,
+                CreatedBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.HRSalesManOfMonths.AnyAsync())
+        {
+            var hrMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd");
+            db.HRSalesManOfMonths.Add(new HRSalesManOfMonth
+            {
+                DealerCode = "VS058",
+                HRMonth = hrMonth,
+                QtySMWorking = 1,
+                QtySMNoWorking = 0,
+                CreatedDateTime = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new HRSalesManOfMonthDtl
+                    {
+                        DealerCode = "VS058",
+                        HRMonth = hrMonth,
+                        SMCode = "SM-VS058-01",
+                        SMHyundaiCode = "HY-0001",
+                        SMName = "Nguyễn Văn An",
+                        SMGender = "0",
+                        SMPhoneNo = "0901234567",
+                        SMEmail = "an.nv@vs058.vn",
+                        DepartmentCode = "KD",
+                        DepartmentName = "Phòng Kinh doanh",
+                        SMPosition = "TVBH",
+                        SMPositionCode = "TVBH",
+                        SMType = "CHINHTHUC",
+                        SMTypeName = "Chính thức",
+                        SMStatus = "ACTIVE",
+                        SMStatusName = "Đang làm việc",
+                        SMFlagActive = "1",
+                        DaysOfService = 730,
+                        YearsOfService = "2 năm 0 tháng",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MngReportDataMonths.AnyAsync())
+        {
+            var rptMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd");
+            db.MngReportDataMonths.Add(new MngReportDataMonth
+            {
+                AutoID = 1,
+                RptMonth = rptMonth,
+                RptName = "Chốt dữ liệu bán lẻ tháng",
+                FilePath = $"/exports/monthly/retail_{DateTime.Today:yyyyMM}.xlsx",
+                FilePathDtl = $"/exports/monthly/retail_dtl_{DateTime.Today:yyyyMM}.xlsx",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.StMinInvBalances.AnyAsync())
+        {
+            db.StMinInvBalances.Add(new StMinInvBalance
+            {
+                StMinInvNo = $"STMININV-{DateTime.Today:yyMM}-001",
+                TotalQty = 5,
+                FlagAllDealer = "0",
+                CreateDTime = now,
+                CreateBy = "seed",
+                Remark = "Seed tồn kho tối thiểu Accent",
+                FlagActive = "1",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Specs =
+                [
+                    new StMinInvBalanceSpec
+                    {
+                        StMinInvNo = $"STMININV-{DateTime.Today:yyMM}-001",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_ModelCode = "BN7I-CKD",
+                        MCS_SpecDescription = "Accent 1.5 AT Đặc biệt",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ],
+                Dealers =
+                [
+                    new StMinInvBalanceDealer
+                    {
+                        StMinInvNo = $"STMININV-{DateTime.Today:yyMM}-001",
+                        DealerCode = "VS058",
+                        MD_DealerName = "Hyundai Đông Đô",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.StoStorageTransactions.AnyAsync())
+        {
+            db.StoStorageTransactions.Add(new StoStorageTransaction
+            {
+                VIN = "RLUGT41DBST018249",
+                RefNo = "NK-2606-001",
+                RefType = StoStorageTransactionConst.RefTypeConst.In,
+                StorageCode = "KHO-NB",
+                DTimeFrom = now.AddDays(-2),
+                CreatedDTime = now,
+                CreatedBy = "seed",
+                Remark = "Seed nhập kho Ninh Bình",
+                FlagInDay = "0",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.WOSchedules.AnyAsync())
+        {
+            var createdDate = DateTime.Today.ToString("yyyy-MM-dd");
+            db.WOSchedules.Add(new WOSchedule
+            {
+                CreatedDate = createdDate,
+                CreatedBy = "seed",
+                FilePath = $"/imports/wo/WO_{DateTime.Today:yyyyMMdd}.xlsx",
+                Remark = "Seed kế hoạch sản xuất Wave 13",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new WOScheduleDetail
+                    {
+                        CreatedDate = createdDate,
+                        WorkOrderNo = "WO-2026-06-01",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        ColorCode = "PW6/BLK",
+                        QtyOrder = 100,
+                        QtyProduct = 40,
+                        QtyRemain = 60,
+                        QtyCurrProduct = 40,
+                        QtyCurrEstimate = 20,
+                        QtyCurrTotal = 60,
+                        QtyCFOrder = 100,
+                        QtyRemainOrder = 60
+                    }
+                ],
+                DetailDates =
+                [
+                    new WOScheduleDetailDate
+                    {
+                        CreatedDate = createdDate,
+                        WorkOrderNo = "WO-2026-06-01",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        ColorCode = "PW6/BLK",
+                        PlanDate = DateTime.Today.AddDays(3).ToString("yyyy-MM-dd"),
+                        QtyPlan = 20
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MapSGSOs.AnyAsync())
+        {
+            db.MapSGSOs.Add(new MapSGSO
+            {
+                GroupCode = "GRP_SALES_HQ",
+                ObjectCode = "MENU_DLRCONTRACT",
+                sg_GroupName = "Nhóm Kinh doanh HQ",
+                so_ObjectName = "Quản lý hợp đồng bán lẻ",
+                so_ServiceCode = "DMSSALES",
+                so_ObjectType = "MENU",
+                so_FlagExecModal = "0",
+                so_FlagActive = "1",
+                BizUserType = "MAIN.HQ",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MapSGSUs.AnyAsync())
+        {
+            db.MapSGSUs.Add(new MapSGSU
+            {
+                GroupCode = "GRP_SALES_HQ",
+                UserCode = "admin@minidms.local",
+                sg_GroupName = "Nhóm Kinh doanh HQ",
+                su_UserName = "Quản trị hệ thống",
+                sg_FlagActive = "1",
+                PartnerCode = "WEBHTC",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.AutoMapVINStorageRates.AnyAsync())
+        {
+            db.AutoMapVINStorageRates.Add(new AutoMapVINStorageRate
+            {
+                StorageCode = "KHO-NB",
+                ModelCode = "BN7I-CKD",
+                ModelName = "Hyundai Accent",
+                SpecCode = "BN7I-STD-01",
+                SpecDescription = "Accent 1.5 AT Đặc biệt",
+                ColorExtCode = "PW6",
+                ColorExtNameVN = "Trắng",
+                MBTVal = 100m,
+                MBVal = 50m,
+                MTVal = 20m,
+                MNVal = 30m,
+                FlagActive = "1",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -3308,7 +3598,24 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(MMSMnfPlOrder)),
                 db.Model.FindEntityType(typeof(MMSMnfPlOrderSpec)),
                 db.Model.FindEntityType(typeof(MMSQCDocReq)),
-                db.Model.FindEntityType(typeof(MMSQCDocReqDtl))
+                db.Model.FindEntityType(typeof(MMSQCDocReqDtl)),
+                db.Model.FindEntityType(typeof(DlrCtmVisit)),
+                db.Model.FindEntityType(typeof(DlrCtrPaymentType)),
+                db.Model.FindEntityType(typeof(DlrMstDealerContractFormPrint)),
+                db.Model.FindEntityType(typeof(DLSLogCarSv)),
+                db.Model.FindEntityType(typeof(HRSalesManOfMonth)),
+                db.Model.FindEntityType(typeof(HRSalesManOfMonthDtl)),
+                db.Model.FindEntityType(typeof(MngReportDataMonth)),
+                db.Model.FindEntityType(typeof(StMinInvBalance)),
+                db.Model.FindEntityType(typeof(StMinInvBalanceSpec)),
+                db.Model.FindEntityType(typeof(StMinInvBalanceDealer)),
+                db.Model.FindEntityType(typeof(StoStorageTransaction)),
+                db.Model.FindEntityType(typeof(WOSchedule)),
+                db.Model.FindEntityType(typeof(WOScheduleDetail)),
+                db.Model.FindEntityType(typeof(WOScheduleDetailDate)),
+                db.Model.FindEntityType(typeof(MapSGSO)),
+                db.Model.FindEntityType(typeof(MapSGSU)),
+                db.Model.FindEntityType(typeof(AutoMapVINStorageRate))
             };
             foreach (var entityType in managedTypes)
             {
@@ -3415,7 +3722,12 @@ public class DbSeeder(
             "RDReqRedeems", "RDReqRedeemDtls",
             "VatTcgInvoices", "VatTcgInvoiceDetails",
             "SplSPSupportRetails", "HRSalesManViolates", "MngQuotas", "MngDeviceCars",
-            "MMSMnfPlOrders", "MMSMnfPlOrderSpecs", "MMSQCDocReqs", "MMSQCDocReqDtls"
+            "MMSMnfPlOrders", "MMSMnfPlOrderSpecs", "MMSQCDocReqs", "MMSQCDocReqDtls",
+            "DlrCtmVisits", "DlrCtrPaymentTypes", "DlrMstDealerContractFormPrints", "DLSLogCarSvs",
+            "HRSalesManOfMonths", "HRSalesManOfMonthDtls", "MngReportDataMonths",
+            "StMinInvBalances", "StMinInvBalanceSpecs", "StMinInvBalanceDealers",
+            "StoStorageTransactions", "WOSchedules", "WOScheduleDetails", "WOScheduleDetailDates",
+            "MapSGSOs", "MapSGSUs", "AutoMapVINStorageRates"
         };
         var sql = new List<string>
         {

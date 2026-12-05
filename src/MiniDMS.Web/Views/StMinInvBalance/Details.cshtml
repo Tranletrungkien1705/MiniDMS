@@ -1,0 +1,35 @@
+@using MiniDMS.Models.Entities
+@model StMinInvBalance
+@{ ViewData["Title"] = $"Định mức {Model.StMinInvNo}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Định mức <span class="font-monospace text-primary">@Model.StMinInvNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StMinInvBalanceController.cs — St_MinInvBalance</small></h1>
+    <div class="d-flex gap-2">
+        @if (Model.FlagActive == "1")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa đại lý</a>
+            <form asp-action="Delete" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="stMinInvNo" value="@Model.StMinInvNo" />
+                <button type="submit" class="btn btn-outline-danger btn-sm">Ngừng hoạt động</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Ngưỡng tồn tối thiểu:</strong> @Model.TotalQty</div>
+    <div class="col-md-3"><strong>Áp dụng tất cả ĐL:</strong> @(Model.FlagAllDealer == "1" ? "Có (1)" : "Không (0)")</div>
+    <div class="col-md-3"><strong>Trạng thái:</strong> @Model.FlagActive</div>
+    <div class="col-md-3"><strong>Ghi chú:</strong> @Model.Remark</div>
+</div></div>
+<div class="row g-3">
+    <div class="col-md-6"><div class="card shadow-sm"><div class="card-header fw-semibold">Spec áp dụng (@Model.Specs.Count)</div><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>SpecCode</th><th>Model</th><th>Mô tả</th></tr></thead>
+        <tbody>@foreach (var s in Model.Specs) { <tr><td class="font-monospace small">@s.SpecCode</td><td class="font-monospace small">@s.MCS_ModelCode</td><td class="small">@s.MCS_SpecDescription</td></tr> }</tbody>
+    </table></div></div>
+    <div class="col-md-6"><div class="card shadow-sm"><div class="card-header fw-semibold">Đại lý áp dụng (@Model.Dealers.Count)</div><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>DealerCode</th><th>Tên đại lý</th></tr></thead>
+        <tbody>@foreach (var d in Model.Dealers) { <tr><td class="font-monospace small">@d.DealerCode</td><td class="small">@d.MD_DealerName</td></tr> }</tbody>
+    </table></div></div>
+</div>

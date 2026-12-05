@@ -156,8 +156,8 @@ public class HRSalesManViolateService(AppDbContext db) : IHRSalesManViolateServi
             throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Create_ViolateDateStartNotNull", "Ngày bắt đầu chế tài không được trống.");
 
         var sm = await db.MstSalesMen.AsNoTracking().FirstOrDefaultAsync(x => x.SMCode == smCode);
-        if (sm == null)
-            throw new CarDomainException("ErridNDMSSales.HRSalesManViolateGetBySMHyundaiCode_SMHyundaiCodeNotFound", $"Không tìm thấy nhân viên '{smCode}'.", 404);
+        if (sm == null || sm.FlagActive != "1")
+            throw new CarDomainException("ErridNDMSSales.HRSalesManViolateGetBySMHyundaiCode_SMHyundaiCodeNotFound", $"Không tìm thấy nhân viên đang hoạt động '{smCode}'.", 404);
         if (!string.Equals(sm.DealerCode, dealerCode, StringComparison.OrdinalIgnoreCase))
             throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Create_DealerCodeNotMatch", $"Mã đại lý '{dealerCode}' không khớp hồ sơ nhân viên '{sm.DealerCode}'.", 409);
         if (!string.Equals(sm.SMHyundaiCode, smHyundaiCode, StringComparison.OrdinalIgnoreCase))
@@ -248,12 +248,29 @@ public class HRSalesManViolateService(AppDbContext db) : IHRSalesManViolateServi
         var newStart = req.ViolateDateStart?.Date ?? entity.ViolateDateStart;
         var newEnd = req.ViolateDateEnd?.Date ?? entity.ViolateDateEnd;
 
-        if (entity.ViolateTypeId == HRSalesManViolateConst.ViolateType.TamThoi)
+        if (entity.ViolateTypeId == HRSalesManViolateConst.ViolateType.VinhVien)
+        {
+            if (req.ViolateDateEnd.HasValue)
+                throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Update_ViolateDateEndNotNull", "Vi phạm Vĩnh viễn (VV) không được nhập ngày kết thúc.");
+        }
+        else if (entity.ViolateTypeId == HRSalesManViolateConst.ViolateType.TamThoi)
         {
             if (!newEnd.HasValue)
                 throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Update_ViolateDateEndNotNull", "Ngày kết thúc chế tài tạm thời không được trống.");
+            if (newEnd.Value <= DateTime.Today)
+                throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Create_ViolateDateEndSmallThanToDay", "Ngày kết thúc chế tài phải lớn hơn ngày hôm nay.");
             if (newEnd.Value <= newStart)
                 throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Update_InvalidDateStartAndDateEnd", "Ngày kết thúc phải lớn hơn ngày bắt đầu.");
+            if (violateNumber != 1)
+            {
+                var prev = await db.HRSalesManViolates.AsNoTracking()
+                    .Where(x => x.SMCode == code && x.FlagActive == "1" && x.ViolateNumber < violateNumber)
+                    .OrderByDescending(x => x.ViolateNumber)
+                    .FirstOrDefaultAsync();
+                if (prev?.ViolateDateEnd != null && newStart <= prev.ViolateDateEnd.Value.Date)
+                    throw new CarDomainException("ErridNDMSSales.HR_SalesManViolate_Create_ViolateDateStartSmallThanViolateDateEnd_Last",
+                        "Ngày bắt đầu phải lớn hơn ngày kết thúc chế tài gần nhất.", 409);
+            }
         }
 
         await using var tx = await db.Database.BeginTransactionAsync();

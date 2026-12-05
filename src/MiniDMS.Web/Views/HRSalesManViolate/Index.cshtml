@@ -9,10 +9,14 @@
         ["SMHyundaiCode"] = f.SMHyundaiCode,
         ["SMName"] = f.SMName,
         ["IdentityCardNo"] = f.IdentityCardNo,
+        ["SMPhoneNo"] = f.SMPhoneNo,
         ["DealerCode"] = f.DealerCode,
+        ["ViolateNumber"] = f.ViolateNumber?.ToString(),
         ["ViolateTypeId"] = f.ViolateTypeId,
         ["ViolateDateStart"] = f.ViolateDateStart?.ToString("yyyy-MM-dd"),
-        ["ViolateDateEnd"] = f.ViolateDateEnd?.ToString("yyyy-MM-dd")
+        ["ViolateDateEnd"] = f.ViolateDateEnd?.ToString("yyyy-MM-dd"),
+        ["ViolateDateEndFrom"] = f.ViolateDateEndFrom?.ToString("yyyy-MM-dd"),
+        ["ViolateDateEndTo"] = f.ViolateDateEndTo?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -30,8 +34,10 @@
         <div class="col-md-2"><label class="form-label small mb-1">Mã NV Hyundai (=)</label><input name="SMHyundaiCode" value="@f.SMHyundaiCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Họ tên NV</label><input name="SMName" value="@f.SMName" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">CCCD (=)</label><input name="IdentityCardNo" value="@f.IdentityCardNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">SĐT (=)</label><input name="SMPhoneNo" value="@f.SMPhoneNo" class="form-control form-control-sm" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
-        <div class="col-md-1">
+        <div class="col-md-1"><label class="form-label small mb-1">Lần VP</label><input name="ViolateNumber" value="@f.ViolateNumber" type="number" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
             <label class="form-label small mb-1">Loại VP</label>
             <select name="ViolateTypeId" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
@@ -39,9 +45,11 @@
                 <option value="VV" selected="@(f.ViolateTypeId == "VV")">VV</option>
             </select>
         </div>
-        <div class="col-md-1"><label class="form-label small mb-1">Từ ngày</label><input name="ViolateDateStart" value="@f.ViolateDateStart?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-1"><label class="form-label small mb-1">Đến ngày</label><input name="ViolateDateEnd" value="@f.ViolateDateEnd?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-2"><label class="form-label small mb-1">BĐ từ ngày</label><input name="ViolateDateStart" value="@f.ViolateDateStart?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">BĐ đến ngày</label><input name="ViolateDateEnd" value="@f.ViolateDateEnd?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">KT từ ngày</label><input name="ViolateDateEndFrom" value="@f.ViolateDateEndFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">KT đến ngày</label><input name="ViolateDateEndTo" value="@f.ViolateDateEndTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>
 <div class="card shadow-sm">

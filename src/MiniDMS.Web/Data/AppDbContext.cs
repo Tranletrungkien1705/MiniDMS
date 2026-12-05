@@ -140,6 +140,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<MMSMnfPlOrderSpec> MMSMnfPlOrderSpecs => Set<MMSMnfPlOrderSpec>();
     public DbSet<MMSQCDocReq> MMSQCDocReqs => Set<MMSQCDocReq>();
     public DbSet<MMSQCDocReqDtl> MMSQCDocReqDtls => Set<MMSQCDocReqDtl>();
+    // Wave 13 Turbo-A: 12 cụm nghiệp vụ/Master/System phi-báo-cáo
+    public DbSet<DlrCtmVisit> DlrCtmVisits => Set<DlrCtmVisit>();
+    public DbSet<DlrCtrPaymentType> DlrCtrPaymentTypes => Set<DlrCtrPaymentType>();
+    public DbSet<DlrMstDealerContractFormPrint> DlrMstDealerContractFormPrints => Set<DlrMstDealerContractFormPrint>();
+    public DbSet<DLSLogCarSv> DLSLogCarSvs => Set<DLSLogCarSv>();
+    public DbSet<HRSalesManOfMonth> HRSalesManOfMonths => Set<HRSalesManOfMonth>();
+    public DbSet<HRSalesManOfMonthDtl> HRSalesManOfMonthDtls => Set<HRSalesManOfMonthDtl>();
+    public DbSet<MngReportDataMonth> MngReportDataMonths => Set<MngReportDataMonth>();
+    public DbSet<StMinInvBalance> StMinInvBalances => Set<StMinInvBalance>();
+    public DbSet<StMinInvBalanceSpec> StMinInvBalanceSpecs => Set<StMinInvBalanceSpec>();
+    public DbSet<StMinInvBalanceDealer> StMinInvBalanceDealers => Set<StMinInvBalanceDealer>();
+    public DbSet<StoStorageTransaction> StoStorageTransactions => Set<StoStorageTransaction>();
+    public DbSet<WOSchedule> WOSchedules => Set<WOSchedule>();
+    public DbSet<WOScheduleDetail> WOScheduleDetails => Set<WOScheduleDetail>();
+    public DbSet<WOScheduleDetailDate> WOScheduleDetailDates => Set<WOScheduleDetailDate>();
+    public DbSet<MapSGSO> MapSGSOs => Set<MapSGSO>();
+    public DbSet<MapSGSU> MapSGSUs => Set<MapSGSU>();
+    public DbSet<AutoMapVINStorageRate> AutoMapVINStorageRates => Set<AutoMapVINStorageRate>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -1232,6 +1250,128 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         {
             e.HasIndex(x => new { x.OrgId, x.DocReqNo, x.VIN }).IsUnique();
             e.HasIndex(x => new { x.OrgId, x.DocReqDtlStatus });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // Wave 13 Turbo-A: 12 cụm nghiệp vụ/Master/System phi-báo-cáo
+        b.Entity<DlrCtmVisit>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.CtmVisitCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VisitDTime });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrCtrPaymentType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DCPType }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FlagActive });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrMstDealerContractFormPrint>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TempPrint }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.TempPrintType, x.FlagActive });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DLSLogCarSv>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.DealNo });
+            e.HasIndex(x => new { x.OrgId, x.CreatedDateTime });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<HRSalesManOfMonth>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.HRMonth }).IsUnique();
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.HRSalesManOfMonthId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<HRSalesManOfMonthDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.HRMonth, x.SMCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MngReportDataMonth>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RptMonth, x.RptName });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StMinInvBalance>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StMinInvNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FlagActive });
+            e.HasMany(x => x.Specs).WithOne(s => s.Header).HasForeignKey(s => s.StMinInvBalanceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Dealers).WithOne(d => d.Header).HasForeignKey(d => d.StMinInvBalanceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StMinInvBalanceSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StMinInvNo, x.SpecCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StMinInvBalanceDealer>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StMinInvNo, x.DealerCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoStorageTransaction>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.VIN, x.RefNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.StorageCode, x.DTimeFrom });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<WOSchedule>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CreatedDate }).IsUnique();
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.WOScheduleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.DetailDates).WithOne(d => d.Header).HasForeignKey(d => d.WOScheduleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<WOScheduleDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CreatedDate, x.WorkOrderNo, x.SpecCode, x.ColorCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<WOScheduleDetailDate>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CreatedDate, x.WorkOrderNo, x.SpecCode, x.ColorCode, x.PlanDate }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MapSGSO>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.BizUserType, x.so_ObjectType });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MapSGSU>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.PartnerCode });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<AutoMapVINStorageRate>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageCode, x.ModelCode, x.SpecCode, x.ColorExtCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FlagActive });
+            e.Property(x => x.MBTVal).HasPrecision(18, 2);
+            e.Property(x => x.MBVal).HasPrecision(18, 2);
+            e.Property(x => x.MTVal).HasPrecision(18, 2);
+            e.Property(x => x.MNVal).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

@@ -13,6 +13,8 @@ public class MngDeviceCarSearchFilter
     public string? DeviceTypeCode { get; set; } // exact ==
     public DateTime? InputInvoiceDateFrom { get; set; }
     public DateTime? InputInvoiceDateTo { get; set; }
+    public DateTime? StoreDateFrom { get; set; }
+    public DateTime? StoreDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -57,6 +59,8 @@ public class MngDeviceCarService(AppDbContext db) : IMngDeviceCarService
     {
         if (f.InputInvoiceDateFrom.HasValue && f.InputInvoiceDateTo.HasValue && f.InputInvoiceDateFrom > f.InputInvoiceDateTo)
             throw new CarDomainException("ErrHTC.MngDeviceCar_SearchHQ_InvalidStoreDateCondition", "Ngày hóa đơn từ phải nhỏ hơn hoặc bằng ngày đến.");
+        if (f.StoreDateFrom.HasValue && f.StoreDateTo.HasValue && f.StoreDateFrom > f.StoreDateTo)
+            throw new CarDomainException("ErrHTC.MngDeviceCar_SearchHQ_InvalidStoreDateCondition", "Ngày nhập kho từ phải nhỏ hơn hoặc bằng ngày đến.");
 
         var q = db.MngDeviceCars.AsNoTracking().AsQueryable();
 
@@ -79,6 +83,16 @@ public class MngDeviceCarService(AppDbContext db) : IMngDeviceCarService
             q = q.Where(x => x.InputInvoiceDate != null && x.InputInvoiceDate >= f.InputInvoiceDateFrom.Value.Date);
         if (f.InputInvoiceDateTo.HasValue)
             q = q.Where(x => x.InputInvoiceDate != null && x.InputInvoiceDate < f.InputInvoiceDateTo.Value.Date.AddDays(1));
+        if (f.StoreDateFrom.HasValue)
+        {
+            var sf = f.StoreDateFrom.Value.Date;
+            q = q.Where(x => db.CarVins.Any(v => v.VIN == x.VIN && v.StoreDate != null && v.StoreDate >= sf));
+        }
+        if (f.StoreDateTo.HasValue)
+        {
+            var st = f.StoreDateTo.Value.Date.AddDays(1);
+            q = q.Where(x => db.CarVins.Any(v => v.VIN == x.VIN && v.StoreDate != null && v.StoreDate < st));
+        }
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.Id)

@@ -1,0 +1,19 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model StoStorageTransactionUpdateOutReq
+@{
+    var item = ViewBag.Item as StoStorageTransaction;
+    ViewData["Title"] = $"Cập nhật xuất kho {item?.VIN}";
+}
+<h1 class="h5 fw-bold mb-3">Cập nhật xuất kho VIN <span class="font-monospace text-primary">@item?.VIN</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoStorageTransactionController.cs — Sto_StorageTransaction</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-3"><label class="form-label small">Kho xuất tới (StorageCodeTo) *</label><input asp-for="StorageCodeTo" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label small">Mã CT xuất (RefNoTo) *</label><input asp-for="RefNoTo" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label small">Ngày xuất (DTimeTo) *</label><input asp-for="DTimeTo" type="datetime-local" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật xuất kho</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

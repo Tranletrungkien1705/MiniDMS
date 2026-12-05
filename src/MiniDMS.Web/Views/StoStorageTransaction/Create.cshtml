@@ -1,0 +1,18 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model StoStorageTransactionCreateReq
+@{ ViewData["Title"] = "Tạo giao dịch kho"; }
+<h1 class="h5 fw-bold mb-3">Tạo giao dịch nhập kho VIN <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoStorageTransactionController.cs — Sto_StorageTransaction</small></h1>
+<form asp-action="Create" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-4"><label class="form-label small">VIN *</label><input asp-for="VIN" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">Mã chứng từ (RefNo) *</label><input asp-for="RefNo" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">Loại nghiệp vụ *</label><select asp-for="RefType" class="form-select form-select-sm">@foreach (var kv in StoStorageTransactionConst.RefTypeConst.Labels) { <option value="@kv.Key">@kv.Value</option> }</select></div>
+        <div class="col-md-4"><label class="form-label small">Kho nhập (StorageCode) *</label><input asp-for="StorageCode" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">Ngày nhập (DTimeFrom) *</label><input asp-for="DTimeFrom" type="datetime-local" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

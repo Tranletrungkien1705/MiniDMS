@@ -10,7 +10,9 @@
         ["InputInvoiceNo"] = f.InputInvoiceNo,
         ["DeviceTypeCode"] = f.DeviceTypeCode,
         ["InputInvoiceDateFrom"] = f.InputInvoiceDateFrom?.ToString("yyyy-MM-dd"),
-        ["InputInvoiceDateTo"] = f.InputInvoiceDateTo?.ToString("yyyy-MM-dd")
+        ["InputInvoiceDateTo"] = f.InputInvoiceDateTo?.ToString("yyyy-MM-dd"),
+        ["StoreDateFrom"] = f.StoreDateFrom?.ToString("yyyy-MM-dd"),
+        ["StoreDateTo"] = f.StoreDateTo?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -30,6 +32,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Loại thiết bị (=)</label><input name="DeviceTypeCode" value="@f.DeviceTypeCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ từ</label><input name="InputInvoiceDateFrom" value="@f.InputInvoiceDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ đến</label><input name="InputInvoiceDateTo" value="@f.InputInvoiceDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nhập kho từ</label><input name="StoreDateFrom" value="@f.StoreDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nhập kho đến</label><input name="StoreDateTo" value="@f.StoreDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

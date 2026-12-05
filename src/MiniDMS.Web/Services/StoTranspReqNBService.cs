@@ -127,7 +127,7 @@ public class StoTranspReqNBService(AppDbContext db) : IStoTranspReqNBService
     public async Task<string> GetSeqAsync()
     {
         var prefix = $"YCVTNB-{DateTime.Now:yyMMdd}-";
-        var count = await db.StoTranspReqs.CountAsync(x => EF.Functions.Like(x.TranspReqNo, $"{prefix}%"));
+        var count = await db.StoTranspReqs.CountAsync(x => EF.Functions.Like(x.TranspReqNo, $"{prefix}%", "\\"));
         return $"{prefix}{count + 1:D3}";
     }
 
@@ -319,11 +319,18 @@ public class StoTranspReqNBService(AppDbContext db) : IStoTranspReqNBService
         if (entity.TranspReqStatus != StoTranspReqConst.Status.Pending && entity.TranspReqStatus != StoTranspReqConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidSRTReqStatus", $"Không thể từ chối YCVT ở trạng thái '{entity.TranspReqStatus}'.", 409);
 
+        var hasActiveDlv = await db.StoDlvMinutes.AsNoTracking().AnyAsync(m =>
+            m.TranspReqNo == key && (m.FDlvMnStatus == StoDlvMinutesConst.Status.Pending || m.FDlvMnStatus == StoDlvMinutesConst.Status.Approved));
+        if (hasActiveDlv)
+            throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidStoDLV", $"YCVT '{key}' đã có biên bản giao nhận (BBGN) đang hiệu lực (P/A).", 409);
+
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
             var now = DateTime.UtcNow;
             entity.TranspReqStatus = StoTranspReqConst.Status.Rejected;
+            entity.ApprovedDate = now;
+            entity.ApprovedBy = user;
             entity.LogLUDateTime = now;
             entity.LogLUBy = user;
             foreach (var d in entity.Details)
@@ -366,6 +373,13 @@ public class StoTranspReqNBService(AppDbContext db) : IStoTranspReqNBService
             .FirstOrDefaultAsync(r => r.StorageRearrangeNo == dtl.RefOrdNo && r.VIN == dtl.VIN);
         if (rearDtl != null && (rearDtl.RearrangeOutDate != null || rearDtl.RearrangeEndDate != null))
             throw new CarDomainException("ErridNDMSSales.Sto_RearrangeTranspReqDtl_Del_RearFinished", $"Xe VIN '{cleanVin}' đã lập BBGN điều chuyển, không thể xóa.", 409);
+
+        var hasMinutes = await db.StoDlvMinutes.AsNoTracking().AnyAsync(m =>
+            m.TranspReqNo == key && m.VIN == cleanVin
+            && m.FDlvMnStatus != StoDlvMinutesConst.Status.Rejected && m.FDlvMnStatus != "C"
+            && m.TDlvMnStatus != StoDlvMinutesConst.Status.Rejected && m.TDlvMnStatus != "C");
+        if (hasMinutes)
+            throw new CarDomainException("ErridNDMSSales.Car_TransportReqDetail_Del_TransportMinutesExist", $"Xe VIN '{cleanVin}' đã tồn tại biên bản giao nhận trong YCVT '{key}'.", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try

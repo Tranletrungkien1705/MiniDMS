@@ -42,7 +42,7 @@
         </table>
     </div>
 </div>
-<form asp-action="UpdateTerms" method="post" class="card shadow-sm mt-3">
+<form asp-action="UpdateTerms" method="post" class="card shadow-sm mb-3">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" value="@Model.Id" />
     <input type="hidden" name="dlrContractNo" value="@Model.DlrContractNo" />
@@ -68,15 +68,3 @@
         </table>
     </div>
 </div>
-<form asp-action="UpdateTerms" method="post" class="card shadow-sm mt-3">
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="id" value="@Model.Id" />
-    <input type="hidden" name="dlrContractNo" value="@Model.DlrContractNo" />
-    <div class="card-header fw-semibold">Điều khoản in hợp đồng (UpdateTerms)</div>
-    <div class="card-body row g-2">
-        <div class="col-md-3"><label class="form-label small mb-1">Số biểu mẫu (ContractFNo)</label><input name="ContractFNo" value="@Model.ContractFNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Khuyến mãi (Promotion)</label><input name="Promotion" value="@Model.Promotion" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Đại diện ĐL (DlrDirectorName)</label><input name="DlrDirectorName" value="@Model.DlrDirectorName" class="form-control form-control-sm" /></div>
-        <div class="col-md-3 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary btn-sm">Lưu điều khoản</button></div>
-    </div>
-</form>

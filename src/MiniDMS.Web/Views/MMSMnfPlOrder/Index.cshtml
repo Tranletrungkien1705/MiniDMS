@@ -12,7 +12,9 @@
         ["OrderStatus"] = f.OrderStatus,
         ["SpecCode"] = f.SpecCode,
         ["CreateDTimeFrom"] = f.CreateDTimeFrom?.ToString("yyyy-MM-dd"),
-        ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd")
+        ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd"),
+        ["ApprDateFrom"] = f.ApprDateFrom?.ToString("yyyy-MM-dd"),
+        ["ApprDateTo"] = f.ApprDateTo?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -47,9 +49,11 @@
             </select>
         </div>
         <div class="col-md-2"><label class="form-label small mb-1">SpecCode (=)</label><input name="SpecCode" value="@f.SpecCode" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-1"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" value="@f.CreateDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-1"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" value="@f.CreateDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-1 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Tạo từ</label><input name="CreateDTimeFrom" value="@f.CreateDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Tạo đến</label><input name="CreateDTimeTo" value="@f.CreateDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ</label><input name="ApprDateFrom" value="@f.ApprDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến</label><input name="ApprDateTo" value="@f.ApprDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>
 <div class="card shadow-sm">

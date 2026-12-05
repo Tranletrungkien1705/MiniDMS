@@ -1,0 +1,32 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model DlrCtmVisitUpdateReq
+@{
+    var item = ViewBag.Item as DlrCtmVisit;
+    ViewData["Title"] = $"Sửa lượt khách {item?.CtmVisitCode}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa lượt khách <span class="font-monospace text-primary">@item?.CtmVisitCode</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrCtmVisitController.cs — DLR_CtmVisit</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-3">
+            <label class="form-label small">Giới tính</label>
+            <select asp-for="Gender" class="form-select form-select-sm">
+                <option value="0">Nam (0)</option>
+                <option value="1">Nữ (1)</option>
+                <option value="2">Khác (2)</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label small">Độ tuổi</label><input asp-for="RangeAgeCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small">Dòng xe quan tâm</label><input asp-for="ModelCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3">
+            <label class="form-label small">Trạng thái</label>
+            <select asp-for="FlagActive" class="form-select form-select-sm">
+                <option value="1">Hoạt động (1)</option>
+                <option value="0">Ngừng (0)</option>
+            </select>
+        </div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

@@ -1,0 +1,17 @@
+@using MiniDMS.Services
+@model DLSLogCarSvCreateReq
+@{ ViewData["Title"] = "Ghi log dịch vụ xe"; }
+<h1 class="h5 fw-bold mb-3">Ghi log dịch vụ xe <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DLSLogCarSvController.cs — DLS_LogCarSv</small></h1>
+<form asp-action="Create" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-4"><label class="form-label small">Mã đại lý *</label><input asp-for="DealerCode" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">Số giao dịch (DealNo) *</label><input asp-for="DealNo" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">CarId *</label><input asp-for="CarId" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">VIN *</label><input asp-for="VIN" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-4"><label class="form-label small">FuncCode</label><input asp-for="FuncCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small">ErrCode</label><input asp-for="ErrCode" class="form-control form-control-sm font-monospace" /></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

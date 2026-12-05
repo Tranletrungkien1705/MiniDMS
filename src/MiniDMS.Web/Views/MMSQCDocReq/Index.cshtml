@@ -12,9 +12,17 @@
         ["VinReal"] = f.VinReal,
         ["OriginNo"] = f.OriginNo,
         ["FGFormNo"] = f.FGFormNo,
+        ["OrderNo"] = f.OrderNo,
+        ["OrdMonth"] = f.OrdMonth,
+        ["ModelCode"] = f.ModelCode,
+        ["FlagChangedFGFormNo"] = f.FlagChangedFGFormNo,
         ["DocDeliverTypeCode"] = f.DocDeliverTypeCode,
         ["CreateDTimeFrom"] = f.CreateDTimeFrom?.ToString("yyyy-MM-dd"),
-        ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd")
+        ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd"),
+        ["ApprDTimeFrom"] = f.ApprDTimeFrom?.ToString("yyyy-MM-dd"),
+        ["ApprDTimeTo"] = f.ApprDTimeTo?.ToString("yyyy-MM-dd"),
+        ["FGFormDateFrom"] = f.FGFormDateFrom?.ToString("yyyy-MM-dd"),
+        ["FGFormDateTo"] = f.FGFormDateTo?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -31,27 +39,34 @@
     <div class="card-body row g-2">
         <div class="col-md-2"><label class="form-label small mb-1">Số ĐN giao HS</label><input name="DocReqNo" value="@f.DocReqNo" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">VIN / VIN thực</label><input name="VinReal" value="@f.VinReal" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-1"><label class="form-label small mb-1">Số PXX</label><input name="FGFormNo" value="@f.FGFormNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-1">
-            <label class="form-label small mb-1">Trạng thái</label>
-            <select name="DocReqStatus" class="form-select form-select-sm">
-                <option value="">-- Tất cả --</option>
-                <option value="P" selected="@(f.DocReqStatus == "P")">P</option>
-                <option value="A" selected="@(f.DocReqStatus == "A")">A</option>
-                <option value="C" selected="@(f.DocReqStatus == "C")">C</option>
-            </select>
+        <div class="col-md-2"><label class="form-label small mb-1">Số ĐH SX (OrderNo)</label><input name="OrderNo" value="@f.OrderNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Tháng ĐH</label><input name="OrdMonth" value="@f.OrdMonth" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Model (=)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số PXX</label><input name="FGFormNo" value="@f.FGFormNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số nguồn gốc</label><input name="OriginNo" value="@f.OriginNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">TT Header</label>
+            <select name="DocReqStatus" class="form-select form-select-sm"><option value="">--</option><option value="P" selected="@(f.DocReqStatus == "P")">P</option><option value="A" selected="@(f.DocReqStatus == "A")">A</option><option value="C" selected="@(f.DocReqStatus == "C")">C</option></select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">TT Detail</label>
+            <select name="DocReqDtlStatus" class="form-select form-select-sm"><option value="">--</option><option value="P" selected="@(f.DocReqDtlStatus == "P")">P</option><option value="A" selected="@(f.DocReqDtlStatus == "A")">A</option><option value="C" selected="@(f.DocReqDtlStatus == "C")">C</option></select>
         </div>
         <div class="col-md-2">
             <label class="form-label small mb-1">Loại giao HS</label>
-            <select name="DocDeliverTypeCode" class="form-select form-select-sm">
-                <option value="">-- Tất cả --</option>
-                <option value="NORMAL" selected="@(f.DocDeliverTypeCode == "NORMAL")">NORMAL</option>
-                <option value="EXPRESS" selected="@(f.DocDeliverTypeCode == "EXPRESS")">EXPRESS</option>
-            </select>
+            <select name="DocDeliverTypeCode" class="form-select form-select-sm"><option value="">--</option><option value="NORMAL" selected="@(f.DocDeliverTypeCode == "NORMAL")">NORMAL</option><option value="EXPRESS" selected="@(f.DocDeliverTypeCode == "EXPRESS")">EXPRESS</option></select>
         </div>
-        <div class="col-md-1"><label class="form-label small mb-1">Từ ngày</label><input name="CreateDTimeFrom" value="@f.CreateDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-1"><label class="form-label small mb-1">Đến ngày</label><input name="CreateDTimeTo" value="@f.CreateDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
-        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Đổi PXX</label>
+            <select name="FlagChangedFGFormNo" class="form-select form-select-sm"><option value="">--</option><option value="1" selected="@(f.FlagChangedFGFormNo == "1")">Có (1)</option><option value="0" selected="@(f.FlagChangedFGFormNo == "0")">Không (0)</option></select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ</label><input name="CreateDTimeFrom" value="@f.CreateDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến</label><input name="CreateDTimeTo" value="@f.CreateDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ</label><input name="ApprDTimeFrom" value="@f.ApprDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến</label><input name="ApprDTimeTo" value="@f.ApprDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">PXX từ</label><input name="FGFormDateFrom" value="@f.FGFormDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">PXX đến</label><input name="FGFormDateTo" value="@f.FGFormDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>
 <div class="card shadow-sm">

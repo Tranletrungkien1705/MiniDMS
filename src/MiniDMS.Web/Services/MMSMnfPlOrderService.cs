@@ -133,7 +133,7 @@ public class MMSMnfPlOrderService(AppDbContext db) : IMMSMnfPlOrderService
     public async Task<string> GetSeqAsync()
     {
         var prefix = $"MNF-{DateTime.Now:yyMM}-";
-        var count = await db.MMSMnfPlOrders.CountAsync(x => EF.Functions.Like(x.OrderNo, $"{prefix}%"));
+        var count = await db.MMSMnfPlOrders.CountAsync(x => EF.Functions.Like(x.OrderNo, $"{prefix}%", "\\"));
         return $"{prefix}{count + 1:D3}";
     }
 
