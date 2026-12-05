@@ -33,7 +33,7 @@
         <div class="card-header py-2 small fw-semibold bg-light">Kế hoạch đặt hàng theo Model (@planRows.Count model)</div>
         <div class="table-responsive">
             <table class="table table-sm mb-0 align-middle">
-                <thead class="table-light"><tr><th>Model</th><th>Tên Model</th><th class="text-end">T1</th><th class="text-end">T2</th><th class="text-end">T3</th><th class="text-end">T4</th><th class="text-end">T5</th><th class="text-end">T6</th><th class="text-end">Cả năm</th><th class="text-end">Tỷ lệ %</th></tr></thead>
+                <thead class="table-light"><tr><th>Model</th><th>Tên Model</th><th class="text-end">T1</th><th class="text-end">T2</th><th class="text-end">T3</th><th class="text-end">T4</th><th class="text-end">T5</th><th class="text-end">T6</th><th class="text-end">T7</th><th class="text-end">T8</th><th class="text-end">T9</th><th class="text-end">T10</th><th class="text-end">T11</th><th class="text-end">T12</th><th class="text-end">Cả năm</th><th class="text-end">Tỷ lệ %</th></tr></thead>
                 <tbody>
                     @foreach (var p in planRows)
                     {
@@ -46,6 +46,12 @@
                             <td class="small text-end">@p.Ord_QtyM4</td>
                             <td class="small text-end">@p.Ord_QtyM5</td>
                             <td class="small text-end">@p.Ord_QtyM6</td>
+                            <td class="small text-end">@p.Ord_QtyM7</td>
+                            <td class="small text-end">@p.Ord_QtyM8</td>
+                            <td class="small text-end">@p.Ord_QtyM9</td>
+                            <td class="small text-end">@p.Ord_QtyM10</td>
+                            <td class="small text-end">@p.Ord_QtyM11</td>
+                            <td class="small text-end">@p.Ord_QtyM12</td>
                             <td class="small text-end fw-bold">@p.Ord_QtyYear</td>
                             <td class="small text-end">@p.Ord_Rate.ToString("0.##")%</td>
                         </tr>
@@ -58,9 +64,9 @@
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>STT</th><th>Model</th><th>Spec</th><th>Mô tả</th><th class="text-end">N1 Ord/Est</th><th class="text-end">N2 Ord/Est</th><th class="text-end">N3 Ord/Est</th><th class="text-end">N4 Ord/Est</th><th class="text-end">N5 Ord/Est</th><th class="text-end">N6 Ord/Est</th></tr></thead>
+            <thead class="table-light"><tr><th>STT</th><th>Model</th><th>Spec</th><th>Mô tả</th><th class="text-end">KH T12(cũ)</th><th class="text-end">N1 Ord/Est</th><th class="text-end">% N1</th><th class="text-end">N2 Ord/Est</th><th class="text-end">% N2</th><th class="text-end">N3 Ord/Est</th><th class="text-end">% N3</th><th class="text-end">N4 Ord/Est</th><th class="text-end">% N4</th><th class="text-end">N5 Ord/Est</th><th class="text-end">% N5</th><th class="text-end">N6 Ord/Est</th><th class="text-end">% N6</th><th class="text-end">N7 Ord/Est</th><th class="text-end">% N7</th><th class="text-end">N8 Ord/Est</th><th class="text-end">% N8</th><th class="text-end">N9 Ord/Est</th><th class="text-end">% N9</th><th class="text-end">N10 Ord/Est</th><th class="text-end">% N10</th><th class="text-end">N11 Ord/Est</th><th class="text-end">% N11</th><th class="text-end">N12 Ord/Est</th><th class="text-end">% N12</th><th class="text-end">Tổng ĐH/KH</th></tr></thead>
             <tbody>
-                @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có dữ liệu theo dõi kiểm tra đặt hàng.</td></tr> }
+                @if (!Model.Items.Any()) { <tr><td colspan="30" class="text-center text-muted py-4">Không có dữ liệu theo dõi kiểm tra đặt hàng.</td></tr> }
                 @{ int stt = Model.PageIndex * Model.PageSize; }
                 @foreach (var item in Model.Items)
                 {
@@ -70,12 +76,32 @@
                         <td class="font-monospace small fw-semibold">@item.ModelCode</td>
                         <td class="font-monospace small">@item.SpecCode</td>
                         <td class="small">@item.SpecDescription</td>
+                        <td class="small text-end">@item.QtyEOrdN1_Old</td>
                         <td class="small text-end">@item.OrdN1 / @item.EstN1</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN1</td>
                         <td class="small text-end">@item.OrdN2 / @item.EstN2</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN2</td>
                         <td class="small text-end">@item.OrdN3 / @item.EstN3</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN3</td>
                         <td class="small text-end">@item.OrdN4 / @item.EstN4</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN4</td>
                         <td class="small text-end">@item.OrdN5 / @item.EstN5</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN5</td>
                         <td class="small text-end">@item.OrdN6 / @item.EstN6</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN6</td>
+                        <td class="small text-end">@item.OrdN7 / @item.EstN7</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN7</td>
+                        <td class="small text-end">@item.OrdN8 / @item.EstN8</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN8</td>
+                        <td class="small text-end">@item.OrdN9 / @item.EstN9</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN9</td>
+                        <td class="small text-end">@item.OrdN10 / @item.EstN10</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN10</td>
+                        <td class="small text-end">@item.OrdN11 / @item.EstN11</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN11</td>
+                        <td class="small text-end">@item.OrdN12 / @item.EstN12</td>
+                        <td class="small text-end text-primary">@item.DBKtraDH_KHDH_SpecN12</td>
+                        <td class="small text-end fw-bold">@item.TotalOrd / @item.TotalEst</td>
                     </tr>
                 }
             </tbody>

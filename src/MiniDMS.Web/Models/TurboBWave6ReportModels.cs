@@ -622,7 +622,7 @@ public class Rpt_TonHoSoNganHang_ChiTietDto
     public DateTime? DRFullDocDate { get; set; }
     public string? DocumentsStatus { get; set; }
     public string? SpecCode { get; set; }
-    public int TuoiHoSo { get; set; }
+    public int? TuoiHoSo { get; set; }
     public string MortageBankCode { get; set; } = "Blank";
     public string BankName { get; set; } = "Blank";
     public int TuoiTonHS { get; set; }

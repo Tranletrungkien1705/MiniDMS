@@ -345,7 +345,7 @@ public class RptStatisticHTCStock02Service(AppDbContext db) : IRptStatisticHTCSt
 
             int? myDays = v.CQStartDate.HasValue
                 ? (int)(tDate - v.CQStartDate.Value.Date).TotalDays
-                : (v.StoreDate.HasValue ? (int)(tDate - v.StoreDate.Value.Date).TotalDays : null);
+                : null;
             var range = BucketRange(myDays);
             if (!string.IsNullOrEmpty(rangeFilter) && !string.Equals(range, rangeFilter, StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -539,8 +539,8 @@ public class RptStatisticHTCStock03Service(AppDbContext db) : IRptStatisticHTCSt
         var rangeFilter = (f.DeliveryRangeType ?? "").Trim();
 
         var cdodOutCarIds = (await db.CarDeliveryOrderDetails.AsNoTracking()
-            .Where(d => d.ConfirmStatus != CarDeliveryOrderConst.Status.Cancel
-                     && d.ConfirmStatus != CarDeliveryOrderConst.Status.Rejected
+            .Where(d => (d.ConfirmStatus == CarDeliveryOrderConst.Status.Approved
+                      || d.ConfirmStatus == CarDeliveryOrderConst.Status.Finished)
                      && d.DeliveryOutDate != null
                      && d.DeliveryOutDate <= tEnd)
             .Select(d => d.CarId)
@@ -548,8 +548,8 @@ public class RptStatisticHTCStock03Service(AppDbContext db) : IRptStatisticHTCSt
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var cdoLatest = (await db.CarDeliveryOrderDetails.AsNoTracking()
-            .Where(d => d.ConfirmStatus != CarDeliveryOrderConst.Status.Cancel
-                     && d.ConfirmStatus != CarDeliveryOrderConst.Status.Rejected)
+            .Where(d => d.ConfirmStatus == CarDeliveryOrderConst.Status.Approved
+                     || d.ConfirmStatus == CarDeliveryOrderConst.Status.Finished)
             .ToListAsync())
             .GroupBy(d => d.CarId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.LogLUDateTime).First(), StringComparer.OrdinalIgnoreCase);
@@ -1356,6 +1356,7 @@ public class RptStockAndSalesDealerService(AppDbContext db) : IRptStockAndSalesD
             : f.Status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var dealerFilter = (f.DealerCode ?? "").Trim();
+        var currMonth = DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
         var cars = await db.CarCars.AsNoTracking()
             .Where(c => c.FlagActive == CarVinConst.Flag.Active && c.FlagEarlyCancel == CarVinConst.Flag.Inactive && c.CarCancelDate == null)
@@ -1369,21 +1370,32 @@ public class RptStockAndSalesDealerService(AppDbContext db) : IRptStockAndSalesD
 
         var deals = await db.DlsDeals.AsNoTracking().Include(d => d.Details).ToListAsync();
         var retailCarIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var buyDealerByCar = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var saleCounts = new Dictionary<(string Dealer, string Model), int>(DMComparer.Instance);
         var carMap = cars.ToDictionary(c => c.CarId, StringComparer.OrdinalIgnoreCase);
 
         foreach (var deal in deals)
         {
-            if (!string.IsNullOrWhiteSpace(deal.DealerCodeBuyer)) continue; // Chỉ xét bán lẻ tới NTD
             foreach (var dd in deal.Details)
             {
                 if (string.IsNullOrWhiteSpace(dd.CarId)) continue;
-                retailCarIds.Add(dd.CarId);
-                var delivDate = dd.DeliveryDate ?? deal.DealDate;
-                if (delivDate >= saleWindowStart && delivDate <= monthOldT1End && carMap.TryGetValue(dd.CarId, out var c))
+                if (dd.DeliveryStatus == DlsDealConst.DeliveryStatus.Cancel) continue;
+
+                if (string.IsNullOrWhiteSpace(deal.DealerCodeBuyer))
                 {
-                    var key = (deal.DealerCode, c.ModelCode);
-                    saleCounts[key] = saleCounts.GetValueOrDefault(key) + 1;
+                    // Bán lẻ tới NTD
+                    retailCarIds.Add(dd.CarId);
+                    var delivDate = dd.DeliveryDate ?? deal.DealDate;
+                    if (delivDate >= saleWindowStart && delivDate <= monthOldT1End && carMap.TryGetValue(dd.CarId, out var c))
+                    {
+                        var key = (deal.DealerCode, c.ModelCode);
+                        saleCounts[key] = saleCounts.GetValueOrDefault(key) + 1;
+                    }
+                }
+                else if (deal.FlagInitDeal == "0" && dd.DeliveryDate.HasValue && dd.DeliveryDate.Value.Date <= DateTime.Today)
+                {
+                    // Mua ngang giữa 2 ĐL đã nhập kho (MyStt_StockIn = '1') -> đổi đại lý sở hữu sang DealerCodeBuyer
+                    buyDealerByCar[dd.CarId] = deal.DealerCodeBuyer;
                 }
             }
         }
@@ -1397,19 +1409,29 @@ public class RptStockAndSalesDealerService(AppDbContext db) : IRptStockAndSalesD
             if (retailCarIds.Contains(c.CarId)) continue;
             cdos.TryGetValue(c.CarId, out var cdo);
             string st;
-            if (cdo != null && cdo.DeliveryOutDate.HasValue)
+            var effectiveDealer = c.DealerCode;
+            if (buyDealerByCar.TryGetValue(c.CarId, out var buyDlr))
+            {
+                st = "BUYDEALER";
+                effectiveDealer = buyDlr;
+            }
+            else if (cdo != null && cdo.DeliveryOutDate.HasValue)
                 st = cdo.DeliveryEndDate.HasValue ? "INSTOCK" : "ONWAY";
             else if (c.DeliveryStatus == CarCarConst.Stage.Approved)
                 st = "BOChuaXuatKho";
             else if (!string.IsNullOrWhiteSpace(c.VIN))
                 st = "BODangMapVIN";
             else
-                st = "BOKhongVINHienTai";
+            {
+                var ordMonth = (c.ApprovedDate ?? c.CreatedDate).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                var cmp = string.CompareOrdinal(ordMonth, currMonth);
+                st = cmp < 0 ? "BOKhongVINQuaKhu" : (cmp == 0 ? "BOKhongVINHienTai" : "BOKhongVINTuongLai");
+            }
 
             if (statusSet != null && !statusSet.Contains(st)) continue;
-            var key = (c.DealerCode, c.ModelCode);
+            var key = (effectiveDealer, c.ModelCode);
             stockCounts[key] = stockCounts.GetValueOrDefault(key) + 1;
-            dealersSet.Add(c.DealerCode);
+            dealersSet.Add(effectiveDealer);
             modelsSet.Add(c.ModelCode);
         }
 
@@ -1701,10 +1723,10 @@ public class RptTheoDoiKiemTraDatHangService(AppDbContext db) : IRptTheoDoiKiemT
 
         foreach (var dto in map.Values)
         {
-            for (int i = 2; i <= 12; i++)
+            for (int i = 1; i <= 12; i++)
             {
                 var ord = GetOrd(dto, i);
-                var estPrev = GetEst(dto, i - 1);
+                var estPrev = i == 1 ? dto.QtyEOrdN1_Old : GetEst(dto, i - 1);
                 var pct = (ord > 0 && estPrev > 0) ? $"{(ord * 100.0 / estPrev):0.0}%" : "0.0%";
                 SetSpecPct(dto, i, pct);
             }
@@ -1831,18 +1853,18 @@ public class RptTheoDoiKiemTraDatHangService(AppDbContext db) : IRptTheoDoiKiemT
             ("Spec", x => x.SpecCode),
             ("Đặc tả", x => x.SpecDescription),
             ("KH ĐH T12 năm trước", x => x.QtyEOrdN1_Old),
-            ("ĐH T1", x => x.OrdN1), ("KH T1", x => x.EstN1),
+            ("ĐH T1", x => x.OrdN1), ("KH T1", x => x.EstN1), ("Tỉ lệ T1", x => x.DBKtraDH_KHDH_SpecN1),
             ("ĐH T2", x => x.OrdN2), ("KH T2", x => x.EstN2), ("Tỉ lệ T2", x => x.DBKtraDH_KHDH_SpecN2),
             ("ĐH T3", x => x.OrdN3), ("KH T3", x => x.EstN3), ("Tỉ lệ T3", x => x.DBKtraDH_KHDH_SpecN3),
-            ("ĐH T4", x => x.OrdN4), ("KH T4", x => x.EstN4),
-            ("ĐH T5", x => x.OrdN5), ("KH T5", x => x.EstN5),
-            ("ĐH T6", x => x.OrdN6), ("KH T6", x => x.EstN6),
-            ("ĐH T7", x => x.OrdN7), ("KH T7", x => x.EstN7),
-            ("ĐH T8", x => x.OrdN8), ("KH T8", x => x.EstN8),
-            ("ĐH T9", x => x.OrdN9), ("KH T9", x => x.EstN9),
-            ("ĐH T10", x => x.OrdN10), ("KH T10", x => x.EstN10),
-            ("ĐH T11", x => x.OrdN11), ("KH T11", x => x.EstN11),
-            ("ĐH T12", x => x.OrdN12), ("KH T12", x => x.EstN12),
+            ("ĐH T4", x => x.OrdN4), ("KH T4", x => x.EstN4), ("Tỉ lệ T4", x => x.DBKtraDH_KHDH_SpecN4),
+            ("ĐH T5", x => x.OrdN5), ("KH T5", x => x.EstN5), ("Tỉ lệ T5", x => x.DBKtraDH_KHDH_SpecN5),
+            ("ĐH T6", x => x.OrdN6), ("KH T6", x => x.EstN6), ("Tỉ lệ T6", x => x.DBKtraDH_KHDH_SpecN6),
+            ("ĐH T7", x => x.OrdN7), ("KH T7", x => x.EstN7), ("Tỉ lệ T7", x => x.DBKtraDH_KHDH_SpecN7),
+            ("ĐH T8", x => x.OrdN8), ("KH T8", x => x.EstN8), ("Tỉ lệ T8", x => x.DBKtraDH_KHDH_SpecN8),
+            ("ĐH T9", x => x.OrdN9), ("KH T9", x => x.EstN9), ("Tỉ lệ T9", x => x.DBKtraDH_KHDH_SpecN9),
+            ("ĐH T10", x => x.OrdN10), ("KH T10", x => x.EstN10), ("Tỉ lệ T10", x => x.DBKtraDH_KHDH_SpecN10),
+            ("ĐH T11", x => x.OrdN11), ("KH T11", x => x.EstN11), ("Tỉ lệ T11", x => x.DBKtraDH_KHDH_SpecN11),
+            ("ĐH T12", x => x.OrdN12), ("KH T12", x => x.EstN12), ("Tỉ lệ T12", x => x.DBKtraDH_KHDH_SpecN12),
             ("Tổng ĐH", x => x.TotalOrd), ("Tổng KH", x => x.TotalEst));
 }
 
@@ -1914,9 +1936,10 @@ public class RptTongHopXeDaiLyService(AppDbContext db) : IRptTongHopXeDaiLyServi
             foreach (var dd in deal.Details)
             {
                 if (string.IsNullOrWhiteSpace(dd.CarId)) continue;
+                if (dd.DeliveryStatus == DlsDealConst.DeliveryStatus.Cancel) continue;
                 if (string.IsNullOrWhiteSpace(deal.DealerCodeBuyer))
                     soldRetailCarIds.Add(dd.CarId);
-                else if (deal.FlagInitDeal == "0")
+                else if (deal.FlagInitDeal == "0" && dd.DeliveryDate.HasValue && dd.DeliveryDate.Value.Date <= DateTime.Today)
                     buyDealerByCar[dd.CarId] = deal.DealerCodeBuyer;
             }
         }
@@ -2138,7 +2161,7 @@ public class RptTonHoSoNganHangService(AppDbContext db) : IRptTonHoSoNganHangSer
         var details = new List<Rpt_TonHoSoNganHang_ChiTietDto>();
         foreach (var v in vins)
         {
-            var tuoiHoSo = v.CODate.HasValue ? Math.Max(0, (int)(refDate - v.CODate.Value.Date).TotalDays) : 0;
+            int? tuoiHoSo = v.CODate.HasValue ? (int)(refDate - v.CODate.Value.Date).TotalDays : null;
             var tuoiTonHs = v.MortageStartDate.HasValue ? Math.Max(0, (int)(refDate - v.MortageStartDate.Value.Date).TotalDays) : 0;
             var bankCode = string.IsNullOrWhiteSpace(v.MortageBankCode) ? "Blank" : v.MortageBankCode;
             var unitPrice = (v.TCGUnitPrice ?? 0m) > 0m ? (v.TCGUnitPrice ?? 0m) : (v.TInvoicePrice ?? 0m);
@@ -2177,11 +2200,14 @@ public class RptTonHoSoNganHangService(AppDbContext db) : IRptTonHoSoNganHangSer
                 UnitPrice = unitPrice
             };
 
-            if (tuoiHoSo <= 90) { d.SLTuoiHoSo_0_90 = 1; d.GTTuoiHoSo_0_90 = unitPrice; }
-            else if (tuoiHoSo <= 180) { d.SLTuoiHoSo_91_180 = 1; d.GTTuoiHoSo_91_180 = unitPrice; }
-            else if (tuoiHoSo <= 270) { d.SLTuoiHoSo_181_270 = 1; d.GTTuoiHoSo_181_270 = unitPrice; }
-            else if (tuoiHoSo <= 360) { d.SLTuoiHoSo_271_360 = 1; d.GTTuoiHoSo_271_360 = unitPrice; }
-            else { d.SLTuoiHoSo_360 = 1; d.GTTuoiHoSo_360 = unitPrice; }
+            if (tuoiHoSo.HasValue)
+            {
+                if (tuoiHoSo.Value >= 0 && tuoiHoSo.Value <= 90) { d.SLTuoiHoSo_0_90 = 1; d.GTTuoiHoSo_0_90 = unitPrice; }
+                else if (tuoiHoSo.Value >= 91 && tuoiHoSo.Value <= 180) { d.SLTuoiHoSo_91_180 = 1; d.GTTuoiHoSo_91_180 = unitPrice; }
+                else if (tuoiHoSo.Value >= 181 && tuoiHoSo.Value <= 270) { d.SLTuoiHoSo_181_270 = 1; d.GTTuoiHoSo_181_270 = unitPrice; }
+                else if (tuoiHoSo.Value >= 271 && tuoiHoSo.Value <= 360) { d.SLTuoiHoSo_271_360 = 1; d.GTTuoiHoSo_271_360 = unitPrice; }
+                else if (tuoiHoSo.Value > 360) { d.SLTuoiHoSo_360 = 1; d.GTTuoiHoSo_360 = unitPrice; }
+            }
 
             details.Add(d);
         }
@@ -2381,8 +2407,8 @@ public class RptWOOrderAndSchedule01Service(AppDbContext db) : IRptWOOrderAndSch
             if (outCarIds.Contains(c.CarId)) continue;
             OrdSalesOrderRoot? so = null;
             if (!string.IsNullOrWhiteSpace(c.SOCode)) ordByCode.TryGetValue(c.SOCode, out so);
-            if (so != null && so.SORStatus != OrdSalesOrderRootConst.Status.Approved) continue;
-            if (!string.IsNullOrEmpty(soTypeFilter) && so != null && !string.Equals(so.SOType, soTypeFilter, StringComparison.OrdinalIgnoreCase)) continue;
+            if (so == null || so.SORStatus != OrdSalesOrderRootConst.Status.Approved) continue;
+            if (!string.IsNullOrEmpty(soTypeFilter) && !string.Equals(so.SOType, soTypeFilter, StringComparison.OrdinalIgnoreCase)) continue;
 
             pmtByCar.TryGetValue(c.CarId, out var paid);
             grtByCar.TryGetValue(c.CarId, out var grt);

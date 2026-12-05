@@ -969,4 +969,304 @@ public class TurboBWave6ReportTests
         });
         Assert.Equal(0, emptyRes.TotalCount);
     }
+
+    [Fact]
+    public async Task Wave6Polish_EdgeCases_76_77_82_84_85_86_88()
+    {
+        var (conn, db, _) = NewEnv(); await using var _ = conn; await using var __ = db;
+        var today = DateTime.Today;
+        var prevMonth = new DateTime(today.Year, today.Month, 1).AddDays(-5);
+        var nextMonth = new DateTime(today.Year, today.Month, 1).AddMonths(1).AddDays(2);
+        var year = today.Year;
+
+        // #76: CarVin chưa MapVIN, StoreDate != null nhưng CQStartDate == null -> MYDAYS=null, RANGE_DATE=""
+        db.CtPackingLists.Add(new CtPackingList { PackingListNo = "PKL-POL-1", CreatedDate = today.AddDays(-20) });
+        db.CarVins.Add(new CarVin
+        {
+            VIN = "KMHPOL76NOCQ00001",
+            PackingListNo = "PKL-POL-1",
+            ModelCode = "POL-M1",
+            SpecCode = "POL-S1",
+            StoreDate = today.AddDays(-15),
+            CQStartDate = null,
+            CQExpectedDate = today.AddDays(1),
+            DocumentsStatus = "A",
+            CODate = null,
+            MortageBankCode = "ACB",
+            MortageStartDate = today.AddDays(-5),
+            TCGUnitPrice = 300_000_000m
+        });
+
+        // #77: Car với CDOD ConfirmStatus='P' (chưa duyệt A/F) -> vẫn nằm tồn kho #77 và không lấy DeliveryOrderNo từ LXX 'P'
+        db.CarVins.Add(new CarVin
+        {
+            VIN = "KMHPOL77PENDING01",
+            ModelCode = "POL-M1",
+            SpecCode = "POL-S1",
+            CQStartDate = today.AddDays(-2)
+        });
+        db.OrdSalesOrderRoots.Add(new OrdSalesOrderRoot
+        {
+            SORCode = "SO-POL-A",
+            SOType = OrdSalesOrderRootConst.SOType.Plan,
+            SPCode = "CSC",
+            DealerCode = "VN009",
+            OrderMonth = $"{year}-01",
+            SORStatus = OrdSalesOrderRootConst.Status.Approved,
+            Details =
+            [
+                new OrdSalesOrderRootDetail
+                {
+                    SORCode = "SO-POL-A",
+                    ModelCode = "POL-M1",
+                    SpecCode = "POL-S1",
+                    ColorCode = "PW6",
+                    RequestedQuantity = 2
+                }
+            ]
+        });
+        db.CarCars.Add(new CarCar
+        {
+            CarId = "CAR-POL-77",
+            DealerCode = "VN009",
+            SOCode = "SO-POL-A",
+            ModelCode = "POL-M1",
+            SpecCode = "POL-S1",
+            ColorCode = "PW6",
+            VIN = "KMHPOL77PENDING01",
+            FlagMapVIN = "1",
+            UnitPriceActual = 500_000_000m,
+            DeliveryStatus = CarCarConst.Stage.Null,
+            FlagActive = "1"
+        });
+        db.CarDeliveryOrders.Add(new CarDeliveryOrder
+        {
+            DeliveryOrderNo = "LXX-POL-P",
+            DealerCode = "VN009",
+            DeliveryOrderStatus = CarDeliveryOrderConst.Status.Pending,
+            Details =
+            [
+                new CarDeliveryOrderDetail
+                {
+                    DeliveryOrderNo = "LXX-POL-P",
+                    CarId = "CAR-POL-77",
+                    ConfirmStatus = CarDeliveryOrderConst.Status.Pending,
+                    DeliveryOutDate = today.AddDays(-1),
+                    LogLUDateTime = today
+                }
+            ]
+        });
+
+        // #82 & #85:
+        // - CAR-POL-BO-OLD: Không VIN, ApprovedDate tháng trước -> BOKhongVINQuaKhu
+        // - CAR-POL-BO-FUT: Không VIN, ApprovedDate tháng sau -> BOKhongVINTuongLai
+        // - CAR-POL-CANCEL-DEAL: có Deal bán lẻ bị hủy ('C') -> vẫn tính tồn kho
+        // - CAR-POL-BUY-IN: mua ngang FlagInitDeal='0' đã nhập kho ĐL (DeliveryDate <= today) -> chuyển sang VN068 BUYDEALER
+        // - CAR-POL-BUY-WAIT: mua ngang FlagInitDeal='0' chưa nhập kho ĐL (DeliveryDate == null) -> KHÔNG phải BUYDEALER
+        db.CarCars.AddRange(
+            new CarCar
+            {
+                CarId = "CAR-POL-BO-OLD",
+                DealerCode = "VN009",
+                SOCode = "SO-POL-A",
+                ModelCode = "POL-M1",
+                SpecCode = "POL-S1",
+                ColorCode = "PW6",
+                DeliveryStatus = CarCarConst.Stage.Pending,
+                ApprovedDate = prevMonth,
+                CreatedDate = prevMonth,
+                FlagActive = "1"
+            },
+            new CarCar
+            {
+                CarId = "CAR-POL-BO-FUT",
+                DealerCode = "VN009",
+                SOCode = "SO-POL-A",
+                ModelCode = "POL-M1",
+                SpecCode = "POL-S1",
+                ColorCode = "PW6",
+                DeliveryStatus = CarCarConst.Stage.Pending,
+                ApprovedDate = nextMonth,
+                CreatedDate = nextMonth,
+                FlagActive = "1"
+            },
+            new CarCar
+            {
+                CarId = "CAR-POL-CANCEL-DEAL",
+                DealerCode = "VN009",
+                SOCode = "SO-POL-A",
+                ModelCode = "POL-M1",
+                SpecCode = "POL-S1",
+                ColorCode = "PW6",
+                DeliveryStatus = CarCarConst.Stage.Approved,
+                FlagActive = "1"
+            },
+            new CarCar
+            {
+                CarId = "CAR-POL-BUY-IN",
+                DealerCode = "VN009",
+                SOCode = "SO-POL-A",
+                ModelCode = "POL-M1",
+                SpecCode = "POL-S1",
+                ColorCode = "PW6",
+                DeliveryStatus = CarCarConst.Stage.Approved,
+                FlagActive = "1"
+            },
+            new CarCar
+            {
+                CarId = "CAR-POL-BUY-WAIT",
+                DealerCode = "VN009",
+                SOCode = "SO-POL-A",
+                ModelCode = "POL-M1",
+                SpecCode = "POL-S1",
+                ColorCode = "PW6",
+                DeliveryStatus = CarCarConst.Stage.Approved,
+                FlagActive = "1"
+            },
+            // #88: Car không có SO hợp lệ (SOCode null) -> không lọt SOApprove & filter SOType
+            new CarCar
+            {
+                CarId = "CAR-POL-NOSO",
+                DealerCode = "VN009",
+                SOCode = null,
+                ModelCode = "POL-NOSO",
+                SpecCode = "POL-SNOSO",
+                ColorCode = "PW6",
+                UnitPriceActual = 400_000_000m,
+                FlagActive = "1"
+            }
+        );
+
+        db.DlsDeals.AddRange(
+            new DlsDeal
+            {
+                DealNo = "DEAL-POL-CANCEL",
+                DealerCode = "VN009",
+                DealerCodeBuyer = "",
+                DealDate = prevMonth,
+                Details =
+                [
+                    new DlsDealDetail
+                    {
+                        DealNo = "DEAL-POL-CANCEL",
+                        CarId = "CAR-POL-CANCEL-DEAL",
+                        CtrCarId = "CTR-C1",
+                        DeliveryDate = prevMonth,
+                        DeliveryStatus = DlsDealConst.DeliveryStatus.Cancel
+                    }
+                ]
+            },
+            new DlsDeal
+            {
+                DealNo = "DEAL-POL-BUY-IN",
+                DealerCode = "VN009",
+                DealerCodeBuyer = "VN068",
+                FlagInitDeal = "0",
+                DealDate = today.AddDays(-2),
+                Details =
+                [
+                    new DlsDealDetail
+                    {
+                        DealNo = "DEAL-POL-BUY-IN",
+                        CarId = "CAR-POL-BUY-IN",
+                        CtrCarId = "CTR-B1",
+                        DeliveryDate = today.AddDays(-1),
+                        DeliveryStatus = DlsDealConst.DeliveryStatus.Approved
+                    }
+                ]
+            },
+            new DlsDeal
+            {
+                DealNo = "DEAL-POL-BUY-WAIT",
+                DealerCode = "VN009",
+                DealerCodeBuyer = "VN079",
+                FlagInitDeal = "0",
+                DealDate = today.AddDays(-1),
+                Details =
+                [
+                    new DlsDealDetail
+                    {
+                        DealNo = "DEAL-POL-BUY-WAIT",
+                        CarId = "CAR-POL-BUY-WAIT",
+                        CtrCarId = "CTR-B2",
+                        DeliveryDate = null,
+                        DeliveryStatus = DlsDealConst.DeliveryStatus.Pending
+                    }
+                ]
+            }
+        );
+
+        // #84: T12 năm trước -> QtyEOrdN1_Old = 4, SO T1 = 2 -> DBKtraDH_KHDH_SpecN1 = "50.0%"
+        db.PlanEstimateOrders.Add(new PlanEstimateOrder
+        {
+            PLEOrdNo = "EO-POL-DEC",
+            DealerCode = "VN009",
+            MonthEstimate = $"{year - 1}-12",
+            PLEOrdStatus = PlanEstimateOrderConst.Status.Approved2,
+            Details =
+            [
+                new PlanEstimateOrderDtl
+                {
+                    PLEOrdNo = "EO-POL-DEC",
+                    ModelCode = "POL-M1",
+                    SpecCode = "POL-S1",
+                    MCS_SpecDescription = "Spec 1",
+                    QtyEOrdN1 = 4
+                }
+            ]
+        });
+
+        db.SaveChanges();
+
+        // Assert #76
+        var r76 = await new RptStatisticHTCStock02Service(db).SearchAsync(new RptStatisticHTCStock02SearchFilter { ModelCode = "POL-M1" });
+        var vin76 = Assert.Single(r76.Items, x => x.VIN == "KMHPOL76NOCQ00001");
+        Assert.Null(vin76.MYDAYS);
+        Assert.Equal("", vin76.RANGE_DATE);
+
+        // Assert #77
+        var r77 = await new RptStatisticHTCStock03Service(db).SearchAsync(new RptStatisticHTCStock03SearchFilter());
+        var vin77 = Assert.Single(r77.Items, x => x.VIN == "KMHPOL77PENDING01");
+        Assert.Null(vin77.DELIVERYORDERNO);
+
+        // Assert #82
+        var svc82 = new RptStockAndSalesDealerService(db);
+        var r82Old = await svc82.SearchAsync(new RptStockAndSalesDealerSearchFilter { DealerCode = "VN009", Status = "BOKhongVINQuaKhu" });
+        Assert.Equal(1, Assert.Single(r82Old.Items).QTYTONKHO);
+        var r82Fut = await svc82.SearchAsync(new RptStockAndSalesDealerSearchFilter { DealerCode = "VN009", Status = "BOKhongVINTuongLai" });
+        Assert.Equal(1, Assert.Single(r82Fut.Items).QTYTONKHO);
+        var r82Cancel = await svc82.SearchAsync(new RptStockAndSalesDealerSearchFilter { DealerCode = "VN009", Status = "BOChuaXuatKho" });
+        Assert.Equal(2, Assert.Single(r82Cancel.Items).QTYTONKHO); // CAR-POL-CANCEL-DEAL + CAR-POL-BUY-WAIT
+        var r82Buy = await svc82.SearchAsync(new RptStockAndSalesDealerSearchFilter { DealerCode = "VN068", Status = "BUYDEALER" });
+        Assert.Equal(1, Assert.Single(r82Buy.Items).QTYTONKHO);
+        var r82BuyWait = await svc82.SearchAsync(new RptStockAndSalesDealerSearchFilter { DealerCode = "VN079", Status = "BUYDEALER" });
+        Assert.Equal(0, r82BuyWait.TotalCount);
+
+        // Assert #84
+        var r84 = await new RptTheoDoiKiemTraDatHangService(db).SearchAsync(new RptTheoDoiKiemTraDatHangSearchFilter { YearPlan = year.ToString(), DealerCodeInput = "VN009" });
+        var row84 = Assert.Single(r84.Items, x => x.SpecCode == "POL-S1");
+        Assert.Equal(4, row84.QtyEOrdN1_Old);
+        Assert.Equal(2, row84.OrdN1);
+        Assert.Equal("50.0%", row84.DBKtraDH_KHDH_SpecN1);
+
+        // Assert #85
+        var svc85 = new RptTongHopXeDaiLyService(db);
+        var r85Buy = await svc85.SearchAsync(new RptTongHopXeDaiLySearchFilter { StatusChung = "BUYDEALER" });
+        var buyRow = Assert.Single(r85Buy.Items);
+        Assert.Equal("VN068", buyRow.CCDEALERCODE);
+        Assert.Equal(1, buyRow.QTY);
+
+        // Assert #86
+        var svc86 = new RptTonHoSoNganHangService(db);
+        var r86Sum = await svc86.SearchAsync(new RptTonHoSoNganHangSearchFilter { MortageBankCode = "ACB" });
+        var sum86 = Assert.Single(r86Sum.Items);
+        Assert.Equal(0, sum86.SLTuoiHoSo_0_90);
+        Assert.Equal(0, sum86.SLTuoiHoSo);
+        var r86Dtl = await svc86.SearchDetailAsync(new RptTonHoSoNganHangSearchFilter { MortageBankCode = "ACB" });
+        Assert.Null(Assert.Single(r86Dtl.Items).TuoiHoSo);
+
+        // Assert #88
+        var r88 = await new RptWOOrderAndSchedule01Service(db).SearchAsync(new RptWOOrderAndSchedule01SearchFilter { CheckC0 = "1", IsSpecCode = "1" });
+        Assert.DoesNotContain(r88.Items, x => x.MCS_SPECCODE == "POL-SNOSO");
+    }
 }
