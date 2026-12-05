@@ -1,0 +1,69 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<CarVin>
+@{
+    ViewData["Title"] = "Hồ sơ VIN (CarVINProfile)";
+    var f = ViewBag.Filter as CarVinProfileSearchFilter ?? new CarVinProfileSearchFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-folder2-open me-2"></i>Hồ sơ VIN <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarVINProfileController.cs — Car_VIN</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount VIN · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="Export" asp-route-VIN="@f.VIN" asp-route-DeclarationNo="@f.DeclarationNo" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số tờ khai</label><input name="DeclarationNo" value="@f.DeclarationNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Giao HS</label>
+            <select name="FlagMortageEndDate" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(f.FlagMortageEndDate == "1")">Đã giao</option>
+                <option value="0" selected="@(f.FlagMortageEndDate == "0")">Chưa giao</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Cờ ĐNGT</label>
+            <select name="FlagDocReq" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(f.FlagDocReq == "1")">Bật (1)</option>
+                <option value="0" selected="@(f.FlagDocReq == "0")">Tắt (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>VIN</th><th>Model</th><th>Số tờ khai / CQ / CO</th><th>BillNo / Giao HS</th><th>HĐ Nhà máy</th><th>ĐNGT</th><th class="text-center">Sửa hồ sơ</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có VIN nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small fw-semibold">@item.VIN</td>
+                        <td class="small">@item.ModelCode</td>
+                        <td class="small">@(item.DeclarationNo ?? "-") · CQ:@(item.CQNo ?? "-") · CO:@(item.CONo ?? "-")</td>
+                        <td class="small">@(item.BillNo ?? "-") · @(item.MortageEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td class="small">@(item.InvoiceNoFactory ?? "-")</td>
+                        <td class="small">
+                            <form asp-action="UpdFlagDocReq" method="post" class="d-inline-flex align-items-center gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="vin" value="@item.VIN" />
+                                <input type="checkbox" name="flagDocReq" value="1" checked="@(item.FlagDocReq == "1")" /><input type="hidden" name="flagDocReq" value="0" />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Lưu</button>
+                            </form>
+                        </td>
+                        <td class="text-center"><a asp-action="Edit" asp-route-vin="@item.VIN" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

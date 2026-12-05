@@ -95,6 +95,15 @@ builder.Services.AddScoped<ICtPackingListService, CtPackingListService>();
 builder.Services.AddScoped<ICtTkhqService, CtTkhqService>();
 builder.Services.AddScoped<ICarBankBillMinutesService, CarBankBillMinutesService>();
 builder.Services.AddScoped<ICarCancelService, CarCancelService>();
+// Wave 8 Services:
+builder.Services.AddScoped<ICalcFnExpPmDcService, CalcFnExpPmDcService>();
+builder.Services.AddScoped<ICarDocReqTcgListService, CarDocReqTcgListService>();
+builder.Services.AddScoped<ICarInvoiceListService, CarInvoiceListService>();
+builder.Services.AddScoped<ICarTestCarService, CarTestCarService>();
+builder.Services.AddScoped<ICarTransportMinutesService, CarTransportMinutesService>();
+builder.Services.AddScoped<ICarUpdPriceService, CarUpdPriceService>();
+builder.Services.AddScoped<ICarVinProfileService, CarVinProfileService>();
+builder.Services.AddScoped<IConfigMapVinCarCarInputService, ConfigMapVinCarCarInputService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

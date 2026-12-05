@@ -181,6 +181,38 @@
                href="/CarCancel">
                 <i class="bi bi-x-octagon"></i> Hủy xe (CarCancel)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CalcFnExpPmDc" ? "active" : "")"
+               href="/CalcFnExpPmDc">
+                <i class="bi bi-calculator"></i> CPTC &amp; CKTT (CalcFnExp)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarDocReqTcgList" ? "active" : "")"
+               href="/CarDocReqTcgList">
+                <i class="bi bi-file-earmark-medical"></i> ĐN Giấy tờ TCG
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarInvoiceList" ? "active" : "")"
+               href="/CarInvoiceList">
+                <i class="bi bi-receipt-cutoff"></i> Bảng kê HĐ (InvoiceList)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarTestCar" ? "active" : "")"
+               href="/CarTestCar">
+                <i class="bi bi-speedometer"></i> Xe lái thử (TestCar)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarTransportMinutes" ? "active" : "")"
+               href="/CarTransportMinutes">
+                <i class="bi bi-file-earmark-ruled"></i> BBBG Xe (TransportMin)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarUpdPrice" ? "active" : "")"
+               href="/CarUpdPrice">
+                <i class="bi bi-currency-dollar"></i> Cập nhật giá (UpdPrice)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarVinProfile" ? "active" : "")"
+               href="/CarVinProfile">
+                <i class="bi bi-folder2-open"></i> Hồ sơ VIN (VINProfile)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ConfigMapVinCarCarInput" ? "active" : "")"
+               href="/ConfigMapVinCarCarInput">
+                <i class="bi bi-sliders"></i> Cấu hình MapVIN
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

@@ -229,7 +229,7 @@ public class CtPackingListService(AppDbContext db) : ICtPackingListService
             }
 
             if (await db.CarVins.AnyAsync(v => v.VIN == vin))
-                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINExist", $"VIN '{vin}' đã tồn tại trong hệ thống.", 409);
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINFound", $"VIN '{vin}' đã tồn tại trong hệ thống.", 409);
 
             var carVin = new CarVin
             {

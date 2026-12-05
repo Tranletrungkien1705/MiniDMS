@@ -1769,6 +1769,227 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu Wave 8 #1: DMS40_FnExp_Calc_FnExp_PmDc
+        if (!await db.Dms40FnExpCalcFnExpPmDcs.AnyAsync())
+        {
+            var today = DateTime.Today;
+            db.Dms40FnExpCalcFnExpPmDcs.Add(new Dms40FnExpCalcFnExpPmDc
+            {
+                CaNo = "VS058-2605CA001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                CAName = "Bảng tính CPTC/CKTT tháng 05/2026",
+                TermFrom = today.AddDays(-15),
+                TermTo = today,
+                TermPrevFrom = today.AddDays(-45),
+                TermPrevTo = today.AddDays(-16),
+                FnExpPercent = 8.5m,
+                PmtDsTCGPercent = 4.2m,
+                FlagisHTC = CarVinConst.FlagIsHtc.HTC,
+                DlrSignStatus = CalcFnExpPmDcConst.SignStatus.Pending,
+                HTCSignStatus = CalcFnExpPmDcConst.SignStatus.Pending,
+                FnExpStatus = CalcFnExpPmDcConst.FnExpStatus.NotSign,
+                CreateDTime = DateTime.UtcNow.AddDays(-1),
+                CreateBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new Dms40FnExpCalcFnExpPmDcDtl
+                    {
+                        CaNo = "VS058-2605CA001",
+                        CarId = "2605C64655BN7I-CKD",
+                        VIN = "RLUGT41DBST012693",
+                        DealerCode = "VS058",
+                        SOCode = "SO-202605-001",
+                        ModelCode = "BN7I-CKD",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        AssemblyStatus = CarCarConst.AssemblyStatus.CKD,
+                        FlagEarlyCancel = CarVinConst.Flag.Inactive,
+                        UnitPriceActual = 515_000_000m,
+                        SodApprovedDate = today.AddDays(-24),
+                        SodDepositDutyEndDate = today.AddDays(-20),
+                        TotalCompletedDate = today.AddDays(-10),
+                        DateStart = today.AddDays(-18),
+                        DateEnd = today.AddDays(-5),
+                        TermActual = 13,
+                        FnDepositCountDate = 5,
+                        FnDepositAmount = 600_000m,
+                        FnGrtCountDate = 3,
+                        FnGrtAmount = 360_000m,
+                        FnTotalAmount = 960_000m,
+                        PDCountDate = 4,
+                        PDAmount = 235_000m,
+                        FnExpStatusDtl = CalcFnExpPmDcConst.SignStatus.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 8 #2: Car_DocReqTCGList
+        if (!await db.CarDocReqTcgLists.AnyAsync())
+        {
+            db.CarDocReqTcgLists.Add(new CarDocReqTcgList
+            {
+                DRTCGListCode = "2605DRT00001",
+                CreatedDate = DateTime.UtcNow.AddDays(-3),
+                CreatedBy = "seed",
+                DRTCGListStatus = CarDocReqTcgConst.Status.Approved2,
+                ApprovedDate1 = DateTime.UtcNow.AddDays(-2),
+                ApprovedBy1 = "seed",
+                ApprovedDate2 = DateTime.UtcNow.AddDays(-2),
+                ApprovedBy2 = "seed",
+                TypeCRR = CarDocReqTcgConst.TypeCrrDealerTcg,
+                Remark = "Đề nghị cấp giấy tờ TCG lô tháng 5",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarDocReqTcgDtl
+                    {
+                        DRTCGListCode = "2605DRT00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "2605C64655BN7I-CKD",
+                        DealerCode = "VS058",
+                        DRTCGDtlStatus = CarDocReqTcgConst.Status.Approved2,
+                        ApprovedDate1 = DateTime.UtcNow.AddDays(-2),
+                        ApprovedBy1 = "seed",
+                        ApprovedDate2 = DateTime.UtcNow.AddDays(-2),
+                        ApprovedBy2 = "seed",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 8 #3: Car_InvoiceList
+        if (!await db.CarInvoiceLists.AnyAsync())
+        {
+            db.CarInvoiceLists.Add(new CarInvoiceList
+            {
+                InvoiceListCode = "2605IVL00001",
+                CreatedDate = DateTime.UtcNow.AddDays(-2),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarInvoiceListDetail
+                    {
+                        InvoiceListCode = "2605IVL00001",
+                        CarId = "2605C64655BN7I-CKD",
+                        VIN = "RLUGT41DBST012693",
+                        InvoiceNo = "HD-2605-0001",
+                        InvoiceDate = DateTime.Today.AddDays(-2),
+                        InvoiceDealerCode = "VS058",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 8 #4: Car_TestCar
+        if (!await db.CarTestCars.AnyAsync())
+        {
+            var today = DateTime.Today;
+            db.CarTestCars.Add(new CarTestCar
+            {
+                TestCarCode = "2605TC00001",
+                DealerCode = "VS058",
+                MD_DealerName = "Hyundai Bình Dương",
+                CreatedDate = DateTime.UtcNow.AddDays(-4),
+                CreatedBy = "seed",
+                TestCarStatus = CarTestCarConst.Status.Pending,
+                Remark = "Đăng ký xe lái thử showroom Bình Dương",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarTestCarDtl
+                    {
+                        TestCarCode = "2605TC00001",
+                        CarId = "2605C64656BN7I-CKD",
+                        EffDateStart = today,
+                        EffDateEnd = today.AddDays(90),
+                        TestCarStatusDtl = CarTestCarConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 8 #5: Car_TransportMinutes
+        if (!await db.CarTransportMinutes.AnyAsync())
+        {
+            var today = DateTime.Today;
+            db.CarTransportMinutes.Add(new CarTransportMinutes
+            {
+                TransportMinutesNo = "2605TMN00001",
+                DealerCode = "VS058",
+                DLCreatedBy = "seed",
+                DLCreatedDateTime = DateTime.UtcNow.AddDays(-3),
+                DLTransportMinutesStatus = CarTransportMinutesConst.DlStatus.Pending,
+                HTCTransportMinutesStatus = CarTransportMinutesConst.HtcStatus.Pending,
+                TransportMinutesStatus = CarTransportMinutesConst.Status.Pending,
+                TransportMinutesDate = today.AddDays(-3),
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarTransportMinutesDetail
+                    {
+                        TransportMinutesNo = "2605TMN00001",
+                        CarId = "2605C64655BN7I-CKD",
+                        VIN = "RLUGT41DBST012693",
+                        ActualSpec = "BN7I-STD-01",
+                        ColorCode = "W3H/BLK",
+                        VIN_Color_Vn_Combined = "Trắng",
+                        EngineNo = "G4FLST123456",
+                        DeliveryEndDate = today.AddDays(-4),
+                        DeliveryOrderNo = "LXX-2605-001",
+                        SOCode = "SO-202605-001",
+                        DlrCtrNo = "HD-VS058-2026-001",
+                        GuaranteeNo = "BL-2026-001",
+                        BankCode = "TCB",
+                        TransportMinutesDtlStatus = CarTransportMinutesConst.Status.Pending
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 8 #6: Config_MapVINCarCarInput
+        if (!await db.ConfigMapVinCarCarInputs.AnyAsync())
+        {
+            var today = DateTime.Today;
+            db.ConfigMapVinCarCarInputs.Add(new ConfigMapVinCarCarInput
+            {
+                CfgATMVIpCode = "2605CFG00001",
+                ModelCode = "BN7I-CKD",
+                EffDateStart = today.AddDays(-10),
+                CreateDTime = DateTime.UtcNow.AddDays(-10),
+                CreateBy = "seed",
+                FlagActive = CarVinConst.Flag.Active,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new ConfigMapVinCarCarInputDtl
+                    {
+                        CfgATMVIpCode = "2605CFG00001",
+                        ModelCode = "BN7I-CKD",
+                        DCPType = "DEPOSIT",
+                        DCPTypeName = "Thanh toán đặt cọc + Bảo lãnh",
+                        ValPmtDepositPercentFrom = 20m,
+                        ValPmtDepositPercentTo = 100m,
+                        FlagIsExistGuarantee = CarVinConst.Flag.Active,
+                        FlagActive = CarVinConst.Flag.Active,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -1861,7 +2082,19 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(CtPackingList)),
                 db.Model.FindEntityType(typeof(CtTkhq)),
                 db.Model.FindEntityType(typeof(CarBankBillMinutes)),
-                db.Model.FindEntityType(typeof(CarBankBillMinutesDtl))
+                db.Model.FindEntityType(typeof(CarBankBillMinutesDtl)),
+                db.Model.FindEntityType(typeof(Dms40FnExpCalcFnExpPmDc)),
+                db.Model.FindEntityType(typeof(Dms40FnExpCalcFnExpPmDcDtl)),
+                db.Model.FindEntityType(typeof(CarDocReqTcgList)),
+                db.Model.FindEntityType(typeof(CarDocReqTcgDtl)),
+                db.Model.FindEntityType(typeof(CarInvoiceList)),
+                db.Model.FindEntityType(typeof(CarInvoiceListDetail)),
+                db.Model.FindEntityType(typeof(CarTestCar)),
+                db.Model.FindEntityType(typeof(CarTestCarDtl)),
+                db.Model.FindEntityType(typeof(CarTransportMinutes)),
+                db.Model.FindEntityType(typeof(CarTransportMinutesDetail)),
+                db.Model.FindEntityType(typeof(ConfigMapVinCarCarInput)),
+                db.Model.FindEntityType(typeof(ConfigMapVinCarCarInputDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -1939,7 +2172,13 @@ public class DbSeeder(
             "BplBusinessPlans", "BplBusinessPlanDetails",
             "CtContractOverseas", "CtContractOverseaDetails",
             "CtLcs", "CtPackingLists", "CtTkhqs",
-            "CarBankBillMinutes", "CarBankBillMinutesDetails"
+            "CarBankBillMinutes", "CarBankBillMinutesDetails",
+            "Dms40FnExpCalcFnExpPmDcs", "Dms40FnExpCalcFnExpPmDcDtls",
+            "CarDocReqTcgLists", "CarDocReqTcgDtls",
+            "CarInvoiceLists", "CarInvoiceListDetails",
+            "CarTestCars", "CarTestCarDtls",
+            "CarTransportMinutes", "CarTransportMinutesDetails",
+            "ConfigMapVinCarCarInputs", "ConfigMapVinCarCarInputDtls"
         };
         var sql = new List<string>
         {
@@ -1947,6 +2186,11 @@ public class DbSeeder(
             "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Orgs_ApiKey\" ON minidms.\"Orgs\" (\"ApiKey\")",
             $"ALTER TABLE minidms.\"AspNetUsers\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'",
             "ALTER TABLE minidms.\"OrdSalesOrderRootDetails\" ADD COLUMN IF NOT EXISTS \"SORStatusDtl\" varchar(10) NOT NULL DEFAULT 'P'",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"CreateDateTime\" timestamp NOT NULL DEFAULT now()",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"CreateBy\" varchar(100)",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateDateTime\" timestamp",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateBy\" varchar(100)",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"LogLUBy\" varchar(100)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

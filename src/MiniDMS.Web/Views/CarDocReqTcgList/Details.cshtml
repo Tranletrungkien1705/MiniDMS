@@ -1,0 +1,39 @@
+@using MiniDMS.Models.Entities
+@model CarDocReqTcgList
+@{
+    ViewData["Title"] = $"ĐNGT TCG {Model.DRTCGListCode}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Đề nghị giấy tờ TCG <span class="font-monospace">@Model.DRTCGListCode</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarDocReqTCGListController.cs — Car_DocReqTCGList</small></h1>
+        <small class="text-muted">Trạng thái: @CarDocReqTcgConst.Status.Get(Model.DRTCGListStatus) · Ghi chú: @(Model.Remark ?? "-")</small>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Chi tiết xe (@Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>VIN</th><th>CarId</th><th>Đại lý</th><th>Trạng thái</th><th>Ngày duyệt C2</th><th class="text-center">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="font-monospace small">@d.CarId</td>
+                        <td class="small">@d.DealerCode</td>
+                        <td class="small"><span class="badge bg-info text-dark">@CarDocReqTcgConst.Status.Get(d.DRTCGDtlStatus)</span></td>
+                        <td class="small">@(d.ApprovedDate2?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                        <td class="text-center">
+                            @if (d.DRTCGDtlStatus == "P")
+                            {
+                                <form asp-action="Approve2Dtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="drTcgListCode" value="@Model.DRTCGListCode" /><input type="hidden" name="vin" value="@d.VIN" /><button class="btn btn-success btn-sm">Duyệt C2</button></form>
+                                <form asp-action="DeleteDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="drTcgListCode" value="@Model.DRTCGListCode" /><input type="hidden" name="vin" value="@d.VIN" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

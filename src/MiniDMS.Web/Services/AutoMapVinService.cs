@@ -135,12 +135,8 @@ public class AutoMapVinService(AppDbContext db) : IAutoMapVinService
             or AutoMapVinConst.AtmvType.SupplyRemain1Sum
             or AutoMapVinConst.AtmvType.SupplyRemain2Sum;
 
-        if (!isQuotaStep && batch == null)
-        {
-            // Cho phép chạy trực tiếp MapVIN (tự tạo đợt nếu chưa chạy bước Quota trước đó) hoặc nếu bước Remain yêu cầu SupplyDBSum
-            if (type is AutoMapVinConst.AtmvType.SupplyRemain1Sum or AutoMapVinConst.AtmvType.SupplyRemain2Sum)
-                throw new CarDomainException("ErridNDMSSales.DMS40_Auto_MapVIN_SupplyRemain1SumX_Demand1_InvalidSupplyDistributionSumNotFound", $"Chưa có dữ liệu Quota phân bổ chính cho '{code}'.");
-        }
+        if (batch == null && type is AutoMapVinConst.AtmvType.SupplyRemain1Sum or AutoMapVinConst.AtmvType.SupplyRemain2Sum)
+            throw new CarDomainException("ErridNDMSSales.DMS40_Auto_MapVIN_SupplyRemain1SumX_Demand1_InvalidSupplyDistributionSumNotFound", $"Chưa có dữ liệu Quota phân bổ chính cho '{code}'.");
 
         if (batch == null)
         {

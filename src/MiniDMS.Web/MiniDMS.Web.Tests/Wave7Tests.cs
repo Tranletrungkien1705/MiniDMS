@@ -271,7 +271,7 @@ public class Wave7Tests
                 Details = [new CarDocReqDtlInputItem { CarId = "CAR-W6F-01", VIN = "RLUGT41DBST770001", DealerCode = "VS058" }]
             }, "dl");
             var exBlockDel = await Assert.ThrowsAsync<CarDomainException>(() => drlSvc.DeleteHQAsync(drlPend.DRListCode, "hq"));
-            Assert.Equal("ErridNDMSSales.Car_DocReqList_Delete_ExistInvoice", exBlockDel.ErrorCode);
+            Assert.Equal("ErridNDMSSales.Car_DocReqDtl_Delete_ExistInvoice", exBlockDel.ErrorCode);
         }
     }
 
@@ -366,6 +366,9 @@ public class Wave7Tests
                 UnitPriceInit = 515_000_000m,
                 UnitPriceActual = 515_000_000m
             }, "seed");
+
+            var exNoQuota = await Assert.ThrowsAsync<CarDomainException>(() => amvSvc.RunStepAsync("2612ATMVNOQUOTA", AutoMapVinConst.AtmvType.SupplyRemain1Sum, "hq"));
+            Assert.Equal("ErridNDMSSales.DMS40_Auto_MapVIN_SupplyRemain1SumX_Demand1_InvalidSupplyDistributionSumNotFound", exNoQuota.ErrorCode);
 
             await amvSvc.RunStepAsync("2612ATMV77001", AutoMapVinConst.AtmvType.SupplyDistributionSum, "hq");
             var amv = await amvSvc.RunStepAsync("2612ATMV77001", AutoMapVinConst.AtmvType.Normal, "hq");

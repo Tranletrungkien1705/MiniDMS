@@ -338,7 +338,7 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", $"Chỉ hủy được đề nghị ở trạng thái P hoặc A1.");
 
         var vins = entity.Details.Select(d => d.VIN).ToList();
-        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false);
+        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false, isDelete: false);
 
         var now = DateTime.UtcNow;
         entity.DRListStatus = CarDocReqListConst.Status.Cancel;
@@ -367,7 +367,7 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
         if (dtl.DRDtlStatus is not (CarDocReqListConst.Status.Pending or CarDocReqListConst.Status.Approved1))
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", "Chỉ hủy được dòng xe ở trạng thái P hoặc A1.");
 
-        await EnsureNotReferencedByInvoicesAsync([dtl.VIN], isDetail: true);
+        await EnsureNotReferencedByInvoicesAsync([dtl.VIN], isDetail: true, isDelete: false);
 
         var now = DateTime.UtcNow;
         dtl.DRDtlStatus = CarDocReqListConst.Status.Cancel;
@@ -405,20 +405,20 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", "Chỉ xóa được đề nghị ở trạng thái P hoặc C.");
 
         var vins = entity.Details.Select(d => d.VIN).ToList();
-        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false);
+        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false, isDelete: true);
 
         db.CarDocReqLists.Remove(entity);
         await db.SaveChangesAsync();
     }
 
-    private async Task EnsureNotReferencedByInvoicesAsync(List<string> vins, bool isDetail)
+    private async Task EnsureNotReferencedByInvoicesAsync(List<string> vins, bool isDetail, bool isDelete)
     {
         if (vins.Count == 0) return;
         var hasHtcInv = await db.VatHtcInvoiceDetails.AsNoTracking()
             .AnyAsync(d => vins.Contains(d.VIN) && d.HTCStatusDetail != VatHtcInvoiceConst.Status.Cancel);
         if (hasHtcInv)
             throw new CarDomainException(
-                isDetail ? "ErridNDMSSales.Car_DocReqDtl_Delete_ExistInvoice" : "ErridNDMSSales.Car_DocReqList_Delete_ExistInvoice",
+                isDelete ? "ErridNDMSSales.Car_DocReqDtl_Delete_ExistInvoice" : "ErridNDMSSales.Car_DocReqDtl_Cancel_ExistInvoice",
                 "Không thể hủy/xóa vì VIN đã tồn tại trên hóa đơn VAT HTC.");
 
         var hasReqInv = await (
@@ -428,9 +428,16 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
             select d.Id
         ).AnyAsync();
         if (hasReqInv)
-            throw new CarDomainException(
-                isDetail ? "ErridNDMSSales.Car_DocReqDtl_Delete_ExistRDInvoice" : "ErridNDMSSales.Car_DocReqList_Delete_ExistRDInvoice",
-                "Không thể hủy/xóa vì VIN đã tồn tại trên Đề nghị xuất hóa đơn (Req_RequestInvoice).");
+        {
+            var errCode = (isDetail, isDelete) switch
+            {
+                (true, true) => "ErridNDMSSales.Car_DocReqDtl_Delete_ExistRDInvoice",
+                (true, false) => "ErridNDMSSales.Car_DocReqDtl_Cancel_ExistRDInvoice",
+                (false, true) => "ErridNDMSSales.Car_DocReqList_Delete_ExistRDInvoice",
+                (false, false) => "ErridNDMSSales.Car_DocReqList_Cancel_ExistRDInvoice",
+            };
+            throw new CarDomainException(errCode, "Không thể hủy/xóa vì VIN đã tồn tại trên Đề nghị xuất hóa đơn (Req_RequestInvoice).");
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(CarDocReqListSearchFilter filter)
