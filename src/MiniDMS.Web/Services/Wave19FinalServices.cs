@@ -3038,3 +3038,84 @@ public class OrdSalesOrderStatusHqService(AppDbContext db) : IOrdSalesOrderStatu
         });
     }
 }
+
+// 28. MstLoaiThung (Mst_LoaiThung — MstLoaiThungController .cs)
+public class MstLoaiThungFilter { public string? KeyWord { get; set; } public string? FlagActive { get; set; } public int PageIndex { get; set; } = 0; public int PageSize { get; set; } = 50; }
+public class MstLoaiThungCreateReq { public string LoaiThung { get; set; } = ""; public string TenLoaiThung { get; set; } = ""; public string? FlagActive { get; set; } = "1"; }
+public class MstLoaiThungUpdateReq { public string? TenLoaiThung { get; set; } public string? FlagActive { get; set; } }
+public interface IMstLoaiThungService
+{
+    Task<PagedResult<MstLoaiThung>> SearchAsync(MstLoaiThungFilter f);
+    Task<List<MstLoaiThung>> GetAllActiveAsync();
+    Task<MstLoaiThung?> GetByCodeAsync(string loaiThung);
+    Task<MstLoaiThung?> GetByIdAsync(int id);
+    Task<MstLoaiThung> CreateAsync(MstLoaiThungCreateReq req, string user);
+    Task<MstLoaiThung> UpdateAsync(string loaiThung, MstLoaiThungUpdateReq req, string user);
+    Task DeleteAsync(string loaiThung);
+    Task<byte[]> ExportAsync(MstLoaiThungFilter f);
+}
+public class MstLoaiThungService(AppDbContext db) : IMstLoaiThungService
+{
+    private IQueryable<MstLoaiThung> BuildQuery(MstLoaiThungFilter f)
+    {
+        var q = db.MstLoaiThungs.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(f.KeyWord))
+        {
+            var pat = Wave15Util.LikePat(f.KeyWord);
+            q = q.Where(x => EF.Functions.Like(x.LoaiThung, pat, "\\") || EF.Functions.Like(x.TenLoaiThung, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
+        return q;
+    }
+    public async Task<PagedResult<MstLoaiThung>> SearchAsync(MstLoaiThungFilter f)
+    {
+        var q = BuildQuery(f);
+        var total = await q.CountAsync();
+        var items = await q.OrderBy(x => x.LoaiThung).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        return new PagedResult<MstLoaiThung>(items, total, f.PageIndex, f.PageSize);
+    }
+    public async Task<List<MstLoaiThung>> GetAllActiveAsync()
+        => await db.MstLoaiThungs.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.LoaiThung).ToListAsync();
+    public async Task<MstLoaiThung?> GetByCodeAsync(string loaiThung)
+    {
+        var k = Wave17Guard.RequireKey(loaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "LoaiThung không được rỗng.");
+        return await db.MstLoaiThungs.AsNoTracking().FirstOrDefaultAsync(x => x.LoaiThung == k);
+    }
+    public async Task<MstLoaiThung?> GetByIdAsync(int id) => await db.MstLoaiThungs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+    public async Task<MstLoaiThung> CreateAsync(MstLoaiThungCreateReq req, string user)
+    {
+        var k = Wave17Guard.RequireKey(req.LoaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "LoaiThung không được rỗng.");
+        var name = Wave17Guard.RequireKey(req.TenLoaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "TenLoaiThung không được rỗng.");
+        var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErrHTC.Mst_LoaiThung_Get_HQ", "FlagActive");
+        if (await db.MstLoaiThungs.AsNoTracking().AnyAsync(x => x.LoaiThung == k))
+            throw new CarDomainException("ErrHTC.CommonAppData_LoaiThungFound", $"Loại thùng '{k}' đã tồn tại.", 409);
+        var e = new MstLoaiThung { LoaiThung = k, TenLoaiThung = name, FlagActive = fa, LogLUDateTime = DateTime.UtcNow, LogLUBy = user };
+        db.MstLoaiThungs.Add(e);
+        await db.SaveChangesAsync();
+        return e;
+    }
+    public async Task<MstLoaiThung> UpdateAsync(string loaiThung, MstLoaiThungUpdateReq req, string user)
+    {
+        var k = Wave17Guard.RequireKey(loaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "LoaiThung không được rỗng.");
+        var e = await db.MstLoaiThungs.FirstOrDefaultAsync(x => x.LoaiThung == k);
+        if (e == null) throw new CarDomainException("ErrHTC.CommonAppData_LoaiThungNotFound", $"Không tìm thấy '{k}'.", 404);
+        if (req.TenLoaiThung is not null) e.TenLoaiThung = Wave17Guard.RequireKey(req.TenLoaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "TenLoaiThung không được rỗng.");
+        if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErrHTC.Mst_LoaiThung_Get_HQ", "FlagActive");
+        e.LogLUDateTime = DateTime.UtcNow; e.LogLUBy = user;
+        await db.SaveChangesAsync();
+        return e;
+    }
+    public async Task DeleteAsync(string loaiThung)
+    {
+        var k = Wave17Guard.RequireKey(loaiThung, "ErrHTC.Mst_LoaiThung_Get_HQ", "LoaiThung không được rỗng.");
+        var e = await db.MstLoaiThungs.FirstOrDefaultAsync(x => x.LoaiThung == k);
+        if (e == null) throw new CarDomainException("ErrHTC.CommonAppData_LoaiThungNotFound", $"Không tìm thấy '{k}'.", 404);
+        db.MstLoaiThungs.Remove(e);
+        await db.SaveChangesAsync();
+    }
+    public async Task<byte[]> ExportAsync(MstLoaiThungFilter f)
+    {
+        var rows = await BuildQuery(f).OrderBy(x => x.LoaiThung).ToListAsync();
+        return Wave15Util.ExportExcel("Mst_LoaiThung", ["Mã loại thùng", "Tên loại thùng", "Hoạt động"], rows, x => [x.LoaiThung, x.TenLoaiThung, x.FlagActive]);
+    }
+}

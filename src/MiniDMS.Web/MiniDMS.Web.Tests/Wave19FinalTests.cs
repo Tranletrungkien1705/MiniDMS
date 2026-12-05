@@ -514,4 +514,24 @@ public class Wave19FinalTests
         Assert.Equal("1", (await db.CarCars.AsNoTracking().FirstAsync(x => x.CarId == "CAR-01")).FlagPmtDelayDone);
         Assert.Equal("1", (await db.CarCars.AsNoTracking().FirstAsync(x => x.CarId == "CAR-02")).FlagPmtDelayDone);
     }
+
+    // 27. MstLoaiThung (Mst_LoaiThung — MstLoaiThungController .cs)
+    [Fact]
+    public async Task FinalPolish_MstLoaiThung_FullCrud()
+    {
+        var (conn, db) = NewEnv(); await using var _ = conn; await using var __ = db;
+        var ltSvc = new MstLoaiThungService(db);
+
+        await Assert.ThrowsAsync<CarDomainException>(() => ltSvc.CreateAsync(new MstLoaiThungCreateReq { LoaiThung = "", TenLoaiThung = "X" }, "u1"));
+        await ltSvc.CreateAsync(new MstLoaiThungCreateReq { LoaiThung = "THUNG%1", TenLoaiThung = "Thùng kín" }, "u1");
+        await ltSvc.CreateAsync(new MstLoaiThungCreateReq { LoaiThung = "THUNGX1", TenLoaiThung = "Thùng bạt" }, "u1");
+        Assert.Single((await ltSvc.SearchAsync(new MstLoaiThungFilter { KeyWord = "THUNG%1" })).Items);
+        Assert.Equal(2, (await ltSvc.GetAllActiveAsync()).Count);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => ltSvc.CreateAsync(new MstLoaiThungCreateReq { LoaiThung = "THUNG%1", TenLoaiThung = "Dup" }, "u1"))).StatusCode);
+        var ltUpd = await ltSvc.UpdateAsync("THUNG%1", new MstLoaiThungUpdateReq { FlagActive = "0" }, "u2");
+        Assert.Equal("Thùng kín", ltUpd.TenLoaiThung);
+        Assert.Equal("0", ltUpd.FlagActive);
+        await ltSvc.DeleteAsync("THUNG%1");
+        Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ltSvc.DeleteAsync("THUNG%1"))).StatusCode);
+    }
 }

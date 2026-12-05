@@ -18,7 +18,7 @@
             ĐỀ NGHỊ CHIẾT KHẤU / HỖ TRỢ BẢO HIỂM — @Model.PRDiscountNo
             <small class="text-muted fw-normal ms-2" style="font-size:11px">port 1:1 PRDPaymentReqDiscountController.cs — PRD_PaymentReqDiscount</small>
         </h1>
-        <button onclick="window.print()" class="btn btn-sm btn-dark no-print">In phiếu</button>
+        <button type="button" id="btnPrintDiscount" class="btn btn-sm btn-dark no-print">In phiếu</button>
     </div>
     <p><strong>Đại lý:</strong> @Model.DealerCode (@Model.MD_DealerName) · <strong>Chính sách:</strong> @Model.SPSRCode · <strong>Trạng thái:</strong> @PrdDiscountConst.Status.Get(Model.PRDiscountStatus)</p>
     <table class="table table-bordered table-sm">
@@ -42,5 +42,8 @@
         </tbody>
     </table>
 </div>
+<script>
+document.getElementById('btnPrintDiscount')?.addEventListener('click', function () { window.print(); });
+</script>
 </body>
 </html>

@@ -493,6 +493,7 @@
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SysGroup" ? "active" : "")" href="/SysGroup"><i class="bi bi-people-fill"></i> Nhóm quyền SysGroup</a>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SysUser" ? "active" : "")" href="/SysUser"><i class="bi bi-person-gear"></i> Tài khoản SysUser</a>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ZTempMstProvince" ? "active" : "")" href="/ZTempMstProvince"><i class="bi bi-geo-alt-fill"></i> Tỉnh/TP (ZTemp)</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstLoaiThung" ? "active" : "")" href="/MstLoaiThung"><i class="bi bi-box"></i> Loại thùng xe</a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"
@@ -641,6 +642,19 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    var msg = form.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
+    var loading = form.getAttribute('data-loading-text');
+    if (loading) {
+        var btn = form.querySelector('button');
+        if (btn) { btn.disabled = true; btn.textContent = loading; }
+    }
+});
+</script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1341,3 +1341,29 @@ public class ZTempMstProvince : IOrgOwned
     [MaxLength(100)]
     public string? LogLUBy { get; set; }
 }
+
+/// <summary>
+/// 27. Thực thể Mst_LoaiThung — Danh mục loại thùng xe chuyên dùng (MstLoaiThungController .cs).
+/// Port 1:1 từ 2023.3.DMS.Sales: Models/DMSSales/Mst_LoaiThung.cs &amp; MstLoaiThungController .cs.
+/// </summary>
+public class MstLoaiThung : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+
+    /// <summary>Mã loại thùng (LoaiThung).</summary>
+    [Required, MaxLength(60)]
+    public string LoaiThung { get; set; } = "";
+
+    /// <summary>Tên loại thùng (TenLoaiThung).</summary>
+    [Required, MaxLength(200)]
+    public string TenLoaiThung { get; set; } = "";
+
+    /// <summary>Cờ hoạt động 1/0 (FlagActive).</summary>
+    [Required, MaxLength(5)]
+    public string FlagActive { get; set; } = "1";
+
+    public DateTime LogLUDateTime { get; set; } = DateTime.UtcNow;
+    [MaxLength(100)]
+    public string? LogLUBy { get; set; }
+}

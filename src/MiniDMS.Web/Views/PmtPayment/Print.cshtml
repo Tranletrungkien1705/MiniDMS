@@ -17,8 +17,8 @@
 <body>
 <!-- port 1:1 PmtPaymentController.cs — Pmt_Payment (Print Voucher) -->
 <div class="no-print mb-3 d-flex justify-content-end gap-2">
-    <button onclick="window.print()" class="btn btn-primary btn-sm">In biểu mẫu</button>
-    <button onclick="window.close()" class="btn btn-outline-secondary btn-sm">Đóng</button>
+    <button type="button" id="btnPrintVoucher" class="btn btn-primary btn-sm">In biểu mẫu</button>
+    <button type="button" id="btnCloseVoucher" class="btn btn-outline-secondary btn-sm">Đóng</button>
 </div>
 <div class="border p-4">
     <div class="d-flex justify-content-between mb-3">
@@ -71,5 +71,9 @@
         <div class="col-4"><strong>Giám đốc / Phê duyệt</strong><br /><br /><br />@(Model.ApprovedBy ?? "")</div>
     </div>
 </div>
+<script>
+document.getElementById('btnPrintVoucher')?.addEventListener('click', function () { window.print(); });
+document.getElementById('btnCloseVoucher')?.addEventListener('click', function () { window.close(); });
+</script>
 </body>
 </html>

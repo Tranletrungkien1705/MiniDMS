@@ -328,6 +328,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
     public DbSet<SysUser> SysUsers => Set<SysUser>();
     public DbSet<ZTempMstProvince> ZTempMstProvinces => Set<ZTempMstProvince>();
+    public DbSet<MstLoaiThung> MstLoaiThungs => Set<MstLoaiThung>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -2652,6 +2653,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<ZTempMstProvince>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.ProvinceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<MstLoaiThung>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.LoaiThung }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

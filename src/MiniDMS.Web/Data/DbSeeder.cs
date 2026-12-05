@@ -4839,6 +4839,12 @@ public class DbSeeder(
             new ZTempMstProvince { ProvinceCode = "HN", AreaCode = "MB", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
             new ZTempMstProvince { ProvinceCode = "HCM", AreaCode = "MN", ProvinceName = "Thành phố Hồ Chí Minh", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
         ]);
+        await SeedIfEmptyAsync(db.MstLoaiThungs, () =>
+        [
+            new MstLoaiThung { LoaiThung = "THUNG_KIN", TenLoaiThung = "Thùng kín", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstLoaiThung { LoaiThung = "THUNG_BAT", TenLoaiThung = "Thùng mui bạt", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstLoaiThung { LoaiThung = "THUNG_LUNG", TenLoaiThung = "Thùng lửng", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -5168,7 +5174,8 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(SysAccess)),
                 db.Model.FindEntityType(typeof(SysUserInGroup)),
                 db.Model.FindEntityType(typeof(SysUser)),
-                db.Model.FindEntityType(typeof(ZTempMstProvince))
+                db.Model.FindEntityType(typeof(ZTempMstProvince)),
+                db.Model.FindEntityType(typeof(MstLoaiThung))
             };
             foreach (var entityType in managedTypes)
             {
@@ -5368,7 +5375,7 @@ public class DbSeeder(
             "MstUnitPriceAVNs", "MstUnitPriceGPSs", "MstUPAVMSpecs", "MstVINProductionYearActuals",
             "MstWarrantyExpiress", "MstWSPriceGroups", "MstWSPriceGroupProvinces", "MstZones",
             "MMSMstCarColors", "MMSMstCarModels", "MMSMstCarSpecs", "MMSMstMnfPlOrderTypes",
-            "SysGroups", "SysAccesses", "SysUserInGroups", "SysUsers", "ZTempMstProvinces"
+            "SysGroups", "SysAccesses", "SysUserInGroups", "SysUsers", "ZTempMstProvinces", "MstLoaiThungs"
         };
         var sql = new List<string>
         {

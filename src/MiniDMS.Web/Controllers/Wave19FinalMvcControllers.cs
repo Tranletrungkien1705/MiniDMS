@@ -1068,3 +1068,41 @@ public class ZTempMstProvinceController(IZTempMstProvinceService service) : Cont
     }
     [HttpGet] public async Task<IActionResult> Export([FromQuery] ZTempMstProvinceFilter filter) => File(await service.ExportAsync(filter), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ZTemp_MstProvince.xlsx");
 }
+
+/// <summary>27. Loại thùng xe — port 1:1 MstLoaiThungController.cs — Mst_LoaiThung.</summary>
+[Authorize]
+public class MstLoaiThungController(IMstLoaiThungService service) : Controller
+{
+    private string CurrentUser => User.Identity?.Name ?? "system";
+    [HttpGet] public async Task<IActionResult> Index([FromQuery] MstLoaiThungFilter filter) { ViewBag.Filter = filter; return View(await service.SearchAsync(filter)); }
+    [HttpGet] public IActionResult Create() => View(new MstLoaiThungCreateReq { FlagActive = "1" });
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MstLoaiThungCreateReq model)
+    {
+        try { var c = await service.CreateAsync(model, CurrentUser); TempData["Success"] = $"Đã tạo '{c.LoaiThung}'."; return RedirectToAction(nameof(Details), new { id = c.Id }); }
+        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); return View(model); }
+    }
+    [HttpGet] public async Task<IActionResult> Details(int id) { var e = await service.GetByIdAsync(id); return e == null ? NotFound() : View(e); }
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
+        ViewBag.Item = e;
+        return View(new MstLoaiThungUpdateReq { TenLoaiThung = e.TenLoaiThung, FlagActive = e.FlagActive });
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, MstLoaiThungUpdateReq model)
+    {
+        var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
+        try { await service.UpdateAsync(e.LoaiThung, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
+        catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; return View(model); }
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string loaiThung)
+    {
+        try { await service.DeleteAsync(loaiThung); TempData["Success"] = "Đã xóa."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Index));
+    }
+    [HttpGet] public async Task<IActionResult> Export([FromQuery] MstLoaiThungFilter filter) => File(await service.ExportAsync(filter), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Mst_LoaiThung.xlsx");
+}

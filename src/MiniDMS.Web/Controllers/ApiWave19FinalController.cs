@@ -38,7 +38,8 @@ public class ApiWave19FinalController(
     ISysGroupService sysGroupSvc,
     ISysUserService sysUserSvc,
     IZTempMstProvinceService ztempProvSvc,
-    IOrdSalesOrderStatusHqService ordStatusHqSvc) : ControllerBase
+    IOrdSalesOrderStatusHqService ordStatusHqSvc,
+    IMstLoaiThungService mstLoaiThungSvc) : ControllerBase
 {
     private string CurrentUser => User.Identity?.Name ?? "api";
 
@@ -523,6 +524,24 @@ public class ApiWave19FinalController(
     // 27. OrdSalesOrder.UpdateStatusHQ (FlagPmtDelayDone batch update trên Car_Car)
     [HttpPost("ord-sales-orders/update-status-hq")]
     public async Task<IActionResult> UpdateStatusHQ([FromBody] OrdSalesOrderUpdateStatusHqReq req) => await ExecAsync(async () => Ok(await ordStatusHqSvc.UpdateStatusHQAsync(req, CurrentUser)));
+
+    // 28. MstLoaiThung (Mst_LoaiThung — MstLoaiThungController .cs)
+    [HttpGet("mst-loai-thungs")]
+    public async Task<IActionResult> SearchMstLoaiThung([FromQuery] MstLoaiThungFilter f) => await ExecAsync(async () => Ok(await mstLoaiThungSvc.SearchAsync(f)));
+    [HttpGet("mst-loai-thungs/active")]
+    public async Task<IActionResult> ActiveMstLoaiThung() => await ExecAsync(async () => Ok(await mstLoaiThungSvc.GetAllActiveAsync()));
+    [HttpGet("mst-loai-thungs/{loaiThung}")]
+    public async Task<IActionResult> GetMstLoaiThung(string loaiThung) => await ExecAsync(async () =>
+    {
+        var e = await mstLoaiThungSvc.GetByCodeAsync(loaiThung);
+        return e == null ? NotFound(new { errorCode = "ErrHTC.CommonAppData_LoaiThungNotFound", error = $"Không tìm thấy '{loaiThung}'." }) : Ok(e);
+    });
+    [HttpPost("mst-loai-thungs")]
+    public async Task<IActionResult> CreateMstLoaiThung([FromBody] MstLoaiThungCreateReq req) => await ExecAsync(async () => Ok(await mstLoaiThungSvc.CreateAsync(req, CurrentUser)));
+    [HttpPut("mst-loai-thungs/{loaiThung}")]
+    public async Task<IActionResult> UpdateMstLoaiThung(string loaiThung, [FromBody] MstLoaiThungUpdateReq req) => await ExecAsync(async () => Ok(await mstLoaiThungSvc.UpdateAsync(loaiThung, req, CurrentUser)));
+    [HttpDelete("mst-loai-thungs/{loaiThung}")]
+    public async Task<IActionResult> DeleteMstLoaiThung(string loaiThung) => await ExecAsync(async () => { await mstLoaiThungSvc.DeleteAsync(loaiThung); return Ok(new { deleted = loaiThung }); });
 
     private async Task<IActionResult> ExecAsync(Func<Task<IActionResult>> fn)
     {

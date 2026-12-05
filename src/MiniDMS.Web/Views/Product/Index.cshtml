@@ -89,7 +89,7 @@
                                     @if (p.IsActive)
                                     {
                                         <form asp-action="Deactivate" asp-route-id="@p.Id" method="post"
-                                              onsubmit="return confirm('Ngừng bán sản phẩm này?')">
+                                              data-confirm="Ngừng bán sản phẩm này?">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-outline-danger" title="Ngừng bán">
                                                 <i class="bi bi-x-circle"></i>
