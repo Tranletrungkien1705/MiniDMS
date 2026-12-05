@@ -3909,6 +3909,7 @@ public class DbSeeder(
         await SeedWave15Async();
         await SeedWave16Async();
         await SeedWave17Async();
+        await SeedWave18Async();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class
@@ -4493,6 +4494,175 @@ public class DbSeeder(
         ]);
     }
 
+    private async Task SeedWave18Async()
+    {
+        var now = DateTime.UtcNow;
+        var today = now.ToString("yyyy-MM-dd");
+        var endQuarter = now.AddMonths(3).ToString("yyyy-MM-dd");
+
+        await SeedIfEmptyAsync(db.MstMapVINSupplyDistributionSums, () =>
+        [
+            new MstMapVINSupplyDistributionSum { SPDBSCode = "SUM-MB", SPDBSName = "Tổng hợp phân phối Miền Bắc", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstMarriages, () =>
+        [
+            new MstMarriage { MarriageCode = "DOC-THAN", Description = "Độc thân", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstMarriage { MarriageCode = "DA-KET-HON", Description = "Đã kết hôn", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstMinInventories, () =>
+        [
+            new MstMinInventory { ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", SpecCode = "BN7I-STD-01", SpecDescription = "Accent 1.5 AT Tiêu chuẩn", QtyInv = 20m, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstMngRateTonKhoBanHangs, () =>
+        [
+            new MstMngRateTonKhoBanHang { DealerCode = "DL001", ModelCode = "BN7I-CKD", NguongBH = 15m, Remark = "Ngưỡng tồn kho bán hàng Q1", md_DealerName = "Hyundai Giải Phóng", mcm_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstOrgCKSs, () =>
+        [
+            new MstOrgCKS { DealerCode = "DL001", OrgCKSNumber = "54010123456789ABCDEF", OrgCKSOrg = "VNPT-CA", EffDTimeStart = today, EffDTimeEnd = now.AddYears(2).ToString("yyyy-MM-dd"), Subject = "CN=HYUNDAI GIAI PHONG", MST = "0101234567", NNTFullName = "Công ty CP Ô tô Giải Phóng", FlagActive = "1", LogLUDTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstParamPDIs, () =>
+        [
+            new MstParamPDI { ParamCode = "PDI_MAX_DAYS", ParamValue = "7", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstParts, () =>
+        [
+            new MstPart { PartCode = "PT-LOC-DAU", PartName = "Lọc dầu động cơ 1.5", PartNameFS = "Loc dau dong co 1.5", PartDesc = "Phụ tùng bảo dưỡng định kỳ", PartUnitCodeStd = "CAI", PartUnitCodeDefault = "CAI", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPaymentTerms, () =>
+        [
+            new MstPaymentTerm
+            {
+                PMTermNo = "PT-STD-2026", EffectiveDateFrom = today, EffectiveDateTo = endQuarter,
+                DepositPercent = 10m, GuaranteePercent = 90m, GuaranteeDays = 30, DepositDutyEndDays = 7,
+                GuaranteeEndDays = 45, DepositDealDateDays = 5, DutyCompletePercent = 100m,
+                LogLUDateTime = now, LogLUBy = "seed",
+                Details = [new MstPaymentTermDetail { PMTermNo = "PT-STD-2026", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", FlagDepositPmt = "1", MCM_ModelName = "Hyundai Accent", MCS_SpecDescription = "Accent 1.5 AT Tiêu chuẩn", LogLUDateTime = now, LogLUBy = "seed" }],
+                Dealers = [new MstPaymentTermDealer { PMTermNo = "PT-STD-2026", DealerCode = "DL001", MD_DealerName = "Hyundai Giải Phóng", LogLUDateTime = now, LogLUBy = "seed" }]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPaymentTypes, () =>
+        [
+            new MstPaymentType { PaymentType = "CK", PaymentTypeName = "Chuyển khoản ngân hàng", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstPaymentType { PaymentType = "BL", PaymentTypeName = "Bảo lãnh ngân hàng", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPlants, () =>
+        [
+            new MstPlant { PlantCode = "HTMV-01", PlantName = "Nhà máy Hyundai Thành Công Ninh Bình", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPointRegiss, () =>
+        [
+            new MstPointRegis { PointRegisCode = "PR-DL001-01", DealerCode = "DL001", PointRegisName = "Showroom Giải Phóng Km 9", MapLongitude = "105.8412", MapLatitude = "20.9631", Radius = 300m, FlagActive = "1", md_DealerName = "Hyundai Giải Phóng", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPorts, () =>
+        [
+            new MstPort { PortCode = "HP-TANVU", PortName = "Cảng Tân Vũ Hải Phòng", ProvinceCode = "HP", PortAddress = "Đình Vũ, Hải An, Hải Phòng", PortType = "SEA", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPortTypes, () =>
+        [
+            new MstPortType { PortType = "SEA", PortTypeName = "Cảng biển quốc tế", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstPortType { PortType = "ICD", PortTypeName = "Cảng cạn nội địa", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstPositions, () =>
+        [
+            new MstPosition { PositionCode = "TVBH", PositionDesc = "Tư vấn bán hàng", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstPosition { PositionCode = "TPKD", PositionDesc = "Trưởng phòng kinh doanh", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstQualifications, () =>
+        [
+            new MstQualification { QualificationCode = "DH", QualificationName = "Đại học", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstQualification { QualificationCode = "CD", QualificationName = "Cao đẳng", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstQuotas, () =>
+        [
+            new MstQuota
+            {
+                QuotaCode = "QT-2026-01", DealerCode = "DL001", QuotaName = "Quota nâng cấp Accent Q1",
+                ModelCondition = "BN7I-CKD", ModelPromotion = "BN7I-CKD", SpecCodeCondition = "BN7I-STD-01", SpecCodePromotion = "BN7I-HIGH-01",
+                QtyCondition = 1, QtyPromotion = 2, SOApprDateFrom = today, SOApprDateToInit = endQuarter, SOApprDateTo = endQuarter,
+                FlagActive = "1", md_DealerName = "Hyundai Giải Phóng", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstRateApprOrderModelMaxs, () =>
+        [
+            new MstRateApprOrderModelMax { DealerCode = "DL001", ModelCode = "BN7I-CKD", RateApprMax = 80m, md_DealerName = "Hyundai Giải Phóng", mcm_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstRegistrationInfos, () =>
+        [
+            new MstRegistrationInfo { RegistYear = now.Year.ToString(), ProvinceCode = "HN", ProvinceName = "Hà Nội", Qty = 1250m, RegistPercent = 18.5m, TotalAmount = 6750m, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstReqInvoiceTypes, () =>
+        [
+            new MstReqInvoiceType { ReqInvoiceType = "BASE", ReqInvoiceTypeName = "Hóa đơn gốc", FlagActive = "1", LogLUDTime = now, LogLUBy = "seed" },
+            new MstReqInvoiceType { ReqInvoiceType = "ADJ", ReqInvoiceTypeName = "Hóa đơn điều chỉnh", FlagActive = "1", LogLUDTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSalesManCertificates, () =>
+        [
+            new MstSalesManCertificate
+            {
+                SMCerNo = "SMC-SEED-001", SMCode = "SM001", SMName = "Nguyễn Văn A", DepartmentCode = "SALES", SMType = "TVBH",
+                DealerCode = "DL001", CertificateCode = "HTC-CERT-2026", CertificateName = "Chứng chỉ TVBH Chuẩn",
+                EffStartCertificate = now.Date, EffEndCertificate = now.Date.AddYears(1), CreateDateTime = now, CreateBy = "seed", LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSalesManTypes, () =>
+        [
+            new MstSalesManType { DepartmentCode = "SALES", SMType = "TVBH", SMTypeName = "Tư vấn bán hàng", FlagEmail = "1", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSalesManTypeCertificates, () =>
+        [
+            new MstSalesManTypeCertificate { DepartmentCode = "SALES", SMType = "TVBH", CertificateCode = "HTC-CERT-2026", CertificateName = "Chứng chỉ TVBH Chuẩn", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSalesOrderTypes, () =>
+        [
+            new MstSalesOrderType { SOType = "SO-STD", SOTypeName = "Đơn đặt hàng tiêu chuẩn", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSalesPolicys, () =>
+        [
+            new MstSalesPolicy { SPCode = "CSC", SPName = "Chính sách chung", FlagActive = "1", SOP_P01 = "10", SOP_P02 = "90", SOU_P01 = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstSalesPolicy { SPCode = "DLM", SPName = "Đại lý mới", FlagActive = "1", SOP_P01 = "15", SOP_P02 = "85", SOU_P01 = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSettingRunJobs, () =>
+        [
+            new MstSettingRunJob { JobCode = "AUTO_APPR_ORDER", JobName = "Duyệt tỷ lệ đặt hàng kế hoạch tự động", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstSourceInvoices, () =>
+        [
+            new MstSourceInvoice { SourceInvoiceCode = "QINVOICE", NetworkID = "HTC", SourceInvoiceName = "Hệ thống HĐĐT QInvoice", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstStorages, () =>
+        [
+            new MstStorage { StorageCode = "KHO-NB", StorageName = "Kho Ninh Bình HTMV", ProvinceCode = "NB", StorageAddress = "KCN Gián Khẩu, Ninh Bình", StorageType = "HTMV", FlagInventoryCost = "1", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstStorage { StorageCode = "KHO-HP", StorageName = "Kho Hải Phòng", ProvinceCode = "HP", StorageAddress = "Đình Vũ, Hải Phòng", StorageType = "PORT", FlagInventoryCost = "0", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+    }
+
     private async Task EnsureUser(string email, string password, string role)
     {
         var user = await userMgr.FindByEmailAsync(email);
@@ -4762,7 +4932,35 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(MstInvoiceID)),
                 db.Model.FindEntityType(typeof(MstInvoiceSetup)),
                 db.Model.FindEntityType(typeof(MstMaintainTask)),
-                db.Model.FindEntityType(typeof(MstMaintainTaskItem))
+                db.Model.FindEntityType(typeof(MstMaintainTaskItem)),
+                db.Model.FindEntityType(typeof(MstMapVINSupplyDistributionSum)),
+                db.Model.FindEntityType(typeof(MstMarriage)),
+                db.Model.FindEntityType(typeof(MstMinInventory)),
+                db.Model.FindEntityType(typeof(MstMngRateTonKhoBanHang)),
+                db.Model.FindEntityType(typeof(MstOrgCKS)),
+                db.Model.FindEntityType(typeof(MstParamPDI)),
+                db.Model.FindEntityType(typeof(MstPart)),
+                db.Model.FindEntityType(typeof(MstPaymentTerm)),
+                db.Model.FindEntityType(typeof(MstPaymentTermDetail)),
+                db.Model.FindEntityType(typeof(MstPaymentTermDealer)),
+                db.Model.FindEntityType(typeof(MstPaymentType)),
+                db.Model.FindEntityType(typeof(MstPlant)),
+                db.Model.FindEntityType(typeof(MstPointRegis)),
+                db.Model.FindEntityType(typeof(MstPort)),
+                db.Model.FindEntityType(typeof(MstPortType)),
+                db.Model.FindEntityType(typeof(MstPosition)),
+                db.Model.FindEntityType(typeof(MstQualification)),
+                db.Model.FindEntityType(typeof(MstQuota)),
+                db.Model.FindEntityType(typeof(MstRateApprOrderModelMax)),
+                db.Model.FindEntityType(typeof(MstRegistrationInfo)),
+                db.Model.FindEntityType(typeof(MstReqInvoiceType)),
+                db.Model.FindEntityType(typeof(MstSalesManType)),
+                db.Model.FindEntityType(typeof(MstSalesManTypeCertificate)),
+                db.Model.FindEntityType(typeof(MstSalesOrderType)),
+                db.Model.FindEntityType(typeof(MstSalesPolicy)),
+                db.Model.FindEntityType(typeof(MstSettingRunJob)),
+                db.Model.FindEntityType(typeof(MstSourceInvoice)),
+                db.Model.FindEntityType(typeof(MstStorage))
             };
             foreach (var entityType in managedTypes)
             {
@@ -4906,7 +5104,16 @@ public class DbSeeder(
             "MstDistricts", "MstDOATConditions", "MstDOATConditionDtls",
             "MstEmailStaffWarnings", "MstFormBusinessSupports", "MstInsuranceCompanys",
             "MstInsuranceFees", "MstInsuranceTypes", "MstInventoryCosts", "MstInventoryCostModels",
-            "MstInvoiceIDs", "MstInvoiceSetups", "MstMaintainTasks", "MstMaintainTaskItems"
+            "MstInvoiceIDs", "MstInvoiceSetups", "MstMaintainTasks", "MstMaintainTaskItems",
+            "MstMapVINSupplyDistributionSums", "MstMarriages", "MstMinInventories",
+            "MstMngRateTonKhoBanHangs", "MstOrgCKSs", "MstParamPDIs",
+            "MstParts", "MstPaymentTerms", "MstPaymentTermDetails", "MstPaymentTermDealers",
+            "MstPaymentTypes", "MstPlants", "MstPointRegiss",
+            "MstPorts", "MstPortTypes", "MstPositions",
+            "MstQualifications", "MstQuotas", "MstRateApprOrderModelMaxs",
+            "MstRegistrationInfos", "MstReqInvoiceTypes", "MstSalesManTypes",
+            "MstSalesManTypeCertificates", "MstSalesOrderTypes", "MstSalesPolicys",
+            "MstSettingRunJobs", "MstSourceInvoices", "MstStorages"
         };
         var sql = new List<string>
         {
@@ -4919,6 +5126,7 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateDateTime\" timestamp",
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"UpdateBy\" varchar(100)",
             "ALTER TABLE minidms.\"MstSalesManCertificates\" ADD COLUMN IF NOT EXISTS \"LogLUBy\" varchar(100)",
+            "ALTER TABLE minidms.\"MstSalesManCertificates\" ALTER COLUMN \"MstSalesManId\" DROP NOT NULL",
             "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"StorageRearrangeNo\" varchar(60)",
             "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"RearrangeStartDate\" timestamp",
             "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"RearrangeOutDate\" timestamp",

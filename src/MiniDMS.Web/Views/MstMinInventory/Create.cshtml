@@ -1,0 +1,11 @@
+@model MiniDMS.Services.MstMinInventoryCreateReq
+@{ ViewData["Title"] = "Thêm Tồn kho tối thiểu"; }
+<h1 class="h5 fw-bold mb-3">Thêm Tồn kho tối thiểu <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstMinInventoryController.cs — Mst_MinInventory</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-4"><label class="form-label">Mã Model *</label><input asp-for="ModelCode" class="form-control font-monospace" required /></div><div class="col-md-4"><label class="form-label">Tên Model</label><input asp-for="ModelName" class="form-control" /></div><div class="col-md-4"><label class="form-label">Mã Spec *</label><input asp-for="SpecCode" class="form-control font-monospace" required /></div><div class="col-md-4"><label class="form-label">Đặc tả xe</label><input asp-for="SpecDescription" class="form-control" /></div><div class="col-md-4"><label class="form-label">SL Tồn tối thiểu *</label><input asp-for="QtyInv" type="number" step="0.01" class="form-control" required /></div><div class="col-md-3"><label class="form-label">Hoạt động</label><select asp-for="FlagActive" class="form-select"><option value="1">1 - Có / Hoạt động</option><option value="0">0 - Không / Ngưng</option></select></div>
+    </div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

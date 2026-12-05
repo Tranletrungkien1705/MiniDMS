@@ -304,7 +304,7 @@ public class MstSalesManCertificate : IOrgOwned
     public int Id { get; set; }
     public Guid OrgId { get; set; }
 
-    public int MstSalesManId { get; set; }
+    public int? MstSalesManId { get; set; }
 
     [JsonIgnore]
     public MstSalesMan? SalesMan { get; set; }

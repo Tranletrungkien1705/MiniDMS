@@ -236,6 +236,34 @@ builder.Services.AddScoped<IMstInvoiceIDService, MstInvoiceIDService>();
 builder.Services.AddScoped<IMstInvoiceSetupService, MstInvoiceSetupService>();
 builder.Services.AddScoped<IMstMaintainTaskService, MstMaintainTaskService>();
 builder.Services.AddScoped<IMstMaintainTaskItemService, MstMaintainTaskItemService>();
+// Wave 18 Turbo-A Services (27 Mst* controllers):
+builder.Services.AddScoped<IMstMapVINSupplyDistributionSumService, MstMapVINSupplyDistributionSumService>();
+builder.Services.AddScoped<IMstMarriageService, MstMarriageService>();
+builder.Services.AddScoped<IMstMinInventoryService, MstMinInventoryService>();
+builder.Services.AddScoped<IMstMngRateTonKhoBanHangService, MstMngRateTonKhoBanHangService>();
+builder.Services.AddScoped<IMstOrgCKSService, MstOrgCKSService>();
+builder.Services.AddScoped<IMstParamPDIService, MstParamPDIService>();
+builder.Services.AddScoped<IMstPartService, MstPartService>();
+builder.Services.AddScoped<IMstPaymentTermService, MstPaymentTermService>();
+builder.Services.AddScoped<IMstPaymentTypeService, MstPaymentTypeService>();
+builder.Services.AddScoped<IMstPlantService, MstPlantService>();
+builder.Services.AddScoped<IMstPointRegisService, MstPointRegisService>();
+builder.Services.AddScoped<IMstPortService, MstPortService>();
+builder.Services.AddScoped<IMstPortTypeService, MstPortTypeService>();
+builder.Services.AddScoped<IMstPositionService, MstPositionService>();
+builder.Services.AddScoped<IMstQualificationService, MstQualificationService>();
+builder.Services.AddScoped<IMstQuotaService, MstQuotaService>();
+builder.Services.AddScoped<IMstRateApprOrderModelMaxService, MstRateApprOrderModelMaxService>();
+builder.Services.AddScoped<IMstRegistrationInfoService, MstRegistrationInfoService>();
+builder.Services.AddScoped<IMstReqInvoiceTypeService, MstReqInvoiceTypeService>();
+builder.Services.AddScoped<IMstSalesManCertificateService, MstSalesManCertificateService>();
+builder.Services.AddScoped<IMstSalesManTypeService, MstSalesManTypeService>();
+builder.Services.AddScoped<IMstSalesManTypeCertificateService, MstSalesManTypeCertificateService>();
+builder.Services.AddScoped<IMstSalesOrderTypeService, MstSalesOrderTypeService>();
+builder.Services.AddScoped<IMstSalesPolicyService, MstSalesPolicyService>();
+builder.Services.AddScoped<IMstSettingRunJobService, MstSettingRunJobService>();
+builder.Services.AddScoped<IMstSourceInvoiceService, MstSourceInvoiceService>();
+builder.Services.AddScoped<IMstStorageService, MstStorageService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

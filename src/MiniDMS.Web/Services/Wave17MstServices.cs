@@ -320,7 +320,11 @@ public class MstDealerService(AppDbContext db) : IMstDealerService
             var pat = Wave15Util.LikePat(f.KeyWord);
             q = q.Where(x => EF.Functions.Like(x.DealerCode, pat, "\\") || EF.Functions.Like(x.DealerName, pat, "\\"));
         }
-        if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.DealerCode))
+        {
+            var dPat = Wave15Util.LikePat(f.DealerCode);
+            q = q.Where(x => EF.Functions.Like(x.DealerCode, dPat, "\\"));
+        }
         if (!string.IsNullOrWhiteSpace(f.DealerName))
         {
             var pat = Wave15Util.LikePat(f.DealerName);
@@ -342,6 +346,8 @@ public class MstDealerService(AppDbContext db) : IMstDealerService
     public async Task<MstDealer> CreateAsync(MstDealerCreateReq req, string user)
     {
         var code = Wave17Guard.RequireKey(req.DealerCode, "ErridNDMSSales.Mst_Dealer_Create_InvalidDealerCode", "DealerCode không được rỗng.");
+        var dealerType = Wave17Guard.RequireKey(req.DealerType, "ErridNDMSSales.MstDealer_Create_DealerTypeNullOrEmpty", "DealerType không được rỗng.");
+        var provinceCode = Wave17Guard.RequireKey(req.ProvinceCode, "ErridNDMSSales.MstDealer_Create_ProvinceCodeNullOrEmpty", "ProvinceCode không được rỗng.");
         var name = Wave17Guard.RequireKey(req.DealerName, "ErridNDMSSales.Mst_Dealer_Create_InvalidDealerName", "DealerName không được rỗng.");
         var fd = Wave17Guard.Flag01(req.FlagDirect, "0", "ErridNDMSSales.Mst_Dealer_Create_InvalidInput", "FlagDirect");
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_Dealer_Create_InvalidInput", "FlagActive");
@@ -352,11 +358,21 @@ public class MstDealerService(AppDbContext db) : IMstDealerService
         if (await db.MstDealers.AsNoTracking().AnyAsync(x => x.DealerCode == code))
             throw new CarDomainException("ErridNDMSSales.Mst_Dealer_CheckDB_DealerExist", $"Đại lý '{code}' đã tồn tại.", 409);
 
+        var buCode = req.BUCode?.Trim();
+        var buPattern = req.BUPattern?.Trim();
+        if (fd != "1")
+        {
+            if (string.IsNullOrWhiteSpace(buCode))
+                buCode = code.Equals("HTC", StringComparison.OrdinalIgnoreCase) ? "HTC" : $"HTC.{code}";
+            if (string.IsNullOrWhiteSpace(buPattern))
+                buPattern = $"{buCode}%";
+        }
+
         var e = new MstDealer
         {
-            DealerCode = code, DealerType = req.DealerType?.Trim(), ProvinceCode = req.ProvinceCode?.Trim(),
+            DealerCode = code, DealerType = dealerType, ProvinceCode = provinceCode,
             AreaCode = req.AreaCode?.Trim(), AreaName = req.AreaName?.Trim(), AreaRootCode = req.AreaRootCode?.Trim(), AreaRootName = req.AreaRootName?.Trim(),
-            BUCode = req.BUCode?.Trim(), BUPattern = req.BUPattern?.Trim(), DealerName = name,
+            BUCode = buCode, BUPattern = buPattern, DealerName = name,
             FlagDirect = fd, FlagActive = fa, DealerScale = req.DealerScale?.Trim(),
             DealerPhoneNo = req.DealerPhoneNo?.Trim(), DealerFaxNo = req.DealerFaxNo?.Trim(),
             CompanyName = req.CompanyName?.Trim(), CompanyAddress = req.CompanyAddress?.Trim(), ShowroomAddress = req.ShowroomAddress?.Trim(),
@@ -553,7 +569,11 @@ public class MstDealerSaleService(AppDbContext db) : IMstDealerSaleService
             var pat = Wave15Util.LikePat(f.KeyWord);
             q = q.Where(x => EF.Functions.Like(x.DealerCode, pat, "\\") || EF.Functions.Like(x.DealerSaleCode, pat, "\\") || EF.Functions.Like(x.DealerSaleName, pat, "\\"));
         }
-        if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.DealerCode))
+        {
+            var dPat = Wave15Util.LikePat(f.DealerCode);
+            q = q.Where(x => EF.Functions.Like(x.DealerCode, dPat, "\\"));
+        }
         if (!string.IsNullOrWhiteSpace(f.DealerSaleCode)) q = q.Where(x => x.DealerSaleCode == f.DealerSaleCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
@@ -736,13 +756,16 @@ public class MstDealerSalesTypeService(AppDbContext db) : IMstDealerSalesTypeSer
     public async Task<MstDealerSalesType> CreateAsync(MstDealerSalesTypeCreateReq req, string user)
     {
         var k = Wave17Guard.RequireKey(req.SalesType, "ErridNDMSSales.Mst_DealerSalesType_Create_SalesTypeNullOrEmpty", "SalesType không được rỗng.");
+        var sgt = Wave17Guard.RequireKey(req.SalesGroupType, "ErridNDMSSales.Mst_DealerSalesType_Create_InvalidInput", "SalesGroupType không được rỗng.");
+        if (!await db.MstDealerSalesGroupTypes.AsNoTracking().AnyAsync(x => x.SalesGroupType == sgt))
+            throw new CarDomainException("ErridNDMSSales.Mst_DealerSalesGroupType_CheckDB_SalesGroupTypeNotFound", $"Nhóm loại hình bán hàng '{sgt}' không tồn tại.");
         var name = Wave17Guard.RequireKey(req.SalesTypeName, "ErridNDMSSales.Mst_DealerSalesType_Create_InvalidSalesTypeName", "SalesTypeName không được rỗng.");
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_DealerSalesType_CheckDB_FlagActiveNotMatched", "FlagActive");
         if (await db.MstDealerSalesTypes.AsNoTracking().AnyAsync(x => x.SalesType == k))
             throw new CarDomainException("ErridNDMSSales.Mst_DealerSalesType_CheckDB_SalesTypeExist", $"Loại bán hàng '{k}' đã tồn tại.", 409);
         var e = new MstDealerSalesType
         {
-            SalesType = k, SalesGroupType = req.SalesGroupType?.Trim(), SalesTypeName = name,
+            SalesType = k, SalesGroupType = sgt, SalesTypeName = name,
             SalesTypeNameVN = req.SalesTypeNameVN?.Trim(), SalesTypeDescription = req.SalesTypeDescription?.Trim(),
             SalesTypeDescriptionVN = req.SalesTypeDescriptionVN?.Trim(), FlagActive = fa, LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = user
         };
@@ -755,9 +778,15 @@ public class MstDealerSalesTypeService(AppDbContext db) : IMstDealerSalesTypeSer
         var k = Wave17Guard.RequireKey(code, "ErridNDMSSales.Mst_DealerSalesType_Update_SalesTypeNullOrEmpty", "SalesType không được rỗng.");
         var e = await db.MstDealerSalesTypes.FirstOrDefaultAsync(x => x.SalesType == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_DealerSalesType_CheckDB_SalesTypeNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (req.SalesGroupType is not null) e.SalesGroupType = req.SalesGroupType.Trim();
+        if (req.SalesGroupType is not null)
+        {
+            var sgt = Wave17Guard.RequireKey(req.SalesGroupType, "ErridNDMSSales.Mst_DealerSalesType_Update_InvalidInput", "SalesGroupType không được rỗng.");
+            if (!await db.MstDealerSalesGroupTypes.AsNoTracking().AnyAsync(x => x.SalesGroupType == sgt))
+                throw new CarDomainException("ErridNDMSSales.Mst_DealerSalesGroupType_CheckDB_SalesGroupTypeNotFound", $"Nhóm loại hình bán hàng '{sgt}' không tồn tại.");
+            e.SalesGroupType = sgt;
+        }
         if (req.SalesTypeName is not null) e.SalesTypeName = Wave17Guard.RequireKey(req.SalesTypeName, "ErridNDMSSales.Mst_DealerSalesType_Update_InvalidSalesTypeName", "SalesTypeName không được rỗng.");
-        if (req.SalesTypeNameVN is not null) e.SalesTypeNameVN = req.SalesTypeNameVN.Trim();
+        if (req.SalesTypeNameVN is not null) e.SalesTypeNameVN = Wave17Guard.RequireKey(req.SalesTypeNameVN, "ErridNDMSSales.Mst_DealerSalesType_Update_InvalidInput", "SalesTypeNameVN không được rỗng.");
         if (req.SalesTypeDescription is not null) e.SalesTypeDescription = req.SalesTypeDescription.Trim();
         if (req.SalesTypeDescriptionVN is not null) e.SalesTypeDescriptionVN = req.SalesTypeDescriptionVN.Trim();
         if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErridNDMSSales.Mst_DealerSalesType_CheckDB_FlagActiveNotMatched", "FlagActive");
@@ -890,6 +919,8 @@ public class MstDealerZoneService(AppDbContext db) : IMstDealerZoneService
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_DealerZone_Update_InvalidFlagActive", "FlagActive");
         if (await db.MstDealerZones.AsNoTracking().AnyAsync(x => x.DealerCode == dc && x.ZoneCode == zc))
             throw new CarDomainException("ErridNDMSSales.Mst_DealerZone_CheckDB_DealerZoneExist", $"Phân vùng '{dc}/{zc}' đã tồn tại.", 409);
+        if (fa == "1" && await db.MstDealerZones.AsNoTracking().AnyAsync(x => x.DealerCode == dc && x.ZoneCode != zc && x.FlagActive == "1"))
+            throw new CarDomainException("ErridNDMSSales.Mst_DealerZone_Update_DealerBelongToAnotherZone", $"Đại lý '{dc}' đã thuộc vùng khác đang hoạt động.", 409);
         var e = new MstDealerZone { DealerCode = dc, ZoneCode = zc, Remark = req.Remark?.Trim(), FlagActive = fa, MD_DealerName = req.MD_DealerName?.Trim(), MZ_ZoneName = req.MZ_ZoneName?.Trim(), LogLUDTime = DateTime.UtcNow, LogLUBy = user };
         db.MstDealerZones.Add(e);
         await db.SaveChangesAsync();
@@ -902,7 +933,13 @@ public class MstDealerZoneService(AppDbContext db) : IMstDealerZoneService
         var e = await db.MstDealerZones.FirstOrDefaultAsync(x => x.DealerCode == dc && x.ZoneCode == zc);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_DealerZone_CheckDB_DealerZoneNotFound", $"Không tìm thấy '{dc}/{zc}'.", 404);
         if (req.Remark is not null) e.Remark = req.Remark.Trim();
-        if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErridNDMSSales.Mst_DealerZone_Update_InvalidFlagActive", "FlagActive");
+        if (req.FlagActive is not null)
+        {
+            var newFa = Wave17Guard.RequireFlag01(req.FlagActive, "ErridNDMSSales.Mst_DealerZone_Update_InvalidFlagActive", "FlagActive");
+            if (newFa == "1" && await db.MstDealerZones.AsNoTracking().AnyAsync(x => x.DealerCode == dc && x.ZoneCode != zc && x.FlagActive == "1"))
+                throw new CarDomainException("ErridNDMSSales.Mst_DealerZone_Update_DealerBelongToAnotherZone", $"Đại lý '{dc}' đã thuộc vùng khác đang hoạt động.", 409);
+            e.FlagActive = newFa;
+        }
         if (req.MD_DealerName is not null) e.MD_DealerName = req.MD_DealerName.Trim();
         if (req.MZ_ZoneName is not null) e.MZ_ZoneName = req.MZ_ZoneName.Trim();
         e.LogLUDTime = DateTime.UtcNow; e.LogLUBy = user;
@@ -1135,7 +1172,7 @@ public class MstDevicePriceSpecService(AppDbContext db) : IMstDevicePriceSpecSer
         var ed = Wave17Guard.RequireKey(req.EffectiveDate, "ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidEffectiveDate", "EffectiveDate không được rỗng.");
         var dn = Wave17Guard.RequireKey(req.DeviceName, "ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidDeviceName", "DeviceName không được rỗng.");
         if (req.Price < 0) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidPrice", "Price phải >= 0.");
-        if (req.VAT < 0) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidVAT", "VAT phải >= 0.");
+        if (req.VAT < 0 || req.VAT > 100) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidVAT", "VAT phải từ 0 đến 100.");
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_DevicePrice_Spec_CheckDB_FlagActiveNotMatched", "FlagActive");
         if (await db.MstDevicePriceSpecs.AsNoTracking().AnyAsync(x => x.DeviceTypeCode == dt && x.SpecCode == sp && x.DeviceCode == dc && x.EffectiveDate == ed))
             throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CheckDB_DevicePrice_SpecExist", $"Giá thiết bị '{dt}/{sp}/{dc}/{ed}' đã tồn tại.", 409);
@@ -1152,7 +1189,7 @@ public class MstDevicePriceSpecService(AppDbContext db) : IMstDevicePriceSpecSer
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CheckDB_DevicePrice_SpecNotFound", $"Không tìm thấy '{dt}/{sp}/{dc}/{ed}'.", 404);
         if (req.DeviceName is not null) e.DeviceName = Wave17Guard.RequireKey(req.DeviceName, "ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidDeviceName", "DeviceName không được rỗng.");
         if (req.Price is not null) { if (req.Price < 0) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidPrice", "Price phải >= 0."); e.Price = req.Price.Value; }
-        if (req.VAT is not null) { if (req.VAT < 0) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidVAT", "VAT phải >= 0."); e.VAT = req.VAT.Value; }
+        if (req.VAT is not null) { if (req.VAT < 0 || req.VAT > 100) throw new CarDomainException("ErridNDMSSales.Mst_DevicePrice_Spec_CreateMulti_InvalidVAT", "VAT phải từ 0 đến 100."); e.VAT = req.VAT.Value; }
         if (req.PriceVAT is not null) e.PriceVAT = req.PriceVAT.Value;
         else if (req.Price is not null || req.VAT is not null) e.PriceVAT = Math.Round(e.Price * (1m + e.VAT / 100m), 0, MidpointRounding.AwayFromZero);
         if (req.SpecDescription is not null) e.SpecDescription = req.SpecDescription.Trim();
@@ -1363,7 +1400,15 @@ public class MstDiscountService(AppDbContext db) : IMstDiscountService
         var items = await q.OrderByDescending(x => x.EffectiveDate).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
         return new PagedResult<MstDiscount>(items, total, f.PageIndex, f.PageSize);
     }
-    public async Task<List<MstDiscount>> GetActiveAsync() => await db.MstDiscounts.AsNoTracking().OrderByDescending(x => x.EffectiveDate).ToListAsync();
+    public async Task<List<MstDiscount>> GetActiveAsync()
+    {
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        return await db.MstDiscounts.AsNoTracking()
+            .Where(x => string.Compare(x.EffectiveDate, today) <= 0
+                && (string.IsNullOrEmpty(x.EffectiveDateEnd) || string.Compare(x.EffectiveDateEnd, today) >= 0))
+            .OrderByDescending(x => x.EffectiveDate)
+            .ToListAsync();
+    }
     public async Task<MstDiscount?> GetByCodeAsync(string effectiveDate) => await db.MstDiscounts.AsNoTracking().FirstOrDefaultAsync(x => x.EffectiveDate == (effectiveDate ?? "").Trim());
     public async Task<MstDiscount?> GetByIdAsync(int id) => await db.MstDiscounts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     public async Task<MstDiscount> CreateAsync(MstDiscountCreateReq req, string user)
@@ -1588,9 +1633,20 @@ public class MstDOATConditionService(AppDbContext db) : IMstDOATConditionService
             throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_CheckDB_MstDOATConditionExist", $"Điều kiện '{code}' đã tồn tại.", 409);
 
         var distinctModels = (req.ModelCodes ?? []).Select(m => (m ?? "").Trim()).Where(m => m.Length > 0).Distinct().ToList();
+        if (fmod == "1" && distinctModels.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_Add_Input_DOATConditionDtlInvalid", "Khi FlagModel = 1 phải có ít nhất 1 Model chi tiết.");
         var now = DateTime.UtcNow;
         return await Wave15Util.ExecTxAsync(db, async () =>
         {
+            if (fa == "1")
+            {
+                foreach (var old in await db.MstDOATConditions.Where(x => x.FlagActive == "1" && x.DOATConditionCode != code).ToListAsync())
+                {
+                    old.FlagActive = "0";
+                    old.LogLUDateTime = now;
+                    old.LogLUBy = user;
+                }
+            }
             var item = new MstDOATCondition
             {
                 DOATConditionCode = code, EffDateStart = s, EffDateEnd = eDate,
@@ -1601,6 +1657,8 @@ public class MstDOATConditionService(AppDbContext db) : IMstDOATConditionService
             };
             db.MstDOATConditions.Add(item);
             await db.SaveChangesAsync();
+            if (await db.MstDOATConditions.AsNoTracking().CountAsync(x => x.FlagActive == "1") > 1)
+                throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_Add_MoreThanOneDOATConditionCodeActive", "Chỉ được phép có tối đa 1 điều kiện DOAT đang hoạt động.");
             return item;
         });
     }
@@ -1632,11 +1690,28 @@ public class MstDOATConditionService(AppDbContext db) : IMstDOATConditionService
             if (req.ModelCodes is not null)
             {
                 var distinctModels = req.ModelCodes.Select(m => (m ?? "").Trim()).Where(m => m.Length > 0).Distinct().ToList();
+                if (e.FlagModel == "1" && distinctModels.Count == 0)
+                    throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_Add_Input_DOATConditionDtlInvalid", "Khi FlagModel = 1 phải có ít nhất 1 Model chi tiết.");
                 db.MstDOATConditionDtls.RemoveRange(e.Details);
                 e.Details = distinctModels.Select(m => new MstDOATConditionDtl { MstDOATConditionId = e.Id, DOATConditionCode = e.DOATConditionCode, ModelCode = m }).ToList();
             }
+            else if (e.FlagModel == "1" && e.Details.Count == 0)
+            {
+                throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_Add_Input_DOATConditionDtlInvalid", "Khi FlagModel = 1 phải có ít nhất 1 Model chi tiết.");
+            }
+            if (e.FlagActive == "1")
+            {
+                foreach (var old in await db.MstDOATConditions.Where(x => x.FlagActive == "1" && x.DOATConditionCode != k).ToListAsync())
+                {
+                    old.FlagActive = "0";
+                    old.LogLUDateTime = DateTime.UtcNow;
+                    old.LogLUBy = user;
+                }
+            }
             e.LogLUDateTime = DateTime.UtcNow; e.LogLUBy = user;
             await db.SaveChangesAsync();
+            if (await db.MstDOATConditions.AsNoTracking().CountAsync(x => x.FlagActive == "1") > 1)
+                throw new CarDomainException("ErridNDMSSales.Mst_DOATCondition_Add_MoreThanOneDOATConditionCodeActive", "Chỉ được phép có tối đa 1 điều kiện DOAT đang hoạt động.");
             return e;
         });
     }
@@ -1950,6 +2025,8 @@ public class MstInsuranceFeeService(AppDbContext db) : IMstInsuranceFeeService
         var k = Wave17Guard.RequireKey(contractNo, "ErridNDMSSales.Mst_InsuranceFee_Delete_InvalidInput", "InsuranceContractNo không được rỗng.");
         var e = await db.MstInsuranceFees.FirstOrDefaultAsync(x => x.InsuranceContractNo == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceFee_CheckDB_InsuranceFeeNotFound", $"Không tìm thấy '{k}'.", 404);
+        if (await db.PmtTransportInsDetails.AsNoTracking().AnyAsync(x => x.InsuranceContractNo == k))
+            throw new CarDomainException("ErridNDMSSales.Mst_InsuranceFee_Delete_ExistInsuranceContractNo", $"Hợp đồng bảo hiểm '{k}' đang được sử dụng trong thanh toán bảo hiểm vận chuyển.", 409);
         db.MstInsuranceFees.Remove(e);
         await db.SaveChangesAsync();
     }
@@ -2006,15 +2083,27 @@ public class MstInsuranceTypeService(AppDbContext db) : IMstInsuranceTypeService
         var tc = Wave17Guard.RequireKey(req.InsTypeCode, "ErridNDMSSales.Mst_InsuranceType_Create_InsTypeCodeNullOrEmpty", "InsTypeCode không được rỗng.");
         var ed = Wave17Guard.RequireKey(req.EffectiveDate, "ErridNDMSSales.Mst_InsuranceType_Create_EffectiveDateNullOrEmpty", "EffectiveDate không được rỗng.");
         var tn = Wave17Guard.RequireKey(req.InsTypeName, "ErridNDMSSales.Mst_InsuranceType_Create_InsTypeNameNullOrEmpty", "InsTypeName không được rỗng.");
-        if (req.Rate < 0) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_Create_RateInvalid", "Rate phải >= 0.");
+        if (req.Rate < 0 || req.Rate > 100) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_Create_RateInvalid", "Rate phải từ 0 đến 100.");
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_InsuranceType_Create_FlagActiveInvalid", "FlagActive");
         if (await db.MstInsuranceTypes.AsNoTracking().AnyAsync(x => x.InsCompanyCode == cc && x.InsTypeCode == tc && x.EffectiveDate == ed))
             throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_CheckDB_InsuranceTypeExist", $"Loại hình BH '{cc}/{tc}/{ed}' đã tồn tại.", 409);
         var now = DateTime.UtcNow;
-        var e = new MstInsuranceType { InsCompanyCode = cc, InsTypeCode = tc, EffectiveDate = ed, InsTypeName = tn, Rate = req.Rate, FlagActive = fa, Remark = req.Remark?.Trim(), CreatedDate = now, CreatedBy = user, LogLUDateTime = now, LogLUBy = user };
-        db.MstInsuranceTypes.Add(e);
-        await db.SaveChangesAsync();
-        return e;
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            if (fa == "1")
+            {
+                foreach (var old in await db.MstInsuranceTypes.Where(x => x.InsCompanyCode == cc && x.InsTypeCode == tc && x.FlagActive == "1").ToListAsync())
+                {
+                    old.FlagActive = "0";
+                    old.LogLUDateTime = now;
+                    old.LogLUBy = user;
+                }
+            }
+            var e = new MstInsuranceType { InsCompanyCode = cc, InsTypeCode = tc, EffectiveDate = ed, InsTypeName = tn, Rate = req.Rate, FlagActive = fa, Remark = req.Remark?.Trim(), CreatedDate = now, CreatedBy = user, LogLUDateTime = now, LogLUBy = user };
+            db.MstInsuranceTypes.Add(e);
+            await db.SaveChangesAsync();
+            return e;
+        });
     }
     public async Task<MstInsuranceType> UpdateAsync(string insCompanyCode, string insTypeCode, string effectiveDate, MstInsuranceTypeUpdateReq req, string user)
     {
@@ -2022,7 +2111,7 @@ public class MstInsuranceTypeService(AppDbContext db) : IMstInsuranceTypeService
         var e = await db.MstInsuranceTypes.FirstOrDefaultAsync(x => x.InsCompanyCode == cc && x.InsTypeCode == tc && x.EffectiveDate == ed);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_CheckDB_InsuranceTypeNotFound", $"Không tìm thấy '{cc}/{tc}/{ed}'.", 404);
         if (req.InsTypeName is not null) e.InsTypeName = Wave17Guard.RequireKey(req.InsTypeName, "ErridNDMSSales.Mst_InsuranceType_Update_InsTypeNameNullOrEmpty", "InsTypeName không được rỗng.");
-        if (req.Rate is not null) { if (req.Rate < 0) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_Update_RateInvalid", "Rate phải >= 0."); e.Rate = req.Rate.Value; }
+        if (req.Rate is not null) { if (req.Rate < 0 || req.Rate > 100) throw new CarDomainException("ErridNDMSSales.Mst_InsuranceType_Update_RateInvalid", "Rate phải từ 0 đến 100."); e.Rate = req.Rate.Value; }
         if (req.FlagActive is not null) e.FlagActive = Wave17Guard.RequireFlag01(req.FlagActive, "ErridNDMSSales.Mst_InsuranceType_Update_FlagActiveInvalid", "FlagActive");
         if (req.Remark is not null) e.Remark = req.Remark.Trim();
         e.LogLUDateTime = DateTime.UtcNow; e.LogLUBy = user;
@@ -2092,6 +2181,8 @@ public class MstInventoryCostService(AppDbContext db) : IMstInventoryCostService
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_InventoryCost_CheckDB_FlagActiveNotMatched", "FlagActive");
         if (await db.MstInventoryCosts.AsNoTracking().AnyAsync(x => x.CostTypeCode == ct && x.StorageCode == sc))
             throw new CarDomainException("ErridNDMSSales.Mst_InventoryCost_CheckDB_StorageGlobalExist", $"Chi phí kho '{ct}/{sc}' đã tồn tại.", 409);
+        if (req.Models == null || req.Models.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_InventoryCost_Create_InvalidInputDetail", "Danh sách Model chi phí lưu kho không được rỗng.");
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var now = DateTime.UtcNow;
@@ -2129,6 +2220,8 @@ public class MstInventoryCostService(AppDbContext db) : IMstInventoryCostService
             var now = DateTime.UtcNow;
             if (req.Models is not null)
             {
+                if (req.Models.Count == 0)
+                    throw new CarDomainException("ErridNDMSSales.Mst_InventoryCost_Update_InvalidInputDetail", "Danh sách Model chi phí lưu kho không được rỗng.");
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var list = new List<MstInventoryCostModel>();
                 foreach (var m in req.Models)
@@ -2213,14 +2306,23 @@ public class MstInvoiceIDService(AppDbContext db) : IMstInvoiceIDService
         var k = Wave17Guard.RequireKey(req.InvoiceIDCode, "ErridNDMSSales.Mst_InvoiceID_Create_InvalidInvoiceIDCode", "InvoiceIDCode không được rỗng.");
         var tp = (req.InvoiceIDType ?? "HTC").Trim().ToUpperInvariant();
         if (tp != "HTC" && tp != "TCG") throw new CarDomainException("ErridNDMSSales.Mst_InvoiceID_Create_InvalidInvoiceIDType", "InvoiceIDType phải là HTC hoặc TCG.");
-        var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_InvoiceID_CheckDB_FlagActiveNotMatched", "FlagActive");
+        _ = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Mst_InvoiceID_CheckDB_FlagActiveNotMatched", "FlagActive");
         if (await db.MstInvoiceIDs.AsNoTracking().AnyAsync(x => x.InvoiceIDCode == k && x.InvoiceIDType == tp))
             throw new CarDomainException("ErridNDMSSales.Mst_InvoiceID_CheckDB_InvoiceIDExist", $"Ký hiệu HĐ '{k}/{tp}' đã tồn tại.", 409);
         var now = DateTime.UtcNow;
-        var e = new MstInvoiceID { InvoiceIDCode = k, InvoiceIDType = tp, CreatedDate = now, CreatedBy = user, FlagActive = fa, LogLUDTimeUTC = now, LogLUBy = user };
-        db.MstInvoiceIDs.Add(e);
-        await db.SaveChangesAsync();
-        return e;
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            foreach (var old in await db.MstInvoiceIDs.Where(x => x.InvoiceIDType == tp && x.FlagActive == "1").ToListAsync())
+            {
+                old.FlagActive = "0";
+                old.LogLUDTimeUTC = now;
+                old.LogLUBy = user;
+            }
+            var e = new MstInvoiceID { InvoiceIDCode = k, InvoiceIDType = tp, CreatedDate = now, CreatedBy = user, FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = user };
+            db.MstInvoiceIDs.Add(e);
+            await db.SaveChangesAsync();
+            return e;
+        });
     }
     public async Task<MstInvoiceID> UpdateAsync(string invoiceIDCode, string invoiceIDType, MstInvoiceIDUpdateReq req, string user)
     {

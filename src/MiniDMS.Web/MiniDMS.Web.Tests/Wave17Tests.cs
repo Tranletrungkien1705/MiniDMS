@@ -66,13 +66,18 @@ public class Wave17Tests
         await ctSvc.DeleteAsync("CT_1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ctSvc.DeleteAsync("CT_1"))).StatusCode);
 
-        // 3. MstDealer (47 fields + flags)
-        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "", DealerName = "X" }, "u1"));
-        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL1", DealerName = "X", FlagAutoLXX = "9" }, "u1"));
-        await dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL%1", DealerName = "Hyundai GP", TaxCode = "010123", FlagAutoLXX = "1", DealerAddress01 = "Ngọc Hồi" }, "u1");
-        await dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DLX1", DealerName = "Hyundai X" }, "u1");
+        // 3. MstDealer (47 fields + flags + DealerType/ProvinceCode required + auto BUCode/BUPattern + DealerCode LIKE)
+        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "", DealerName = "X", DealerType = "3S", ProvinceCode = "HN" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL1", DealerName = "X", DealerType = "", ProvinceCode = "HN" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL1", DealerName = "X", DealerType = "3S", ProvinceCode = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL1", DealerName = "X", DealerType = "3S", ProvinceCode = "HN", FlagAutoLXX = "9" }, "u1"));
+        var dl1 = await dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL%1", DealerName = "Hyundai GP", DealerType = "3S", ProvinceCode = "HN", TaxCode = "010123", FlagAutoLXX = "1", DealerAddress01 = "Ngọc Hồi" }, "u1");
+        Assert.Equal("HTC.DL%1", dl1.BUCode);
+        Assert.Equal("HTC.DL%1%", dl1.BUPattern);
+        await dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DLX1", DealerName = "Hyundai X", DealerType = "3S", ProvinceCode = "HCM" }, "u1");
         Assert.Single((await dlSvc.SearchAsync(new MstDealerFilter { KeyWord = "DL%1", FlagAutoLXX = "1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL%1", DealerName = "Dup" }, "u1"))).StatusCode);
+        Assert.Single((await dlSvc.SearchAsync(new MstDealerFilter { DealerCode = "DL%1" })).Items);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dlSvc.CreateAsync(new MstDealerCreateReq { DealerCode = "DL%1", DealerName = "Dup", DealerType = "3S", ProvinceCode = "HN" }, "u1"))).StatusCode);
         var dlUpd = await dlSvc.UpdateAsync("DL%1", new MstDealerUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal("010123", dlUpd.TaxCode);
         Assert.Equal("Ngọc Hồi", dlUpd.DealerAddress01);
@@ -126,12 +131,14 @@ public class Wave17Tests
         await sgSvc.DeleteAsync("SG%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => sgSvc.DeleteAsync("SG%1"))).StatusCode);
 
-        // 7. MstDealerSalesType
+        // 7. MstDealerSalesType (SalesGroupType required + exists + SalesTypeNameVN non-empty on update)
         await Assert.ThrowsAsync<CarDomainException>(() => stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "" }, "u1"));
-        await stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "ST_1", SalesGroupType = "RETAIL", SalesTypeName = "Standard", SalesTypeNameVN = "Tiêu chuẩn" }, "u1");
-        await stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "STX1", SalesTypeName = "Fleet" }, "u1");
+        await Assert.ThrowsAsync<CarDomainException>(() => stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "ST_BAD", SalesGroupType = "NO_SUCH", SalesTypeName = "Bad" }, "u1"));
+        await stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "ST_1", SalesGroupType = "SGX1", SalesTypeName = "Standard", SalesTypeNameVN = "Tiêu chuẩn" }, "u1");
+        await stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "STX1", SalesGroupType = "SGX1", SalesTypeName = "Fleet" }, "u1");
         Assert.Single((await stSvc.SearchAsync(new MstDealerSalesTypeFilter { KeyWord = "ST_1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "ST_1", SalesTypeName = "Dup" }, "u1"))).StatusCode);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => stSvc.CreateAsync(new MstDealerSalesTypeCreateReq { SalesType = "ST_1", SalesGroupType = "SGX1", SalesTypeName = "Dup" }, "u1"))).StatusCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => stSvc.UpdateAsync("ST_1", new MstDealerSalesTypeUpdateReq { SalesTypeNameVN = "" }, "u2"));
         var stUpd = await stSvc.UpdateAsync("ST_1", new MstDealerSalesTypeUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal("Tiêu chuẩn", stUpd.SalesTypeNameVN);
         await stSvc.DeleteAsync("ST_1");
@@ -148,9 +155,10 @@ public class Wave17Tests
         await dtSvc.DeleteAsync("3S%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => dtSvc.DeleteAsync("3S%1"))).StatusCode);
 
-        // 9. MstDealerZone
+        // 9. MstDealerZone (1 active zone per dealer)
         await Assert.ThrowsAsync<CarDomainException>(() => dzSvc.CreateAsync(new MstDealerZoneCreateReq { DealerCode = "", ZoneCode = "Z1" }, "u1"));
         await dzSvc.CreateAsync(new MstDealerZoneCreateReq { DealerCode = "DL%1", ZoneCode = "Z1", Remark = "Bắc" }, "u1");
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dzSvc.CreateAsync(new MstDealerZoneCreateReq { DealerCode = "DL%1", ZoneCode = "Z2", FlagActive = "1" }, "u1"))).StatusCode);
         await dzSvc.CreateAsync(new MstDealerZoneCreateReq { DealerCode = "DLX1", ZoneCode = "Z1" }, "u1");
         Assert.Single((await dzSvc.SearchAsync(new MstDealerZoneFilter { KeyWord = "DL%1" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dzSvc.CreateAsync(new MstDealerZoneCreateReq { DealerCode = "DL%1", ZoneCode = "Z1" }, "u1"))).StatusCode);
@@ -197,8 +205,9 @@ public class Wave17Tests
         var emSvc = new MstEmailStaffWarningService(db);
         var fbSvc = new MstFormBusinessSupportService(db);
 
-        // 12. MstDevicePriceSpec
+        // 12. MstDevicePriceSpec (VAT 0..100)
         await Assert.ThrowsAsync<CarDomainException>(() => dpsSvc.CreateAsync(new MstDevicePriceSpecCreateReq { DeviceTypeCode = "G", SpecCode = "S", DeviceCode = "D", EffectiveDate = "2026-06-01", DeviceName = "N", Price = -1 }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => dpsSvc.CreateAsync(new MstDevicePriceSpecCreateReq { DeviceTypeCode = "G", SpecCode = "S", DeviceCode = "D", EffectiveDate = "2026-06-01", DeviceName = "N", Price = 100, VAT = 101 }, "u1"));
         var dps1 = await dpsSvc.CreateAsync(new MstDevicePriceSpecCreateReq { DeviceTypeCode = "GPS", SpecCode = "SP%1", DeviceCode = "D1", EffectiveDate = "2026-06-01", DeviceName = "GPS Pro", Price = 1_000_000m, VAT = 10m }, "u1");
         Assert.Equal(1_100_000m, dps1.PriceVAT);
         await dpsSvc.CreateAsync(new MstDevicePriceSpecCreateReq { DeviceTypeCode = "GPS", SpecCode = "SPX1", DeviceCode = "D1", EffectiveDate = "2026-06-01", DeviceName = "GPS Std", Price = 500_000m, VAT = 8m }, "u1");
@@ -231,16 +240,19 @@ public class Wave17Tests
         await dtsSvc.DeleteAsync("GPS", "S%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => dtsSvc.DeleteAsync("GPS", "S%1"))).StatusCode);
 
-        // 15. MstDiscount
+        // 15. MstDiscount (GetActiveAsync lọc theo ngày hiệu lực)
         await Assert.ThrowsAsync<CarDomainException>(() => dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2026-01-01", DiscountPercent = -1 }, "u1"));
-        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2026%01", DiscountPercent = 1.5m, PenaltyPercent = 0.05m }, "u1");
-        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2026X01", DiscountPercent = 2.0m }, "u1");
-        Assert.Single((await dscSvc.SearchAsync(new MstDiscountFilter { KeyWord = "2026%01" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2026%01" }, "u1"))).StatusCode);
-        var dscUpd = await dscSvc.UpdateAsync("2026%01", new MstDiscountUpdateReq { DiscountPercent = 1.8m }, "u2");
+        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2099%01", DiscountPercent = 1.5m, PenaltyPercent = 0.05m }, "u1");
+        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2099X01", DiscountPercent = 2.0m }, "u1");
+        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2020-01-01", EffectiveDateEnd = "2020-12-31", DiscountPercent = 0.5m }, "u1");
+        await dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2025-01-01", EffectiveDateEnd = "2099-12-31", DiscountPercent = 3.0m }, "u1");
+        Assert.Single(await dscSvc.GetActiveAsync());
+        Assert.Single((await dscSvc.SearchAsync(new MstDiscountFilter { KeyWord = "2099%01" })).Items);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => dscSvc.CreateAsync(new MstDiscountCreateReq { EffectiveDate = "2099%01" }, "u1"))).StatusCode);
+        var dscUpd = await dscSvc.UpdateAsync("2099%01", new MstDiscountUpdateReq { DiscountPercent = 1.8m }, "u2");
         Assert.Equal(0.05m, dscUpd.PenaltyPercent);
-        await dscSvc.DeleteAsync("2026%01");
-        Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => dscSvc.DeleteAsync("2026%01"))).StatusCode);
+        await dscSvc.DeleteAsync("2099%01");
+        Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => dscSvc.DeleteAsync("2099%01"))).StatusCode);
 
         // 16. MstDistrict
         await Assert.ThrowsAsync<CarDomainException>(() => dstSvc.CreateAsync(new MstDistrictCreateReq { DistrictCode = "", ProvinceCode = "HN" }, "u1"));
@@ -254,12 +266,14 @@ public class Wave17Tests
         await dstSvc.DeleteAsync("D_1", "HN");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => dstSvc.DeleteAsync("D_1", "HN"))).StatusCode);
 
-        // 17. MstDOATCondition (Tx + Details + Range guards)
+        // 17. MstDOATCondition (Tx + Details + FlagModel="1" requires detail + only 1 active)
         Assert.StartsWith("DOAT-", await doatSvc.GetSeqAsync());
         await Assert.ThrowsAsync<CarDomainException>(() => doatSvc.CreateAsync(new MstDOATConditionCreateReq { EffDateStart = "2026-06-10", EffDateEnd = "2026-06-01" }, "u1"));
         await Assert.ThrowsAsync<CarDomainException>(() => doatSvc.CreateAsync(new MstDOATConditionCreateReq { EffDateStart = "2026-06-01", EffDateEnd = "2026-06-30", FlagPtmCoc = "1", ValFrom = 80, ValTo = 20 }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => doatSvc.CreateAsync(new MstDOATConditionCreateReq { EffDateStart = "2026-06-01", EffDateEnd = "2026-06-30", FlagModel = "1", ModelCodes = [] }, "u1"));
         var doat1 = await doatSvc.CreateAsync(new MstDOATConditionCreateReq { DOATConditionCode = "DOAT%1", EffDateStart = "2026-06-01", EffDateEnd = "2026-06-30", FlagPtmCoc = "1", ValFrom = 10, ValTo = 100, ModelCodes = ["BN7I-CKD", "CRETA"] }, "u1");
         await doatSvc.CreateAsync(new MstDOATConditionCreateReq { DOATConditionCode = "DOATX1", EffDateStart = "2026-06-01", EffDateEnd = "2026-06-30" }, "u1");
+        Assert.Equal("0", (await doatSvc.GetByCodeAsync("DOAT%1"))!.FlagActive);
         Assert.Single((await doatSvc.SearchAsync(new MstDOATConditionFilter { KeyWord = "DOAT%1" })).Items);
         Assert.Equal(2, doat1.Details.Count);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => doatSvc.CreateAsync(new MstDOATConditionCreateReq { DOATConditionCode = "DOAT%1", EffDateStart = "2026-06-01", EffDateEnd = "2026-06-30" }, "u1"))).StatusCode);
@@ -316,7 +330,7 @@ public class Wave17Tests
         await icSvc.DeleteAsync("PVI%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => icSvc.DeleteAsync("PVI%1"))).StatusCode);
 
-        // 21. MstInsuranceFee
+        // 21. MstInsuranceFee (+ chặn xóa khi đang dùng trong PmtTransportInsDetails)
         await Assert.ThrowsAsync<CarDomainException>(() => ifSvc.CreateAsync(new MstInsuranceFeeCreateReq { InsuranceContractNo = "C1", EffStartDate = "2026-06-01", InsurancePercent = -0.1m }, "u1"));
         await ifSvc.CreateAsync(new MstInsuranceFeeCreateReq { InsuranceContractNo = "HD_1", EffStartDate = "2026-06-01", InsurancePercent = 0.085m }, "u1");
         await ifSvc.CreateAsync(new MstInsuranceFeeCreateReq { InsuranceContractNo = "HDX1", EffStartDate = "2026-06-01", InsurancePercent = 0.09m }, "u1");
@@ -324,41 +338,57 @@ public class Wave17Tests
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => ifSvc.CreateAsync(new MstInsuranceFeeCreateReq { InsuranceContractNo = "HD_1", EffStartDate = "2026-06-01" }, "u1"))).StatusCode);
         var ifUpd = await ifSvc.UpdateAsync("HD_1", new MstInsuranceFeeUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal(0.085m, ifUpd.InsurancePercent);
+        var insHdr = new PmtTransportIns { TransportInsNo = "TI-1", PmtMonth = "2026-06" };
+        db.PmtTransportIns.Add(insHdr);
+        await db.SaveChangesAsync();
+        db.PmtTransportInsDetails.Add(new PmtTransportInsDetail { PmtTransportInsId = insHdr.Id, TransportInsNo = "TI-1", VIN = "V1", InsuranceContractNo = "HD_1" });
+        await db.SaveChangesAsync();
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => ifSvc.DeleteAsync("HD_1"))).StatusCode);
+        db.PmtTransportInsDetails.RemoveRange(db.PmtTransportInsDetails);
+        await db.SaveChangesAsync();
         await ifSvc.DeleteAsync("HD_1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => ifSvc.DeleteAsync("HD_1"))).StatusCode);
 
-        // 22. MstInsuranceType
+        // 22. MstInsuranceType (Rate 0..100 + deactivate old same InsCompanyCode/InsTypeCode)
         await Assert.ThrowsAsync<CarDomainException>(() => itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "T1", EffectiveDate = "2026-06-01", InsTypeName = "N", Rate = -1 }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "T1", EffectiveDate = "2026-06-01", InsTypeName = "N", Rate = 101 }, "u1"));
         await itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "T%1", EffectiveDate = "2026-06-01", InsTypeName = "Vật chất", Rate = 1.45m }, "u1");
+        await itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "T%1", EffectiveDate = "2026-07-01", InsTypeName = "Vật chất mới", Rate = 1.50m }, "u1");
+        Assert.Equal("0", (await itSvc.GetByCodeAsync("PVI", "T%1", "2026-06-01"))!.FlagActive);
         await itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "TX1", EffectiveDate = "2026-06-01", InsTypeName = "TNDS", Rate = 0.5m }, "u1");
-        Assert.Single((await itSvc.SearchAsync(new MstInsuranceTypeFilter { KeyWord = "T%1" })).Items);
+        Assert.Equal(2, (await itSvc.SearchAsync(new MstInsuranceTypeFilter { KeyWord = "T%1" })).Items.Count);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => itSvc.CreateAsync(new MstInsuranceTypeCreateReq { InsCompanyCode = "PVI", InsTypeCode = "T%1", EffectiveDate = "2026-06-01", InsTypeName = "Dup" }, "u1"))).StatusCode);
         var itUpd = await itSvc.UpdateAsync("PVI", "T%1", "2026-06-01", new MstInsuranceTypeUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal(1.45m, itUpd.Rate);
         await itSvc.DeleteAsync("PVI", "T%1", "2026-06-01");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => itSvc.DeleteAsync("PVI", "T%1", "2026-06-01"))).StatusCode);
 
-        // 23. MstInventoryCost (Tx + duplicate ModelCode + UnitPrice < 0 guards)
+        // 23. MstInventoryCost (Tx + empty Models guard + duplicate ModelCode + UnitPrice < 0)
+        await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "C1", StorageCode = "S1", Models = [] }, "u1"));
         await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "C1", StorageCode = "S1", Models = [new() { ModelCode = "M1", UnitPrice = -1 }] }, "u1"));
         await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "C1", StorageCode = "S1", Models = [new() { ModelCode = "M1", UnitPrice = 10 }, new() { ModelCode = "M1", UnitPrice = 20 }] }, "u1"));
         var inv1 = await invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "CP%1", StorageCode = "K1", StorageName = "Ninh Bình", Models = [new() { ModelCode = "BN7I", UnitPrice = 150_000m }] }, "u1");
         await invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "CPX1", StorageCode = "K1", Models = [new() { ModelCode = "CRETA", UnitPrice = 200_000m }] }, "u1");
         Assert.Single((await invSvc.SearchAsync(new MstInventoryCostFilter { KeyWord = "CP%1" })).Items);
         Assert.Single(inv1.Models);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "CP%1", StorageCode = "K1" }, "u1"))).StatusCode);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateAsync(new MstInventoryCostCreateReq { CostTypeCode = "CP%1", StorageCode = "K1", Models = [new() { ModelCode = "M1" }] }, "u1"))).StatusCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => invSvc.UpdateAsync("CP%1", "K1", new MstInventoryCostUpdateReq { Models = [] }, "u2"));
         var invUpd = await invSvc.UpdateAsync("CP%1", "K1", new MstInventoryCostUpdateReq { FlagActive = "0" }, "u2");
         Assert.Single(invUpd.Models);
         await invSvc.DeleteAsync("CP%1", "K1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => invSvc.DeleteAsync("CP%1", "K1"))).StatusCode);
 
-        // 24. MstInvoiceID
+        // 24. MstInvoiceID (deactivate old same InvoiceIDType + force FlagActive="1" on new)
         await Assert.ThrowsAsync<CarDomainException>(() => iidSvc.CreateAsync(new MstInvoiceIDCreateReq { InvoiceIDCode = "1C", InvoiceIDType = "BAD" }, "u1"));
         await iidSvc.CreateAsync(new MstInvoiceIDCreateReq { InvoiceIDCode = "1C%1", InvoiceIDType = "HTC" }, "u1");
+        await iidSvc.CreateAsync(new MstInvoiceIDCreateReq { InvoiceIDCode = "1C%2", InvoiceIDType = "HTC", FlagActive = "0" }, "u1");
+        Assert.Equal("0", (await iidSvc.GetByCodeAsync("1C%1", "HTC"))!.FlagActive);
+        Assert.Equal("1", (await iidSvc.GetByCodeAsync("1C%2", "HTC"))!.FlagActive);
         await iidSvc.CreateAsync(new MstInvoiceIDCreateReq { InvoiceIDCode = "1CX1", InvoiceIDType = "TCG" }, "u1");
-        Assert.Single((await iidSvc.SearchAsync(new MstInvoiceIDFilter { KeyWord = "1C%1" })).Items);
+        Assert.Equal(2, (await iidSvc.SearchAsync(new MstInvoiceIDFilter { KeyWord = "1C%" })).Items.Count);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => iidSvc.CreateAsync(new MstInvoiceIDCreateReq { InvoiceIDCode = "1C%1", InvoiceIDType = "HTC" }, "u1"))).StatusCode);
-        var iidUpd = await iidSvc.UpdateAsync("1C%1", "HTC", new MstInvoiceIDUpdateReq { FlagActive = "0" }, "u2");
-        Assert.Equal("0", iidUpd.FlagActive);
+        var iidUpd = await iidSvc.UpdateAsync("1C%1", "HTC", new MstInvoiceIDUpdateReq { FlagActive = "1" }, "u2");
+        Assert.Equal("1", iidUpd.FlagActive);
         await iidSvc.DeleteAsync("1C%1", "HTC");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => iidSvc.DeleteAsync("1C%1", "HTC"))).StatusCode);
 

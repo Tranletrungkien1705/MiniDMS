@@ -896,12 +896,26 @@ public class MstInventoryCostController(IMstInventoryCostService service) : Cont
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
         ViewBag.Item = e;
-        return View(new MstInventoryCostUpdateReq { CostTypeName = e.CostTypeName, StorageName = e.StorageName, FlagActive = e.FlagActive });
+        return View(new MstInventoryCostUpdateReq
+        {
+            CostTypeName = e.CostTypeName,
+            StorageName = e.StorageName,
+            FlagActive = e.FlagActive,
+            Models = e.Models.Select(m => new MstInventoryCostModelInput
+            {
+                ModelCode = m.ModelCode,
+                ModelName = m.ModelName,
+                UnitPrice = m.UnitPrice,
+                Remark = m.Remark
+            }).ToList()
+        });
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, MstInventoryCostUpdateReq model)
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
+        if (model.Models != null)
+            model.Models = model.Models.Where(m => !string.IsNullOrWhiteSpace(m.ModelCode)).ToList();
         try { await service.UpdateAsync(e.CostTypeCode, e.StorageCode, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
         catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; return View(model); }
     }
