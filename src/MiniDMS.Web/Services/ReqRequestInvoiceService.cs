@@ -79,7 +79,7 @@ public class ReqRequestInvoiceCreateReq
     public string? CustomerPhone { get; set; }
     public string? MST { get; set; }
     public string? TInvoiceCode { get; set; } = "1C26TYY";
-    public string FlagIsQInvoice { get; set; } = "1";
+    public string FlagIsQInvoice { get; set; } = "0";
     public string FlagPDI { get; set; } = "1";
     public string? ReasonNotPDI { get; set; }
     public string? Remark { get; set; }
@@ -156,13 +156,13 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
 
         if (!string.IsNullOrWhiteSpace(f.ReqInvoiceNo))
         {
-            var pat = $"%{f.ReqInvoiceNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.ReqInvoiceNo, pat));
+            var key = f.ReqInvoiceNo.Trim();
+            q = q.Where(x => x.ReqInvoiceNo == key);
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
-            var pat = $"%{f.DealerCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, pat));
+            var dls = f.DealerCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (dls.Length > 0) q = q.Where(x => dls.Contains(x.DealerCode));
         }
         if (!string.IsNullOrWhiteSpace(f.CustomerName))
         {
@@ -176,18 +176,18 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         }
         if (!string.IsNullOrWhiteSpace(f.InvoiceStatus))
         {
-            var st = f.InvoiceStatus.Trim();
-            q = q.Where(x => x.InvoiceStatus == st);
+            var sts = f.InvoiceStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (sts.Length > 0) q = q.Where(x => x.InvoiceStatus != null && sts.Contains(x.InvoiceStatus));
         }
         if (!string.IsNullOrWhiteSpace(f.ReqInvoiceStatus))
         {
-            var st = f.ReqInvoiceStatus.Trim();
-            q = q.Where(x => x.ReqInvoiceStatus == st);
+            var sts = f.ReqInvoiceStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (sts.Length > 0) q = q.Where(x => sts.Contains(x.ReqInvoiceStatus));
         }
         if (!string.IsNullOrWhiteSpace(f.ReqInvoiceExportType))
         {
-            var t = f.ReqInvoiceExportType.Trim();
-            q = q.Where(x => x.ReqInvoiceExportType == t);
+            var ets = f.ReqInvoiceExportType.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (ets.Length > 0) q = q.Where(x => ets.Contains(x.ReqInvoiceExportType));
         }
         if (!string.IsNullOrWhiteSpace(f.ReqInvoiceType))
         {
@@ -344,7 +344,7 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
             ReqInvoiceStatus = ReqRequestInvoiceConst.Status.Pending,
             ReqInvoiceStatusName = ReqRequestInvoiceConst.Status.Get(ReqRequestInvoiceConst.Status.Pending),
             FlagInvoice = "0",
-            FlagIsQInvoice = (req.FlagIsQInvoice ?? "1").Trim() == "0" ? "0" : "1",
+            FlagIsQInvoice = (req.FlagIsQInvoice ?? "0").Trim() == "1" ? "1" : "0",
             FlagPDI = flagPdi,
             ReasonNotPDI = reasonNotPdi,
             CreateDTime = now,
@@ -435,6 +435,9 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceNotFound", $"Không tìm thấy đề nghị '{key}'.", 404);
 
+        if (entity.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceStatusNotMatched", "Chỉ được cập nhật hàng hóa khi đề nghị ở trạng thái Mới tạo (P).", 409);
+
         if (entity.ReqInvoiceExportType == ReqRequestInvoiceConst.ExportType.After)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_UpdatePrdX_ReqInvoiceExportTypeNotAllowUpdatePrd", "Đề nghị loại Xuất sau không được cập nhật hàng hóa.", 409);
         if (HasInvoiceDraft(entity))
@@ -477,6 +480,8 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceNotFound", $"Không tìm thấy đề nghị '{key}'.", 404);
 
+        if (entity.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceStatusNotMatched", "Chỉ được tạo hóa đơn nháp khi đề nghị ở trạng thái Mới tạo (P).", 409);
         if (entity.FlagInvoice == "1")
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_SaveInvoiceDraftX_FlagInvoiceNotMatch", "Đề nghị đã phát hành hóa đơn.", 409);
         if (HasInvoiceDraft(entity))
@@ -503,6 +508,8 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceNotFound", $"Không tìm thấy đề nghị '{key}'.", 404);
 
+        if (entity.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceStatusNotMatched", "Chỉ được xóa hóa đơn nháp khi đề nghị ở trạng thái Mới tạo (P).", 409);
         if (!HasInvoiceDraft(entity))
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_SaveInvoiceDraftX_InvoiceDraftNotFound", $"Đề nghị '{key}' không có hóa đơn nháp để xóa.", 409);
 
@@ -523,6 +530,8 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceNotFound", $"Không tìm thấy đề nghị '{key}'.", 404);
 
+        if (entity.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceStatusNotMatched", "Chỉ được phát hành hóa đơn khi đề nghị ở trạng thái Mới tạo (P).", 409);
         if (entity.FlagInvoice == "1")
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_AddInvoiceX_FlagInvoiceNotMatch", "Đề nghị đã xuất hóa đơn rồi.", 409);
         if (string.IsNullOrWhiteSpace(entity.TInvoiceCode))
@@ -591,6 +600,12 @@ public class ReqRequestInvoiceService(AppDbContext db) : IReqRequestInvoiceServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceNotFound", $"Không tìm thấy đề nghị '{key}'.", 404);
 
+        if (entity.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_CheckDB_ReqInvoiceStatusNotMatched", "Chỉ được cập nhật hóa đơn ngoài khi đề nghị ở trạng thái Mới tạo (P).", 409);
+        if (entity.FlagInvoice == "1")
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_UpdInvoiceOtherX_FlagInvoiceNotMatch", "Đề nghị đã phát hành hóa đơn.", 409);
+        if (entity.FlagIsQInvoice == "1")
+            throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_UpdInvoiceOtherX_FlagIsQInvoiceNotMatch", "Đề nghị sử dụng QInvoice, không thể cập nhật hóa đơn ngoài.", 409);
         if (HasInvoiceDraft(entity))
             throw new CarDomainException("ErridNDMSSales.Req_RequestInvoice_UpdInvoiceOtherX_InvoiceDraftExist", "Đề nghị đang có hóa đơn nháp QInvoice, phải xóa nháp trước.", 409);
 

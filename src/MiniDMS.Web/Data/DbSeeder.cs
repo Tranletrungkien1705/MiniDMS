@@ -1202,6 +1202,333 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu Wave 6 #1: Mst_SalesMan (port 1:1 MstSalesManController.cs — Mst_SalesMan)
+        if (!await db.MstSalesMen.AnyAsync())
+        {
+            db.MstSalesMen.Add(new MstSalesMan
+            {
+                SMCode = "SM-VS058-001",
+                SMHyundaiCode = "HTC-TVBH-001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương (VS058)",
+                SMName = "Nguyễn Văn Minh",
+                SMGender = MstSalesManConst.Gender.Nam,
+                SMDateOfBirth = new DateTime(1994, 5, 12),
+                SMPhoneNo = "0909112233",
+                SMEmail = "minh.nv@hyundaibinhduong.vn",
+                IdentityCardNo = "079094001234",
+                SMAddress = "Số 12 Đại lộ Bình Dương, Thủ Dầu Một",
+                ProvinceCode = "74",
+                ProvinceName = "Bình Dương",
+                QualificationCode = "DH",
+                QualificationName = "Đại học",
+                SMSpecialized = "Quản trị kinh doanh",
+                SMYearExperence = "5",
+                SMStartDate = DateTime.Today.AddYears(-2),
+                DepartmentCode = "KD",
+                DepartmentName = "Phòng Kinh Doanh",
+                SMPosition = "NV",
+                SMPostionCode = "TVBH",
+                PositionDesc = "Tư vấn bán hàng",
+                SMType = MstSalesManConst.SalesManType.TVBH,
+                SMTypeName = "Tư vấn bán hàng",
+                CertificateCode = "HTC-CERT-2026",
+                SMStatus = MstSalesManConst.Status.ChinhThuc,
+                FlagActive = "1",
+                Total_Certificate = 1,
+                DealerSaleCode = "VS058-01",
+                DealerSaleName = "Showroom 3S Thủ Dầu Một",
+                LogLUBy = "seed",
+                Certificates =
+                [
+                    new MstSalesManCertificate
+                    {
+                        SMCerNo = "SMC-2026-0001",
+                        SMCode = "SM-VS058-001",
+                        SMHyundaiCode = "HTC-TVBH-001",
+                        SMName = "Nguyễn Văn Minh",
+                        DepartmentCode = "KD",
+                        SMType = MstSalesManConst.SalesManType.TVBH,
+                        DealerCode = "VS058",
+                        CertificateCode = "HTC-CERT-2026",
+                        CertificateName = "Chứng chỉ Tư vấn Bán hàng Chuẩn Hyundai",
+                        EffStartCertificate = DateTime.Today.AddMonths(-6),
+                        EffEndCertificate = DateTime.Today.AddYears(2)
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 6 #2: Plan_EstimateOrder (port 1:1 PlanEstimateOrderController.cs — Plan_EstimateOrder)
+        if (!await db.PlanEstimateOrders.AnyAsync())
+        {
+            var curMonth = DateTime.Today.ToString("yyyy-MM");
+            db.PlanEstimateOrders.Add(new PlanEstimateOrder
+            {
+                PLEOrdNo = "2605PLE00001",
+                DealerCode = "VS058",
+                MonthEstimate = curMonth,
+                BusinessPlanCode = "BPL-2026-VS058",
+                CreatedDTime = DateTime.UtcNow.AddDays(-2),
+                CreatedBy = "seed",
+                PLEOrdStatus = PlanEstimateOrderConst.Status.Pending,
+                Remark = "Kế hoạch dự kiến đặt hàng tháng hiện tại",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PlanEstimateOrderDtl
+                    {
+                        PLEOrdNo = "2605PLE00001",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        MCS_SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        QtySellCustomer = 12,
+                        QtyInStock = 4,
+                        QtyOnWay = 2,
+                        QtyBOChuaXuatKho = 3,
+                        QtyEOrdN1 = 15,
+                        QtyESellCusN0 = 10,
+                        QtyESellCusN1 = 14,
+                        QtyESellCusN2 = 16,
+                        QtyESellCusN3 = 18,
+                        PLEOrdDtlStatus = PlanEstimateOrderConst.Status.Pending,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 6 #3: SPL_SalesPolicyMst (port 1:1 SPLSalesPolicyMstController.cs — SPL_SalesPolicyMst)
+        if (!await db.SplSalesPolicyMsts.AnyAsync())
+        {
+            db.SplSalesPolicyMsts.Add(new SplSalesPolicyMst
+            {
+                SPSRCode = "SPL-2026-001",
+                SPNo = "QD-102/2026/HTV",
+                StartDate = DateTime.Today.AddDays(-15),
+                EndDate = DateTime.Today.AddMonths(2),
+                SPSRType = SplSalesPolicyConst.PolicyType.Moi,
+                FormBusinessSupportCode = "HTBL",
+                Remark = "Chính sách hỗ trợ bán lẻ Accent & Creta Q2/2026",
+                FlagMstValid = SplSalesPolicyConst.ValidFlag.Valid,
+                FlagActive = "1",
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new SplSalesPolicyMstDetail
+                    {
+                        SPSRCode = "SPL-2026-001",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Tiêu chuẩn",
+                        AmountSupport = 15_000_000m,
+                        YearOfManufacture = "2026",
+                        Remark = "Hỗ trợ lệ phí trước bạ",
+                        CreatedBy = "seed",
+                        LogLUBy = "seed"
+                    }
+                ],
+                DealerDetails =
+                [
+                    new SplSalesPolicyMstDetailDealer
+                    {
+                        SPSRCode = "SPL-2026-001",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        DealerCode = "VS058",
+                        AmountSupport = 18_000_000m,
+                        YearOfManufacture = "2026",
+                        Remark = "Mức hỗ trợ riêng đại lý VS058",
+                        CreatedBy = "seed",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 6 #4: Pmt_PaymentPDI (port 1:1 PmtPaymentPDIController.cs — Pmt_PaymentPDI)
+        if (!await db.PmtPaymentPdis.AnyAsync())
+        {
+            var endPrev = DateTime.Today.AddDays(-10);
+            var startPrev = endPrev.AddDays(-14);
+            db.PmtPaymentPdis.Add(new PmtPaymentPdi
+            {
+                PmtPDINo = "2605PDI00001",
+                PmtMonth = new DateTime(endPrev.Year, endPrev.Month, 1),
+                CreateDTime = DateTime.UtcNow.AddDays(-9),
+                CreateBy = "seed",
+                PmtPeriodStartDTime = startPrev,
+                PmtPeriodEndDTime = endPrev,
+                VAT = 10m,
+                PDINTotalAmount = 350_000m,
+                PDIXTotalAmount = 450_000m,
+                PDITotalAmount = 800_000m,
+                RXTotalAmount = 150_000m,
+                HTVSignStatus = PmtPaymentPdiConst.SignStatus.Approved,
+                HTVSignDTime = DateTime.UtcNow.AddDays(-8),
+                HTVSignBy = "htv_admin",
+                TCMSSignStatus = PmtPaymentPdiConst.SignStatus.Approved,
+                TCMSSignDTime = DateTime.UtcNow.AddDays(-8),
+                TCMSSignBy = "tcms_admin",
+                PmtPDIStatus = PmtPaymentPdiConst.Status.Finished,
+                App1DTime = DateTime.UtcNow.AddDays(-9),
+                App1By = "seed",
+                App2DTime = DateTime.UtcNow.AddDays(-8),
+                App2By = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentPdiDetail
+                    {
+                        PmtPDINo = "2605PDI00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "CAR-2026-001",
+                        StorageCodeInit = "KHO-NB",
+                        StorageDateInit = startPrev,
+                        StorageCodeOut = "KHO-NB",
+                        StorageDateOut = endPrev,
+                        DealerCode = "VS058",
+                        PDINAmount = 350_000m,
+                        PDIXAmount = 450_000m,
+                        PDIAmount = 800_000m,
+                        RXAmount = 150_000m,
+                        TotalAmount = 950_000m,
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        ActualSpec = "BN7I-STD-01",
+                        ActualSpecDescription = "Accent 1.5 AT",
+                        ColorCode = "W3H/BLK",
+                        ColorExtNameVN = "Trắng",
+                        AssemblyStatus = "CKD",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 6 #5: VAT_HTCInvoice (port 1:1 VATHTCInvoiceController.cs — VAT_HTCInvoice)
+        if (!await db.VatHtcInvoices.AnyAsync())
+        {
+            db.VatHtcInvoices.Add(new VatHtcInvoice
+            {
+                HTCInvoiceCode = "2605HTCIV00001",
+                DealerCode = "VS058",
+                CreatedDate = DateTime.UtcNow.AddDays(-5),
+                CreatedBy = "seed",
+                VatHTCStatus = VatHtcInvoiceConst.Status.Finished,
+                InvoiceIDCode = "1C26THT",
+                InvoiceIDType = "HTC",
+                HTCInvoiceNo = "0000128",
+                HTCInvoiceDate = DateTime.Today.AddDays(-5),
+                VAT = 10m,
+                BankCode = "TCB",
+                BankName = "Techcombank",
+                Buyer_Company = "Công ty TNHH Hyundai Bình Dương",
+                Buyer_Address = "Số 12 Đại lộ Bình Dương",
+                Buyer_Tax = "3700123456",
+                Buyer_Payment = "CK",
+                ApprovedDate = DateTime.UtcNow.AddDays(-5),
+                ApprovedBy = "seed",
+                SourceInvoiceCode = VatHtcInvoiceConst.SourceCode.InvoiceRoot,
+                SourceInvoiceName = "Hóa đơn gốc",
+                InvoiceAdjType = VatHtcInvoiceConst.AdjType.Normal,
+                OS_HDDT_InvoiceCode = "HTC-SEARCH-2605-001",
+                FlagView = "1",
+                TInvoiceCode = "01GTKT0/001",
+                FlagisHTC = VatHtcInvoiceConst.FlagHtc.HTC,
+                CongTien_Hang = 468_181_818m,
+                CongTien_ThueGTGT = 46_818_182m,
+                CongTien_TT = 515_000_000m,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new VatHtcInvoiceDetail
+                    {
+                        HTCInvoiceCode = "2605HTCIV00001",
+                        VIN = "RLUGT41DBST012693",
+                        BankCode = "TCB",
+                        HTCUnitPrice = 515_000_000m,
+                        HTCVAT = 10m,
+                        DonGia = 468_181_818m,
+                        TienThueGTGT = 46_818_182m,
+                        UnitPriceNew = 515_000_000m,
+                        BrandName = "HYUNDAI",
+                        CarType = "Xe ô tô con 5 chỗ",
+                        HTCStatusDetail = VatHtcInvoiceConst.Status.Finished,
+                        ApprovedDate = DateTime.UtcNow.AddDays(-5),
+                        ApprovedBy = "seed",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        ActualSpec = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        EngineNo = "G4FLST123456",
+                        OSO_SOCode = "SO-2026-001",
+                        TInvoicePrice = 510_000_000m,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 6 #6: Car_DocReqList (port 1:1 CarDocReqListController.cs — Car_DocReqList)
+        if (!await db.CarDocReqLists.AnyAsync())
+        {
+            db.CarDocReqLists.Add(new CarDocReqList
+            {
+                DRListCode = "2605DRL00001",
+                VIN = "RLUGT41DBST012693",
+                CreatedDate = DateTime.UtcNow.AddDays(-4),
+                CreatedBy = "seed",
+                DRListStatus = CarDocReqListConst.Status.Approved2,
+                ApprovedDate1 = DateTime.UtcNow.AddDays(-4),
+                ApprovedBy1 = "seed",
+                ApprovedDate2 = DateTime.UtcNow.AddDays(-4),
+                ApprovedBy2 = "seed",
+                TypeCRR = CarDocReqListConst.DocReqType.Normal,
+                Remark = "Đề nghị cấp hồ sơ xe lô tháng 5",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarDocReqDtl
+                    {
+                        DRListCode = "2605DRL00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "CAR-2026-001",
+                        DealerCode = "VS058",
+                        DRDtlStatus = CarDocReqListConst.Status.Approved2,
+                        ApprovedDate1 = DateTime.UtcNow.AddDays(-4),
+                        ApprovedBy1 = "seed",
+                        ApprovedDate2 = DateTime.UtcNow.AddDays(-4),
+                        ApprovedBy2 = "seed",
+                        BankApprStatus = "A",
+                        BankApprDTime = DateTime.UtcNow.AddDays(-4),
+                        BankApprBy = "seed",
+                        DealerCodeRecieve = "VS058",
+                        DealerNameRecieve = "Hyundai Bình Dương",
+                        SOCode = "SO-2026-001",
+                        ModelCode = "BN7I-CKD",
+                        AC_SpecDescription = "Accent 1.5 AT",
+                        BankCode = "TCB",
+                        BankName = "Techcombank",
+                        Grt_Percent = 100m,
+                        DutyCompleted_Percent = 100m,
+                        Payment_Percent = 100m,
+                        UnitPriceActual = 515_000_000m,
+                        HTCInvoiceNo = "0000128",
+                        HTCInvoiceDate = DateTime.Today.AddDays(-5),
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -1267,7 +1594,21 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(StoDlvMinutes)),
                 db.Model.FindEntityType(typeof(ReqRequestInvoice)),
                 db.Model.FindEntityType(typeof(ReqRequestInvoiceDtl)),
-                db.Model.FindEntityType(typeof(ReqRequestInvoicePrd))
+                db.Model.FindEntityType(typeof(ReqRequestInvoicePrd)),
+                db.Model.FindEntityType(typeof(MstSalesMan)),
+                db.Model.FindEntityType(typeof(MstSalesManCertificate)),
+                db.Model.FindEntityType(typeof(PlanEstimateOrder)),
+                db.Model.FindEntityType(typeof(PlanEstimateOrderDtl)),
+                db.Model.FindEntityType(typeof(SplSalesPolicyMst)),
+                db.Model.FindEntityType(typeof(SplSalesPolicyMstDetail)),
+                db.Model.FindEntityType(typeof(SplSalesPolicyMstDetailDealer)),
+                db.Model.FindEntityType(typeof(PmtPaymentPdi)),
+                db.Model.FindEntityType(typeof(PmtPaymentPdiDetail)),
+                db.Model.FindEntityType(typeof(VatHtcInvoice)),
+                db.Model.FindEntityType(typeof(VatHtcInvoiceDetail)),
+                db.Model.FindEntityType(typeof(VatHtcInvoiceDeviceDetail)),
+                db.Model.FindEntityType(typeof(CarDocReqList)),
+                db.Model.FindEntityType(typeof(CarDocReqDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -1334,13 +1675,20 @@ public class DbSeeder(
             "DlsDeals", "DlsDealDetails", "DlsDealAttachFiles", "PrdPaymentReqDiscounts", "PrdPaymentReqDiscountDetails",
             "CarDeliveryOrders", "CarDeliveryOrderDetails", "StoTranspReqs", "StoTranspReqDetails",
             "OrdSalesOrderRoots", "OrdSalesOrderRootDetails", "CtDealerContracts", "CtDealerContractDetails",
-            "StoDlvMinutes", "ReqRequestInvoices", "ReqRequestInvoiceDetails", "ReqRequestInvoiceProducts"
+            "StoDlvMinutes", "ReqRequestInvoices", "ReqRequestInvoiceDetails", "ReqRequestInvoiceProducts",
+            "MstSalesMen", "MstSalesManCertificates",
+            "PlanEstimateOrders", "PlanEstimateOrderDetails",
+            "SplSalesPolicyMsts", "SplSalesPolicyMstDetails", "SplSalesPolicyMstDetailDealers",
+            "PmtPaymentPdis", "PmtPaymentPdiDetails",
+            "VatHtcInvoices", "VatHtcInvoiceDetails", "VatHtcInvoiceDeviceDetails",
+            "CarDocReqLists", "CarDocReqDetails"
         };
         var sql = new List<string>
         {
             "CREATE TABLE IF NOT EXISTS minidms.\"Orgs\" (\"Id\" uuid PRIMARY KEY, \"Name\" text NOT NULL DEFAULT '', \"ApiKey\" text NOT NULL DEFAULT '', \"CreatedAt\" timestamp NOT NULL DEFAULT now())",
             "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Orgs_ApiKey\" ON minidms.\"Orgs\" (\"ApiKey\")",
             $"ALTER TABLE minidms.\"AspNetUsers\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'",
+            "ALTER TABLE minidms.\"OrdSalesOrderRootDetails\" ADD COLUMN IF NOT EXISTS \"SORStatusDtl\" varchar(10) NOT NULL DEFAULT 'P'",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

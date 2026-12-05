@@ -282,6 +282,10 @@ public class OrdSalesOrderRootDetail : IOrgOwned
     /// <summary>Số lượng còn lại chưa xác nhận (QtyRemain).</summary>
     public int QtyRemain { get; set; }
 
+    /// <summary>Trạng thái chi tiết dòng đơn hàng: P, A, F, C (SORStatusDtl).</summary>
+    [Required, MaxLength(10)]
+    public string SORStatusDtl { get; set; } = OrdSalesOrderRootConst.Status.Pending;
+
     /// <summary>Tổng thành tiền = UnitPriceInit * RequestedQuantity (TotalAmount).</summary>
     public decimal TotalAmount { get; set; }
 

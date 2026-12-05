@@ -1,0 +1,45 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model SplSalesPolicyCreateReq
+@{ var isEdit = ViewBag.PolicyId != null; }
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin Chính sách bán hàng (SPL_SalesPolicyMst)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small">Số chính sách (SPSRCode)</label><input asp-for="SPSRCode" class="form-control form-control-sm font-monospace" readonly="@isEdit" /></div>
+        <div class="col-md-3"><label class="form-label small">Số văn bản (SPNo)</label><input asp-for="SPNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small">Loại chính sách *</label>
+            <select asp-for="SPSRType" class="form-select form-select-sm">@foreach (var kv in SplSalesPolicyConst.PolicyType.Labels) { <option value="@kv.Key">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2"><label class="form-label small">Hình thức hỗ trợ *</label><input asp-for="FormBusinessSupportCode" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small">CS gốc (nếu GIAHAN)</label><input asp-for="SPSRRoot" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small">Từ ngày *</label><input asp-for="StartDate" type="date" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small">Đến ngày *</label><input asp-for="EndDate" type="date" class="form-control form-control-sm" required /></div>
+        <div class="col-md-8"><label class="form-label small">Về việc / Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">2. Mức hỗ trợ theo Model / Spec (SPL_SalesPolicyMstDetail)</span>
+        <button type="button" id="btnAddSplRow" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm dòng</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" id="splTable">
+            <thead class="table-light"><tr><th>ModelCode *</th><th>SpecCode *</th><th>Mức hỗ trợ (VNĐ)</th><th>Năm SX</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < Model.Details.Count; i++)
+                {
+                    <tr class="spl-row">
+                        <td><input name="Details[@i].ModelCode" value="@Model.Details[i].ModelCode" class="form-control form-control-sm font-monospace" required /></td>
+                        <td><input name="Details[@i].SpecCode" value="@Model.Details[i].SpecCode" class="form-control form-control-sm font-monospace" required /></td>
+                        <td><input name="Details[@i].AmountSupport" value="@Model.Details[i].AmountSupport" type="number" step="1000" min="0" class="form-control form-control-sm text-end" required /></td>
+                        <td><input name="Details[@i].YearOfManufacture" value="@Model.Details[i].YearOfManufacture" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].Remark" value="@Model.Details[i].Remark" class="form-control form-control-sm" /></td>
+                        <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-spl"><i class="bi bi-x"></i></button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

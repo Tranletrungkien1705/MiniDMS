@@ -1,0 +1,43 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model CarDocReqListCreateReq
+@{ var isEdit = ViewBag.DocReqId != null; }
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin Đề nghị giấy tờ xe (Car_DocReqList)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small">Số đề nghị (DRListCode)</label><input asp-for="DRListCode" class="form-control form-control-sm font-monospace" readonly="@isEdit" /></div>
+        <div class="col-md-2">
+            <label class="form-label small">Loại đề nghị *</label>
+            <select asp-for="TypeCRR" class="form-select form-select-sm">@foreach (var kv in CarDocReqListConst.DocReqType.Labels) { <option value="@kv.Key">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2"><label class="form-label small">Số tờ trình</label><input asp-for="LetterRepresentationNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small">Ngày tờ trình</label><input asp-for="LetterRepresentationDate" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small">Ngày vay</label><input asp-for="LoanSupportDay" type="number" min="1" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">2. Chi tiết xe đề nghị cấp hồ sơ (Car_DocReqDtl)</span>
+        <button type="button" id="btnAddDrlRow" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm xe</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" id="drlTable">
+            <thead class="table-light"><tr><th>CarId *</th><th>VIN *</th><th>Đại lý</th><th>Ngân hàng</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < Model.Details.Count; i++)
+                {
+                    <tr class="drl-row">
+                        <td><input name="Details[@i].CarId" value="@Model.Details[i].CarId" class="form-control form-control-sm font-monospace" required /></td>
+                        <td><input name="Details[@i].VIN" value="@Model.Details[i].VIN" class="form-control form-control-sm font-monospace" required /></td>
+                        <td><input name="Details[@i].DealerCode" value="@Model.Details[i].DealerCode" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].BankCode" value="@Model.Details[i].BankCode" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].Remark" value="@Model.Details[i].Remark" class="form-control form-control-sm" /></td>
+                        <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-drl"><i class="bi bi-x"></i></button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

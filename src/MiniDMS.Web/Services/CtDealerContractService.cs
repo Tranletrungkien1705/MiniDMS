@@ -129,13 +129,13 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
-            var pat = $"%{f.DealerCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, pat));
+            var dl = f.DealerCode.Trim();
+            q = q.Where(x => x.DealerCode == dl);
         }
         if (!string.IsNullOrWhiteSpace(f.BankCodeMD))
         {
-            var pat = $"%{f.BankCodeMD.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.BankCodeMD ?? "", pat));
+            var bk = f.BankCodeMD.Trim();
+            q = q.Where(x => x.BankCodeMD == bk);
         }
         if (!string.IsNullOrWhiteSpace(f.DlrSignStatus))
         {
@@ -483,7 +483,7 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
         if (entity.DlrSignStatus != CtDealerContractConst.SignStatus.Approved || entity.HTCSignStatus != CtDealerContractConst.SignStatus.Approved1 || entity.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{key}' phải ở trạng thái HTC đã duyệt cấp 1 (A1).", 409);
 
-        var fileName = (req?.FileName ?? entity.FileName ?? "").Trim();
+        var fileName = (req?.FileName ?? "").Trim();
         ValidatePdfFileName(fileName,
             "ErridNDMSSales.DMS40_CT_DealerContract_HTCApprove2_Input_FileNameIsEmpty",
             "ErridNDMSSales.DMS40_CT_DealerContract_HTCApprove2_Input_InvalidFileType",
@@ -542,8 +542,8 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_CT_DealerContractNotFound", $"Không tìm thấy hợp đồng '{key}'.", 404);
 
-        if (entity.HTCSignStatus != CtDealerContractConst.SignStatus.Pending || entity.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.NotSign)
-            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{key}' không thể hủy phía đại lý ở trạng thái hiện tại.", 409);
+        if (entity.DlrSignStatus != CtDealerContractConst.SignStatus.Approved || entity.HTCSignStatus != CtDealerContractConst.SignStatus.Pending || entity.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.NotSign)
+            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{key}' không thể hủy phía đại lý ở trạng thái hiện tại (yêu cầu DlrSign=A, HTCSign=P, Status=NS).", 409);
 
         var now = DateTime.Now;
         entity.DlrSignStatus = CtDealerContractConst.SignStatus.Cancel;
@@ -575,8 +575,8 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_CT_DealerContractNotFound", $"Không tìm thấy hợp đồng '{key}'.", 404);
 
-        if (entity.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.NotSign)
-            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{key}' đã ký/hủy ({entity.DlrCtrStatus}), không thể từ chối.", 409);
+        if (entity.DlrSignStatus != CtDealerContractConst.SignStatus.Approved || entity.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.NotSign)
+            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{key}' chưa được ĐL ký (DlrSign=A) hoặc đã ký/hủy ({entity.DlrCtrStatus}), không thể từ chối.", 409);
 
         var now = DateTime.Now;
         entity.HTCSignStatus = CtDealerContractConst.SignStatus.Rejected;
@@ -692,6 +692,14 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
                 throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CreateAdjustHQ_Input_Detail_ProductionYearEmpty", $"ProductionYear của xe '{carId}' không được để trống khi điều chỉnh.");
 
             var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId);
+            if (!isAdjust)
+            {
+                var usedInActive = await db.CtDealerContractDetails.AsNoTracking()
+                    .AnyAsync(d => d.CarId == carId && d.DlrCtrNo != dlrCtrNo && d.Contract != null
+                        && (d.Contract.DlrCtrStatus == CtDealerContractConst.DlrCtrStatus.NotSign || d.Contract.DlrCtrStatus == CtDealerContractConst.DlrCtrStatus.Signed));
+                if (usedInActive)
+                    throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckCar_Input_ExistContractInvalidStatus", $"Xe '{carId}' đã thuộc hợp đồng khác đang hiệu lực (NS/S).", 409);
+            }
             if (isAdjust && car != null && car.FlagActive == CarVinConst.Flag.Inactive)
                 throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_SaveAdjust_CarCancelled", $"Xe '{carId}' đã bị hủy (FlagActive=0), không được tạo hợp đồng điều chỉnh.", 409);
 

@@ -1,0 +1,50 @@
+@using MiniDMS.Models.Entities
+@model MstSalesMan
+@{ ViewData["Title"] = $"Hồ sơ Nhân viên {Model.SMCode}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold font-monospace">
+            <i class="bi bi-person-badge me-2"></i>@Model.SMCode — @Model.SMName
+            <span class="badge @(Model.SMStatus == "1" ? "bg-success" : "bg-warning text-dark") ms-2">@MstSalesManConst.Status.Get(Model.SMStatus)</span>
+            <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MstSalesManController.cs — Mst_SalesMan</small>
+        </h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · Hyundai Code: @Model.SMHyundaiCode · CCCD: @Model.IdentityCardNo</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.SMStatus != "0") { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa</a> }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Thông tin nhân sự</div>
+    <div class="card-body small row g-2">
+        <div class="col-md-3"><strong>Email:</strong> @Model.SMEmail</div>
+        <div class="col-md-3"><strong>SĐT:</strong> @Model.SMPhoneNo</div>
+        <div class="col-md-3"><strong>Loại NV:</strong> @Model.SMType</div>
+        <div class="col-md-3"><strong>Phòng ban:</strong> @Model.DepartmentCode</div>
+        <div class="col-md-3"><strong>Ngày bắt đầu:</strong> @(Model.SMStartDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+        <div class="col-md-3"><strong>Ngày nghỉ việc:</strong> @(Model.SMEndDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+        <div class="col-md-6"><strong>Lý do nghỉ việc:</strong> @(Model.SMReason ?? "-")</div>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Chứng chỉ (@Model.Certificates.Count)</div>
+    <table class="table table-sm mb-0"><thead class="table-light"><tr><th>SMCerNo</th><th>Mã CC</th><th>Tên chứng chỉ</th><th>Ngày cấp</th><th>Ngày hết hạn</th></tr></thead>
+        <tbody>@foreach (var c in Model.Certificates) { <tr><td class="font-monospace small">@c.SMCerNo</td><td class="font-monospace small">@c.CertificateCode</td><td class="small">@c.CertificateName</td><td class="small">@(c.EffStartCertificate?.ToString("yyyy-MM-dd") ?? "-")</td><td class="small">@(c.EffEndCertificate?.ToString("yyyy-MM-dd") ?? "-")</td></tr> }</tbody>
+    </table>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Đổi trạng thái làm việc (UpdateStatusDL)</div>
+    <div class="card-body">
+        <form asp-action="UpdateStatus" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="smCode" value="@Model.SMCode" />
+            <div class="col-md-2"><label class="form-label small">Trạng thái mới</label><select name="SMStatus" class="form-select form-select-sm">@foreach (var kv in MstSalesManConst.Status.Labels) { <option value="@kv.Key" selected="@(Model.SMStatus == kv.Key)">@kv.Value</option> }</select></div>
+            <div class="col-md-2"><label class="form-label small">Ngày bắt đầu</label><input name="SMStartDate" type="date" value="@(Model.SMStartDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Ngày kết thúc (nếu 0)</label><input name="SMEndDate" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Lý do nghỉ việc</label><input name="SMReason" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Mô tả</label><input name="SMDesc" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-warning btn-sm w-100">Cập nhật trạng thái</button></div>
+        </form>
+    </div>
+</div>

@@ -18,8 +18,15 @@ public class StoDlvMinutesSearchFilter
     public string? FDlvMnStatus { get; set; }
     public string? TDlvMnStatus { get; set; }
     public string? TranspReqType { get; set; }
+    public string? ModelCode { get; set; }
+    public string? FStorageCode { get; set; }
+    public string? TStorageCode { get; set; }
+    public DateTime? CreatedDateFrom { get; set; }
+    public DateTime? CreatedDateTo { get; set; }
     public DateTime? DlvStartDateFrom { get; set; }
     public DateTime? DlvStartDateTo { get; set; }
+    public DateTime? DlvEndDateFrom { get; set; }
+    public DateTime? DlvEndDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -105,10 +112,37 @@ public class StoDlvMinutesUpdateReq
     public string? FStatus_OS_Chassis { get; set; }
     public string? FStatus_OS_Paint { get; set; }
     public string? FStatus_OS_Glass { get; set; }
+    public string? FStatus_OS_Wipers { get; set; }
+    public string? FStatus_OS_Mirrors { get; set; }
+    public string? FStatus_OS_LightSystem { get; set; }
+    public string? FStatus_OS_Antenna { get; set; }
+    public string? FStatus_OS_Logo { get; set; }
+    public string? FStatus_OS_Moulding { get; set; }
+    public string? FStatus_OS_CementDust { get; set; }
+    public string? FStatus_IS_InstrumentPanel { get; set; }
+    public string? FStatus_IS_Switchs { get; set; }
+    public string? FStatus_IS_Sunvisor { get; set; }
+    public string? FStatus_IS_CigarLighter { get; set; }
+    public string? FStatus_IS_Mirror { get; set; }
+    public string? FStatus_IS_RadioCD { get; set; }
+    public string? FStatus_IS_AirCondition { get; set; }
+    public string? FStatus_IS_Seats { get; set; }
+    public string? FStatus_IS_RoofLamps { get; set; }
+    public string? FStatus_IS_RoofMat { get; set; }
+    public string? FStatus_IS_FloorPanel { get; set; }
+    public string? FStatus_IS_TrimPanel { get; set; }
     public string? FStatus_IS_KeyAndRemote { get; set; }
+    public string? FStatus_IS_Filter { get; set; }
     public string? FStatus_SP_SpareWheel { get; set; }
+    public string? FStatus_SP_WheelCover { get; set; }
+    public string? FStatus_SP_ToolBag { get; set; }
+    public string? FStatus_SP_KeyEnvelope { get; set; }
+    public string? FStatus_DA_OriginalCertificate { get; set; }
     public string? FStatus_DA_UserManual { get; set; }
+    public string? FStatus_DA_CDGuaranty { get; set; }
     public string? FStatus_DA_GuarantyBooklet { get; set; }
+    public string? FStatus_DA_OriginalInvoice { get; set; }
+    public string? FStatus_DA_StampedInvoice { get; set; }
 }
 
 public class StoDlvMinutesConfirmReq
@@ -127,10 +161,37 @@ public class StoDlvMinutesConfirmReq
     public string? TStatus_OS_Chassis { get; set; } = "1";
     public string? TStatus_OS_Paint { get; set; } = "1";
     public string? TStatus_OS_Glass { get; set; } = "1";
+    public string? TStatus_OS_Wipers { get; set; } = "1";
+    public string? TStatus_OS_Mirrors { get; set; } = "1";
+    public string? TStatus_OS_LightSystem { get; set; } = "1";
+    public string? TStatus_OS_Antenna { get; set; } = "1";
+    public string? TStatus_OS_Logo { get; set; } = "1";
+    public string? TStatus_OS_Moulding { get; set; } = "1";
+    public string? TStatus_OS_CementDust { get; set; } = "1";
+    public string? TStatus_IS_InstrumentPanel { get; set; } = "1";
+    public string? TStatus_IS_Switchs { get; set; } = "1";
+    public string? TStatus_IS_Sunvisor { get; set; } = "1";
+    public string? TStatus_IS_CigarLighter { get; set; } = "1";
+    public string? TStatus_IS_Mirror { get; set; } = "1";
+    public string? TStatus_IS_RadioCD { get; set; } = "1";
+    public string? TStatus_IS_AirCondition { get; set; } = "1";
+    public string? TStatus_IS_Seats { get; set; } = "1";
+    public string? TStatus_IS_RoofLamps { get; set; } = "1";
+    public string? TStatus_IS_RoofMat { get; set; } = "1";
+    public string? TStatus_IS_FloorPanel { get; set; } = "1";
+    public string? TStatus_IS_TrimPanel { get; set; } = "1";
     public string? TStatus_IS_KeyAndRemote { get; set; } = "1";
+    public string? TStatus_IS_Filter { get; set; } = "1";
     public string? TStatus_SP_SpareWheel { get; set; } = "1";
+    public string? TStatus_SP_WheelCover { get; set; } = "1";
+    public string? TStatus_SP_ToolBag { get; set; } = "1";
+    public string? TStatus_SP_KeyEnvelope { get; set; } = "1";
+    public string? TStatus_DA_OriginalCertificate { get; set; } = "0";
     public string? TStatus_DA_UserManual { get; set; } = "1";
+    public string? TStatus_DA_CDGuaranty { get; set; } = "0";
     public string? TStatus_DA_GuarantyBooklet { get; set; } = "1";
+    public string? TStatus_DA_OriginalInvoice { get; set; } = "0";
+    public string? TStatus_DA_StampedInvoice { get; set; } = "0";
 }
 
 public record StoDlvMinutesFeeReq(decimal? TFValReal, decimal? TPValReal, string? TFRemark, string FlagFeeOrPer = "FEE");
@@ -201,8 +262,8 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         }
         if (!string.IsNullOrWhiteSpace(f.TransporterCode))
         {
-            var pat = $"%{f.TransporterCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.TransporterCode, pat));
+            var tcs = f.TransporterCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (tcs.Length > 0) q = q.Where(x => tcs.Contains(x.TransporterCode));
         }
         if (!string.IsNullOrWhiteSpace(f.PlateNo))
         {
@@ -211,18 +272,43 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         }
         if (!string.IsNullOrWhiteSpace(f.FDlvMnStatus))
         {
-            var st = f.FDlvMnStatus.Trim();
-            q = q.Where(x => x.FDlvMnStatus == st);
+            var sts = f.FDlvMnStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (sts.Length > 0) q = q.Where(x => sts.Contains(x.FDlvMnStatus));
         }
         if (!string.IsNullOrWhiteSpace(f.TDlvMnStatus))
         {
-            var st = f.TDlvMnStatus.Trim();
-            q = q.Where(x => x.TDlvMnStatus == st);
+            var sts = f.TDlvMnStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (sts.Length > 0) q = q.Where(x => x.TDlvMnStatus != null && sts.Contains(x.TDlvMnStatus));
         }
         if (!string.IsNullOrWhiteSpace(f.TranspReqType))
         {
             var t = f.TranspReqType.Trim();
             q = q.Where(x => x.TranspReqType == t);
+        }
+        if (!string.IsNullOrWhiteSpace(f.ModelCode))
+        {
+            var pat = $"%{f.ModelCode.Trim()}%";
+            q = q.Where(x => x.ModelCode != null && EF.Functions.Like(x.ModelCode, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.FStorageCode))
+        {
+            var fs = f.FStorageCode.Trim();
+            q = q.Where(x => x.FStorageCode == fs);
+        }
+        if (!string.IsNullOrWhiteSpace(f.TStorageCode))
+        {
+            var ts = f.TStorageCode.Trim();
+            q = q.Where(x => x.TStorageCode == ts);
+        }
+        if (f.CreatedDateFrom.HasValue)
+        {
+            var d = f.CreatedDateFrom.Value.Date;
+            q = q.Where(x => x.CreatedDate >= d);
+        }
+        if (f.CreatedDateTo.HasValue)
+        {
+            var d = f.CreatedDateTo.Value.Date.AddDays(1);
+            q = q.Where(x => x.CreatedDate < d);
         }
         if (f.DlvStartDateFrom.HasValue)
         {
@@ -233,6 +319,16 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         {
             var d = f.DlvStartDateTo.Value.Date.AddDays(1);
             q = q.Where(x => x.DlvStartDate < d);
+        }
+        if (f.DlvEndDateFrom.HasValue)
+        {
+            var d = f.DlvEndDateFrom.Value.Date;
+            q = q.Where(x => x.DlvEndDate >= d);
+        }
+        if (f.DlvEndDateTo.HasValue)
+        {
+            var d = f.DlvEndDateTo.Value.Date.AddDays(1);
+            q = q.Where(x => x.DlvEndDate < d);
         }
 
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -293,6 +389,9 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
 
         if (await db.StoDlvMinutes.AnyAsync(x => x.DlvMnNo == dlvMnNo))
             throw new CarDomainException("ErridNDMSSales.Sto_DlvMinutes_Create_CheckInputMaster", $"Số BBGN '{dlvMnNo}' đã tồn tại.", 409);
+
+        if (await db.StoDlvMinutes.AnyAsync(x => x.VIN == vin && x.TranspReqNo == transpReqNo && x.FDlvMnStatus != StoDlvMinutesConst.Status.Rejected))
+            throw new CarDomainException("ErridNDMSSales.Sto_DlvMinutes_Create_ExistVIN_TranReqNo", $"VIN '{vin}' trong YCVT '{transpReqNo}' đã có BBGN đang mở.", 409);
 
         var ycvt = await db.StoTranspReqs.AsNoTracking().Include(x => x.Details).FirstOrDefaultAsync(x => x.TranspReqNo == transpReqNo);
         if (ycvt != null)
@@ -424,10 +523,37 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Chassis)) entity.FStatus_OS_Chassis = StdFlag(req.FStatus_OS_Chassis);
         if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Paint)) entity.FStatus_OS_Paint = StdFlag(req.FStatus_OS_Paint);
         if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Glass)) entity.FStatus_OS_Glass = StdFlag(req.FStatus_OS_Glass);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Wipers)) entity.FStatus_OS_Wipers = StdFlag(req.FStatus_OS_Wipers);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Mirrors)) entity.FStatus_OS_Mirrors = StdFlag(req.FStatus_OS_Mirrors);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_LightSystem)) entity.FStatus_OS_LightSystem = StdFlag(req.FStatus_OS_LightSystem);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Antenna)) entity.FStatus_OS_Antenna = StdFlag(req.FStatus_OS_Antenna);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Logo)) entity.FStatus_OS_Logo = StdFlag(req.FStatus_OS_Logo);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_Moulding)) entity.FStatus_OS_Moulding = StdFlag(req.FStatus_OS_Moulding);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_OS_CementDust)) entity.FStatus_OS_CementDust = StdFlag(req.FStatus_OS_CementDust);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_InstrumentPanel)) entity.FStatus_IS_InstrumentPanel = StdFlag(req.FStatus_IS_InstrumentPanel);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_Switchs)) entity.FStatus_IS_Switchs = StdFlag(req.FStatus_IS_Switchs);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_Sunvisor)) entity.FStatus_IS_Sunvisor = StdFlag(req.FStatus_IS_Sunvisor);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_CigarLighter)) entity.FStatus_IS_CigarLighter = StdFlag(req.FStatus_IS_CigarLighter);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_Mirror)) entity.FStatus_IS_Mirror = StdFlag(req.FStatus_IS_Mirror);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_RadioCD)) entity.FStatus_IS_RadioCD = StdFlag(req.FStatus_IS_RadioCD);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_AirCondition)) entity.FStatus_IS_AirCondition = StdFlag(req.FStatus_IS_AirCondition);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_Seats)) entity.FStatus_IS_Seats = StdFlag(req.FStatus_IS_Seats);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_RoofLamps)) entity.FStatus_IS_RoofLamps = StdFlag(req.FStatus_IS_RoofLamps);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_RoofMat)) entity.FStatus_IS_RoofMat = StdFlag(req.FStatus_IS_RoofMat);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_FloorPanel)) entity.FStatus_IS_FloorPanel = StdFlag(req.FStatus_IS_FloorPanel);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_TrimPanel)) entity.FStatus_IS_TrimPanel = StdFlag(req.FStatus_IS_TrimPanel);
         if (!string.IsNullOrWhiteSpace(req.FStatus_IS_KeyAndRemote)) entity.FStatus_IS_KeyAndRemote = StdFlag(req.FStatus_IS_KeyAndRemote);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_IS_Filter)) entity.FStatus_IS_Filter = StdFlag(req.FStatus_IS_Filter);
         if (!string.IsNullOrWhiteSpace(req.FStatus_SP_SpareWheel)) entity.FStatus_SP_SpareWheel = StdFlag(req.FStatus_SP_SpareWheel);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_SP_WheelCover)) entity.FStatus_SP_WheelCover = StdFlag(req.FStatus_SP_WheelCover);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_SP_ToolBag)) entity.FStatus_SP_ToolBag = StdFlag(req.FStatus_SP_ToolBag);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_SP_KeyEnvelope)) entity.FStatus_SP_KeyEnvelope = StdFlag(req.FStatus_SP_KeyEnvelope);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_DA_OriginalCertificate)) entity.FStatus_DA_OriginalCertificate = StdFlag(req.FStatus_DA_OriginalCertificate, "0");
         if (!string.IsNullOrWhiteSpace(req.FStatus_DA_UserManual)) entity.FStatus_DA_UserManual = StdFlag(req.FStatus_DA_UserManual);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_DA_CDGuaranty)) entity.FStatus_DA_CDGuaranty = StdFlag(req.FStatus_DA_CDGuaranty, "0");
         if (!string.IsNullOrWhiteSpace(req.FStatus_DA_GuarantyBooklet)) entity.FStatus_DA_GuarantyBooklet = StdFlag(req.FStatus_DA_GuarantyBooklet);
+        if (!string.IsNullOrWhiteSpace(req.FStatus_DA_OriginalInvoice)) entity.FStatus_DA_OriginalInvoice = StdFlag(req.FStatus_DA_OriginalInvoice, "0");
+        if (!string.IsNullOrWhiteSpace(req.FStatus_DA_StampedInvoice)) entity.FStatus_DA_StampedInvoice = StdFlag(req.FStatus_DA_StampedInvoice, "0");
 
         if (isCorrectAfterApprove)
         {
@@ -453,12 +579,24 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         if (entity.FDlvMnStatus != StoDlvMinutesConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Sto_DlvMinutes_Confirm_InvalidStatus", $"BBGN '{key}' đang ở trạng thái '{entity.FDlvMnStatus}', chỉ duyệt từ P.", 409);
 
+        if (entity.DlvStartDate.Date > DateTime.Today)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDetailUpdate_InvalidDeliveryOutDate", $"Ngày xuất kho/giao xe ({entity.DlvStartDate:yyyy-MM-dd}) không được lớn hơn ngày hiện tại.");
+
         var now = DateTime.Now;
         entity.FDlvMnStatus = StoDlvMinutesConst.Status.Approved;
         entity.FApprovedDate = now.Date;
         entity.FApprovedBy = user;
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
+
+        // CRITICAL Side-effect LIVE (Storage.cs:6336-6396): cập nhật CarDeliveryOrderDetail.DeliveryOutDate = DlvStartDate
+        var dod = await db.CarDeliveryOrderDetails.FirstOrDefaultAsync(x => x.DeliveryOrderNo == entity.RefOrdNo && x.DeliveryVIN == entity.VIN);
+        if (dod != null)
+        {
+            dod.DeliveryOutDate = entity.DlvStartDate.Date;
+            dod.LogLUDateTime = now;
+            dod.LogLUBy = user;
+        }
         await db.SaveChangesAsync();
         return entity;
     }
@@ -472,6 +610,9 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         var entity = await db.StoDlvMinutes.FirstOrDefaultAsync(x => x.DlvMnNo == key);
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.StoDlvMinutesGetByDlvMnNo_DlvMinutesNotFound", $"Không tìm thấy BBGN '{key}'.", 404);
+
+        if (entity.FDlvMnStatus != StoDlvMinutesConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Sto_DlvMinutes_Approve_InvalidTransportReqStatus", $"BBGN '{key}' phải ở trạng thái P mới được từ chối.", 409);
 
         if (entity.TDlvMnStatus == StoDlvMinutesConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.Sto_DlvMinutes_Confirm_InvalidStatus", $"BBGN '{key}' đã xác nhận nơi nhận (A), không thể hủy duyệt.", 409);
@@ -563,10 +704,37 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         entity.TStatus_OS_Chassis = StdFlag(req.TStatus_OS_Chassis);
         entity.TStatus_OS_Paint = StdFlag(req.TStatus_OS_Paint);
         entity.TStatus_OS_Glass = StdFlag(req.TStatus_OS_Glass);
+        entity.TStatus_OS_Wipers = StdFlag(req.TStatus_OS_Wipers);
+        entity.TStatus_OS_Mirrors = StdFlag(req.TStatus_OS_Mirrors);
+        entity.TStatus_OS_LightSystem = StdFlag(req.TStatus_OS_LightSystem);
+        entity.TStatus_OS_Antenna = StdFlag(req.TStatus_OS_Antenna);
+        entity.TStatus_OS_Logo = StdFlag(req.TStatus_OS_Logo);
+        entity.TStatus_OS_Moulding = StdFlag(req.TStatus_OS_Moulding);
+        entity.TStatus_OS_CementDust = StdFlag(req.TStatus_OS_CementDust);
+        entity.TStatus_IS_InstrumentPanel = StdFlag(req.TStatus_IS_InstrumentPanel);
+        entity.TStatus_IS_Switchs = StdFlag(req.TStatus_IS_Switchs);
+        entity.TStatus_IS_Sunvisor = StdFlag(req.TStatus_IS_Sunvisor);
+        entity.TStatus_IS_CigarLighter = StdFlag(req.TStatus_IS_CigarLighter);
+        entity.TStatus_IS_Mirror = StdFlag(req.TStatus_IS_Mirror);
+        entity.TStatus_IS_RadioCD = StdFlag(req.TStatus_IS_RadioCD);
+        entity.TStatus_IS_AirCondition = StdFlag(req.TStatus_IS_AirCondition);
+        entity.TStatus_IS_Seats = StdFlag(req.TStatus_IS_Seats);
+        entity.TStatus_IS_RoofLamps = StdFlag(req.TStatus_IS_RoofLamps);
+        entity.TStatus_IS_RoofMat = StdFlag(req.TStatus_IS_RoofMat);
+        entity.TStatus_IS_FloorPanel = StdFlag(req.TStatus_IS_FloorPanel);
+        entity.TStatus_IS_TrimPanel = StdFlag(req.TStatus_IS_TrimPanel);
         entity.TStatus_IS_KeyAndRemote = StdFlag(req.TStatus_IS_KeyAndRemote);
+        entity.TStatus_IS_Filter = StdFlag(req.TStatus_IS_Filter);
         entity.TStatus_SP_SpareWheel = StdFlag(req.TStatus_SP_SpareWheel);
+        entity.TStatus_SP_WheelCover = StdFlag(req.TStatus_SP_WheelCover);
+        entity.TStatus_SP_ToolBag = StdFlag(req.TStatus_SP_ToolBag);
+        entity.TStatus_SP_KeyEnvelope = StdFlag(req.TStatus_SP_KeyEnvelope);
+        entity.TStatus_DA_OriginalCertificate = StdFlag(req.TStatus_DA_OriginalCertificate, "0");
         entity.TStatus_DA_UserManual = StdFlag(req.TStatus_DA_UserManual);
+        entity.TStatus_DA_CDGuaranty = StdFlag(req.TStatus_DA_CDGuaranty, "0");
         entity.TStatus_DA_GuarantyBooklet = StdFlag(req.TStatus_DA_GuarantyBooklet);
+        entity.TStatus_DA_OriginalInvoice = StdFlag(req.TStatus_DA_OriginalInvoice, "0");
+        entity.TStatus_DA_StampedInvoice = StdFlag(req.TStatus_DA_StampedInvoice, "0");
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
 

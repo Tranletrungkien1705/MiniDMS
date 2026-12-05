@@ -125,6 +125,30 @@
                href="/ReqRequestInvoice">
                 <i class="bi bi-receipt"></i> ĐN Xuất HĐ (Req_Invoice)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstSalesMan" ? "active" : "")"
+               href="/MstSalesMan">
+                <i class="bi bi-person-badge"></i> Nhân viên BH (Mst_SalesMan)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PlanEstimateOrder" ? "active" : "")"
+               href="/PlanEstimateOrder">
+                <i class="bi bi-calendar2-check"></i> KH Dự kiến (Plan_EstOrder)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SplSalesPolicyMst" ? "active" : "")"
+               href="/SplSalesPolicyMst">
+                <i class="bi bi-award"></i> Chính sách BH (SPL_Policy)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtPaymentPdi" ? "active" : "")"
+               href="/PmtPaymentPdi">
+                <i class="bi bi-wrench-adjustable-circle"></i> Thanh toán PDI (Pmt_PDI)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "VatHtcInvoice" ? "active" : "")"
+               href="/VatHtcInvoice">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Hóa đơn VAT HTC
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarDocReqList" ? "active" : "")"
+               href="/CarDocReqList">
+                <i class="bi bi-folder-check"></i> ĐN Giấy tờ (Car_DocReqList)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

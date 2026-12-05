@@ -1,0 +1,59 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model MstSalesManCreateReq
+@{
+    var isEdit = ViewBag.SalesManId != null;
+}
+<div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Thông tin Nhân viên bán hàng (Mst_SalesMan)</div>
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small">Mã nhân viên (SMCode)</label><input asp-for="SMCode" class="form-control form-control-sm font-monospace" readonly="@isEdit" /></div>
+        <div class="col-md-3"><label class="form-label small">Mã Hyundai (SMHyundaiCode)</label><input asp-for="SMHyundaiCode" class="form-control form-control-sm font-monospace" readonly="@isEdit" /></div>
+        <div class="col-md-3"><label class="form-label small">Mã đại lý *</label><input asp-for="DealerCode" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small">Họ và tên *</label><input asp-for="SMName" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small">Số CMND/CCCD *</label><input asp-for="IdentityCardNo" class="form-control form-control-sm font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label small">Email *</label><input asp-for="SMEmail" type="email" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small">SĐT</label><input asp-for="SMPhoneNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small">Giới tính</label>
+            <select asp-for="SMGender" class="form-select form-select-sm"><option value="1">Nam</option><option value="0">Nữ</option></select>
+        </div>
+        <div class="col-md-2"><label class="form-label small">Ngày bắt đầu</label><input asp-for="SMStartDate" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small">Loại NV *</label>
+            <select asp-for="SMType" class="form-select form-select-sm">
+                @foreach (var kv in MstSalesManConst.SalesManType.Labels) { <option value="@kv.Key">@kv.Value</option> }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small">Phòng ban *</label><input asp-for="DepartmentCode" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small">Điểm bán hàng</label><input asp-for="DealerSaleCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label class="form-label small">Địa chỉ</label><input asp-for="SMAddress" class="form-control form-control-sm" /></div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">2. Chứng chỉ đào tạo (Mst_SalesManCertificate)</span>
+        <button type="button" id="btnAddCertRow" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm chứng chỉ</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" id="certTable">
+            <thead class="table-light"><tr><th>Mã chứng chỉ</th><th>Tên chứng chỉ</th><th>Ngày cấp</th><th>Ngày hết hạn</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < Model.Certificates.Count; i++)
+                {
+                    <tr class="cert-row">
+                        <td><input name="Certificates[@i].CertificateCode" value="@Model.Certificates[i].CertificateCode" class="form-control form-control-sm font-monospace" /></td>
+                        <td><input name="Certificates[@i].CertificateName" value="@Model.Certificates[i].CertificateName" class="form-control form-control-sm" /></td>
+                        <td><input name="Certificates[@i].EffStartCertificate" value="@(Model.Certificates[i].EffStartCertificate?.ToString("yyyy-MM-dd"))" type="date" class="form-control form-control-sm" /></td>
+                        <td><input name="Certificates[@i].EffEndCertificate" value="@(Model.Certificates[i].EffEndCertificate?.ToString("yyyy-MM-dd"))" type="date" class="form-control form-control-sm" /></td>
+                        <td><input name="Certificates[@i].Remark" value="@Model.Certificates[i].Remark" class="form-control form-control-sm" /></td>
+                        <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-cert"><i class="bi bi-x"></i></button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

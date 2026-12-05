@@ -11,8 +11,10 @@ public class OrdSalesOrderRootSearchFilter
     public string? SORCode { get; set; }
     public string? SOType { get; set; }
     public string? DealerCode { get; set; }
+    public string? OrderMonth { get; set; }
     public string? SPCode { get; set; }
     public string? SORStatus { get; set; }
+    public string? SORStatusDtl { get; set; }
     public string? AreaCode { get; set; }
     public string? ModelCode { get; set; }
     public string? SpecCode { get; set; }
@@ -156,8 +158,13 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
-            var pat = $"%{f.DealerCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, pat));
+            var dl = f.DealerCode.Trim();
+            q = q.Where(x => x.DealerCode == dl);
+        }
+        if (!string.IsNullOrWhiteSpace(f.OrderMonth))
+        {
+            var om = f.OrderMonth.Trim();
+            q = q.Where(x => x.OrderMonth == om || x.MonthOrder == om);
         }
         if (!string.IsNullOrWhiteSpace(f.SPCode))
         {
@@ -168,6 +175,11 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         {
             var st = f.SORStatus.Trim();
             q = q.Where(x => x.SORStatus == st);
+        }
+        if (!string.IsNullOrWhiteSpace(f.SORStatusDtl))
+        {
+            var std = f.SORStatusDtl.Trim();
+            q = q.Where(x => x.Details.Any(d => d.SORStatusDtl == std));
         }
         if (!string.IsNullOrWhiteSpace(f.AreaCode))
         {
@@ -405,6 +417,7 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
             d.Approved1Quantity = inp.ApprovedQuantity;
             d.Approved1Date = inp.ApprovedDate.Date;
             d.Approved1QuantityTotal = inp.ApprovedQuantity;
+            d.SORStatusDtl = OrdSalesOrderRootConst.Status.Approved;
             d.QtyRemain = Math.Max(0, d.RequestedQuantity - d.Approved1QuantityTotal - d.Approved2QuantityTotal);
             if (inp.UnitPriceInit.HasValue && inp.UnitPriceInit.Value > 0)
             {
@@ -483,9 +496,17 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         if (entity.SORStatus != OrdSalesOrderRootConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_CheckDB_StatusNotMatched", $"Đơn hàng '{key}' đang ở trạng thái '{entity.SORStatus}', chỉ kết thúc đơn Đã duyệt (A).", 409);
 
+        var allowedSp = new[] { "CSC", "KCK", "CCK", "DLM", "NG" };
+        if (!allowedSp.Contains(entity.SPCode.Trim(), StringComparer.OrdinalIgnoreCase))
+            throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_Finish_NotAllowSPCode", $"Chính sách '{entity.SPCode}' không được phép kết thúc đơn hàng (chỉ hỗ trợ CSC, KCK, CCK, DLM, NG).", 409);
+
         var now = DateTime.Now;
         foreach (var d in entity.Details)
         {
+            d.Approved2Quantity = d.Approved1Quantity;
+            d.Approved2QuantityTotal = d.Approved1QuantityTotal;
+            d.Approved2Date = d.Approved1Date;
+            d.SORStatusDtl = OrdSalesOrderRootConst.Status.Finished;
             d.UnApprovedQuantityTotal = d.QtyRemain;
             d.LogLUDateTime = now;
             d.LogLUBy = user;
@@ -518,6 +539,7 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         var now = DateTime.Now;
         foreach (var d in entity.Details)
         {
+            d.SORStatusDtl = OrdSalesOrderRootConst.Status.Cancel;
             d.CancelQuantityTotal = d.RequestedQuantity;
             d.QtyRemain = 0;
             d.LogLUDateTime = now;
@@ -542,21 +564,27 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_CheckDB_SalesOrderRootNotFound", $"Không tìm thấy đơn hàng '{key}'.", 404);
 
-        if (entity.SORStatus is not (OrdSalesOrderRootConst.Status.Pending or OrdSalesOrderRootConst.Status.Approved))
-            throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_CheckDB_StatusNotMatched", $"Đơn hàng '{key}' có trạng thái '{entity.SORStatus}', không thể hủy.", 409);
+        if (entity.SORStatus != OrdSalesOrderRootConst.Status.Approved)
+            throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_CheckDB_StatusNotMatched", $"Đơn hàng '{key}' có trạng thái '{entity.SORStatus}', Cancel2HQ yêu cầu trạng thái Đã duyệt (A).", 409);
+
+        if (entity.SOType != OrdSalesOrderRootConst.SOType.UnPlan)
+            throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_Cancel2_InvalidSOType", "Cancel2HQ chỉ áp dụng cho đơn hàng ngoài kế hoạch (SOType=U).", 409);
 
         var now = DateTime.Now;
         foreach (var d in entity.Details)
         {
-            d.CancelQuantityTotal = d.QtyRemain;
-            d.QtyRemain = 0;
+            d.SORStatusDtl = OrdSalesOrderRootConst.Status.Pending;
+            d.Approved1Quantity = 0;
+            d.Approved1QuantityTotal = 0;
+            d.Approved1Date = null;
+            d.QtyRemain = d.RequestedQuantity;
             d.LogLUDateTime = now;
             d.LogLUBy = user;
         }
 
-        entity.SORStatus = OrdSalesOrderRootConst.Status.Cancel;
-        entity.CancelDTime = now;
-        entity.CancelBy = user;
+        entity.SORStatus = OrdSalesOrderRootConst.Status.Pending;
+        entity.ApprDTime = null;
+        entity.ApprBy = null;
         entity.LUDTime = now;
         entity.LUBy = user;
         entity.LogLUDateTime = now;
@@ -669,6 +697,7 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
                 RequestedQuantity = item.RequestedQuantity,
                 QtyMonthCalculationN1 = item.QtyMonthCalculationN1,
                 QtyRemain = item.RequestedQuantity,
+                SORStatusDtl = OrdSalesOrderRootConst.Status.Pending,
                 TotalAmount = item.UnitPriceInit * item.RequestedQuantity,
                 Remark = item.Remark?.Trim(),
                 LogLUDateTime = now,
