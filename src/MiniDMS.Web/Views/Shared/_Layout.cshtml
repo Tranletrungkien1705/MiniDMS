@@ -352,6 +352,22 @@
                href="/Report/Sales">
                 <i class="bi bi-bar-chart"></i> Doanh thu
             </a>
+
+            <div class="nav-section">Báo cáo DMS (Turbo-B W1)</div>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptAddressDeliveryActualAndPlanForGPS" ? "active" : "")" href="/RptAddressDeliveryActualAndPlanForGPS"><i class="bi bi-geo-alt"></i> Địa điểm nhận xe GPS</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptBaoCaoMoi" ? "active" : "")" href="/RptBaoCaoMoi"><i class="bi bi-car-front"></i> Tình trạng xe chưa bán</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptBaoCaoXeThieuBBBG" ? "active" : "")" href="/RptBaoCaoXeThieuBBBG"><i class="bi bi-file-earmark-x"></i> Xe thiếu BBBG</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptBCSupportDealerSales" ? "active" : "")" href="/RptBCSupportDealerSales"><i class="bi bi-headset"></i> Hỗ trợ bán hàng ĐL</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptBLDenHanThanhToan" ? "active" : "")" href="/RptBLDenHanThanhToan"><i class="bi bi-bank"></i> BL đến hạn TT</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptBusinessPlanSummary" ? "active" : "")" href="/RptBusinessPlanSummary"><i class="bi bi-calendar-range"></i> TH Kế hoạch KD</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptCarAllocationByArea" ? "active" : "")" href="/RptCarAllocationByArea"><i class="bi bi-map"></i> Phân bổ xe khu vực</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptCarColorChangeHistory" ? "active" : "")" href="/RptCarColorChangeHistory"><i class="bi bi-palette"></i> Lịch sử đổi màu</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptCarDeliveryOrderExpect" ? "active" : "")" href="/RptCarDeliveryOrderExpect"><i class="bi bi-truck-flatbed"></i> DK có Lệnh xuất xe</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptCarDeliveryOutButNotDutyComplete" ? "active" : "")" href="/RptCarDeliveryOutButNotDutyComplete"><i class="bi bi-exclamation-diamond"></i> Xuất kho chưa xong NV</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptCompletedCarMonthly" ? "active" : "")" href="/RptCompletedCarMonthly"><i class="bi bi-check2-all"></i> Xe hoàn thành tháng</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptDebitReport02New" ? "active" : "")" href="/RptDebitReport02New"><i class="bi bi-cash-coin"></i> Công nợ ĐL 02</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptDelayguaranteePaymentRealTime" ? "active" : "")" href="/RptDelayguaranteePaymentRealTime"><i class="bi bi-clock-history"></i> Chậm TT cọc / BL</a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptDlrContract" ? "active" : "")" href="/RptDlrContract"><i class="bi bi-file-earmark-bar-graph"></i> TK Hợp đồng bán lẻ</a>
         </div>
 
         <div class="mt-auto p-3 border-top" style="border-color:rgba(255,255,255,.1)!important">

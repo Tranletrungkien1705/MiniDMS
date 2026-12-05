@@ -140,6 +140,7 @@ builder.Services.AddScoped<IMngQuotaService, MngQuotaService>();
 builder.Services.AddScoped<IMngDeviceCarService, MngDeviceCarService>();
 builder.Services.AddScoped<IMMSMnfPlOrderService, MMSMnfPlOrderService>();
 builder.Services.AddScoped<IMMSQCDocReqService, MMSQCDocReqService>();
+builder.Services.AddTurboBWave1Reports();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.
