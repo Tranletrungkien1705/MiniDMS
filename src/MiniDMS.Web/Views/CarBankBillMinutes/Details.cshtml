@@ -1,0 +1,46 @@
+@using MiniDMS.Models.Entities
+@model CarBankBillMinutes
+@{
+    ViewData["Title"] = $"Biên bản {Model.BankBillMnNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Biên bản @Model.BankBillMnNo <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CarBankBillMinutesController.cs — Car_BankBillMinutes</small></h1>
+        <small class="text-muted">NH: @(Model.BankCode ?? Model.BankGuarenteeCode) · Ngày HP: @(Model.BankBillDate?.ToString("yyyy-MM-dd") ?? "-") · Ngày in: @(Model.BankBillPrintDate?.ToString("yyyy-MM-dd HH:mm") ?? "Chưa in")</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form asp-action="PrintHQ" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="bankBillMnNo" value="@Model.BankBillMnNo" />
+            <button type="submit" class="btn btn-primary btn-sm">In biên bản</button>
+        </form>
+        <form asp-action="DeleteHQ" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="bankBillMnNo" value="@Model.BankBillMnNo" />
+            <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+        </form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>VIN</th><th>CarId</th><th>Spec</th><th>Số máy</th><th>Bảo lãnh</th><th>Số tiền đòi</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@d.VIN</td>
+                        <td class="font-monospace small">@d.CarId</td>
+                        <td class="small">@d.SpecCode · @d.SpecDescription</td>
+                        <td class="font-monospace small">@d.EngineNo</td>
+                        <td class="font-monospace small">@d.GuaranteeNo / @d.BankGuaranteeNo</td>
+                        <td class="small fw-semibold">@d.ClaimAmount.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

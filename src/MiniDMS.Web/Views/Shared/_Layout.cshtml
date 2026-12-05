@@ -149,6 +149,38 @@
                href="/CarDocReqList">
                 <i class="bi bi-folder-check"></i> ĐN Giấy tờ (Car_DocReqList)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AutoMapVin" ? "active" : "")"
+               href="/AutoMapVin">
+                <i class="bi bi-cpu"></i> Ghép VIN tự động (Auto_MapVIN)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "BplBusinessPlan" ? "active" : "")"
+               href="/BplBusinessPlan">
+                <i class="bi bi-calendar-range"></i> KH Kinh doanh (BPL)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CtContractOversea" ? "active" : "")"
+               href="/CtContractOversea">
+                <i class="bi bi-globe2"></i> HĐ Ngoại (CT_Oversea)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CtLc" ? "active" : "")"
+               href="/CtLc">
+                <i class="bi bi-bank"></i> Thư tín dụng (CT_LC)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CtPackingList" ? "active" : "")"
+               href="/CtPackingList">
+                <i class="bi bi-boxes"></i> Packing List (CT_PL)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CtTkhq" ? "active" : "")"
+               href="/CtTkhq">
+                <i class="bi bi-file-earmark-lock"></i> Tờ khai HQ (CT_TKHQ)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarBankBillMinutes" ? "active" : "")"
+               href="/CarBankBillMinutes">
+                <i class="bi bi-file-earmark-check"></i> BB Hối phiếu (BankBill)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarCancel" ? "active" : "")"
+               href="/CarCancel">
+                <i class="bi bi-x-octagon"></i> Hủy xe (CarCancel)
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

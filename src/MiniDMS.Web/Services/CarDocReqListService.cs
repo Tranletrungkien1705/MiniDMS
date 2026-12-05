@@ -13,6 +13,14 @@ public class CarDocReqListSearchFilter
     public string? DRListStatus { get; set; }
     public string? VIN { get; set; }
     public string? DealerCode { get; set; }
+    public string? CarId { get; set; }
+    public string? BankCode { get; set; }
+    public string? BankGuaranteeNo { get; set; }
+    public string? DRDtlStatus { get; set; }
+    public DateTime? CreatedDateFrom { get; set; }
+    public DateTime? CreatedDateTo { get; set; }
+    public DateTime? LoanSupportDateEndFrom { get; set; }
+    public DateTime? LoanSupportDateEndTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -102,6 +110,34 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
                           || x.Details.Any(d => EF.Functions.Like(d.VIN, $"%{f.VIN.Trim()}%")));
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
             q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.DealerCode, $"%{f.DealerCode.Trim()}%")));
+        if (!string.IsNullOrWhiteSpace(f.CarId))
+        {
+            var cid = f.CarId.Trim();
+            q = q.Where(x => x.Details.Any(d => d.CarId == cid));
+        }
+        if (!string.IsNullOrWhiteSpace(f.BankCode))
+        {
+            var bc = f.BankCode.Trim();
+            q = q.Where(x => x.Details.Any(d => d.BankCode == bc));
+        }
+        if (!string.IsNullOrWhiteSpace(f.BankGuaranteeNo))
+        {
+            var bgn = f.BankGuaranteeNo.Trim();
+            q = q.Where(x => x.Details.Any(d => d.BankGuaranteeNo == bgn));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DRDtlStatus))
+        {
+            var dSts = f.DRDtlStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (dSts.Length > 0) q = q.Where(x => x.Details.Any(d => dSts.Contains(d.DRDtlStatus)));
+        }
+        if (f.CreatedDateFrom.HasValue)
+            q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
+        if (f.CreatedDateTo.HasValue)
+            q = q.Where(x => x.CreatedDate < f.CreatedDateTo.Value.Date.AddDays(1));
+        if (f.LoanSupportDateEndFrom.HasValue)
+            q = q.Where(x => x.LoanSupportDateEnd >= f.LoanSupportDateEndFrom.Value.Date);
+        if (f.LoanSupportDateEndTo.HasValue)
+            q = q.Where(x => x.LoanSupportDateEnd <= f.LoanSupportDateEndTo.Value.Date);
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -277,6 +313,10 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
             ?? throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DocReqNotFound", $"Không tìm thấy đề nghị '{drListCode}'.", 404);
         var dtl = entity.Details.FirstOrDefault(d => d.VIN.Equals(vin.Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new CarDomainException("ErridNDMSSales.Car_DocReqDtlNotFound", $"Không tìm thấy VIN '{vin}' trong đề nghị '{drListCode}'.", 404);
+        if (dtl.DRDtlStatus == CarDocReqListConst.Status.Cancel)
+            throw new CarDomainException("ErridNDMSSales.Car_DocReqDtl_CheckCar_DocReqDtlStatusNotMatched", $"Dòng xe '{vin}' đã hủy, không thể xác nhận ngân hàng.");
+        if (!string.Equals(dtl.BankApprStatus, "P", StringComparison.OrdinalIgnoreCase))
+            throw new CarDomainException("ErridNDMSSales.Car_DocReqDtl_CheckCar_BankApprStatusStatusNotMatched", $"Trạng thái ngân hàng của VIN '{vin}' phải là P (hiện tại '{dtl.BankApprStatus}').");
 
         var now = DateTime.UtcNow;
         dtl.BankApprStatus = "A";
@@ -296,6 +336,9 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
             ?? throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DocReqNotFound", $"Không tìm thấy đề nghị '{drListCode}'.", 404);
         if (entity.DRListStatus is not (CarDocReqListConst.Status.Pending or CarDocReqListConst.Status.Approved1))
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", $"Chỉ hủy được đề nghị ở trạng thái P hoặc A1.");
+
+        var vins = entity.Details.Select(d => d.VIN).ToList();
+        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false);
 
         var now = DateTime.UtcNow;
         entity.DRListStatus = CarDocReqListConst.Status.Cancel;
@@ -324,12 +367,30 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
         if (dtl.DRDtlStatus is not (CarDocReqListConst.Status.Pending or CarDocReqListConst.Status.Approved1))
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", "Chỉ hủy được dòng xe ở trạng thái P hoặc A1.");
 
+        await EnsureNotReferencedByInvoicesAsync([dtl.VIN], isDetail: true);
+
         var now = DateTime.UtcNow;
         dtl.DRDtlStatus = CarDocReqListConst.Status.Cancel;
         dtl.CancelDate = now;
         dtl.CancelBy = user;
         dtl.LogLUDateTime = now;
         dtl.LogLUBy = user;
+
+        // Đồng bộ lại DRListStatus header khi hủy hết hoặc các dòng còn lại đều A2
+        var activeDetails = entity.Details.Where(d => d.DRDtlStatus != CarDocReqListConst.Status.Cancel).ToList();
+        if (activeDetails.Count == 0)
+        {
+            entity.DRListStatus = CarDocReqListConst.Status.Cancel;
+            entity.CancelDate = now;
+            entity.CancelBy = user;
+        }
+        else if (activeDetails.All(d => d.DRDtlStatus == CarDocReqListConst.Status.Approved2))
+        {
+            entity.DRListStatus = CarDocReqListConst.Status.Approved2;
+            entity.ApprovedDate2 ??= now;
+            entity.ApprovedBy2 ??= user;
+        }
+
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
         await db.SaveChangesAsync();
@@ -343,8 +404,33 @@ public class CarDocReqListService(AppDbContext db) : ICarDocReqListService
         if (entity.DRListStatus is not (CarDocReqListConst.Status.Pending or CarDocReqListConst.Status.Cancel))
             throw new CarDomainException("ErridNDMSSales.Car_DocReqList_CheckDB_DRListStatusNotMatched", "Chỉ xóa được đề nghị ở trạng thái P hoặc C.");
 
+        var vins = entity.Details.Select(d => d.VIN).ToList();
+        await EnsureNotReferencedByInvoicesAsync(vins, isDetail: false);
+
         db.CarDocReqLists.Remove(entity);
         await db.SaveChangesAsync();
+    }
+
+    private async Task EnsureNotReferencedByInvoicesAsync(List<string> vins, bool isDetail)
+    {
+        if (vins.Count == 0) return;
+        var hasHtcInv = await db.VatHtcInvoiceDetails.AsNoTracking()
+            .AnyAsync(d => vins.Contains(d.VIN) && d.HTCStatusDetail != VatHtcInvoiceConst.Status.Cancel);
+        if (hasHtcInv)
+            throw new CarDomainException(
+                isDetail ? "ErridNDMSSales.Car_DocReqDtl_Delete_ExistInvoice" : "ErridNDMSSales.Car_DocReqList_Delete_ExistInvoice",
+                "Không thể hủy/xóa vì VIN đã tồn tại trên hóa đơn VAT HTC.");
+
+        var hasReqInv = await (
+            from d in db.ReqRequestInvoiceDetails.AsNoTracking()
+            join h in db.ReqRequestInvoices.AsNoTracking() on d.ReqRequestInvoiceId equals h.Id
+            where vins.Contains(d.VIN) && h.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Reject && h.ReqInvoiceStatus != ReqRequestInvoiceConst.Status.Replaced
+            select d.Id
+        ).AnyAsync();
+        if (hasReqInv)
+            throw new CarDomainException(
+                isDetail ? "ErridNDMSSales.Car_DocReqDtl_Delete_ExistRDInvoice" : "ErridNDMSSales.Car_DocReqList_Delete_ExistRDInvoice",
+                "Không thể hủy/xóa vì VIN đã tồn tại trên Đề nghị xuất hóa đơn (Req_RequestInvoice).");
     }
 
     public async Task<byte[]> ExportExcelAsync(CarDocReqListSearchFilter filter)

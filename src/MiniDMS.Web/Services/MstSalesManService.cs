@@ -18,6 +18,10 @@ public class MstSalesManSearchFilter
     public string? SMType { get; set; }
     public string? SMStatus { get; set; }
     public string? FlagActive { get; set; }
+    public DateTime? SMStartDateFrom { get; set; }
+    public DateTime? SMStartDateTo { get; set; }
+    public DateTime? SMEndDateFrom { get; set; }
+    public DateTime? SMEndDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -173,7 +177,10 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
         if (!string.IsNullOrWhiteSpace(f.SMHyundaiCode))
             q = q.Where(x => EF.Functions.Like(x.SMHyundaiCode, $"%{f.SMHyundaiCode.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, $"%{f.DealerCode.Trim()}%"));
+        {
+            var dc = f.DealerCode.Trim();
+            q = q.Where(x => x.DealerCode == dc);
+        }
         if (!string.IsNullOrWhiteSpace(f.SMName))
             q = q.Where(x => EF.Functions.Like(x.SMName, $"%{f.SMName.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.IdentityCardNo))
@@ -191,6 +198,14 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive))
             q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
+        if (f.SMStartDateFrom.HasValue)
+            q = q.Where(x => x.SMStartDate >= f.SMStartDateFrom.Value.Date);
+        if (f.SMStartDateTo.HasValue)
+            q = q.Where(x => x.SMStartDate <= f.SMStartDateTo.Value.Date);
+        if (f.SMEndDateFrom.HasValue)
+            q = q.Where(x => x.SMEndDate >= f.SMEndDateFrom.Value.Date);
+        if (f.SMEndDateTo.HasValue)
+            q = q.Where(x => x.SMEndDate <= f.SMEndDateTo.Value.Date);
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -321,7 +336,12 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
                 EffStartCertificate = c.EffStartCertificate,
                 EffEndCertificate = c.EffEndCertificate,
                 Remark = c.Remark?.Trim(),
-                LogLUDateTime = DateTime.UtcNow
+                CreateDateTime = DateTime.UtcNow,
+                CreateBy = user,
+                UpdateDateTime = DateTime.UtcNow,
+                UpdateBy = user,
+                LogLUDateTime = DateTime.UtcNow,
+                LogLUBy = user
             });
         }
         entity.Total_Certificate = entity.Certificates.Count;
@@ -408,7 +428,12 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
                     EffStartCertificate = c.EffStartCertificate,
                     EffEndCertificate = c.EffEndCertificate,
                     Remark = c.Remark?.Trim(),
-                    LogLUDateTime = DateTime.UtcNow
+                    CreateDateTime = DateTime.UtcNow,
+                    CreateBy = user,
+                    UpdateDateTime = DateTime.UtcNow,
+                    UpdateBy = user,
+                    LogLUDateTime = DateTime.UtcNow,
+                    LogLUBy = user
                 });
             }
             entity.Total_Certificate = entity.Certificates.Count;

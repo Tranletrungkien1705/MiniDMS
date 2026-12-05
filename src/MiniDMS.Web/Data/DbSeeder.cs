@@ -1529,6 +1529,246 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        // Seed mẫu Wave 7 #1: CT_ContractOversea, CT_LC, CT_PackingList, CT_TKHQ
+        if (!await db.CtContractOverseas.AnyAsync())
+        {
+            db.CtContractOverseas.Add(new CtContractOversea
+            {
+                ContractNo = "HDN-2026-001",
+                CreatedDate = DateTime.UtcNow.AddDays(-25),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CtContractOverseaDetail
+                    {
+                        ContractNo = "HDN-2026-001",
+                        RefNo = "PI-2026-001",
+                        LCTemp = "LCT-2026-001",
+                        ModelCode = "BN7I-CKD",
+                        SpecCode = "BN7I-STD-01",
+                        ColorCode = "W3H/BLK",
+                        Quantity = 10,
+                        PortCode = "HP",
+                        PlantCode = "HTMV",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CtLcs.AnyAsync())
+        {
+            db.CtLcs.Add(new CtLc
+            {
+                LCNo = "LC-2026-001",
+                ContractNo = "HDN-2026-001",
+                BankName = "Ngân hàng TMCP Kỹ Thương Việt Nam (Techcombank)",
+                CreatedDate = DateTime.UtcNow.AddDays(-22),
+                CreatedBy = "seed",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CtPackingLists.AnyAsync())
+        {
+            db.CtPackingLists.Add(new CtPackingList
+            {
+                PackingListNo = "PL-2026-001",
+                ContractNo = "HDN-2026-001",
+                LCNo = "LC-2026-001",
+                DeclarationNo = "TK-2026-10001",
+                PortCode = "HP",
+                CreatedDate = DateTime.UtcNow.AddDays(-18),
+                CreatedBy = "seed",
+                ShippingDateStart = DateTime.Today.AddDays(-18),
+                ShippingDateEndExpected = DateTime.Today.AddDays(-15),
+                ShippingDateEnd = DateTime.Today.AddDays(-15),
+                PLType = CtPackingListConst.PLType.HMC,
+                PLStatus = CtPackingListConst.PLStatus.Approved,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CtTkhqs.AnyAsync())
+        {
+            db.CtTkhqs.Add(new CtTkhq
+            {
+                DeclarationNo = "TK-2026-10001",
+                PortCode = "HP",
+                OpenDate = DateTime.Today.AddDays(-16),
+                TaxPaymentDate = DateTime.Today.AddDays(-15),
+                Remark = "Tờ khai lô CBU đợt 1 tháng 5",
+                CreatedDate = DateTime.UtcNow.AddDays(-16),
+                CreatedBy = "seed",
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 7 #2: BPL_BusinessPlan
+        if (!await db.BplBusinessPlans.AnyAsync())
+        {
+            db.BplBusinessPlans.Add(new BplBusinessPlan
+            {
+                BusinessPlanCode = "2605BPL00001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Bình Dương",
+                YearPlan = "2026",
+                BusinessPlanStatus = BplBusinessPlanConst.Status.Approve2,
+                Version = BplBusinessPlanConst.VersionPlan.Actual,
+                TimesPlan = 1,
+                AreaNameDealer = "Miền Nam",
+                HTCStaffInCharge = "Nguyễn Văn A",
+                CreatedDTime = DateTime.UtcNow.AddDays(-30),
+                CreatedBy = "seed",
+                Appr1DTime = DateTime.UtcNow.AddDays(-29),
+                Appr1By = "seed",
+                Appr2DTime = DateTime.UtcNow.AddDays(-28),
+                Appr2By = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new BplBusinessPlanDtl
+                    {
+                        BusinessPlanCode = "2605BPL00001",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        YearPlan = "2026",
+                        BusinessPlanDtlStatus = BplBusinessPlanConst.Status.Approve,
+                        VersionDtl = BplBusinessPlanConst.VersionPlan.Actual,
+                        Rtl_TotalQtyDeal = 120,
+                        Rtl_QtyM1 = 10, Rtl_QtyM2 = 10, Rtl_QtyM3 = 12, Rtl_QtyM4 = 12,
+                        Rtl_QtyM5 = 14, Rtl_QtyM6 = 14, Rtl_QtyM7 = 12, Rtl_QtyM8 = 12,
+                        Rtl_QtyM9 = 14, Rtl_QtyM10 = 15, Rtl_QtyM11 = 15, Rtl_QtyM12 = 18,
+                        Ord_QtyM1 = 12, Ord_QtyM2 = 10, Ord_QtyM3 = 12, Ord_QtyM4 = 12,
+                        Ord_QtyM5 = 15, Ord_QtyM6 = 15, Ord_QtyM7 = 12, Ord_QtyM8 = 12,
+                        Ord_QtyM9 = 15, Ord_QtyM10 = 15, Ord_QtyM11 = 16, Ord_QtyM12 = 18,
+                        BO_TotalQtyBO = 5,
+                        BO_QtyM1 = 2, BO_QtyM2 = 2, BO_QtyM3 = 2, BO_QtyM4 = 2,
+                        BO_QtyM5 = 3, BO_QtyM6 = 3, BO_QtyM7 = 3, BO_QtyM8 = 3,
+                        BO_QtyM9 = 4, BO_QtyM10 = 4, BO_QtyM11 = 4, BO_QtyM12 = 4,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 7 #3: Auto_MapVIN
+        if (!await db.AutoMapVins.AnyAsync())
+        {
+            db.AutoMapVins.Add(new AutoMapVin
+            {
+                MyIdxSeq = 1,
+                ATMVNo = "2605ATMV00001",
+                ATMVType = AutoMapVinConst.AtmvType.Normal,
+                CreateDTime = DateTime.UtcNow.AddDays(-10),
+                CreateBy = "seed",
+                ProcessDTime = DateTime.UtcNow.AddDays(-10),
+                LogLUBy = "seed",
+                DetailsCar =
+                [
+                    new AutoMapVinCarCar
+                    {
+                        MyIdxSeq = 1,
+                        ATMVNo = "2605ATMV00001",
+                        CarId = "CAR-2026-001",
+                        DealerCode = "VS058",
+                        SOCode = "SO-2026-001",
+                        SpecCode = "BN7I-STD-01",
+                        ModelCode = "BN7I-CKD",
+                        ColorCode = "W3H/BLK",
+                        VIN = "RLUGT41DBST012693",
+                        DemandType = "DEMAND1",
+                        StorageCode = "KHO-NB",
+                        LogLUBy = "seed"
+                    }
+                ],
+                DetailsVin =
+                [
+                    new AutoMapVinCarVin
+                    {
+                        MyIdxSeq = 1,
+                        ATMVNo = "2605ATMV00001",
+                        VIN = "RLUGT41DBST012693",
+                        SpecCode = "BN7I-STD-01",
+                        ModelCode = "BN7I-CKD",
+                        ColorCode = "W3H/BLK",
+                        ProductionMonth = "2026-05",
+                        StorageCodeCurrent = "KHO-NB",
+                        LogLUBy = "seed"
+                    }
+                ],
+                HistoryCar =
+                [
+                    new AutoMapVinCarCarHist
+                    {
+                        MyIdxSeq = 1,
+                        AutoID = 1,
+                        RoundID = 1,
+                        ATMVHistType = AutoMapVinConst.AtmvType.Normal,
+                        ATMVNo = "2605ATMV00001",
+                        CarID = "CAR-2026-001",
+                        DealerCode = "VS058",
+                        SOCode = "SO-2026-001",
+                        SpecCode = "BN7I-STD-01",
+                        ModelCode = "BN7I-CKD",
+                        ColorCode = "W3H/BLK",
+                        VIN = "RLUGT41DBST012693",
+                        DemandType = "DEMAND1",
+                        StorageCode = "KHO-NB",
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Seed mẫu Wave 7 #4: Car_BankBillMinutes (nếu đã có PmtGuarantee)
+        if (!await db.CarBankBillMinutes.AnyAsync())
+        {
+            db.CarBankBillMinutes.Add(new CarBankBillMinutes
+            {
+                BankBillMnNo = "2605BBM00001",
+                BankGuarenteeCode = "TCB",
+                BankCode = "TCB",
+                MB_BankName = "Techcombank",
+                BankBillDate = DateTime.Today.AddDays(-4),
+                BankBillReciveDate = DateTime.Today.AddDays(-3),
+                Remark = "Biên bản bàn giao hối phiếu lô tháng 5",
+                CreatedDateTime = DateTime.UtcNow.AddDays(-4),
+                CreatedBy = "seed",
+                LogLUBy = "seed",
+                Details =
+                [
+                    new CarBankBillMinutesDtl
+                    {
+                        BankBillMnNo = "2605BBM00001",
+                        VIN = "RLUGT41DBST012693",
+                        CarId = "CAR-2026-001",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT",
+                        EngineNo = "G4FLST123456",
+                        DeclarationNo = "TK-2026-10001",
+                        GuaranteeBankCode = "TCB",
+                        GuaranteeNo = "BL-2026-001",
+                        BankGuaranteeNo = "TCB-BL-260501",
+                        HTCInvoiceNo = "0000128",
+                        HTCInvoiceDate = DateTime.Today.AddDays(-5),
+                        MD_CompanyName = "Công ty TNHH Hyundai Bình Dương",
+                        MD_DealerName = "Hyundai Bình Dương",
+                        ClaimAmount = 515_000_000m,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -1608,7 +1848,20 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(VatHtcInvoiceDetail)),
                 db.Model.FindEntityType(typeof(VatHtcInvoiceDeviceDetail)),
                 db.Model.FindEntityType(typeof(CarDocReqList)),
-                db.Model.FindEntityType(typeof(CarDocReqDtl))
+                db.Model.FindEntityType(typeof(CarDocReqDtl)),
+                db.Model.FindEntityType(typeof(AutoMapVin)),
+                db.Model.FindEntityType(typeof(AutoMapVinCarCar)),
+                db.Model.FindEntityType(typeof(AutoMapVinCarVin)),
+                db.Model.FindEntityType(typeof(AutoMapVinCarCarHist)),
+                db.Model.FindEntityType(typeof(BplBusinessPlan)),
+                db.Model.FindEntityType(typeof(BplBusinessPlanDtl)),
+                db.Model.FindEntityType(typeof(CtContractOversea)),
+                db.Model.FindEntityType(typeof(CtContractOverseaDetail)),
+                db.Model.FindEntityType(typeof(CtLc)),
+                db.Model.FindEntityType(typeof(CtPackingList)),
+                db.Model.FindEntityType(typeof(CtTkhq)),
+                db.Model.FindEntityType(typeof(CarBankBillMinutes)),
+                db.Model.FindEntityType(typeof(CarBankBillMinutesDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -1681,7 +1934,12 @@ public class DbSeeder(
             "SplSalesPolicyMsts", "SplSalesPolicyMstDetails", "SplSalesPolicyMstDetailDealers",
             "PmtPaymentPdis", "PmtPaymentPdiDetails",
             "VatHtcInvoices", "VatHtcInvoiceDetails", "VatHtcInvoiceDeviceDetails",
-            "CarDocReqLists", "CarDocReqDetails"
+            "CarDocReqLists", "CarDocReqDetails",
+            "AutoMapVins", "AutoMapVinCarCars", "AutoMapVinCarVins", "AutoMapVinCarCarHists",
+            "BplBusinessPlans", "BplBusinessPlanDetails",
+            "CtContractOverseas", "CtContractOverseaDetails",
+            "CtLcs", "CtPackingLists", "CtTkhqs",
+            "CarBankBillMinutes", "CarBankBillMinutesDetails"
         };
         var sql = new List<string>
         {

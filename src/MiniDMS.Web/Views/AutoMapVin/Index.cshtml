@@ -1,0 +1,70 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<AutoMapVin>
+@{
+    ViewData["Title"] = "Ghép VIN tự động (Auto_MapVIN)";
+    var f = ViewBag.Filter as AutoMapVinSearchFilter ?? new AutoMapVinSearchFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-cpu me-2"></i>Ghép VIN tự động <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 AutoMapVINController.cs — Auto_MapVIN</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount đợt chạy · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-route-ATMVNo="@f.ATMVNo" asp-route-ATMVType="@f.ATMVType" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <form asp-action="RunStep" method="post" class="d-inline-flex gap-1">
+            @Html.AntiForgeryToken()
+            <select name="atmvType" class="form-select form-select-sm" style="width:auto">
+                @foreach (var kv in AutoMapVinConst.AtmvType.Labels)
+                {
+                    <option value="@kv.Key">@kv.Value</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Chạy đợt mới</button>
+        </form>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small mb-1">Số đợt (ATMVNo)</label><input name="ATMVNo" value="@f.ATMVNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">CarId</label><input name="CarId" value="@f.CarId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Loại đợt</label>
+            <select name="ATMVType" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in AutoMapVinConst.AtmvType.Labels)
+                {
+                    <option value="@kv.Key" selected="@(f.ATMVType == kv.Key)">@kv.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Số đợt (ATMVNo)</th><th>Loại đợt</th><th>Ngày tạo</th><th>Người tạo</th><th>Xe cầu</th><th>Xe cung</th><th>Lịch sử</th><th class="text-center">Chi tiết</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có đợt ghép VIN nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.ATMVNo</a></td>
+                        <td class="small"><span class="badge bg-info text-dark">@AutoMapVinConst.AtmvType.Get(item.ATMVType)</span></td>
+                        <td class="small">@item.CreateDTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="small">@item.CreateBy</td>
+                        <td class="small">@item.DetailsCar.Count</td>
+                        <td class="small">@item.DetailsVin.Count</td>
+                        <td class="small">@item.HistoryCar.Count</td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

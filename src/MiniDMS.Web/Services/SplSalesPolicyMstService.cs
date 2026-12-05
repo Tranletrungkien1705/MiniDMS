@@ -15,6 +15,10 @@ public class SplSalesPolicySearchFilter
     public string? FlagMstValid { get; set; }
     public string? DealerCode { get; set; }
     public string? ModelCode { get; set; }
+    public DateTime? StartDateFrom { get; set; }
+    public DateTime? StartDateTo { get; set; }
+    public DateTime? EndDateFrom { get; set; }
+    public DateTime? EndDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -64,6 +68,9 @@ public class SplSalesPolicyUpdateReq
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string? FormBusinessSupportCode { get; set; }
+    public string? SPSRType { get; set; }
+    public string? SPSRRoot { get; set; }
+    public string? FlagMstValid { get; set; }
     public string? Remark { get; set; }
     public List<SplSalesPolicyDetailInputItem>? Details { get; set; }
     public List<SplSalesPolicyDealerDetailInputItem>? DealerDetails { get; set; }
@@ -114,13 +121,27 @@ public class SplSalesPolicyMstService(AppDbContext db) : ISplSalesPolicyMstServi
         if (!string.IsNullOrWhiteSpace(f.SPSRType))
             q = q.Where(x => EF.Functions.Like(x.SPSRType, f.SPSRType.Trim()));
         if (!string.IsNullOrWhiteSpace(f.FormBusinessSupportCode))
-            q = q.Where(x => EF.Functions.Like(x.FormBusinessSupportCode, $"%{f.FormBusinessSupportCode.Trim()}%"));
+        {
+            var fbs = f.FormBusinessSupportCode.Trim();
+            q = q.Where(x => x.FormBusinessSupportCode == fbs);
+        }
         if (!string.IsNullOrWhiteSpace(f.FlagMstValid))
             q = q.Where(x => x.FlagMstValid == f.FlagMstValid.Trim());
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
             q = q.Where(x => x.DealerDetails.Any(d => EF.Functions.Like(d.DealerCode, $"%{f.DealerCode.Trim()}%")));
         if (!string.IsNullOrWhiteSpace(f.ModelCode))
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.ModelCode, $"%{f.ModelCode.Trim()}%")));
+        {
+            var mc = f.ModelCode.Trim();
+            q = q.Where(x => x.Details.Any(d => d.ModelCode == mc));
+        }
+        if (f.StartDateFrom.HasValue)
+            q = q.Where(x => x.StartDate >= f.StartDateFrom.Value.Date);
+        if (f.StartDateTo.HasValue)
+            q = q.Where(x => x.StartDate <= f.StartDateTo.Value.Date);
+        if (f.EndDateFrom.HasValue)
+            q = q.Where(x => x.EndDate >= f.EndDateFrom.Value.Date);
+        if (f.EndDateTo.HasValue)
+            q = q.Where(x => x.EndDate <= f.EndDateTo.Value.Date);
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -252,12 +273,37 @@ public class SplSalesPolicyMstService(AppDbContext db) : ISplSalesPolicyMstServi
         if (entity.EndDate.Date < entity.StartDate.Date)
             throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_HQ", "Ngày kết thúc phải >= ngày bắt đầu.");
         if (req.FormBusinessSupportCode != null) entity.FormBusinessSupportCode = req.FormBusinessSupportCode.Trim().ToUpperInvariant();
+        if (req.SPSRType != null)
+        {
+            var nextType = req.SPSRType.Trim().ToUpperInvariant();
+            if (nextType is not (SplSalesPolicyConst.PolicyType.Moi or SplSalesPolicyConst.PolicyType.GiaHan))
+                throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Create_InvalidSPSRType", $"Loại chính sách '{req.SPSRType}' không hợp lệ.");
+            entity.SPSRType = nextType;
+        }
+        if (req.SPSRRoot != null)
+        {
+            var rootKey = req.SPSRRoot.Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(rootKey) && !await db.SplSalesPolicyMsts.AnyAsync(x => EF.Functions.Like(x.SPSRCode, rootKey)))
+                throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_NoExistSPSRRoot", $"Chính sách gốc '{rootKey}' không tồn tại.", 404);
+            entity.SPSRRoot = string.IsNullOrEmpty(rootKey) ? null : rootKey;
+        }
+        if (entity.SPSRType == SplSalesPolicyConst.PolicyType.GiaHan && string.IsNullOrWhiteSpace(entity.SPSRRoot))
+            throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_InvalidSPSRRoot", "Chính sách GIAHAN bắt buộc nhập chính sách gốc (SPSRRoot).");
+        if (req.FlagMstValid != null)
+        {
+            var fmv = req.FlagMstValid.Trim();
+            if (fmv is not (SplSalesPolicyConst.ValidFlag.Valid or SplSalesPolicyConst.ValidFlag.Invalid))
+                throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_InvalidFlagMstValid", $"FlagMstValid '{req.FlagMstValid}' phải là '0' hoặc '1'.");
+            entity.FlagMstValid = fmv;
+        }
         if (req.Remark != null) entity.Remark = req.Remark.Trim();
 
         var now = DateTime.UtcNow;
         if (req.Details != null)
         {
             var valid = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.ModelCode) && !string.IsNullOrWhiteSpace(d.SpecCode)).ToList();
+            if (valid.Count == 0 && (req.DealerDetails == null ? entity.DealerDetails.Count == 0 : req.DealerDetails.Count == 0))
+                throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_TableDetailBeBlank", "Danh sách chi tiết chính sách không được trống.");
             ValidateDetails(valid, []);
             db.SplSalesPolicyMstDetails.RemoveRange(entity.Details);
             entity.Details.Clear();
@@ -314,8 +360,10 @@ public class SplSalesPolicyMstService(AppDbContext db) : ISplSalesPolicyMstServi
     {
         var entity = await GetBySPSRCodeAsync(spsrCode)
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_SPLSalesPolicyMstNotFound", $"Không tìm thấy chính sách '{spsrCode}'.", 404);
-        var valid = flagMstValid == "1" ? SplSalesPolicyConst.ValidFlag.Valid : SplSalesPolicyConst.ValidFlag.Invalid;
-        entity.FlagMstValid = valid;
+        var fmv = (flagMstValid ?? "").Trim();
+        if (fmv is not (SplSalesPolicyConst.ValidFlag.Valid or SplSalesPolicyConst.ValidFlag.Invalid))
+            throw new CarDomainException("ErridNDMSSales.SPL_SalesPolicyMst_Update_InvalidFlagMstValid", $"FlagMstValid '{flagMstValid}' phải là '0' hoặc '1'.");
+        entity.FlagMstValid = fmv;
         entity.LogLUDateTime = DateTime.UtcNow;
         entity.LogLUBy = user;
         await db.SaveChangesAsync();

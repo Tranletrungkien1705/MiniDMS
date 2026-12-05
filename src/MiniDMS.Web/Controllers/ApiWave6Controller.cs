@@ -267,6 +267,10 @@ public class ApiWave6Controller(
     public async Task<IActionResult> HtvESignPaymentPdi(string pmtPdiNo, [FromBody] PmtPaymentPdiESignReq req)
         => await ExecAsync(async () => Ok(await pmtPdiService.HTVESignHQAsync(pmtPdiNo, req, CurrentUser)));
 
+    [HttpPost("payment-pdis/{pmtPdiNo}/upload-invoice")]
+    public async Task<IActionResult> UploadInvoicePaymentPdi(string pmtPdiNo, [FromBody] PdiUploadInvoiceReq req)
+        => await ExecAsync(async () => Ok(await pmtPdiService.UploadFileInvoiceAsync(pmtPdiNo, req.Kind ?? "PDI", req.FilePath ?? "", CurrentUser)));
+
     [HttpDelete("payment-pdis/{pmtPdiNo}")]
     public async Task<IActionResult> DeletePaymentPdi(string pmtPdiNo)
         => await ExecAsync(async () =>
@@ -411,4 +415,5 @@ public class ApiWave6Controller(
 
     public record RemarkReq(string? Remark);
     public record PolicyStatusReq(string FlagMstValid);
+    public record PdiUploadInvoiceReq(string? Kind, string? FilePath);
 }

@@ -14,7 +14,11 @@ public class VatHtcInvoiceSearchFilter
     public string? SourceInvoiceCode { get; set; }
     public string? VatHTCStatus { get; set; }
     public string? FlagisHTC { get; set; }
+    public string? InvoiceAdjType { get; set; }
+    public string? ModelCode { get; set; }
     public string? VIN { get; set; }
+    public DateTime? HTCInvoiceDateFrom { get; set; }
+    public DateTime? HTCInvoiceDateTo { get; set; }
     public DateTime? CreatedDateFrom { get; set; }
     public DateTime? CreatedDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
@@ -134,7 +138,10 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
         if (!string.IsNullOrWhiteSpace(f.HTCInvoiceCode))
             q = q.Where(x => EF.Functions.Like(x.HTCInvoiceCode, $"%{f.HTCInvoiceCode.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, $"%{f.DealerCode.Trim()}%"));
+        {
+            var dls = f.DealerCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (dls.Length > 0) q = q.Where(x => dls.Contains(x.DealerCode));
+        }
         if (!string.IsNullOrWhiteSpace(f.HTCInvoiceNo))
             q = q.Where(x => x.HTCInvoiceNo != null && EF.Functions.Like(x.HTCInvoiceNo, $"%{f.HTCInvoiceNo.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.SourceInvoiceCode))
@@ -146,8 +153,22 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagisHTC))
             q = q.Where(x => x.FlagisHTC == f.FlagisHTC.Trim());
+        if (!string.IsNullOrWhiteSpace(f.InvoiceAdjType))
+        {
+            var adj = f.InvoiceAdjType.Trim();
+            q = q.Where(x => x.InvoiceAdjType == adj);
+        }
+        if (!string.IsNullOrWhiteSpace(f.ModelCode))
+        {
+            var models = f.ModelCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (models.Length > 0) q = q.Where(x => x.Details.Any(d => d.ModelCode != null && models.Contains(d.ModelCode)));
+        }
         if (!string.IsNullOrWhiteSpace(f.VIN))
             q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, $"%{f.VIN.Trim()}%")));
+        if (f.HTCInvoiceDateFrom.HasValue)
+            q = q.Where(x => x.HTCInvoiceDate >= f.HTCInvoiceDateFrom.Value.Date);
+        if (f.HTCInvoiceDateTo.HasValue)
+            q = q.Where(x => x.HTCInvoiceDate <= f.HTCInvoiceDateTo.Value.Date);
         if (f.CreatedDateFrom.HasValue)
             q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
         if (f.CreatedDateTo.HasValue)
@@ -283,7 +304,7 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
                 throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_TableDetailBeBlank", "Danh sách xe không được trống.");
             db.VatHtcInvoiceDetails.RemoveRange(entity.Details);
             entity.Details.Clear();
-            await PopulateDetailsAndRecalcAsync(entity, valid, false, now, user);
+            await PopulateDetailsAndRecalcAsync(entity, valid, entity.SourceInvoiceCode == VatHtcInvoiceConst.SourceCode.InvoiceRoot, now, user);
         }
 
         entity.LogLUDateTime = now;
@@ -419,6 +440,28 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
                     .AnyAsync(d => EF.Functions.Like(d.VIN, vin) && d.HTCInvoiceCode != entity.HTCInvoiceCode && (d.HTCStatusDetail == "P" || d.HTCStatusDetail == "F" || d.HTCStatusDetail == "A"));
                 if (activeExists)
                     throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_ExistHTCInvoice", $"VIN '{vin}' đã có hóa đơn HTC hiệu lực.", 409);
+
+                // Guard liên bảng theo FlagNotCheckDocReq (khớp Biz InvoiceHTC.cs)
+                if (entity.FlagNotCheckDocReq != "1")
+                {
+                    var hasDocReq = await db.CarDocReqDetails.AsNoTracking()
+                        .AnyAsync(d => d.VIN == vin && (d.DRDtlStatus == "A1" || d.DRDtlStatus == "A2" || d.DRDtlStatus == "F"));
+                    if (!hasDocReq)
+                        throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_CarDocReqNotExist", $"VIN '{vin}' chưa có Đề nghị giấy tờ (Car_DocReqDtl) ở trạng thái A1/A2/F.");
+                }
+                else
+                {
+                    var hasDlvOrder = await (
+                        from d in db.CarDeliveryOrderDetails.AsNoTracking()
+                        join h in db.CarDeliveryOrders.AsNoTracking() on d.CarDeliveryOrderId equals h.Id
+                        where (d.DeliveryVIN == vin || (car != null && d.CarId == car.CarId))
+                           && h.DeliveryOrderStatus == "A2"
+                           && (d.ConfirmStatus == "A" || d.ConfirmStatus == "F")
+                        select d.Id
+                    ).AnyAsync();
+                    if (!hasDlvOrder)
+                        throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_Car_DeliveryOrderNotExist", $"VIN '{vin}' chưa có Lệnh xuất xe (Car_DeliveryOrder A2 + ConfirmStatus A/F).");
+                }
             }
 
             var unitPrice = item.HTCUnitPrice > 0 ? item.HTCUnitPrice : (car?.UnitPriceActual ?? 515_000_000m);

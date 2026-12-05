@@ -407,31 +407,7 @@ public class Wave6Tests
             }, "hq"));
             Assert.Equal("ErridNDMSSales.Pmt_PaymentPDI_Create_Input_PmtPeriodNotContinuous", exGap.ErrorCode);
 
-            // 2. VAT_HTCInvoice: CreateHQ -> IssueHQ (F) -> CreateInvReplace (cannot delete INVOICEREPLACE)
-            var htc = await htcSvc.CreateHQAsync(new VatHtcInvoiceCreateReq
-            {
-                HTCInvoiceCode = "2612HTCIV55001",
-                DealerCode = "VS058",
-                VAT = 10m,
-                Buyer_Company = "Hyundai Bình Dương",
-                Details = [new VatHtcInvoiceDetailInputItem { VIN = "RLUGT41DBST550001", HTCUnitPrice = 515_000_000m, HTCVAT = 10m }]
-            }, "hq");
-            Assert.Equal(515_000_000m, htc.CongTien_TT);
-
-            await htcSvc.IssueHQAsync("2612HTCIV55001", new VatHtcInvoiceIssueReq { HTCInvoiceNo = "0000999" }, "hq");
-            var rep = await htcSvc.CreateHQAsync(new VatHtcInvoiceCreateReq
-            {
-                HTCInvoiceCode = "2612HTCIV55002",
-                DealerCode = "VS058",
-                SourceInvoiceCode = "INVOICEREPLACE",
-                RefNo = "2612HTCIV55001",
-                VAT = 10m,
-                Details = [new VatHtcInvoiceDetailInputItem { VIN = "RLUGT41DBST550001", HTCUnitPrice = 520_000_000m, HTCVAT = 10m }]
-            }, "hq");
-            var exDelRep = await Assert.ThrowsAsync<CarDomainException>(() => htcSvc.DeleteHQAsync(rep.HTCInvoiceCode, "hq"));
-            Assert.Equal("ErridNDMSSales.VAT_HTCInvoiceDelete_NotDelInvoiceReplace", exDelRep.ErrorCode);
-
-            // 3. Car_DocReqList: NORMAL auto P->A2, SPECIAL P->A1->A2 + LoanSupportDay guard
+            // 2. Car_DocReqList trước khi xuất VAT_HTCInvoice (guard liên bảng FlagNotCheckDocReq != '1'):
             var exLoan = await Assert.ThrowsAsync<CarDomainException>(() => drlSvc.CreateDLAsync(new CarDocReqListCreateReq
             {
                 DRListCode = "2612DRL55001",
@@ -454,6 +430,30 @@ public class Wave6Tests
             Assert.Equal("A1", drlA1.DRListStatus);
             var drlA2 = await drlSvc.Approve2DtlHQAsync(drl.DRListCode, "RLUGT41DBST550001", "hq2");
             Assert.Equal("A2", drlA2.DRListStatus);
+
+            // 3. VAT_HTCInvoice: CreateHQ -> IssueHQ (F) -> CreateInvReplace (cannot delete INVOICEREPLACE)
+            var htc = await htcSvc.CreateHQAsync(new VatHtcInvoiceCreateReq
+            {
+                HTCInvoiceCode = "2612HTCIV55001",
+                DealerCode = "VS058",
+                VAT = 10m,
+                Buyer_Company = "Hyundai Bình Dương",
+                Details = [new VatHtcInvoiceDetailInputItem { VIN = "RLUGT41DBST550001", HTCUnitPrice = 515_000_000m, HTCVAT = 10m }]
+            }, "hq");
+            Assert.Equal(515_000_000m, htc.CongTien_TT);
+
+            await htcSvc.IssueHQAsync("2612HTCIV55001", new VatHtcInvoiceIssueReq { HTCInvoiceNo = "0000999" }, "hq");
+            var rep = await htcSvc.CreateHQAsync(new VatHtcInvoiceCreateReq
+            {
+                HTCInvoiceCode = "2612HTCIV55002",
+                DealerCode = "VS058",
+                SourceInvoiceCode = "INVOICEREPLACE",
+                RefNo = "2612HTCIV55001",
+                VAT = 10m,
+                Details = [new VatHtcInvoiceDetailInputItem { VIN = "RLUGT41DBST550001", HTCUnitPrice = 520_000_000m, HTCVAT = 10m }]
+            }, "hq");
+            var exDelRep = await Assert.ThrowsAsync<CarDomainException>(() => htcSvc.DeleteHQAsync(rep.HTCInvoiceCode, "hq"));
+            Assert.Equal("ErridNDMSSales.VAT_HTCInvoiceDelete_NotDelInvoiceReplace", exDelRep.ErrorCode);
 
             // Export checks
             Assert.True((await pdiSvc.ExportExcelAsync(new PmtPaymentPdiSearchFilter())).Length > 100);

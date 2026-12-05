@@ -355,5 +355,23 @@ public class MstSalesManCertificate : IOrgOwned
     [MaxLength(300)]
     public string? Remark { get; set; }
 
+    /// <summary>Ngày giờ tạo chứng chỉ (CreateDateTime).</summary>
+    public DateTime CreateDateTime { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Người tạo chứng chỉ (CreateBy).</summary>
+    [MaxLength(100)]
+    public string? CreateBy { get; set; }
+
+    /// <summary>Ngày giờ cập nhật chứng chỉ (UpdateDateTime).</summary>
+    public DateTime? UpdateDateTime { get; set; }
+
+    /// <summary>Người cập nhật chứng chỉ (UpdateBy).</summary>
+    [MaxLength(100)]
+    public string? UpdateBy { get; set; }
+
     public DateTime LogLUDateTime { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Người cập nhật gần nhất (LogLUBy).</summary>
+    [MaxLength(100)]
+    public string? LogLUBy { get; set; }
 }

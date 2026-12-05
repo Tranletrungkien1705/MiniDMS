@@ -1,0 +1,50 @@
+@using MiniDMS.Models.Entities
+@using MiniDMS.Services
+@model PagedResult<CtTkhq>
+@{
+    ViewData["Title"] = "Tờ khai hải quan (CT_TKHQ)";
+    var f = ViewBag.Filter as CtTkhqSearchFilter ?? new CtTkhqSearchFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-file-earmark-lock me-2"></i>Tờ khai hải quan <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 CTTKHQController.cs — CT_TKHQ</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount tờ khai · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-route-DeclarationNo="@f.DeclarationNo" asp-route-PortCode="@f.PortCode" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo TKHQ</a>
+    </div>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label small mb-1">Số tờ khai (DeclarationNo)</label><input name="DeclarationNo" value="@f.DeclarationNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã cảng</label><input name="PortCode" value="@f.PortCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">VIN</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mở TK từ</label><input name="OpenDateFrom" type="date" value="@(f.OpenDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Số tờ khai</th><th>Cảng</th><th>Ngày mở TK</th><th>Ngày nộp thuế</th><th>Ghi chú</th><th class="text-center">Chi tiết</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có tờ khai nào.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small"><a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.DeclarationNo</a></td>
+                        <td class="small">@item.PortCode</td>
+                        <td class="small">@item.OpenDate.ToString("yyyy-MM-dd")</td>
+                        <td class="small">@(item.TaxPaymentDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td class="small">@item.Remark</td>
+                        <td class="text-center"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

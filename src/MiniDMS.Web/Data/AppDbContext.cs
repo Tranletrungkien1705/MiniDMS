@@ -60,6 +60,20 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<VatHtcInvoiceDeviceDetail> VatHtcInvoiceDeviceDetails => Set<VatHtcInvoiceDeviceDetail>();
     public DbSet<CarDocReqList> CarDocReqLists => Set<CarDocReqList>();
     public DbSet<CarDocReqDtl> CarDocReqDetails => Set<CarDocReqDtl>();
+    // Wave 7: 8 cụm mới (Auto_MapVIN, BPL_BusinessPlan, CT_ContractOversea, CT_LC, CT_PackingList, CT_TKHQ, Car_BankBillMinutes, CarCancel trên Car_Car)
+    public DbSet<AutoMapVin> AutoMapVins => Set<AutoMapVin>();
+    public DbSet<AutoMapVinCarCar> AutoMapVinCarCars => Set<AutoMapVinCarCar>();
+    public DbSet<AutoMapVinCarVin> AutoMapVinCarVins => Set<AutoMapVinCarVin>();
+    public DbSet<AutoMapVinCarCarHist> AutoMapVinCarCarHists => Set<AutoMapVinCarCarHist>();
+    public DbSet<BplBusinessPlan> BplBusinessPlans => Set<BplBusinessPlan>();
+    public DbSet<BplBusinessPlanDtl> BplBusinessPlanDetails => Set<BplBusinessPlanDtl>();
+    public DbSet<CtContractOversea> CtContractOverseas => Set<CtContractOversea>();
+    public DbSet<CtContractOverseaDetail> CtContractOverseaDetails => Set<CtContractOverseaDetail>();
+    public DbSet<CtLc> CtLcs => Set<CtLc>();
+    public DbSet<CtPackingList> CtPackingLists => Set<CtPackingList>();
+    public DbSet<CtTkhq> CtTkhqs => Set<CtTkhq>();
+    public DbSet<CarBankBillMinutes> CarBankBillMinutes => Set<CarBankBillMinutes>();
+    public DbSet<CarBankBillMinutesDtl> CarBankBillMinutesDetails => Set<CarBankBillMinutesDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -515,6 +529,111 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.Payment_Percent).HasPrecision(18, 2);
             e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
             e.Property(x => x.PMPDAmountTotal).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // ── Wave 7: 8 cụm mới ──
+        b.Entity<AutoMapVin>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ATMVNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ATMVType });
+            e.HasMany(x => x.DetailsCar).WithOne(d => d.AutoMapVin).HasForeignKey(d => d.AutoMapVinId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.DetailsVin).WithOne(d => d.AutoMapVin).HasForeignKey(d => d.AutoMapVinId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.HistoryCar).WithOne(d => d.AutoMapVin).HasForeignKey(d => d.AutoMapVinId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<AutoMapVinCarCar>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ATMVNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.CMVCCIDT_ValPmtDepositPercentFrom).HasPrecision(18, 2);
+            e.Property(x => x.CMVCCIDT_ValPmtDepositPercentTo).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<AutoMapVinCarVin>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ATMVNo, x.VIN }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<AutoMapVinCarCarHist>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ATMVNo, x.RoundID, x.CarID });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<BplBusinessPlan>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BusinessPlanCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.YearPlan });
+            e.HasIndex(x => new { x.OrgId, x.BusinessPlanStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.BusinessPlan).HasForeignKey(d => d.BplBusinessPlanId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<BplBusinessPlanDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BusinessPlanCode, x.ModelCode }).IsUnique();
+            e.Property(x => x.Rtl_TotalQtyDeal).HasPrecision(18, 2);
+            e.Property(x => x.Rtl_QtyM).HasPrecision(18, 2);
+            e.Property(x => x.Ord_QtyM).HasPrecision(18, 2);
+            e.Property(x => x.BO_TotalQtyBO).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CtContractOversea>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ContractNo }).IsUnique();
+            e.HasMany(x => x.Details).WithOne(d => d.ContractOversea).HasForeignKey(d => d.CtContractOverseaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CtContractOverseaDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RefNo, x.LCTemp }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ContractNo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CtLc>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.LCNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ContractNo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CtPackingList>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PackingListNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.LCNo });
+            e.HasIndex(x => new { x.OrgId, x.PLType });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CtTkhq>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeclarationNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.OpenDate });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarBankBillMinutes>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BankBillMnNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.BankCode });
+            e.HasMany(x => x.Details).WithOne(d => d.BankBillMinutes).HasForeignKey(d => d.CarBankBillMinutesId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<CarBankBillMinutesDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BankBillMnNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CarId });
+            e.Property(x => x.GuarenteeAmont).HasPrecision(18, 2);
+            e.Property(x => x.GuarenteePmtAmount_AF).HasPrecision(18, 2);
+            e.Property(x => x.ClaimAmount).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace MiniDMS.Models.Entities;
@@ -170,6 +171,15 @@ public class PmtPaymentPdi : IOrgOwned
     public string? LogLUBy { get; set; }
 
     public List<PmtPaymentPdiDetail> Details { get; set; } = [];
+
+    [NotMapped]
+    public decimal PDINTotalAmountAfterVAT => Math.Round(PDINTotalAmount * (1m + VAT / 100m), 0);
+    [NotMapped]
+    public decimal PDIXTotalAmountAfterVAT => Math.Round(PDIXTotalAmount * (1m + VAT / 100m), 0);
+    [NotMapped]
+    public decimal PDITotalAmountAfterVAT => Math.Round(PDITotalAmount * (1m + VAT / 100m), 0);
+    [NotMapped]
+    public decimal RXTotalAmountAfterVAT => Math.Round(RXTotalAmount * (1m + VAT / 100m), 0);
 }
 
 /// <summary>

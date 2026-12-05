@@ -14,6 +14,8 @@ public class PlanEstimateOrderSearchFilter
     public string? BusinessPlanCode { get; set; }
     public string? PLEOrdStatus { get; set; }
     public string? ModelCode { get; set; }
+    public DateTime? CreatedTimeFrom { get; set; }
+    public DateTime? CreatedTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -101,9 +103,15 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
         if (!string.IsNullOrWhiteSpace(f.PLEOrdNo))
             q = q.Where(x => EF.Functions.Like(x.PLEOrdNo, $"%{f.PLEOrdNo.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
-            q = q.Where(x => EF.Functions.Like(x.DealerCode, $"%{f.DealerCode.Trim()}%"));
+        {
+            var dc = f.DealerCode.Trim();
+            q = q.Where(x => x.DealerCode == dc);
+        }
         if (!string.IsNullOrWhiteSpace(f.MonthEstimate))
-            q = q.Where(x => EF.Functions.Like(x.MonthEstimate, $"%{f.MonthEstimate.Trim()}%"));
+        {
+            var me = f.MonthEstimate.Trim();
+            q = q.Where(x => x.MonthEstimate == me);
+        }
         if (!string.IsNullOrWhiteSpace(f.BusinessPlanCode))
             q = q.Where(x => x.BusinessPlanCode != null && EF.Functions.Like(x.BusinessPlanCode, $"%{f.BusinessPlanCode.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(f.PLEOrdStatus))
@@ -113,6 +121,10 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
         }
         if (!string.IsNullOrWhiteSpace(f.ModelCode))
             q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.ModelCode, $"%{f.ModelCode.Trim()}%")));
+        if (f.CreatedTimeFrom.HasValue)
+            q = q.Where(x => x.CreatedDTime >= f.CreatedTimeFrom.Value.Date);
+        if (f.CreatedTimeTo.HasValue)
+            q = q.Where(x => x.CreatedDTime < f.CreatedTimeTo.Value.Date.AddDays(1));
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -195,6 +207,11 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
         if (string.CompareOrdinal(monthEst, curMonth) < 0)
             throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_MonthEstimateBeforeSysDate", $"Tháng dự kiến '{monthEst}' không được nhỏ hơn tháng hiện tại '{curMonth}'.");
 
+        var dealerCode = req.DealerCode.Trim().ToUpperInvariant();
+        if (await db.PlanEstimateOrders.AnyAsync(x => x.DealerCode == dealerCode && x.MonthEstimate == monthEst
+            && x.PLEOrdStatus != "R" && x.PLEOrdStatus != PlanEstimateOrderConst.Status.Cancel))
+            throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_CheckOneMonthOnePlanActive", $"Đại lý '{dealerCode}' đã có kế hoạch hiệu lực trong tháng '{monthEst}'.", 409);
+
         if (await db.PlanEstimateOrders.AnyAsync(x => EF.Functions.Like(x.PLEOrdNo, pleOrdNo)))
             throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_CheckDB_PLEsOrdNoExist", $"Kế hoạch '{pleOrdNo}' đã tồn tại.", 409);
 
@@ -243,6 +260,9 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
             var curMonth = DateTime.Today.ToString("yyyy-MM");
             if (string.CompareOrdinal(monthEst, curMonth) < 0)
                 throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_MonthEstimateBeforeSysDate", $"Tháng dự kiến '{monthEst}' không được ở quá khứ.");
+            if (monthEst != entity.MonthEstimate && await db.PlanEstimateOrders.AnyAsync(x => x.Id != entity.Id && x.DealerCode == entity.DealerCode && x.MonthEstimate == monthEst
+                && x.PLEOrdStatus != "R" && x.PLEOrdStatus != PlanEstimateOrderConst.Status.Cancel))
+                throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_CheckOneMonthOnePlanActive", $"Đại lý '{entity.DealerCode}' đã có kế hoạch hiệu lực trong tháng '{monthEst}'.", 409);
             entity.MonthEstimate = monthEst;
         }
         if (req.BusinessPlanCode != null) entity.BusinessPlanCode = req.BusinessPlanCode.Trim();
@@ -254,6 +274,9 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
             var validDetails = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.ModelCode) && !string.IsNullOrWhiteSpace(d.SpecCode)).ToList();
             if (validDetails.Count == 0)
                 throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_Input_Plan_EstimateOrderDtlTblNotFound", "Danh sách chi tiết Model/Spec không được trống.");
+            var dupUpd = validDetails.GroupBy(d => $"{d.ModelCode.Trim().ToUpperInvariant()}|{d.SpecCode.Trim().ToUpperInvariant()}").FirstOrDefault(g => g.Count() > 1);
+            if (dupUpd != null)
+                throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_SaveX_Input_Plan_EstimateOrderDtlInvalid", $"Trùng cặp Model|Spec '{dupUpd.Key}' trong chi tiết.");
             db.PlanEstimateOrderDetails.RemoveRange(entity.Details);
             entity.Details.Clear();
             foreach (var d in validDetails)
@@ -341,11 +364,15 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
     {
         var entity = await GetByPLEOrdNoAsync(pleOrdNo)
             ?? throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_CheckDB_PLEsOrdNoNotFound", $"Không tìm thấy kế hoạch '{pleOrdNo}'.", 404);
-        if (entity.PLEOrdStatus is not (PlanEstimateOrderConst.Status.Pending or PlanEstimateOrderConst.Status.Approved1))
-            throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_CheckDB_StatusNotMatched", $"Chỉ hủy được kế hoạch ở trạng thái P hoặc A1, hiện tại: '{entity.PLEOrdStatus}'.");
+        if (entity.PLEOrdStatus is not (PlanEstimateOrderConst.Status.Approved1 or PlanEstimateOrderConst.Status.Approved2))
+            throw new CarDomainException("ErridNDMSSales.Plan_EstimateOrder_CheckDB_StatusNotMatched", $"Chỉ hủy duyệt được kế hoạch ở trạng thái A1 hoặc A2, hiện tại: '{entity.PLEOrdStatus}'.");
 
         var now = DateTime.UtcNow;
-        entity.PLEOrdStatus = PlanEstimateOrderConst.Status.Cancel;
+        entity.PLEOrdStatus = PlanEstimateOrderConst.Status.Pending;
+        entity.Appr1DTime = null;
+        entity.Appr1By = null;
+        entity.Appr2DTime = null;
+        entity.Appr2By = null;
         entity.CancelDTime = now;
         entity.CancelBy = user;
         if (remark != null) entity.Remark = remark.Trim();
@@ -356,7 +383,7 @@ public class PlanEstimateOrderService(AppDbContext db) : IPlanEstimateOrderServi
 
         foreach (var d in entity.Details)
         {
-            d.PLEOrdDtlStatus = PlanEstimateOrderConst.Status.Cancel;
+            d.PLEOrdDtlStatus = PlanEstimateOrderConst.Status.Pending;
             d.LUDateTime = now;
             d.LUBy = user;
             d.LogLUDateTime = now;

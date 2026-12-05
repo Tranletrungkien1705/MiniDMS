@@ -14,6 +14,8 @@ public class PmtPaymentPdiSearchFilter
     public string? HTVSignStatus { get; set; }
     public string? TCMSSignStatus { get; set; }
     public string? VIN { get; set; }
+    public DateTime? CreateDTimeFrom { get; set; }
+    public DateTime? CreateDTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -107,7 +109,10 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
         var q = db.PmtPaymentPdis.AsNoTracking().Include(x => x.Details).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(f.PmtPDINo))
-            q = q.Where(x => EF.Functions.Like(x.PmtPDINo, $"%{f.PmtPDINo.Trim()}%"));
+        {
+            var no = f.PmtPDINo.Trim();
+            q = q.Where(x => x.PmtPDINo == no);
+        }
         if (!string.IsNullOrWhiteSpace(f.PmtMonth) && DateTime.TryParse(f.PmtMonth.Trim() + "-01", out var pm))
             q = q.Where(x => x.PmtMonth.Year == pm.Year && x.PmtMonth.Month == pm.Month);
         if (!string.IsNullOrWhiteSpace(f.PmtPDIStatus))
@@ -120,7 +125,14 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
         if (!string.IsNullOrWhiteSpace(f.TCMSSignStatus))
             q = q.Where(x => x.TCMSSignStatus == f.TCMSSignStatus.Trim());
         if (!string.IsNullOrWhiteSpace(f.VIN))
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, $"%{f.VIN.Trim()}%")));
+        {
+            var v = f.VIN.Trim();
+            q = q.Where(x => x.Details.Any(d => d.VIN == v));
+        }
+        if (f.CreateDTimeFrom.HasValue)
+            q = q.Where(x => x.CreateDTime >= f.CreateDTimeFrom.Value.Date);
+        if (f.CreateDTimeTo.HasValue)
+            q = q.Where(x => x.CreateDTime < f.CreateDTimeTo.Value.Date.AddDays(1));
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -238,6 +250,8 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
         if (req.PmtMonth.HasValue) entity.PmtMonth = new DateTime(req.PmtMonth.Value.Year, req.PmtMonth.Value.Month, 1);
         if (req.PmtPeriodStartDTime.HasValue) entity.PmtPeriodStartDTime = req.PmtPeriodStartDTime.Value.Date;
         if (req.PmtPeriodEndDTime.HasValue) entity.PmtPeriodEndDTime = req.PmtPeriodEndDTime.Value.Date;
+        if (entity.PmtPeriodEndDTime.Date < entity.PmtPeriodStartDTime.Date)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_Create_Input_PmtPeriodStartGreaterThanEnd", "Kỳ thanh toán đến ngày phải >= từ ngày.");
         if (req.VAT.HasValue)
         {
             if (req.VAT.Value < 0)
@@ -253,7 +267,7 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
                 throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_Update_Input_Pmt_PaymentPDIDetailTblNotFound", "Danh sách VIN thanh toán PDI không được trống.");
             db.PmtPaymentPdiDetails.RemoveRange(entity.Details);
             entity.Details.Clear();
-            ApplyDetailsAndRecalc(entity, valid, now, user);
+            ApplyDetailsAndRecalc(entity, valid, now, user, isUpdate: true);
         }
 
         entity.LogLUDateTime = now;
@@ -342,6 +356,8 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
             ?? throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_CheckDB_PmtPDINoNotFound", $"Không tìm thấy phiếu PDI '{pmtPdiNo}'.", 404);
         if (string.IsNullOrWhiteSpace(req.PDIEContractFileName))
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_HTVESign_Input_PDIEContractFileNameIsEmpty", "Tên file ký số PDI không được trống.");
+        if (string.IsNullOrWhiteSpace(req.RXEContractFileName))
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_HTVESign_Input_RXEContractFileNameIsEmpty", "Tên file ký số RX không được trống.");
         if (entity.PmtPDIStatus != PmtPaymentPdiConst.Status.Approved2 || entity.HTVSignStatus != "P" || entity.TCMSSignStatus != "A")
             throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_CheckDB_StatusNotMatched", "HTV ký yêu cầu PmtPDIStatus=A2, HTVSign=P và TCMSSign=A (TCMS phải ký trước).");
 
@@ -360,13 +376,24 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
 
     public async Task<PmtPaymentPdi> UploadFileInvoiceAsync(string pmtPdiNo, string kind, string filePath, string user)
     {
+        var isRx = string.Equals(kind, "RX", StringComparison.OrdinalIgnoreCase);
         var entity = await GetByNoAsync(pmtPdiNo)
             ?? throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_CheckDB_PmtPDINoNotFound", $"Không tìm thấy phiếu PDI '{pmtPdiNo}'.", 404);
+        if (entity.PmtPDIStatus != PmtPaymentPdiConst.Status.Finished)
+            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_CheckDB_StatusNotMatched", $"Chỉ được upload hóa đơn khi phiếu PDI ở trạng thái Hoàn thành (F), hiện tại: '{entity.PmtPDIStatus}'.");
         if (string.IsNullOrWhiteSpace(filePath))
-            throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_UploadFileInvoicePDI_Input_FileInvoiceNameIsEmpty", "Đường dẫn file hóa đơn không được trống.");
+            throw new CarDomainException(
+                isRx ? "ErridNDMSSales.Pmt_PaymentPDI_UploadFileInvoiceRX_Input_FileInvoiceNameIsEmpty"
+                     : "ErridNDMSSales.Pmt_PaymentPDI_UploadFileInvoicePDI_Input_FileInvoiceNameIsEmpty",
+                "Đường dẫn file hóa đơn không được trống.");
+        if (!filePath.Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            throw new CarDomainException(
+                isRx ? "ErridNDMSSales.Pmt_PaymentPDI_UploadFileInvoiceRX_Input_InvalidFileType"
+                     : "ErridNDMSSales.Pmt_PaymentPDI_UploadFileInvoicePDI_Input_InvalidFileType",
+                "File hóa đơn chỉ chấp nhận định dạng .pdf.");
 
         var now = DateTime.UtcNow;
-        if (kind.Equals("RX", StringComparison.OrdinalIgnoreCase))
+        if (isRx)
         {
             entity.RXFileInvPath = filePath.Trim();
             entity.RXFileInvUpDTime = now;
@@ -435,7 +462,7 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
         return pkg.GetAsByteArray();
     }
 
-    private static void ApplyDetailsAndRecalc(PmtPaymentPdi entity, List<PmtPaymentPdiDetailInputItem> items, DateTime now, string user)
+    private static void ApplyDetailsAndRecalc(PmtPaymentPdi entity, List<PmtPaymentPdiDetailInputItem> items, DateTime now, string user, bool isUpdate = false)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var d in items)
@@ -443,6 +470,12 @@ public class PmtPaymentPdiService(AppDbContext db) : IPmtPaymentPdiService
             var vin = d.VIN.Trim().ToUpperInvariant();
             if (!seen.Add(vin))
                 throw new CarDomainException("ErridNDMSSales.Pmt_PaymentPDI_Create_InvalidInputDetail", $"Trùng VIN '{vin}' trong bảng kê PDI.");
+            if (d.PDINAmount < 0)
+                throw new CarDomainException(isUpdate ? "ErridNDMSSales.Pmt_PaymentPDI_Update_Input_Detail_PDINAmountLessThanZero" : "ErridNDMSSales.Pmt_PaymentPDI_Create_Input_Detail_PDINAmountLessThanZero", $"PDINAmount cho VIN '{vin}' không được < 0.");
+            if (d.PDIXAmount < 0)
+                throw new CarDomainException(isUpdate ? "ErridNDMSSales.Pmt_PaymentPDI_Update_Input_Detail_PDIXAmountLessThanZero" : "ErridNDMSSales.Pmt_PaymentPDI_Create_Input_Detail_PDIXAmountLessThanZero", $"PDIXAmount cho VIN '{vin}' không được < 0.");
+            if (d.RXAmount < 0)
+                throw new CarDomainException(isUpdate ? "ErridNDMSSales.Pmt_PaymentPDI_Update_Input_Detail_RXAmountLessThanZero" : "ErridNDMSSales.Pmt_PaymentPDI_Create_Input_Detail_RXAmountLessThanZero", $"RXAmount cho VIN '{vin}' không được < 0.");
             var pdiAmt = d.PDINAmount + d.PDIXAmount;
             entity.Details.Add(new PmtPaymentPdiDetail
             {
