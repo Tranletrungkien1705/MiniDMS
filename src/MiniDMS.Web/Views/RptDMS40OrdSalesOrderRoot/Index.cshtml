@@ -11,7 +11,9 @@
         ["SORCode"] = f.SORCode,
         ["SOType"] = f.SOType,
         ["SORStatus"] = f.SORStatus,
-        ["ModelCode"] = f.ModelCode
+        ["ModelCode"] = f.ModelCode,
+        ["MonthOrderFrom"] = f.MonthOrderFrom,
+        ["MonthOrderTo"] = f.MonthOrderTo
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -28,7 +30,11 @@
         <div class="col-md-2"><label class="form-label small mb-1">Đến ngày ĐH</label><input type="date" name="LUDTimeTo" value="@(f.LUDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Số ĐH (Like)</label><input name="SORCode" value="@f.SORCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Loại ĐH (=)</label><input name="SOType" value="@f.SOType" placeholder="PLAN|SPOT" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Trạng thái (=)</label><input name="SORStatus" value="@f.SORStatus" placeholder="A|P" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Model (=)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng ĐH từ</label><input name="MonthOrderFrom" value="@f.MonthOrderFrom" placeholder="2026-01" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng ĐH đến</label><input name="MonthOrderTo" value="@f.MonthOrderTo" placeholder="2026-12" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

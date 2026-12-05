@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Khớp tồn kho đại lý và tồn hợp đồng bán lẻ";
     var f = ViewBag.Filter as RptMatchInvDealerAndContractSearchFilter ?? new RptMatchInvDealerAndContractSearchFilter();
+    bool FlagOn(string? v) => string.IsNullOrWhiteSpace(v) || v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase);
     var routeData = new Dictionary<string, string?>
     {
         ["DateFrom"] = f.DateFrom?.ToString("yyyy-MM-dd"),
@@ -11,7 +12,17 @@
         ["ModelCode"] = f.ModelCode,
         ["SpecCode"] = f.SpecCode,
         ["AreaCode"] = f.AreaCode,
-        ["ZoneCode"] = f.ZoneCode
+        ["ZoneCode"] = f.ZoneCode,
+        ["InStockFlag"] = f.InStockFlag,
+        ["OnWayFlag"] = f.OnWayFlag,
+        ["BuyDealerFlag"] = f.BuyDealerFlag,
+        ["BOChuaXuatKhoFlag"] = f.BOChuaXuatKhoFlag,
+        ["BODangMapVINFlag"] = f.BODangMapVINFlag,
+        ["Stock0014Flag"] = f.Stock0014Flag,
+        ["Stock1530Flag"] = f.Stock1530Flag,
+        ["Stock3160Flag"] = f.Stock3160Flag,
+        ["Stock6190Flag"] = f.Stock6190Flag,
+        ["StockGrt90Flag"] = f.StockGrt90Flag
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -32,6 +43,18 @@
         <div class="col-md-2"><label class="form-label small mb-1">Khu vực (=)</label><input name="AreaCode" value="@f.AreaCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Zone (=)</label><input name="ZoneCode" value="@f.ZoneCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-12 d-flex flex-wrap gap-3 pt-1 small">
+            <label class="form-check-label"><input type="checkbox" name="InStockFlag" value="1" checked="@FlagOn(f.InStockFlag)" class="form-check-input me-1" /><input type="hidden" name="InStockFlag" value="0" />InStock</label>
+            <label class="form-check-label"><input type="checkbox" name="OnWayFlag" value="1" checked="@FlagOn(f.OnWayFlag)" class="form-check-input me-1" /><input type="hidden" name="OnWayFlag" value="0" />OnWay</label>
+            <label class="form-check-label"><input type="checkbox" name="BuyDealerFlag" value="1" checked="@FlagOn(f.BuyDealerFlag)" class="form-check-input me-1" /><input type="hidden" name="BuyDealerFlag" value="0" />BuyDealer</label>
+            <label class="form-check-label"><input type="checkbox" name="BOChuaXuatKhoFlag" value="1" checked="@FlagOn(f.BOChuaXuatKhoFlag)" class="form-check-input me-1" /><input type="hidden" name="BOChuaXuatKhoFlag" value="0" />BO chưa xuất</label>
+            <label class="form-check-label"><input type="checkbox" name="BODangMapVINFlag" value="1" checked="@FlagOn(f.BODangMapVINFlag)" class="form-check-input me-1" /><input type="hidden" name="BODangMapVINFlag" value="0" />BO đang map</label>
+            <label class="form-check-label"><input type="checkbox" name="Stock0014Flag" value="1" checked="@FlagOn(f.Stock0014Flag)" class="form-check-input me-1" /><input type="hidden" name="Stock0014Flag" value="0" />0-14d</label>
+            <label class="form-check-label"><input type="checkbox" name="Stock1530Flag" value="1" checked="@FlagOn(f.Stock1530Flag)" class="form-check-input me-1" /><input type="hidden" name="Stock1530Flag" value="0" />15-30d</label>
+            <label class="form-check-label"><input type="checkbox" name="Stock3160Flag" value="1" checked="@FlagOn(f.Stock3160Flag)" class="form-check-input me-1" /><input type="hidden" name="Stock3160Flag" value="0" />31-60d</label>
+            <label class="form-check-label"><input type="checkbox" name="Stock6190Flag" value="1" checked="@FlagOn(f.Stock6190Flag)" class="form-check-input me-1" /><input type="hidden" name="Stock6190Flag" value="0" />61-90d</label>
+            <label class="form-check-label"><input type="checkbox" name="StockGrt90Flag" value="1" checked="@FlagOn(f.StockGrt90Flag)" class="form-check-input me-1" /><input type="hidden" name="StockGrt90Flag" value="0" />&gt;90d</label>
+        </div>
     </div>
 </form>
 <div class="card shadow-sm">

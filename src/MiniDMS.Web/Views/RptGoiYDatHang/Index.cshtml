@@ -10,6 +10,7 @@
         ["DealerCode"] = f.DealerCode,
         ["ModelCode"] = f.ModelCode,
         ["AreaCode"] = f.AreaCode,
+        ["HTCStaffInCharge"] = f.HTCStaffInCharge,
         ["MonthsStockTarget"] = f.MonthsStockTarget?.ToString()
     };
 }
@@ -27,6 +28,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="date" name="DateTo" value="@(f.DateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Model (=)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Khu vực (=)</label><input name="AreaCode" value="@f.AreaCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">NV phụ trách (Like)</label><input name="HTCStaffInCharge" value="@f.HTCStaffInCharge" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tháng TK mục tiêu</label><input name="MonthsStockTarget" value="@f.MonthsStockTarget" placeholder="1.5" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>

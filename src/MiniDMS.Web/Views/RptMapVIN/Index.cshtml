@@ -10,7 +10,8 @@
         ["DealerCode"] = f.DealerCode,
         ["SOCode"] = f.SOCode,
         ["VIN"] = f.VIN,
-        ["MapVINStorage"] = f.MapVINStorage
+        ["MapVINStorage"] = f.MapVINStorage,
+        ["MapVINType"] = f.MapVINType
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -28,6 +29,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Số ĐH (Like)</label><input name="SOCode" value="@f.SOCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">VIN (Like)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kho Map (=)</label><input name="MapVINStorage" value="@f.MapVINStorage" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kiểu Map (=)</label><input name="MapVINType" value="@f.MapVINType" placeholder="AUTO|MANUAL" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

@@ -1,0 +1,65 @@
+@using MiniDMS.Services
+@model PagedResult<Rpt_Ord_SalesOrder_CalcPmtDelayPenaltyDto>
+@{
+    ViewData["Title"] = "Báo cáo tính phạt thanh toán chậm";
+    var f = ViewBag.Filter as RptPenaltyPmtDelaySearchFilter ?? new RptPenaltyPmtDelaySearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["ApprovedDate2From"] = f.ApprovedDate2From?.ToString("yyyy-MM-dd"),
+        ["ApprovedDate2To"] = f.ApprovedDate2To?.ToString("yyyy-MM-dd"),
+        ["PaymentEndDateTo"] = f.PaymentEndDateTo?.ToString("yyyy-MM-dd"),
+        ["SOCode"] = f.SOCode,
+        ["DealerCodeInput"] = f.DealerCodeInput,
+        ["TTCStatus"] = f.TTCStatus,
+        ["FlagisHTC"] = f.FlagisHTC
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-cash-coin me-2"></i>Tính phạt thanh toán chậm <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptPenaltyPmtDelayController.cs — Rpt_Ord_SalesOrder_CalcPmtDelayPenalty</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt ĐH từ</label><input type="date" name="ApprovedDate2From" value="@(f.ApprovedDate2From?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt ĐH đến</label><input type="date" name="ApprovedDate2To" value="@(f.ApprovedDate2To?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tiền về đến</label><input type="date" name="PaymentEndDateTo" value="@(f.PaymentEndDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số ĐH (=)</label><input name="SOCode" value="@f.SOCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCodeInput" value="@f.DealerCodeInput" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>STT</th><th>Đại lý</th><th>Số ĐH</th><th class="text-end">SL duyệt</th><th class="text-end">Tổng GTĐH</th><th class="text-end">Chậm Cọc</th><th class="text-end">Chậm PHBL</th><th class="text-end">Chậm TTBL</th><th class="text-end">Tổng ngày phạt</th><th class="text-end">Tiền phạt TTC</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có dữ liệu tính phạt thanh toán chậm.</td></tr> }
+                @{ int stt = Model.PageIndex * Model.PageSize; }
+                @foreach (var item in Model.Items)
+                {
+                    stt++;
+                    <tr>
+                        <td class="small text-muted">@stt</td>
+                        <td class="font-monospace small">@item.DEALERCODE</td>
+                        <td class="font-monospace small fw-semibold">@item.SOCODE</td>
+                        <td class="small text-end">@item.TOTALAPPROVEDQUANTITY</td>
+                        <td class="small text-end">@item.TOTALUNITPRICEACTUAL.ToString("N0")</td>
+                        <td class="small text-end">@item.MAX_QTYDATEDELAYPMTCOC</td>
+                        <td class="small text-end">@item.MAX_QTYDATEDELAYOPENGRM</td>
+                        <td class="small text-end">@item.MAX_QTYDATEDELAYPMTGRM</td>
+                        <td class="small text-end fw-semibold">@item.TOTALDATEPENALTY</td>
+                        <td class="small text-end fw-bold text-danger">@item.AMOUNTPENALTYTTC.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>

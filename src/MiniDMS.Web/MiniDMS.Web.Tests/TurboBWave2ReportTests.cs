@@ -279,25 +279,37 @@ public class TurboBWave2ReportTests
             ]
         });
 
+        var bpDtl = new BplBusinessPlanDtl
+        {
+            BusinessPlanCode = "BPL-W2-DL01",
+            ModelCode = "BN7I-CKD",
+            YearPlan = today.Year.ToString(),
+            Rtl_QtyM = 5
+        };
+        static void SetPlanMonth(BplBusinessPlanDtl d, int month, decimal val)
+        {
+            switch (month)
+            {
+                case 1: d.Rtl_QtyM1 = val; break; case 2: d.Rtl_QtyM2 = val; break; case 3: d.Rtl_QtyM3 = val; break;
+                case 4: d.Rtl_QtyM4 = val; break; case 5: d.Rtl_QtyM5 = val; break; case 6: d.Rtl_QtyM6 = val; break;
+                case 7: d.Rtl_QtyM7 = val; break; case 8: d.Rtl_QtyM8 = val; break; case 9: d.Rtl_QtyM9 = val; break;
+                case 10: d.Rtl_QtyM10 = val; break; case 11: d.Rtl_QtyM11 = val; break; case 12: d.Rtl_QtyM12 = val; break;
+            }
+        }
+        SetPlanMonth(bpDtl, today.Month, 5);
+        SetPlanMonth(bpDtl, today.AddMonths(1).Month, 6);
+        SetPlanMonth(bpDtl, today.AddMonths(2).Month, 7);
+
         db.BplBusinessPlans.Add(new BplBusinessPlan
         {
             BusinessPlanCode = "BPL-W2-DL01",
             DealerCode = "DL01",
+            AreaNameDealer = "MB",
+            HTCStaffInCharge = "Nguyễn Văn A",
             YearPlan = today.Year.ToString(),
             BusinessPlanStatus = "A",
             Version = BplBusinessPlanConst.VersionPlan.Actual,
-            Details =
-            [
-                new BplBusinessPlanDtl
-                {
-                    BusinessPlanCode = "BPL-W2-DL01",
-                    ModelCode = "BN7I-CKD",
-                    YearPlan = today.Year.ToString(),
-                    Rtl_QtyM = 5,
-                    Rtl_QtyM1 = 6,
-                    Rtl_QtyM2 = 7
-                }
-            ]
+            Details = [bpDtl]
         });
 
         db.PmtGuarantees.Add(new PmtGuarantee
@@ -468,12 +480,16 @@ public class TurboBWave2ReportTests
         SeedRichData(db);
         var svc = new RptDLSDealLoanEUBankMarketSum01Service(db);
 
-        var res = await svc.SearchAsync(new RptDLSDealLoanEUBankMarketSum01SearchFilter { BankCode = "VCB" });
-        Assert.Equal(1, res.TotalCount);
+        var res = await svc.SearchAsync(new RptDLSDealLoanEUBankMarketSum01SearchFilter());
+        Assert.Equal(1, res.TotalCount); // Chỉ đếm giao dịch vay NH VCB; không gom tiền mặt vào nhóm CASH
+        Assert.Equal("VCB", res.Items[0].BankCode);
         Assert.Equal(1, res.Items[0].Qty);
+        Assert.Equal(1, res.Items[0].QtyAll);
+        Assert.Equal(100m, res.Items[0].BankPercent);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptDLSDealLoanEUBankMarketSum01SearchFilter()));
         Assert.Contains("VCB", csv);
+        Assert.DoesNotContain("CASH", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptDLSDealLoanEUBankMarketSum01SearchFilter
         { DealDateFrom = DateTime.Today, DealDateTo = DateTime.Today.AddDays(-1) }));
@@ -551,12 +567,16 @@ public class TurboBWave2ReportTests
         SeedRichData(db);
         var svc = new RptEstimateDeliveryPlanService(db);
 
-        var res = await svc.SearchAsync(new RptEstimateDeliveryPlanSearchFilter { DealerCode = "DL01", SOCode = "SO-W2" });
+        var res = await svc.SearchAsync(new RptEstimateDeliveryPlanSearchFilter { DealerCode = "DL02", SOCode = "SO-W2" });
         Assert.Equal(1, res.TotalCount);
         Assert.Equal(1, res.Items[0].QTYMAP);
 
+        // Xe đã duyệt giao (Approved) ở DL01 phải bị loại khỏi kế hoạch dự kiến giao
+        var approvedExcluded = await svc.SearchAsync(new RptEstimateDeliveryPlanSearchFilter { DealerCode = "DL01" });
+        Assert.Equal(0, approvedExcluded.TotalCount);
+
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptEstimateDeliveryPlanSearchFilter()));
-        Assert.Contains("BN7I-CKD", csv);
+        Assert.Contains("NX4E-CKD", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptEstimateDeliveryPlanSearchFilter
         { DateFrom = DateTime.Today, DateTo = DateTime.Today.AddDays(-1) }));
@@ -639,8 +659,14 @@ public class TurboBWave2ReportTests
         Assert.Equal(1, res.Items[0].TOTALQTYSMWORKING);
         Assert.Equal(1, res.Items[0].TOTALQTYSMNOWORKING);
 
+        var areaRes = await svc.SearchAsync(new RptHRSalesManSearchFilter { ReportMode = "Area", AreaCode = "MB" });
+        Assert.Equal(1, areaRes.TotalCount);
+        Assert.Equal("MB", areaRes.Items[0].AREACODE);
+        Assert.Equal("", areaRes.Items[0].DEALERCODE);
+        Assert.Equal(1, areaRes.Items[0].TOTALQTYSMWORKING);
+
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptHRSalesManSearchFilter { ReportMode = "Area" }));
-        Assert.Contains("DL01", csv);
+        Assert.Contains("MB", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptHRSalesManSearchFilter
         { HRMonthFrom = "2026-12", HRMonthTo = "2026-01" }));
@@ -673,11 +699,51 @@ public class TurboBWave2ReportTests
     {
         var (conn, db, _) = NewEnv(); await using var _ = conn; await using var __ = db;
         SeedRichData(db);
+        var today = DateTime.Today;
+        db.CtPackingLists.AddRange(
+            new CtPackingList { PackingListNo = "PL-W2-ARR", LCNo = "LC-W2-1", ContractNo = "HDN-W2", ShippingDateStart = today, ShippingDateEnd = today, PLType = CtPackingListConst.PLType.HMC, PLStatus = CtPackingListConst.PLStatus.Finished },
+            new CtPackingList { PackingListNo = "PL-W2-SHIP", LCNo = "LC-W2-2", ContractNo = "HDN-W2", ShippingDateStart = today, ShippingDateEnd = today.AddMonths(1), PLType = CtPackingListConst.PLType.HMC, PLStatus = CtPackingListConst.PLStatus.Approved });
+        db.CarVins.AddRange(
+            new CarVin { VIN = "KMHW2000000000010", ModelCode = "QX1-CBU", SpecCode = "QX1-STD", ActualSpec = "QX1-STD", ColorCode = "W2", PackingListNo = "PL-W2-ARR", StoreDate = today.AddDays(-2) },
+            new CarVin { VIN = "KMHW2000000000011", ModelCode = "QX1-CBU", SpecCode = "QX1-STD", ActualSpec = "QX1-STD", ColorCode = "W2", PackingListNo = "PL-W2-SHIP" });
+        db.OrdPerformanceInvoices.Add(new OrdPerformanceInvoice
+        {
+            RefNo = "PI-W2-01", ProductionMonth = today.ToString("yyyy-MM"), OrderMonth = today.ToString("yyyy-MM"),
+            Details = [new OrdPerformanceInvoiceDetail { RefNo = "PI-W2-01", LCTemp = "LCT-1", ModelCode = "QX1-CBU", SpecCode = "QX1-STD", ColorCode = "W2", WorkOrderNo = "WO-1", PortCode = "HP", PlantCode = "HMC", Quantity = 3, ProductionMonth = today.ToString("yyyy-MM") }]
+        });
+        db.CarCars.Add(new CarCar
+        {
+            CarId = "CAR-W2-UNSOLD", DealerCode = "DL01", SOCode = "SO-W2-001", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", ColorCode = "PW6",
+            VIN = "KMHW2000000000012", FlagMapVIN = CarVinConst.Flag.Active, FlagActive = CarVinConst.Flag.Active, DeliveryStatus = CarCarConst.Stage.Approved, ApprovedDate = today.AddDays(-1)
+        });
+        db.SaveChanges();
+
         var svc = new RptMasterService(db);
 
-        var res = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "BanLe", ModelCode = "BN7I-CKD" });
-        Assert.Equal(1, res.TotalCount);
-        Assert.Equal(1, res.Items[0].Total);
+        var banLe = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "BanLe", ModelCode = "BN7I-CKD" });
+        Assert.Equal(1, banLe.TotalCount);
+        Assert.Equal(1, banLe.Items[0].Total);
+
+        var nhapHang = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "NhapHang", ModelCode = "QX1-CBU" });
+        Assert.Equal(1, nhapHang.TotalCount);
+        Assert.Equal(1, nhapHang.Items[0].Total);
+
+        var shipping = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "Shipping", ModelCode = "QX1-CBU" });
+        Assert.Equal(1, shipping.TotalCount);
+        Assert.Equal(1, shipping.Items[0].Total);
+
+        var sanXuat = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "SanXuat", ModelCode = "QX1-CBU" });
+        Assert.Equal(1, sanXuat.TotalCount);
+        Assert.True(sanXuat.Items[0].Total >= 1);
+
+        var tonKhoHtc = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "TonKhoHTC", ModelCode = "BN7I-CKD" });
+        Assert.Equal(0, tonKhoHtc.TotalCount); // KMHW2000000000001 đã xuất LXX + bán lẻ
+        var tonKhoHtc2 = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "TonKhoHTC", ModelCode = "NX4E-CKD" });
+        Assert.Equal(1, tonKhoHtc2.TotalCount); // KMHW2000000000002 chưa xuất
+
+        var tonKhoDl = await svc.SearchAsync(new RptMasterSearchFilter { ReportSection = "TonKhoDaiLy", ModelCode = "BN7I-CKD" });
+        Assert.Equal(1, tonKhoDl.TotalCount);
+        Assert.Equal(1, tonKhoDl.Items[0].Total); // Chỉ CAR-W2-UNSOLD, loại CAR-W2-01 đã bán lẻ
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptMasterSearchFilter { ReportSection = "DatHang" }));
         Assert.Contains("BN7I-CKD", csv);
@@ -693,11 +759,38 @@ public class TurboBWave2ReportTests
     {
         var (conn, db, _) = NewEnv(); await using var _ = conn; await using var __ = db;
         SeedRichData(db);
+        db.CarVins.Add(new CarVin
+        {
+            VIN = "KMHW2000000000014", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", ActualSpec = "BN7I-STD-01", ColorCode = "PW6",
+            StoreDate = DateTime.Today.AddDays(-2)
+        });
+        db.CarCars.AddRange(
+            new CarCar
+            {
+                CarId = "CAR-W2-DLR", DealerCode = "DL01", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", ColorCode = "PW6",
+                VIN = "KMHW2000000000015", FlagActive = CarVinConst.Flag.Active, DeliveryStatus = CarCarConst.Stage.Approved, ApprovedDate = DateTime.Today.AddDays(-1)
+            },
+            new CarCar
+            {
+                CarId = "CAR-W2-HTC", DealerCode = "DL01", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", ColorCode = "PW6",
+                VIN = "KMHW2000000000014", FlagActive = CarVinConst.Flag.Active, DeliveryStatus = CarCarConst.Stage.Pending
+            });
+        db.SaveChanges();
         var svc = new RptMasterDataService(db);
 
         var res = await svc.SearchAsync(new RptMasterDataSearchFilter { DealerCode = "DL01", RptType = "BANLE" });
         Assert.Equal(1, res.TotalCount);
         Assert.Equal(1m, res.Items[0].Qty);
+
+        var tkHtc = await svc.SearchAsync(new RptMasterDataSearchFilter { RptType = "TONKHOHTC", AreaCode = "MB" });
+        Assert.Contains(tkHtc.Items, x => x.RptType == "TONKHOHTC" && x.Qty >= 1);
+
+        var tkDlr = await svc.SearchAsync(new RptMasterDataSearchFilter { RptType = "TONKHODAILY", DealerCode = "DL01" });
+        Assert.Equal(1, tkDlr.TotalCount);
+        Assert.Equal(1m, tkDlr.Items[0].Qty);
+
+        var tkAll = await svc.SearchAsync(new RptMasterDataSearchFilter { RptType = "TONKHOHTCDAILY" });
+        Assert.Contains(tkAll.Items, x => x.RptType == "TONKHOHTCDAILY" && x.Qty >= 1);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptMasterDataSearchFilter()));
         Assert.Contains("DATHANG", csv);
@@ -713,12 +806,26 @@ public class TurboBWave2ReportTests
     {
         var (conn, db, tenant) = NewEnv(); await using var _ = conn; await using var __ = db;
         SeedRichData(db);
+        // Thêm 1 xe tồn kho đại lý chưa bán lẻ để kiểm chứng trừ xe đã bán lẻ (CAR-W2-01 bị loại, CAR-W2-UNSOLD được giữ)
+        db.CarCars.Add(new CarCar
+        {
+            CarId = "CAR-W2-UNSOLD", DealerCode = "DL01", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", ColorCode = "PW6",
+            VIN = "KMHW2000000000016", FlagActive = CarVinConst.Flag.Active, DeliveryStatus = CarCarConst.Stage.Approved, ApprovedDate = DateTime.Today.AddDays(-1)
+        });
+        db.SaveChanges();
         var svc = new RptMatchInvDealerAndContractService(db);
 
         var res = await svc.SearchAsync(new RptMatchInvDealerAndContractSearchFilter { DealerCode = "DL01", ModelCode = "BN7I-CKD" });
         Assert.Equal(1, res.TotalCount);
-        Assert.Equal(1, res.Items[0].InStock);
+        Assert.Equal(1, res.Items[0].InStock); // Chỉ CAR-W2-UNSOLD (loại CAR-W2-01 đã bán lẻ)
         Assert.Equal(2, res.Items[0].Stock1530); // 4 - 1 - 1 = 2 aged 20 days
+
+        // Tắt cờ InStockFlag & Stock1530Flag -> InStock = 0, Stock1530 = 0
+        var flagOff = await svc.SearchAsync(new RptMatchInvDealerAndContractSearchFilter
+        { DealerCode = "DL01", ModelCode = "BN7I-CKD", InStockFlag = "0", Stock1530Flag = "0" });
+        Assert.Equal(0, flagOff.Items[0].InStock);
+        Assert.Equal(0, flagOff.Items[0].Stock1530);
+        Assert.Equal(0, flagOff.Items[0].QtyMatchDlCtr);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptMatchInvDealerAndContractSearchFilter()));
         Assert.Contains("DL01", csv);

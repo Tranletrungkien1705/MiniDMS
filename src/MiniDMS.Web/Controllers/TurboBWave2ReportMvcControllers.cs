@@ -123,7 +123,10 @@ public class RptEstimateDeliveryPlanController(IRptEstimateDeliveryPlanService s
 {
     [HttpGet]
     public Task<IActionResult> Index([FromQuery] RptEstimateDeliveryPlanSearchFilter filter)
-        => RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    {
+        filter.DateFrom ??= DateTime.Today.AddYears(-1);
+        return RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    }
 
     [HttpGet]
     public Task<IActionResult> ExportCsv([FromQuery] RptEstimateDeliveryPlanSearchFilter filter)
