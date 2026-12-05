@@ -4,6 +4,14 @@
 @{
     ViewData["Title"] = "Cập nhật giá xe (CarUpdPrice)";
     var f = ViewBag.Filter as CarUpdPriceSearchFilter ?? new CarUpdPriceSearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["CarId"] = f.CarId, ["DealerCode"] = f.DealerCode, ["ModelCode"] = f.ModelCode, ["SOCode"] = f.SOCode,
+        ["VIN"] = f.VIN, ["DlrCtrNo"] = f.DlrCtrNo, ["CancelStatus"] = f.CancelStatus, ["FlagActive"] = f.FlagActive,
+        ["PaymentStatus"] = f.PaymentStatus,
+        ["ApprovedDateFrom"] = f.ApprovedDateFrom?.ToString("yyyy-MM-dd"),
+        ["ApprovedDateTo"] = f.ApprovedDateTo?.ToString("yyyy-MM-dd")
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -12,15 +20,22 @@
     </div>
     <div class="d-flex gap-2">
         <a asp-action="ExportTemplate" class="btn btn-outline-secondary btn-sm">Mẫu Excel</a>
-        <a asp-action="Export" asp-route-CarId="@f.CarId" asp-route-DealerCode="@f.DealerCode" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
     </div>
 </div>
 <form method="get" class="card shadow-sm mb-3">
     <div class="card-body row g-2">
-        <div class="col-md-3"><label class="form-label small mb-1">CarId</label><input name="CarId" value="@f.CarId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">CarId (IN)</label><input name="CarId" value="@f.CarId" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Model</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái TT</label><input name="PaymentStatus" value="@f.PaymentStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số ĐH (LIKE)</label><input name="SOCode" value="@f.SOCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">HĐĐL (LIKE)</label><input name="DlrCtrNo" value="@f.DlrCtrNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Trạng thái TT</label><input name="PaymentStatus" value="@f.PaymentStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TT Hủy (IN)</label><input name="CancelStatus" value="@f.CancelStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">FlagActive (IN)</label><input name="FlagActive" value="@f.FlagActive" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày duyệt từ</label><input name="ApprovedDateFrom" value="@f.ApprovedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày duyệt đến</label><input name="ApprovedDateTo" value="@f.ApprovedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>
@@ -71,4 +86,8 @@
             </tbody>
         </table>
     </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
 </div>

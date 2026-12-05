@@ -54,8 +54,8 @@ public class CarInvoiceListService(AppDbContext db) : ICarInvoiceListService
 
         if (!string.IsNullOrWhiteSpace(f.InvoiceListCode))
         {
-            var k = f.InvoiceListCode.Trim();
-            q = q.Where(x => x.InvoiceListCode == k);
+            var pat = $"%{f.InvoiceListCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.InvoiceListCode, pat));
         }
         if (f.CreatedDateFrom.HasValue)
             q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
@@ -63,18 +63,18 @@ public class CarInvoiceListService(AppDbContext db) : ICarInvoiceListService
             q = q.Where(x => x.CreatedDate <= f.CreatedDateTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == k));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var k = f.VIN.Trim();
-            q = q.Where(x => x.Details.Any(d => d.VIN == k));
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.VIN != null && EF.Functions.Like(d.VIN, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.InvoiceNo))
         {
-            var k = f.InvoiceNo.Trim();
-            q = q.Where(x => x.Details.Any(d => d.InvoiceNo == k));
+            var pat = $"%{f.InvoiceNo.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.InvoiceNo, pat)));
         }
 
         var total = await q.CountAsync();

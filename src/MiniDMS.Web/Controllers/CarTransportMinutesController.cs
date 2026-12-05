@@ -84,6 +84,14 @@ public class CarTransportMinutesController(ICarTransportMinutesService service) 
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> HtcApprSpecial(int id, string transportMinutesNo)
+    {
+        try { await service.HTCApprSpecialHQAsync(transportMinutesNo, CurrentUser); TempData["Success"] = $"HTC đã duyệt đặc biệt BBBG {transportMinutesNo}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> HtcCancel(int id, string transportMinutesNo)
     {
         try { await service.HTCCancelHQAsync(transportMinutesNo, CurrentUser); TempData["Success"] = $"HTC đã hủy BBBG {transportMinutesNo}."; }

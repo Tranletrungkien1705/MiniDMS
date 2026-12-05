@@ -10,6 +10,14 @@ public class CarVinProfileSearchFilter
 {
     public string? VIN { get; set; }
     public string? DeclarationNo { get; set; }
+    public string? CarId { get; set; }
+    public string? DealerCode { get; set; }
+    public DateTime? MortageEndDateFrom { get; set; }
+    public DateTime? MortageEndDateTo { get; set; }
+    public DateTime? PGDDateStartFrom { get; set; }
+    public DateTime? PGDDateStartTo { get; set; }
+    public string? DateStartStatus { get; set; }
+    public string? GuaranteeStatus { get; set; }
     public string? FlagMortageEndDate { get; set; }
     public string? FlagInvoiceNoFactory { get; set; }
     public string? FlagDocReq { get; set; }
@@ -102,13 +110,48 @@ public class CarVinProfileService(AppDbContext db) : ICarVinProfileService
         var q = db.CarVins.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var k = f.VIN.Trim();
-            q = q.Where(x => x.VIN == k);
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.VIN, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.DeclarationNo))
         {
-            var k = f.DeclarationNo.Trim();
-            q = q.Where(x => x.DeclarationNo == k);
+            var pat = $"%{f.DeclarationNo.Trim()}%";
+            q = q.Where(x => x.DeclarationNo != null && EF.Functions.Like(x.DeclarationNo, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.CarId))
+        {
+            var pat = $"%{f.CarId.Trim()}%";
+            var vins = await db.CarCars.AsNoTracking().Where(c => EF.Functions.Like(c.CarId, pat) && c.VIN != null).Select(c => c.VIN!).ToListAsync();
+            q = q.Where(x => vins.Contains(x.VIN));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DealerCode))
+        {
+            var k = f.DealerCode.Trim();
+            var vins = await db.CarCars.AsNoTracking().Where(c => c.DealerCode == k && c.VIN != null).Select(c => c.VIN!).ToListAsync();
+            q = q.Where(x => vins.Contains(x.VIN));
+        }
+        if (f.MortageEndDateFrom.HasValue)
+            q = q.Where(x => x.MortageEndDate.HasValue && x.MortageEndDate.Value >= f.MortageEndDateFrom.Value.Date);
+        if (f.MortageEndDateTo.HasValue)
+            q = q.Where(x => x.MortageEndDate.HasValue && x.MortageEndDate.Value <= f.MortageEndDateTo.Value.Date.AddDays(1).AddTicks(-1));
+        if (f.PGDDateStartFrom.HasValue || f.PGDDateStartTo.HasValue || !string.IsNullOrWhiteSpace(f.DateStartStatus) || !string.IsNullOrWhiteSpace(f.GuaranteeStatus))
+        {
+            var gq = from gd in db.PmtGuaranteeDetails.AsNoTracking()
+                     join g in db.PmtGuarantees.AsNoTracking() on gd.GuaranteeNo equals g.GuaranteeNo
+                     join c in db.CarCars.AsNoTracking() on gd.CarId equals c.CarId
+                     where c.VIN != null
+                     select new { c.VIN, gd.DateStart, gd.GuaranteeDetailStatus, g.GuaranteeStatus };
+            if (f.PGDDateStartFrom.HasValue) gq = gq.Where(x => x.DateStart.HasValue && x.DateStart.Value >= f.PGDDateStartFrom.Value.Date);
+            if (f.PGDDateStartTo.HasValue) gq = gq.Where(x => x.DateStart.HasValue && x.DateStart.Value <= f.PGDDateStartTo.Value.Date.AddDays(1).AddTicks(-1));
+            if (f.DateStartStatus == "1") gq = gq.Where(x => x.DateStart != null);
+            else if (f.DateStartStatus == "0") gq = gq.Where(x => x.DateStart == null);
+            if (!string.IsNullOrWhiteSpace(f.GuaranteeStatus))
+            {
+                var gs = f.GuaranteeStatus.Trim();
+                gq = gq.Where(x => x.GuaranteeStatus == gs);
+            }
+            var vins = await gq.Select(x => x.VIN!).Distinct().ToListAsync();
+            q = q.Where(x => vins.Contains(x.VIN));
         }
         if (f.FlagMortageEndDate == "1")
             q = q.Where(x => x.MortageEndDate != null);
@@ -314,7 +357,7 @@ public class CarVinProfileService(AppDbContext db) : ICarVinProfileService
             throw new CarDomainException("ErridNDMSSales.CarVINProfile_UpdateDateStartHQ_InvalidFlagDtlDiscount", "FlagDtlDiscount phải là '0' hoặc '1'.");
 
         var dtl = await db.PmtGuaranteeDetails.FirstOrDefaultAsync(x => x.GuaranteeNo == grtNo && x.CarId == carId)
-            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PmtGuaranteeDetailNotFound", $"Không tìm thấy chi tiết bảo lãnh '{grtNo} / {carId}'.", 404);
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailNotFound", $"Không tìm thấy chi tiết bảo lãnh '{grtNo} / {carId}'.", 404);
 
         dtl.GuaranteeValue = req.GuaranteeValueNew.Value;
         dtl.DateExpired = req.DateExpired.Value.Date;

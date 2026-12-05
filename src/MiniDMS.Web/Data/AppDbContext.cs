@@ -87,6 +87,22 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<CarTransportMinutesDetail> CarTransportMinutesDetails => Set<CarTransportMinutesDetail>();
     public DbSet<ConfigMapVinCarCarInput> ConfigMapVinCarCarInputs => Set<ConfigMapVinCarCarInput>();
     public DbSet<ConfigMapVinCarCarInputDtl> ConfigMapVinCarCarInputDtls => Set<ConfigMapVinCarCarInputDtl>();
+    // Wave 9: 8 cụm nghiệp vụ mới (Pmt_GrtClaim, Pmt_GrtClaimExt, Req_PaymentDiscount, Sto_CarRetrieve, Sto_CBReq, Sto_StorageRearrange, Dlr_DriveTest, Dlr_PDIRequest)
+    public DbSet<PmtGrtClaim> PmtGrtClaims => Set<PmtGrtClaim>();
+    public DbSet<PmtGrtClaimDetail> PmtGrtClaimDetails => Set<PmtGrtClaimDetail>();
+    public DbSet<PmtGrtClaimExt> PmtGrtClaimExts => Set<PmtGrtClaimExt>();
+    public DbSet<PmtGrtClaimExtDtl> PmtGrtClaimExtDtls => Set<PmtGrtClaimExtDtl>();
+    public DbSet<ReqPaymentDiscount> ReqPaymentDiscounts => Set<ReqPaymentDiscount>();
+    public DbSet<ReqPaymentDiscountDtl> ReqPaymentDiscountDtls => Set<ReqPaymentDiscountDtl>();
+    public DbSet<StoCarRetrieve> StoCarRetrieves => Set<StoCarRetrieve>();
+    public DbSet<StoCarRetrieveDetail> StoCarRetrieveDetails => Set<StoCarRetrieveDetail>();
+    public DbSet<StoCBReq> StoCBReqs => Set<StoCBReq>();
+    public DbSet<StoCBReqDetail> StoCBReqDetails => Set<StoCBReqDetail>();
+    public DbSet<StoStorageRearrange> StoStorageRearranges => Set<StoStorageRearrange>();
+    public DbSet<StoStorageRearrangeDetail> StoStorageRearrangeDetails => Set<StoStorageRearrangeDetail>();
+    public DbSet<DlrDriveTest> DlrDriveTests => Set<DlrDriveTest>();
+    public DbSet<DlrPDIRequest> DlrPDIRequests => Set<DlrPDIRequest>();
+    public DbSet<DlrPDIRequestDtl> DlrPDIRequestDtls => Set<DlrPDIRequestDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -744,6 +760,147 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(x => new { x.OrgId, x.CfgATMVIpCode, x.ModelCode, x.DCPType }).IsUnique();
             e.Property(x => x.ValPmtDepositPercentFrom).HasPrecision(18, 2);
             e.Property(x => x.ValPmtDepositPercentTo).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // Wave 9 Entities
+        b.Entity<PmtGrtClaim>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GrtClaimNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.SignStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.PmtGrtClaimId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGrtClaimDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GrtClaimNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.GuaranteeValue).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGrtClaimExt>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GrtClaimExtNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.GrtClaimExtStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.PmtGrtClaimExtId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PmtGrtClaimExtDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GrtClaimExtNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.Grt_Percent).HasPrecision(18, 2);
+            e.Property(x => x.PGD_GuaranteeValue).HasPrecision(18, 2);
+            e.Property(x => x.PMGD_GuaranteeValueOrg).HasPrecision(18, 2);
+            e.Property(x => x.CC_UnitPriceActual).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<ReqPaymentDiscount>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PaymentDiscountNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.PmtDctStatus });
+            e.Property(x => x.SUMTotalDiscountPrice).HasPrecision(18, 2);
+            e.Property(x => x.DiscountPercent).HasPrecision(18, 4);
+            e.Property(x => x.PenaltyPercent).HasPrecision(18, 4);
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.ReqPaymentDiscountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<ReqPaymentDiscountDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PaymentDiscountNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.UnitPriceActual).HasPrecision(18, 2);
+            e.Property(x => x.PGD_GuaranteeValue).HasPrecision(18, 2);
+            e.Property(x => x.AmountPhase1).HasPrecision(18, 2);
+            e.Property(x => x.DiscountPercentPhase1).HasPrecision(18, 4);
+            e.Property(x => x.DiscountPricePhase1).HasPrecision(18, 2);
+            e.Property(x => x.AmountPhase2).HasPrecision(18, 2);
+            e.Property(x => x.DiscountPercentPhase2).HasPrecision(18, 4);
+            e.Property(x => x.DiscountPricePhase2).HasPrecision(18, 2);
+            e.Property(x => x.AmountPhase3).HasPrecision(18, 2);
+            e.Property(x => x.DiscountPercentPhase3).HasPrecision(18, 4);
+            e.Property(x => x.DiscountPricePhase3).HasPrecision(18, 2);
+            e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.Property(x => x.TotalDiscountPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoCarRetrieve>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RetrieveOrderNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.RetrieveStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.StoCarRetrieveId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoCarRetrieveDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RetrieveOrderNo, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VIN });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoCBReq>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CBReqNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CBReqStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.StoCBReqId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoCBReqDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CBReqNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.StorageCodeTo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoStorageRearrange>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageRearrangeNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.RearrangeStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.StoStorageRearrangeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<StoStorageRearrangeDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageRearrangeNo, x.VIN }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrDriveTest>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DriveTestCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.DriverTestStatus });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrPDIRequest>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DlrPDIReqNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.DlrPDIReqStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.DlrPDIRequestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrPDIRequestDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DlrPDIReqNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CtrCarId });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

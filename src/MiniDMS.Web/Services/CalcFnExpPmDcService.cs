@@ -16,6 +16,9 @@ public class CalcFnExpPmDcSearchFilter
     public string? VIN { get; set; }
     public string? FlagEarlyCancel { get; set; }
     public string? FlagisHTC { get; set; }
+    public string? DlrSignStatus { get; set; }
+    public string? HTCSignStatus { get; set; }
+    public string? FnExpStatus { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -81,8 +84,8 @@ public class CalcFnExpPmDcService(AppDbContext db) : ICalcFnExpPmDcService
             q = q.Where(x => x.CreateDTime <= f.CreateDTimeTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.CaNo))
         {
-            var k = f.CaNo.Trim();
-            q = q.Where(x => x.CaNo == k);
+            var pat = $"%{f.CaNo.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.CaNo, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
@@ -94,15 +97,30 @@ public class CalcFnExpPmDcService(AppDbContext db) : ICalcFnExpPmDcService
             var flag = f.FlagisHTC.Trim() switch { "HTC" => "1", "HTV" => "2", var v => v };
             q = q.Where(x => x.FlagisHTC == flag);
         }
+        if (!string.IsNullOrWhiteSpace(f.DlrSignStatus))
+        {
+            var k = f.DlrSignStatus.Trim();
+            q = q.Where(x => x.DlrSignStatus == k);
+        }
+        if (!string.IsNullOrWhiteSpace(f.HTCSignStatus))
+        {
+            var k = f.HTCSignStatus.Trim();
+            q = q.Where(x => x.HTCSignStatus == k);
+        }
+        if (!string.IsNullOrWhiteSpace(f.FnExpStatus))
+        {
+            var k = f.FnExpStatus.Trim();
+            q = q.Where(x => x.FnExpStatus == k);
+        }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == k));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var k = f.VIN.Trim();
-            q = q.Where(x => x.Details.Any(d => d.VIN == k));
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.VIN != null && EF.Functions.Like(d.VIN, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.FlagEarlyCancel))
         {

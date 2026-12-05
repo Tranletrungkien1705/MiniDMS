@@ -213,6 +213,38 @@
                href="/ConfigMapVinCarCarInput">
                 <i class="bi bi-sliders"></i> Cấu hình MapVIN
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtGrtClaim" ? "active" : "")"
+               href="/PmtGrtClaim">
+                <i class="bi bi-file-earmark-check"></i> Đòi TT Bảo lãnh
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PmtGrtClaimExt" ? "active" : "")"
+               href="/PmtGrtClaimExt">
+                <i class="bi bi-calendar-plus"></i> Gia hạn Bảo lãnh
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ReqPaymentDiscount" ? "active" : "")"
+               href="/ReqPaymentDiscount">
+                <i class="bi bi-cash-coin"></i> ĐN Chiết khấu BL
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoCarRetrieve" ? "active" : "")"
+               href="/StoCarRetrieve">
+                <i class="bi bi-arrow-return-left"></i> Thu hồi xe (Retrieve)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoCBReq" ? "active" : "")"
+               href="/StoCBReq">
+                <i class="bi bi-box-seam"></i> YC Đóng thùng (CB)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoStorageRearrange" ? "active" : "")"
+               href="/StoStorageRearrange">
+                <i class="bi bi-arrow-left-right"></i> Điều chuyển kho
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrDriveTest" ? "active" : "")"
+               href="/DlrDriveTest">
+                <i class="bi bi-car-front-fill"></i> Hồ sơ Lái thử
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrPDIRequest" ? "active" : "")"
+               href="/DlrPDIRequest">
+                <i class="bi bi-tools"></i> Yêu cầu PDI
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

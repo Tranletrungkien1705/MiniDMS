@@ -12,7 +12,13 @@ public class CarUpdPriceSearchFilter
     public string? DealerCode { get; set; }
     public string? ModelCode { get; set; }
     public string? SOCode { get; set; }
+    public string? VIN { get; set; }
+    public string? DlrCtrNo { get; set; }
+    public string? CancelStatus { get; set; }
+    public string? FlagActive { get; set; }
     public string? PaymentStatus { get; set; }
+    public DateTime? ApprovedDateFrom { get; set; }
+    public DateTime? ApprovedDateTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -39,11 +45,20 @@ public class CarUpdPriceService(AppDbContext db) : ICarUpdPriceService
 
     public async Task<PagedResult<CarCar>> SearchAsync(CarUpdPriceSearchFilter f)
     {
-        var q = db.CarCars.AsNoTracking().Where(x => x.FlagActive == CarVinConst.Flag.Active);
+        var q = db.CarCars.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(f.FlagActive))
+        {
+            var flags = f.FlagActive.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (flags.Length > 0) q = q.Where(x => flags.Contains(x.FlagActive));
+        }
+        else
+        {
+            q = q.Where(x => x.FlagActive == CarVinConst.Flag.Active);
+        }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.CarId == k);
+            var ids = f.CarId.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (ids.Length > 0) q = q.Where(x => ids.Contains(x.CarId));
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
@@ -57,14 +72,33 @@ public class CarUpdPriceService(AppDbContext db) : ICarUpdPriceService
         }
         if (!string.IsNullOrWhiteSpace(f.SOCode))
         {
-            var k = f.SOCode.Trim();
-            q = q.Where(x => x.SOCode == k);
+            var pat = $"%{f.SOCode.Trim()}%";
+            q = q.Where(x => x.SOCode != null && EF.Functions.Like(x.SOCode, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.VIN))
+        {
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => x.VIN != null && EF.Functions.Like(x.VIN, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DlrCtrNo))
+        {
+            var pat = $"%{f.DlrCtrNo.Trim()}%";
+            q = q.Where(x => x.DlrCtrNo != null && EF.Functions.Like(x.DlrCtrNo, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(f.CancelStatus))
+        {
+            var cs = f.CancelStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (cs.Length > 0) q = q.Where(x => cs.Contains(x.FlagActive));
         }
         if (!string.IsNullOrWhiteSpace(f.PaymentStatus))
         {
             var k = f.PaymentStatus.Trim();
             q = q.Where(x => x.PaymentStatus == k);
         }
+        if (f.ApprovedDateFrom.HasValue)
+            q = q.Where(x => x.ApprovedDate.HasValue && x.ApprovedDate.Value >= f.ApprovedDateFrom.Value.Date);
+        if (f.ApprovedDateTo.HasValue)
+            q = q.Where(x => x.ApprovedDate.HasValue && x.ApprovedDate.Value <= f.ApprovedDateTo.Value.Date.AddDays(1).AddTicks(-1));
 
         var total = await q.CountAsync();
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
@@ -151,8 +185,19 @@ public class CarUpdPriceService(AppDbContext db) : ICarUpdPriceService
         }
 
         var updated = new List<CarCar>();
-        foreach (var item in items)
-            updated.Add(await UpdatePriceHQAsync(item, false, user));
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            foreach (var item in items)
+                updated.Add(await UpdatePriceHQAsync(item, false, user));
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
         return updated;
     }
 

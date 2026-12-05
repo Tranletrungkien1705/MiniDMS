@@ -1,0 +1,27 @@
+@using MiniDMS.Services
+@model DlrDriveTestUpdateReq
+@{
+    ViewData["Title"] = $"Sửa Hồ sơ lái thử {ViewBag.DriveTestCode}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa Hồ sơ lái thử <span class="font-monospace">@ViewBag.DriveTestCode</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrDriveTestController.cs — Dlr_DriveTest</small></h1>
+<form asp-action="Edit" asp-route-id="@ViewBag.DriveTestId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-3"><label class="form-label small">Model</label><input asp-for="ModelCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Biển số</label><input asp-for="DrvTestPlateNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Họ tên KH</label><input asp-for="FullName" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">GPLX</label><input asp-for="DriverLicenseNo" class="form-control form-control-sm font-monospace" /></div>
+            <div class="col-md-3"><label class="form-label small">Điện thoại</label><input asp-for="PhoneNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Ngày lái thử</label><input name="DriveDTime" value="@Model.DriveDTime?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-3">
+                <label class="form-label small d-block">Hoạt động</label>
+                <input type="checkbox" name="FlagActive" value="1" checked="@(Model.FlagActive == "1")" />
+                <input type="hidden" name="FlagActive" value="0" />
+                <span class="small">FlagActive</span>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.DriveTestId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

@@ -21,6 +21,7 @@
         @if (Model.DLTransportMinutesStatus == "A" && Model.HTCTransportMinutesStatus == "A1" && Model.TransportMinutesStatus == "P")
         {
             <form asp-action="Approve2HQ" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportMinutesNo" value="@Model.TransportMinutesNo" /><button class="btn btn-success btn-sm">HTC Ký C2</button></form>
+            <form asp-action="HtcApprSpecial" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transportMinutesNo" value="@Model.TransportMinutesNo" /><button class="btn btn-outline-success btn-sm">HTC Duyệt ĐB</button></form>
         }
         @if (Model.DLTransportMinutesStatus == "A" && (Model.HTCTransportMinutesStatus == "P" || Model.HTCTransportMinutesStatus == "A1") && Model.TransportMinutesStatus == "P")
         {

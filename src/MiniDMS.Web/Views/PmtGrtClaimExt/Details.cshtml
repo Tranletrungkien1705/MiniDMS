@@ -1,0 +1,45 @@
+@using MiniDMS.Models.Entities
+@model PmtGrtClaimExt
+@{
+    ViewData["Title"] = $"CV Gia hạn {Model.GrtClaimExtNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">CV Gia hạn BL <span class="font-monospace">@Model.GrtClaimExtNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 PmtGrtClaimExtController.cs — Pmt_GrtClaimExt</small></h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · Số ngày ĐN: @Model.NumberOfGuaranteeExt · Trạng thái: @PmtGrtClaimExtConst.Status.Get(Model.GrtClaimExtStatus)</small>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        @if (Model.GrtClaimExtStatus == "P")
+        {
+            <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="grtClaimExtNo" value="@Model.GrtClaimExtNo" /><button class="btn btn-primary btn-sm">Duyệt &amp; Ký (A)</button></form>
+            <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="grtClaimExtNo" value="@Model.GrtClaimExtNo" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+        }
+        @if (Model.GrtClaimExtStatus == "A")
+        {
+            <form asp-action="Cancel" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="grtClaimExtNo" value="@Model.GrtClaimExtNo" /><button class="btn btn-danger btn-sm">Hủy CV (C)</button></form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Chi tiết xe gia hạn (@Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>CarId</th><th>VIN</th><th>Số BL</th><th>NH BL</th><th class="text-end">Giá trị BL</th><th>Ngày hết hạn</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small">@d.CarId</td>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="font-monospace small">@d.GuaranteeNo</td>
+                        <td class="small">@d.GrtBankCode</td>
+                        <td class="small text-end font-monospace">@d.PGD_GuaranteeValue.ToString("N0")</td>
+                        <td class="small">@(d.GRTDateExpired?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td class="small"><span class="badge bg-info text-dark">@PmtGrtClaimExtConst.Status.Get(d.GrtClaimExtStatusDtl)</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

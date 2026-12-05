@@ -27,7 +27,7 @@
     <div class="card-header fw-semibold">Danh sách xe (@Model.Details.Count)</div>
     <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>CarId</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái chi tiết</th></tr></thead>
+            <thead class="table-light"><tr><th>CarId</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái chi tiết</th><th class="text-center">Thao tác CT</th></tr></thead>
             <tbody>
                 @foreach (var d in Model.Details)
                 {
@@ -36,6 +36,16 @@
                         <td class="small">@d.EffDateStart.ToString("yyyy-MM-dd")</td>
                         <td class="small">@d.EffDateEnd.ToString("yyyy-MM-dd")</td>
                         <td class="small"><span class="badge bg-info text-dark">@CarTestCarConst.Status.Get(d.TestCarStatusDtl)</span></td>
+                        <td class="text-center">
+                            @if (d.TestCarStatusDtl == "A")
+                            {
+                                <form asp-action="RejectDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="testCarCode" value="@Model.TestCarCode" /><input type="hidden" name="carId" value="@d.CarId" /><button class="btn btn-outline-warning btn-sm">Từ chối CT</button></form>
+                            }
+                            @if (d.TestCarStatusDtl == "F")
+                            {
+                                <form asp-action="CancelDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="testCarCode" value="@Model.TestCarCode" /><input type="hidden" name="carId" value="@d.CarId" /><button class="btn btn-outline-danger btn-sm">Hủy lái thử</button></form>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

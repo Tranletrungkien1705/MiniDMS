@@ -66,6 +66,42 @@ public class CarVinProfileController(ICarVinProfileService service) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdCabin(CarVinProfileCabinItem item)
+    {
+        try
+        {
+            await service.UpdateMultiCabinHQAsync([item], CurrentUser);
+            TempData["Success"] = $"Đã cập nhật hồ sơ Cabin cho VIN {item.VIN}.";
+        }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Edit), new { vin = item.VIN });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdInvTransferred(CarVinProfileInvTransferredItem item)
+    {
+        try
+        {
+            await service.UpdMultiInvTransferredHQAsync([item], CurrentUser);
+            TempData["Success"] = $"Đã cập nhật HĐ chuyển giao cho VIN {item.VIN}.";
+        }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Edit), new { vin = item.VIN });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateDateStart(CarVinProfileDateStartReq req, string vin)
+    {
+        try
+        {
+            await service.UpdateDateStartHQAsync(req, CurrentUser);
+            TempData["Success"] = $"Đã cập nhật ngày hiệu lực bảo lãnh {req.GuaranteeNo} / {req.CarId}.";
+        }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Edit), new { vin });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdFlagDocReq(string vin, string flagDocReq = CarVinConst.Flag.Inactive)
     {
         try

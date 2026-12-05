@@ -128,6 +128,22 @@ public class CarTestCarController(ICarTestCarService service) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectDtl(int id, string testCarCode, string carId)
+    {
+        try { await service.RejectDtlHQAsync(testCarCode, [carId], CurrentUser); TempData["Success"] = $"Đã từ chối chi tiết xe {carId}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelDtl(int id, string testCarCode, string carId)
+    {
+        try { await service.CancelDtlHQAsync(testCarCode, [carId], CurrentUser); TempData["Success"] = $"Đã hủy xe lái thử {carId}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, string testCarCode)
     {
         try { await service.DeleteDLAsync(testCarCode, CurrentUser); TempData["Success"] = $"Đã xóa đề nghị {testCarCode}."; return RedirectToAction(nameof(Index)); }

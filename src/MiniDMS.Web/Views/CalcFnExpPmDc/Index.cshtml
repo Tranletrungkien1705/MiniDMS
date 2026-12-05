@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Bảng tính CPTC & CKTT";
     var f = ViewBag.Filter as CalcFnExpPmDcSearchFilter ?? new CalcFnExpPmDcSearchFilter();
+    var routeData = new Dictionary<string, string?> { ["CaNo"] = f.CaNo, ["DealerCode"] = f.DealerCode, ["CarId"] = f.CarId, ["VIN"] = f.VIN, ["FlagisHTC"] = f.FlagisHTC, ["DlrSignStatus"] = f.DlrSignStatus, ["HTCSignStatus"] = f.HTCSignStatus, ["FnExpStatus"] = f.FnExpStatus };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -11,7 +12,7 @@
         <small class="text-muted">Tổng @Model.TotalCount bảng tính · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Export" asp-route-CaNo="@f.CaNo" asp-route-DealerCode="@f.DealerCode" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+        <a asp-action="Export" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
         <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo bảng tính</a>
     </div>
 </div>
@@ -27,6 +28,27 @@
                 <option value="">-- Tất cả --</option>
                 <option value="1" selected="@(f.FlagisHTC == "1")">HTC (1)</option>
                 <option value="2" selected="@(f.FlagisHTC == "2")">HTV (2)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">ĐL Ký</label>
+            <select name="DlrSignStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in CalcFnExpPmDcConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.DlrSignStatus == kv.Key)">@kv.Value</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">HTC Ký</label>
+            <select name="HTCSignStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in CalcFnExpPmDcConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.HTCSignStatus == kv.Key)">@kv.Value</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái BT</label>
+            <select name="FnExpStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in CalcFnExpPmDcConst.FnExpStatus.Labels) { <option value="@kv.Key" selected="@(f.FnExpStatus == kv.Key)">@kv.Value</option> }
             </select>
         </div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
@@ -58,4 +80,8 @@
             </tbody>
         </table>
     </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
 </div>

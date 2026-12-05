@@ -217,6 +217,15 @@ public class Wave8Tests
             Assert.NotNull(loadedTcg);
             Assert.Equal("A2", loadedTcg!.DRTCGListStatus);
 
+            // Xóa hết chi tiết của master P -> tự xóa master rỗng (DocReq.cs:13657-13677)
+            await tcgSvc.CreateAsync(new CarDocReqTcgCreateReq
+            {
+                DRTCGListCode = "2606DRT88003",
+                Details = [new CarDocReqTcgDtlInput { VIN = "RLUGT41DBST880003", CarId = "CAR-W8-03", DealerCode = "VS058" }]
+            }, "dl");
+            await tcgSvc.DeleteDtlDLAsync([new CarDocReqTcgDtlKey { DRTCGListCode = "2606DRT88003", VIN = "RLUGT41DBST880003" }], "dl");
+            Assert.Null(await tcgSvc.GetByCodeAsync("2606DRT88003"));
+
             // 2. Car_InvoiceList
             var exEmptyInv = await Assert.ThrowsAsync<CarDomainException>(() => invSvc.CreateHQAsync(new CarInvoiceListCreateReq
             {
@@ -326,6 +335,27 @@ public class Wave8Tests
                 CheckTestCar = "1"
             }, true, "sales");
             Assert.Equal(525_000_000m, updatedCar.UnitPriceActual);
+
+            // ImportBatchHQAsync rollback toàn batch khi dòng sau lỗi
+            var exBatch = await Assert.ThrowsAsync<CarDomainException>(() => updSvc.ImportBatchHQAsync(
+            [
+                new CarUpdPriceReq { CarId = "CAR-W8-06", UnitPriceActualNew = 540_000_000m },
+                new CarUpdPriceReq { CarId = "CAR-W8-07", UnitPriceActualNew = 540_000_000m }
+            ], "hq"));
+            Assert.Equal("ErridNDMSSales.Car_Car_Update01_PaymentStatusNotMatched", exBatch.ErrorCode);
+            var car6AfterFail = await db.CarCars.AsNoTracking().FirstAsync(c => c.CarId == "CAR-W8-06");
+            Assert.Equal(525_000_000m, car6AfterFail.UnitPriceActual);
+
+            // CarVINProfile.UpdateDateStartHQAsync âm -> hằng thật CommonAppData_PaymentGuaranteeDetailNotFound
+            var exNotFoundGrt = await Assert.ThrowsAsync<CarDomainException>(() => vpSvc.UpdateDateStartHQAsync(new CarVinProfileDateStartReq
+            {
+                GuaranteeNo = "NO-SUCH-BL",
+                CarId = "CAR-W8-06",
+                GuaranteeValueNew = 400_000_000m,
+                DateExpired = DateTime.Today.AddDays(30),
+                FlagDtlDiscount = "0"
+            }, "hq"));
+            Assert.Equal("ErridNDMSSales.CommonAppData_PaymentGuaranteeDetailNotFound", exNotFoundGrt.ErrorCode);
 
             // 2. CarVINProfile: kiểm tra chuyển nhượng bị chặn khi chưa có InvoiceNoFactory, partial update giữ nguyên trường khác
             var exNoInvFac = await Assert.ThrowsAsync<CarDomainException>(() => vpSvc.UpdMultiInvTransferredHQAsync(

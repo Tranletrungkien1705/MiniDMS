@@ -62,8 +62,8 @@ public class CarDocReqTcgListService(AppDbContext db) : ICarDocReqTcgListService
 
         if (!string.IsNullOrWhiteSpace(f.DRTCGListCode))
         {
-            var k = f.DRTCGListCode.Trim();
-            q = q.Where(x => x.DRTCGListCode == k);
+            var pat = $"%{f.DRTCGListCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DRTCGListCode, pat));
         }
         if (f.CreatedDateFrom.HasValue)
             q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
@@ -71,18 +71,18 @@ public class CarDocReqTcgListService(AppDbContext db) : ICarDocReqTcgListService
             q = q.Where(x => x.CreatedDate <= f.CreatedDateTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.DRTCGListStatus))
         {
-            var k = f.DRTCGListStatus.Trim();
-            q = q.Where(x => x.DRTCGListStatus == k);
+            var statuses = f.DRTCGListStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (statuses.Length > 0) q = q.Where(x => statuses.Contains(x.DRTCGListStatus));
         }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == k));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var k = f.VIN.Trim();
-            q = q.Where(x => x.Details.Any(d => d.VIN == k));
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.DRTCGDtlStatus))
         {
@@ -221,6 +221,7 @@ public class CarDocReqTcgListService(AppDbContext db) : ICarDocReqTcgListService
             throw new CarDomainException("ErridNDMSSales.Car_DocReqTCGDtl_Delete_TableDetailBeBlank", "Danh sách chi tiết cần xóa không được trống.");
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var touchedMasters = new HashSet<CarDocReqTcgList>();
         foreach (var item in items)
         {
             var code = (item.DRTCGListCode ?? "").Trim();
@@ -240,9 +241,24 @@ public class CarDocReqTcgListService(AppDbContext db) : ICarDocReqTcgListService
             if (dtl.DRTCGDtlStatus != CarDocReqTcgConst.Status.Pending)
                 throw new CarDomainException("ErridNDMSSales.Car_DocReqTCGDtl_CheckVIN_DRDtlStatusNotMatched", $"Chi tiết VIN '{vin}' phải ở trạng thái P mới được xóa.");
 
+            master.Details.Remove(dtl);
             db.CarDocReqTcgDtls.Remove(dtl);
             master.LogLUDateTime = DateTime.UtcNow;
             master.LogLUBy = user;
+            touchedMasters.Add(master);
+        }
+        foreach (var m in touchedMasters)
+        {
+            if (m.Details.Count == 0)
+            {
+                db.CarDocReqTcgLists.Remove(m);
+            }
+            else if (m.Details.All(d => d.DRTCGDtlStatus == CarDocReqTcgConst.Status.Approved2))
+            {
+                m.DRTCGListStatus = CarDocReqTcgConst.Status.Approved2;
+                m.ApprovedDate2 = DateTime.UtcNow;
+                m.ApprovedBy2 = user;
+            }
         }
         await db.SaveChangesAsync();
     }

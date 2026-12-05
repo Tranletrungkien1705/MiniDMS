@@ -73,8 +73,8 @@ public class CarTestCarService(AppDbContext db) : ICarTestCarService
 
         if (!string.IsNullOrWhiteSpace(f.TestCarCode))
         {
-            var k = f.TestCarCode.Trim();
-            q = q.Where(x => x.TestCarCode == k);
+            var pat = $"%{f.TestCarCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.TestCarCode, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
@@ -96,8 +96,8 @@ public class CarTestCarService(AppDbContext db) : ICarTestCarService
         }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == k));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.TestCarStatusDtl))
         {

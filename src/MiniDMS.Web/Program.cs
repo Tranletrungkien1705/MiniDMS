@@ -104,6 +104,15 @@ builder.Services.AddScoped<ICarTransportMinutesService, CarTransportMinutesServi
 builder.Services.AddScoped<ICarUpdPriceService, CarUpdPriceService>();
 builder.Services.AddScoped<ICarVinProfileService, CarVinProfileService>();
 builder.Services.AddScoped<IConfigMapVinCarCarInputService, ConfigMapVinCarCarInputService>();
+// Wave 9 Services:
+builder.Services.AddScoped<IPmtGrtClaimService, PmtGrtClaimService>();
+builder.Services.AddScoped<IPmtGrtClaimExtService, PmtGrtClaimExtService>();
+builder.Services.AddScoped<IReqPaymentDiscountService, ReqPaymentDiscountService>();
+builder.Services.AddScoped<IStoCarRetrieveService, StoCarRetrieveService>();
+builder.Services.AddScoped<IStoCBReqService, StoCBReqService>();
+builder.Services.AddScoped<IStoStorageRearrangeService, StoStorageRearrangeService>();
+builder.Services.AddScoped<IDlrDriveTestService, DlrDriveTestService>();
+builder.Services.AddScoped<IDlrPDIRequestService, DlrPDIRequestService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

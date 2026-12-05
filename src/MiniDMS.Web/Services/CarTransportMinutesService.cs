@@ -12,12 +12,20 @@ public class CarTransportMinutesSearchFilter
     public string? DealerCode { get; set; }
     public string? CarId { get; set; }
     public string? VIN { get; set; }
+    public string? SOCode { get; set; }
+    public string? DlrCtrNo { get; set; }
+    public string? GuaranteeNo { get; set; }
+    public string? BankCode { get; set; }
+    public string? BankCodeMonitor { get; set; }
     public string? DeliveryOrderNo { get; set; }
     public string? DLTransportMinutesStatus { get; set; }
     public string? HTCTransportMinutesStatus { get; set; }
     public string? TransportMinutesStatus { get; set; }
+    public string? TransportMinutesDtlStatus { get; set; }
     public DateTime? DLCreatedDateTimeFrom { get; set; }
     public DateTime? DLCreatedDateTimeTo { get; set; }
+    public DateTime? HTCAppr2DateTimeFrom { get; set; }
+    public DateTime? HTCAppr2DateTimeTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -67,13 +75,13 @@ public class CarTransportMinutesService(AppDbContext db) : ICarTransportMinutesS
 
         if (!string.IsNullOrWhiteSpace(f.TransportMinutesNo))
         {
-            var k = f.TransportMinutesNo.Trim();
-            q = q.Where(x => x.TransportMinutesNo == k);
+            var pat = $"%{f.TransportMinutesNo.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.TransportMinutesNo, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
-            var k = f.DealerCode.Trim();
-            q = q.Where(x => x.DealerCode == k);
+            var dealers = f.DealerCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (dealers.Length > 0) q = q.Where(x => dealers.Contains(x.DealerCode));
         }
         if (!string.IsNullOrWhiteSpace(f.DLTransportMinutesStatus))
         {
@@ -87,27 +95,61 @@ public class CarTransportMinutesService(AppDbContext db) : ICarTransportMinutesS
         }
         if (!string.IsNullOrWhiteSpace(f.TransportMinutesStatus))
         {
-            var k = f.TransportMinutesStatus.Trim();
-            q = q.Where(x => x.TransportMinutesStatus == k);
+            var statuses = f.TransportMinutesStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (statuses.Length > 0) q = q.Where(x => statuses.Contains(x.TransportMinutesStatus));
         }
         if (f.DLCreatedDateTimeFrom.HasValue)
             q = q.Where(x => x.DLCreatedDateTime >= f.DLCreatedDateTimeFrom.Value.Date);
         if (f.DLCreatedDateTimeTo.HasValue)
             q = q.Where(x => x.DLCreatedDateTime <= f.DLCreatedDateTimeTo.Value.Date.AddDays(1).AddTicks(-1));
+        if (f.HTCAppr2DateTimeFrom.HasValue)
+            q = q.Where(x => x.HTCAppr2DateTime.HasValue && x.HTCAppr2DateTime.Value >= f.HTCAppr2DateTimeFrom.Value.Date);
+        if (f.HTCAppr2DateTimeTo.HasValue)
+            q = q.Where(x => x.HTCAppr2DateTime.HasValue && x.HTCAppr2DateTime.Value <= f.HTCAppr2DateTimeTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var k = f.CarId.Trim();
-            q = q.Where(x => x.Details.Any(d => d.CarId == k));
+            var pat = $"%{f.CarId.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var k = f.VIN.Trim();
-            q = q.Where(x => x.Details.Any(d => d.VIN == k));
+            var pat = $"%{f.VIN.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.VIN != null && EF.Functions.Like(d.VIN, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.SOCode))
+        {
+            var pat = $"%{f.SOCode.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.SOCode != null && EF.Functions.Like(d.SOCode, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.DlrCtrNo))
+        {
+            var pat = $"%{f.DlrCtrNo.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.DlrCtrNo != null && EF.Functions.Like(d.DlrCtrNo, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.GuaranteeNo))
+        {
+            var pat = $"%{f.GuaranteeNo.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.GuaranteeNo != null && EF.Functions.Like(d.GuaranteeNo, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(f.BankCode))
+        {
+            var k = f.BankCode.Trim();
+            q = q.Where(x => x.Details.Any(d => d.BankCode == k));
+        }
+        if (!string.IsNullOrWhiteSpace(f.BankCodeMonitor))
+        {
+            var k = f.BankCodeMonitor.Trim();
+            q = q.Where(x => x.Details.Any(d => d.BankCodeMonitor == k));
+        }
+        if (!string.IsNullOrWhiteSpace(f.TransportMinutesDtlStatus))
+        {
+            var dtlSt = f.TransportMinutesDtlStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (dtlSt.Length > 0) q = q.Where(x => x.Details.Any(d => dtlSt.Contains(d.TransportMinutesDtlStatus)));
         }
         if (!string.IsNullOrWhiteSpace(f.DeliveryOrderNo))
         {
-            var k = f.DeliveryOrderNo.Trim();
-            q = q.Where(x => x.Details.Any(d => d.DeliveryOrderNo == k));
+            var pat = $"%{f.DeliveryOrderNo.Trim()}%";
+            q = q.Where(x => x.Details.Any(d => d.DeliveryOrderNo != null && EF.Functions.Like(d.DeliveryOrderNo, pat)));
         }
 
         var total = await q.CountAsync();
