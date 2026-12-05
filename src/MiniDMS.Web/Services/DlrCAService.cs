@@ -172,31 +172,42 @@ public class DlrCAService(AppDbContext db) : IDlrCAService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Dlr_CA_CheckDB_AutoIdNotFound", $"Không tìm thấy chứng thư số '{key}'.", 404);
 
-        if (req.DealerCode != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (string.IsNullOrWhiteSpace(req.DealerCode))
-                throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidInput", "DealerCode không được rỗng.");
-            entity.DealerCode = req.DealerCode.Trim();
-        }
-        if (req.CAIssuer != null)
-        {
-            if (string.IsNullOrWhiteSpace(req.CAIssuer))
-                throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidInput", "CAIssuer không được rỗng.");
-            entity.CAIssuer = req.CAIssuer.Trim();
-        }
-        if (req.CASubject != null)
-        {
-            if (string.IsNullOrWhiteSpace(req.CASubject))
-                throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidCASubject", "CASubject không được rỗng.");
-            entity.CASubject = req.CASubject.Trim();
-        }
-        if (req.FlagActive != null)
-            entity.FlagActive = req.FlagActive == CarVinConst.Flag.Inactive ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
+            if (req.DealerCode != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.DealerCode))
+                    throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidInput", "DealerCode không được rỗng.");
+                entity.DealerCode = req.DealerCode.Trim();
+            }
+            if (req.CAIssuer != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.CAIssuer))
+                    throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidInput", "CAIssuer không được rỗng.");
+                entity.CAIssuer = req.CAIssuer.Trim();
+            }
+            if (req.CASubject != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.CASubject))
+                    throw new CarDomainException("ErridNDMSSales.Dlr_CA_Update_InvalidCASubject", "CASubject không được rỗng.");
+                entity.CASubject = req.CASubject.Trim();
+            }
+            if (req.FlagActive != null)
+                entity.FlagActive = req.FlagActive == CarVinConst.Flag.Inactive ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
 
-        entity.LogLUDateTime = DateTime.UtcNow;
-        entity.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return entity;
+            entity.LogLUDateTime = DateTime.UtcNow;
+            entity.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteAsync(string autoId)
@@ -223,9 +234,20 @@ public class DlrCAService(AppDbContext db) : IDlrCAService
         if (list.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Dlr_CA_CheckDB_AutoIdNotFound", "Không tìm thấy chứng thư số nào khớp danh sách.", 404);
 
-        db.DlrCAs.RemoveRange(list);
-        await db.SaveChangesAsync();
-        return list.Count;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            db.DlrCAs.RemoveRange(list);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return list.Count;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(DlrCASearchFilter filter)

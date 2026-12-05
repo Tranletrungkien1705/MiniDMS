@@ -311,6 +311,12 @@ public partial class DlsDealerCustomerService(AppDbContext db) : IDlsDealerCusto
         if (entity == null)
             throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLS_DealerCustomer_UpdateAdmin_CustomerNotFound" : "ErridNDMSSales.DLS_DealerCustomer_Update_CustomerNotFound", $"Không tìm thấy khách hàng '{key}'.", 404);
 
+        var hasCare = await db.DlsDeals.AsNoTracking().AnyAsync(d =>
+            (d.CustomerCodeBuyer == key || d.CustomerCodeHolder == key || d.CustomerCodeDriver == key)
+            && d.CtmCareFlag == CarVinConst.Flag.Active);
+        if (!isAdmin && hasCare)
+            throw new CarDomainException("ErridNDMSSales.DLS_DealerCustomer_Update_ExistDealFlagCare", $"Khách hàng '{key}' đã kiểm chứng sau bán hàng (CtmCareFlag=1), không thể cập nhật.", 409);
+
         if (!isAdmin && req.FullName != null && !string.Equals(req.FullName.Trim(), entity.FullName, StringComparison.Ordinal))
         {
             var hasDeal = await db.DlsDeals.AnyAsync(d => d.CustomerCodeBuyer == key || d.CustomerCodeHolder == key || d.CustomerCodeDriver == key);
@@ -318,84 +324,100 @@ public partial class DlsDealerCustomerService(AppDbContext db) : IDlsDealerCusto
                 throw new CarDomainException("ErridNDMSSales.DLS_DealerCustomer_Update_ExistDeal", $"Khách hàng '{key}' đã phát sinh giao dịch bán lẻ, không thể đổi tên (dùng UpdateAdmin).", 409);
         }
 
-        if (req.FullName != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (string.IsNullOrWhiteSpace(req.FullName))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_FullNameIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_FullNameIsNullOrEmpty", "Họ tên không được rỗng.");
-            entity.FullName = req.FullName.Trim();
-        }
-        if (req.FullNameEN != null) entity.FullNameEN = req.FullNameEN.Trim();
-        if (req.Gender != null)
-        {
-            var g = req.Gender.Trim().ToUpperInvariant();
-            if (g != DlsDealerCustomerConst.Genders.Male && g != DlsDealerCustomerConst.Genders.Female && g != DlsDealerCustomerConst.Genders.Other)
-                throw new CarDomainException("ErridNDMSSales.DLSDealerCustomer_Create_Input_GenderInvalid", $"Giới tính '{g}' không hợp lệ.");
-            entity.Gender = g;
-        }
-        if (req.PhoneNo != null)
-        {
-            var p = req.PhoneNo.Trim();
-            if (!PhoneRegex().IsMatch(p))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_PhoneNoInvalid" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_PhoneNoInvalid", $"Số điện thoại '{p}' không hợp lệ.");
-            entity.PhoneNo = p;
-        }
-        if (req.Address != null)
-        {
-            if (string.IsNullOrWhiteSpace(req.Address))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_AddressIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_AddressIsNullOrEmpty", "Địa chỉ không được rỗng.");
-            entity.Address = req.Address.Trim();
-        }
-        if (req.ProvinceCode != null)
-        {
-            if (string.IsNullOrWhiteSpace(req.ProvinceCode))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_ProvinceCodeIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_ProvinceCodeIsNullOrEmpty", "Tỉnh/TP không được rỗng.");
-            entity.ProvinceCode = req.ProvinceCode.Trim();
-        }
-        if (req.DistrictCode != null)
-        {
-            if (string.IsNullOrWhiteSpace(req.DistrictCode))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_DistrictCodeIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_DistrictCodeIsNullOrEmpty", "Quận/Huyện không được rỗng.");
-            entity.DistrictCode = req.DistrictCode.Trim();
-        }
-        if (req.IDCardNo != null)
-        {
-            var idc = req.IDCardNo.Trim();
-            if (string.IsNullOrWhiteSpace(idc))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_IDCardNoIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_IDCardNoIsNullOrEmpty", "Số giấy tờ không được rỗng.");
-            if (!AlphaNumRegex().IsMatch(idc))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_IDCardNoContainSpecialCharacter" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_IDCardNoContainSpecialCharacter", "Số giấy tờ không được chứa ký tự đặc biệt.");
-            if (await db.DlsDealerCustomers.AnyAsync(x => x.DealerCode == entity.DealerCode && x.IDCardNo == idc && x.CustomerCode != key))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLS_DealerCustomer_UpdateAdmin_ExistIDCardNo" : "ErridNDMSSales.DLS_DealerCustomer_Update_ExistIDCardNo", $"Số giấy tờ '{idc}' đã tồn tại ở đại lý.", 409);
-            entity.IDCardNo = idc;
-        }
-        if (req.Email != null)
-        {
-            var em = req.Email.Trim();
-            if (!string.IsNullOrWhiteSpace(em) && !EmailRegex().IsMatch(em))
-                throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_EmailInvalid" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_EmailInvalid", $"Email '{em}' không hợp lệ.");
-            entity.Email = em;
-        }
-        if (req.TaxCode != null) entity.TaxCode = req.TaxCode.Trim();
-        if (req.ProvinceName != null) entity.ProvinceName = req.ProvinceName.Trim();
-        if (req.DistrictName != null) entity.DistrictName = req.DistrictName.Trim();
-        if (req.CustomerBaseCode != null) entity.CustomerBaseCode = req.CustomerBaseCode.Trim();
-        if (req.CustomerBaseName != null) entity.CustomerBaseName = req.CustomerBaseName.Trim();
-        if (req.DateOfBirth.HasValue) entity.DateOfBirth = req.DateOfBirth;
-        if (req.IDCardType != null) entity.IDCardType = req.IDCardType.Trim();
-        if (req.RepresentName != null) entity.RepresentName = req.RepresentName.Trim();
-        if (req.Position != null) entity.Position = req.Position.Trim();
-        if (req.CusAccountBank != null) entity.CusAccountBank = req.CusAccountBank.Trim();
-        if (req.DriverLicenseNo != null) entity.DriverLicenseNo = req.DriverLicenseNo.Trim();
-        if (req.RangeAgeCode != null) entity.RangeAgeCode = req.RangeAgeCode.Trim();
-        if (req.MPVProvinceCode != null) entity.MPVProvinceCode = req.MPVProvinceCode.Trim();
-        if (req.CustomerType != null) entity.CustomerType = req.CustomerType.Trim();
-        if (req.CustomerTypeName != null) entity.CustomerTypeName = req.CustomerTypeName.Trim();
-        if (req.FlagActive != null) entity.FlagActive = req.FlagActive == CarVinConst.Flag.Inactive ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
+            if (req.FullName != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.FullName))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_FullNameIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_FullNameIsNullOrEmpty", "Họ tên không được rỗng.");
+                entity.FullName = req.FullName.Trim();
+            }
+            if (req.FullNameEN != null) entity.FullNameEN = req.FullNameEN.Trim();
+            if (req.Gender != null)
+            {
+                var g = req.Gender.Trim().ToUpperInvariant();
+                if (g != DlsDealerCustomerConst.Genders.Male && g != DlsDealerCustomerConst.Genders.Female && g != DlsDealerCustomerConst.Genders.Other)
+                    throw new CarDomainException("ErridNDMSSales.DLSDealerCustomer_Create_Input_GenderInvalid", $"Giới tính '{g}' không hợp lệ.");
+                entity.Gender = g;
+            }
+            if (req.PhoneNo != null)
+            {
+                var p = req.PhoneNo.Trim();
+                if (!PhoneRegex().IsMatch(p))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_PhoneNoInvalid" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_PhoneNoInvalid", $"Số điện thoại '{p}' không hợp lệ.");
+                entity.PhoneNo = p;
+            }
+            if (req.Address != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.Address))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_AddressIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_AddressIsNullOrEmpty", "Địa chỉ không được rỗng.");
+                entity.Address = req.Address.Trim();
+            }
+            if (req.ProvinceCode != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.ProvinceCode))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_ProvinceCodeIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_ProvinceCodeIsNullOrEmpty", "Tỉnh/TP không được rỗng.");
+                entity.ProvinceCode = req.ProvinceCode.Trim();
+            }
+            if (req.DistrictCode != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.DistrictCode))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_DistrictCodeIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_DistrictCodeIsNullOrEmpty", "Quận/Huyện không được rỗng.");
+                entity.DistrictCode = req.DistrictCode.Trim();
+            }
+            if (req.IDCardNo != null)
+            {
+                var idc = req.IDCardNo.Trim();
+                if (string.IsNullOrWhiteSpace(idc))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_IDCardNoIsNullOrEmpty" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_IDCardNoIsNullOrEmpty", "Số giấy tờ không được rỗng.");
+                if (!AlphaNumRegex().IsMatch(idc))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_IDCardNoContainSpecialCharacter" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_IDCardNoContainSpecialCharacter", "Số giấy tờ không được chứa ký tự đặc biệt.");
+                if (await db.DlsDealerCustomers.AnyAsync(x => x.DealerCode == entity.DealerCode && x.IDCardNo == idc && x.CustomerCode != key))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLS_DealerCustomer_UpdateAdmin_ExistIDCardNo" : "ErridNDMSSales.DLS_DealerCustomer_Update_ExistIDCardNo", $"Số giấy tờ '{idc}' đã tồn tại ở đại lý.", 409);
+                entity.IDCardNo = idc;
+            }
+            if (req.Email != null)
+            {
+                var em = req.Email.Trim();
+                if (!string.IsNullOrWhiteSpace(em) && !EmailRegex().IsMatch(em))
+                    throw new CarDomainException(isAdmin ? "ErridNDMSSales.DLSDealerCustomer_UpdateAdmin_Input_EmailInvalid" : "ErridNDMSSales.DLSDealerCustomer_Update_Input_EmailInvalid", $"Email '{em}' không hợp lệ.");
+                entity.Email = em;
+            }
+            if (req.TaxCode != null) entity.TaxCode = req.TaxCode.Trim();
+            if (req.ProvinceName != null) entity.ProvinceName = req.ProvinceName.Trim();
+            if (req.DistrictName != null) entity.DistrictName = req.DistrictName.Trim();
+            if (req.CustomerBaseCode != null) entity.CustomerBaseCode = req.CustomerBaseCode.Trim();
+            if (req.CustomerBaseName != null) entity.CustomerBaseName = req.CustomerBaseName.Trim();
+            if (req.DateOfBirth.HasValue) entity.DateOfBirth = req.DateOfBirth;
+            if (req.IDCardType != null) entity.IDCardType = req.IDCardType.Trim();
+            if (req.RepresentName != null) entity.RepresentName = req.RepresentName.Trim();
+            if (req.Position != null) entity.Position = req.Position.Trim();
+            if (req.CusAccountBank != null) entity.CusAccountBank = req.CusAccountBank.Trim();
+            if (req.DriverLicenseNo != null) entity.DriverLicenseNo = req.DriverLicenseNo.Trim();
+            if (req.RangeAgeCode != null) entity.RangeAgeCode = req.RangeAgeCode.Trim();
+            if (req.MPVProvinceCode != null) entity.MPVProvinceCode = req.MPVProvinceCode.Trim();
+            if (req.CustomerType != null) entity.CustomerType = req.CustomerType.Trim();
+            if (req.CustomerTypeName != null) entity.CustomerTypeName = req.CustomerTypeName.Trim();
+            if (req.FlagActive != null) entity.FlagActive = req.FlagActive == CarVinConst.Flag.Inactive ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
 
-        entity.LogLUDateTime = DateTime.UtcNow;
-        entity.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return entity;
+            entity.LogLUDateTime = DateTime.UtcNow;
+            entity.LogLUBy = user;
+            if (isAdmin)
+            {
+                Serilog.Log.Information("DLS_DealerCustomer_Upd admin update CustomerCode={CustomerCode} by {User} FullName={FullName} PhoneNo={PhoneNo} IDCardNo={IDCardNo}",
+                    entity.CustomerCode, user, entity.FullName, entity.PhoneNo, entity.IDCardNo);
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteAsync(string customerCode)

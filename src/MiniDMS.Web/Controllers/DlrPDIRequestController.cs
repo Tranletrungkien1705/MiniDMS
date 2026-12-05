@@ -52,6 +52,40 @@ public class DlrPDIRequestController(IDlrPDIRequestService service) : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        ViewBag.PdiReqId = e.Id;
+        ViewBag.DlrPDIReqNo = e.DlrPDIReqNo;
+        return View(new DlrPDIRequestUpdateReq
+        {
+            FlagAccessory = e.FlagAccessory,
+            Remark = e.Remark
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, DlrPDIRequestUpdateReq model)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        try
+        {
+            await service.UpdateDLAsync(e.DlrPDIReqNo, model, CurrentUser);
+            TempData["Success"] = $"Đã cập nhật yêu cầu PDI {e.DlrPDIReqNo}.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (CarDomainException ex)
+        {
+            ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}");
+            ViewBag.PdiReqId = id;
+            ViewBag.DlrPDIReqNo = e.DlrPDIReqNo;
+            return View(model);
+        }
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
         var e = await service.GetByIdAsync(id);

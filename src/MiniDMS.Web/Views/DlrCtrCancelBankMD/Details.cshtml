@@ -1,0 +1,28 @@
+@using MiniDMS.Models.Entities
+@model Dms40DlrCtrCancelBankMD
+@{
+    ViewData["Title"] = $"Hủy NHBL {Model.CancelBankMDNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">YC Hủy NHBL <span class="font-monospace">@Model.CancelBankMDNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrCtrCancelBankMDController.cs — DMS40_DlrCtr_CancelBankMD</small></h1>
+        <small class="text-muted">Số HĐ: @Model.DlrCtrNo · Đại lý: @Model.DealerCode · Trạng thái: @DlrCtrCancelBankMDConst.Status.Get(Model.CancelBankMDStatus)</small>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        @if (Model.CancelBankMDStatus == "P" || Model.CancelBankMDStatus == "A")
+        {
+            <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cancelBankMDNo" value="@Model.CancelBankMDNo" /><button class="btn btn-primary btn-sm">Duyệt HT (F)</button></form>
+            <form asp-action="Reject" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cancelBankMDNo" value="@Model.CancelBankMDNo" /><button class="btn btn-warning btn-sm">Từ chối (R)</button></form>
+        }
+        @if (Model.CancelBankMDStatus == "P" || Model.CancelBankMDStatus == "R")
+        {
+            <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cancelBankMDNo" value="@Model.CancelBankMDNo" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body row g-2 small">
+    <div class="col-md-4"><strong>Ngân hàng BL:</strong> @Model.BankCodeMD · @Model.MBBankName</div>
+    <div class="col-md-4"><strong>Ghi chú ĐL:</strong> @(Model.RemarkDlr ?? "-")</div>
+    <div class="col-md-4"><strong>Ghi chú NH:</strong> @(Model.RemarkBank ?? "-")</div>
+</div></div>

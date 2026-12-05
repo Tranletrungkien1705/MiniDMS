@@ -4,7 +4,15 @@
 @{
     ViewData["Title"] = "Đề nghị hủy hợp đồng bán lẻ (Dlr_ContractCancel)";
     var f = ViewBag.Filter as DlrContractCancelSearchFilter ?? new DlrContractCancelSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["ContractCNo"] = f.ContractCNo, ["DealerCode"] = f.DealerCode, ["CtrCarId"] = f.CtrCarId, ["DlrContractNo"] = f.DlrContractNo, ["ModelCode"] = f.ModelCode, ["ContractUpdateType"] = f.ContractUpdateType, ["CustomerCode"] = f.CustomerCode, ["IDCardNo"] = f.IDCardNo };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["ContractCNo"] = f.ContractCNo, ["DealerCode"] = f.DealerCode, ["CtrCarId"] = f.CtrCarId,
+        ["DlrContractNo"] = f.DlrContractNo, ["DlrContractNoUser"] = f.DlrContractNoUser,
+        ["ModelCode"] = f.ModelCode, ["ContractUpdateType"] = f.ContractUpdateType,
+        ["CustomerCode"] = f.CustomerCode, ["SMCode"] = f.SMCode, ["IDCardNo"] = f.IDCardNo,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"), ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd"),
+        ["ApprovedDateFrom"] = f.ApprovedDateFrom?.ToString("yyyy-MM-dd"), ["ApprovedDateTo"] = f.ApprovedDateTo?.ToString("yyyy-MM-dd")
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -22,7 +30,13 @@
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (IN)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">CtrCarId (LIKE)</label><input name="CtrCarId" value="@f.CtrCarId" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Số HĐBL (LIKE)</label><input name="DlrContractNo" value="@f.DlrContractNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số HĐ User (LIKE)</label><input name="DlrContractNoUser" value="@f.DlrContractNoUser" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Model (LIKE)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">NVBH (==)</label><input name="SMCode" value="@f.SMCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input name="ApprovedDateFrom" value="@f.ApprovedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến ngày</label><input name="ApprovedDateTo" value="@f.ApprovedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

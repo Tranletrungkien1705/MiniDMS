@@ -261,6 +261,9 @@ public class DlrContractCancelDtl : IOrgOwned
 
     public DateTime? DDC_DateOfBirth { get; set; }
 
+    [MaxLength(60)]
+    public string? SMCode { get; set; }
+
     [MaxLength(150)]
     public string? MSM_SMName { get; set; }
 

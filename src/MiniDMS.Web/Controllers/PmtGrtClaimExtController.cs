@@ -52,6 +52,41 @@ public class PmtGrtClaimExtController(IPmtGrtClaimExtService service) : Controll
     }
 
     [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        ViewBag.ClaimExtId = e.Id;
+        ViewBag.GrtClaimExtNo = e.GrtClaimExtNo;
+        return View(new PmtGrtClaimExtUpdateReq
+        {
+            MD_DealerName = e.MD_DealerName,
+            NumberOfGuaranteeExt = e.NumberOfGuaranteeExt,
+            Remark = e.Remark
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, PmtGrtClaimExtUpdateReq model)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        try
+        {
+            await service.UpdateHQAsync(e.GrtClaimExtNo, model, CurrentUser);
+            TempData["Success"] = $"Đã cập nhật công văn gia hạn {e.GrtClaimExtNo}.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (CarDomainException ex)
+        {
+            ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}");
+            ViewBag.ClaimExtId = id;
+            ViewBag.GrtClaimExtNo = e.GrtClaimExtNo;
+            return View(model);
+        }
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
         var e = await service.GetByIdAsync(id);

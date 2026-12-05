@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Đòi thanh toán bảo lãnh (Pmt_GrtClaim)";
     var f = ViewBag.Filter as PmtGrtClaimSearchFilter ?? new PmtGrtClaimSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["GrtClaimNo"] = f.GrtClaimNo, ["DealerCode"] = f.DealerCode, ["FlagisHTC"] = f.FlagisHTC, ["SignStatus"] = f.SignStatus, ["VIN"] = f.VIN, ["BankCode"] = f.BankCode };
+    var routeData = new Dictionary<string, string?> { ["GrtClaimNo"] = f.GrtClaimNo, ["DealerCode"] = f.DealerCode, ["FlagisHTC"] = f.FlagisHTC, ["SignStatus"] = f.SignStatus, ["VIN"] = f.VIN, ["BankCode"] = f.BankCode, ["GuaranteeNo"] = f.GuaranteeNo };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -22,6 +22,7 @@
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (IN)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Ngân hàng BL</label><input name="BankCode" value="@f.BankCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số BL (GuaranteeNo)</label><input name="GuaranteeNo" value="@f.GuaranteeNo" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2">
             <label class="form-label small mb-1">Trạng thái</label>
             <select name="SignStatus" class="form-select form-select-sm">

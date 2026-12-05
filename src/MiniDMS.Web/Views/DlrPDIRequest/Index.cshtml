@@ -4,7 +4,18 @@
 @{
     ViewData["Title"] = "Yêu cầu PDI (Dlr_PDIRequest)";
     var f = ViewBag.Filter as DlrPDIRequestSearchFilter ?? new DlrPDIRequestSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["DlrPDIReqNo"] = f.DlrPDIReqNo, ["DealerCode"] = f.DealerCode, ["DlrPDIReqStatus"] = f.DlrPDIReqStatus, ["VIN"] = f.VIN, ["DlrContractNo"] = f.DlrContractNo };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["DlrPDIReqNo"] = f.DlrPDIReqNo,
+        ["DealerCode"] = f.DealerCode,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"),
+        ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd"),
+        ["DlrPDIReqStatus"] = f.DlrPDIReqStatus,
+        ["VIN"] = f.VIN,
+        ["DlrContractNo"] = f.DlrContractNo,
+        ["ROStatus"] = f.ROStatus,
+        ["CtrCarId"] = f.CtrCarId
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -29,6 +40,10 @@
                 @foreach (var kv in DlrPDIRequestConst.Status.Labels) { <option value="@kv.Key" selected="@(f.DlrPDIReqStatus == kv.Key)">@kv.Value</option> }
             </select>
         </div>
+        <div class="col-md-2"><label class="form-label small mb-1">CtrCarId</label><input name="CtrCarId" value="@f.CtrCarId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">ROStatus</label><input name="ROStatus" value="@f.ROStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

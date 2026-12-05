@@ -151,14 +151,28 @@ public class Wave9Tests
             // Search LIKE + IN
             Assert.Equal(1, (await claimSvc.SearchAsync(new PmtGrtClaimSearchFilter { GrtClaimNo = "GC99", DealerCode = "VS058,VS059" })).TotalCount);
 
-            // Approve -> Delete bị chặn (400) -> Cancel
+            // Approve -> Delete bị chặn (400) -> Reject từ A bị chặn -> Cancel -> Reject từ C
             await claimSvc.ApproveAndSignHQAsync("2606GC99001", "signed.pdf", "hq");
             var exDelApproved = await Assert.ThrowsAsync<CarDomainException>(() => claimSvc.DeleteHQAsync("2606GC99001", "hq"));
             Assert.Equal("ErridNDMSSales.Pmt_GrtClaim_CheckDB_InvalidSignStatus", exDelApproved.ErrorCode);
+            var exRejA = await Assert.ThrowsAsync<CarDomainException>(() => claimSvc.RejectHQAsync("2606GC99001", "hq"));
+            Assert.Equal("ErridNDMSSales.Pmt_GrtClaim_CheckDB_InvalidSignStatus", exRejA.ErrorCode);
             var cancelled = await claimSvc.CancelHQAsync("2606GC99001", "hq");
             Assert.Equal("C", cancelled.SignStatus);
+            var rejectedFromC = await claimSvc.RejectHQAsync("2606GC99001", "hq");
+            Assert.Equal("R", rejectedFromC.SignStatus);
 
-            // 2. Pmt_GrtClaimExt: Happy + Negative 404/409/400 + Partial PUT anti-wipe
+            // 2. Pmt_GrtClaimExt: Happy + Negative 400 (NumberOfGuaranteeExt <= 0)/404 + Partial PUT anti-wipe
+            var exExtDays = await Assert.ThrowsAsync<CarDomainException>(() => extSvc.SaveHQAsync(new PmtGrtClaimExtCreateReq
+            {
+                GrtClaimExtNo = "2606GE99000",
+                DealerCode = "VS058",
+                NumberOfGuaranteeExt = 0,
+                FlagisHTC = "1",
+                Details = [new PmtGrtClaimExtDtlInput { CarId = "CAR-W9-01" }]
+            }, "hq"));
+            Assert.Equal("ErridNDMSSales.PmtGrtClaimExt_GenAuto_NumberOfDaysInvalid", exExtDays.ErrorCode);
+
             var exExtNotFound = await Assert.ThrowsAsync<CarDomainException>(() => extSvc.ApproveHQAsync("NO-EXT", null, "hq"));
             Assert.Equal(404, exExtNotFound.StatusCode);
 
@@ -193,11 +207,21 @@ public class Wave9Tests
         {
             await SeedCarAndVinAsync(vinSvc, carSvc, "RLUGT41DBST990003", "CAR-W9-03");
 
-            // Negative 400: empty details
+            // Negative 400: empty DateEndFrom / empty details
+            var exNoDate = await Assert.ThrowsAsync<CarDomainException>(() => discSvc.SaveAsync(new ReqPaymentDiscountCreateReq
+            {
+                PaymentDiscountNo = "2606CK99000",
+                DealerCode = "VS058",
+                Details = [new ReqPaymentDiscountDtlInput { CarId = "CAR-W9-03" }]
+            }, "dl"));
+            Assert.Equal("ErridNDMSSales.ReqPaymentDiscountCreate_Input_DateEndFromIsEmpty", exNoDate.ErrorCode);
+
             var exEmpty = await Assert.ThrowsAsync<CarDomainException>(() => discSvc.SaveAsync(new ReqPaymentDiscountCreateReq
             {
                 PaymentDiscountNo = "2606CK99001",
                 DealerCode = "VS058",
+                DateEndFrom = DateTime.Today.AddDays(-10),
+                DateEndTo = DateTime.Today,
                 Details = []
             }, "dl"));
             Assert.Equal("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlNotFound", exEmpty.ErrorCode);
@@ -209,16 +233,21 @@ public class Wave9Tests
                 DealerName = "Hyundai BD",
                 CompanyName = "Cty BD",
                 DiscountPercent = 2.0m,
+                DateEndFrom = DateTime.Today.AddDays(-10),
+                DateEndTo = DateTime.Today,
                 Details = [new ReqPaymentDiscountDtlInput { CarId = "CAR-W9-03", GuaranteeNo = "BL-03", BankCode = "TCB" }]
             }, "dl");
             Assert.Equal("NS", created.PmtDctStatus);
             Assert.True(created.SUMTotalDiscountPrice > 0m);
+            var origSum = created.SUMTotalDiscountPrice;
 
-            // Partial PUT anti-wipe: chỉ sửa DiscountPercent -> CompanyName, DealerName, Details giữ nguyên
+            // Partial PUT anti-wipe: chỉ sửa DiscountPercent -> recalculates detail & SUMTotalDiscountPrice while preserving Details
             var updated = await discSvc.UpdateAsync("2606CK99001", new ReqPaymentDiscountUpdateReq { DiscountPercent = 2.5m }, "dl");
             Assert.Equal("Cty BD", updated.CompanyName);
             Assert.Equal("Hyundai BD", updated.DealerName);
             Assert.Single(updated.Details);
+            Assert.Equal(2.5m, updated.Details[0].DiscountPercentPhase1);
+            Assert.True(updated.SUMTotalDiscountPrice > origSum);
 
             // Negative 400: SignDL trước khi HTC duyệt
             var exJump = await Assert.ThrowsAsync<CarDomainException>(() => discSvc.SignDLAsync("2606CK99001", "dl.pdf", "dl"));
@@ -337,7 +366,17 @@ public class Wave9Tests
         {
             await SeedCarAndVinAsync(vinSvc, carSvc, "RLUGT41DBST990006", "CAR-W9-06");
 
-            // 1. Dlr_DriveTest: Negative empty GPLX -> Create -> Partial PUT anti-wipe -> Approve -> Delete blocked
+            // 1. Dlr_DriveTest: Negative empty GPLX & ModelCode -> Create -> Partial PUT anti-wipe -> Approve -> Delete blocked
+            var exNoModel = await Assert.ThrowsAsync<CarDomainException>(() => dtSvc.CreateDLAsync(new DlrDriveTestCreateReq
+            {
+                DriveTestCode = "2606DT99000",
+                DealerCode = "VS058",
+                ModelCode = "",
+                CustomerCode = "KH-01",
+                DriverLicenseNo = "GPLX-1"
+            }, "dl"));
+            Assert.Equal("ErridNDMSSales.Dlr_DriveTest_Create_DL", exNoModel.ErrorCode);
+
             var exNoLic = await Assert.ThrowsAsync<CarDomainException>(() => dtSvc.CreateDLAsync(new DlrDriveTestCreateReq
             {
                 DriveTestCode = "2606DT99001",

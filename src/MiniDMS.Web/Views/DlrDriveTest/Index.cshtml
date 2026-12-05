@@ -4,7 +4,19 @@
 @{
     ViewData["Title"] = "Hồ sơ lái thử (Dlr_DriveTest)";
     var f = ViewBag.Filter as DlrDriveTestSearchFilter ?? new DlrDriveTestSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["DriveTestCode"] = f.DriveTestCode, ["DealerCode"] = f.DealerCode, ["DriverTestGroup"] = f.DriverTestGroup, ["DriverTestStatus"] = f.DriverTestStatus, ["CustomerCode"] = f.CustomerCode };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["DriveTestCode"] = f.DriveTestCode,
+        ["DealerCode"] = f.DealerCode,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"),
+        ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd"),
+        ["DriveDTimeFrom"] = f.DriveDTimeFrom?.ToString("yyyy-MM-dd"),
+        ["DriveDTimeTo"] = f.DriveDTimeTo?.ToString("yyyy-MM-dd"),
+        ["DriverTestGroup"] = f.DriverTestGroup,
+        ["DriverTestStatus"] = f.DriverTestStatus,
+        ["CustomerCode"] = f.CustomerCode,
+        ["DrvTestPlateNo"] = f.DrvTestPlateNo
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -29,6 +41,11 @@
                 @foreach (var kv in DlrDriveTestConst.Status.Labels) { <option value="@kv.Key" selected="@(f.DriverTestStatus == kv.Key)">@kv.Value</option> }
             </select>
         </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Biển số (LIKE)</label><input name="DrvTestPlateNo" value="@f.DrvTestPlateNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Lái thử từ ngày</label><input name="DriveDTimeFrom" value="@f.DriveDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Lái thử đến ngày</label><input name="DriveDTimeTo" value="@f.DriveDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

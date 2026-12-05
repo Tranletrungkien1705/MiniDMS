@@ -169,6 +169,10 @@ public class ReqPaymentDiscountService(AppDbContext db) : IReqPaymentDiscountSer
         if (await db.ReqPaymentDiscounts.AnyAsync(x => x.PaymentDiscountNo == code))
             throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_CheckDB_PaymentDiscountExist", $"Số đề nghị chiết khấu '{code}' đã tồn tại.", 409);
 
+        if (!req.DateEndFrom.HasValue)
+            throw new CarDomainException("ErridNDMSSales.ReqPaymentDiscountCreate_Input_DateEndFromIsEmpty", "Ngày kết thúc từ (DateEndFrom) không được trống.");
+        if (!req.DateEndTo.HasValue)
+            throw new CarDomainException("ErridNDMSSales.ReqPaymentDiscountCreate_Input_DateEndToIsEmpty", "Ngày kết thúc đến (DateEndTo) không được trống.");
         if (req.Details == null || req.Details.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlNotFound", "Danh sách xe chi tiết không được trống.");
 
@@ -250,62 +254,87 @@ public class ReqPaymentDiscountService(AppDbContext db) : IReqPaymentDiscountSer
         if (master.DlrSignStatus != ReqPaymentDiscountConst.SignStatus.Pending || master.PmtDctStatus != ReqPaymentDiscountConst.PmtDctStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_InvalidDlrSignStatus", $"Chỉ đề nghị chưa ký (NS/P) mới được sửa (hiện tại: {master.PmtDctStatus}/{master.DlrSignStatus}).");
 
-        if (req.DealerName != null) master.DealerName = req.DealerName.Trim();
-        if (req.CompanyName != null) master.CompanyName = req.CompanyName.Trim();
-        if (req.DiscountPercent.HasValue) master.DiscountPercent = req.DiscountPercent.Value;
-        if (req.PenaltyPercent.HasValue) master.PenaltyPercent = req.PenaltyPercent.Value;
-
-        if (req.Details != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (req.Details.Count == 0)
-                throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlNotFound", "Danh sách xe chi tiết không được trống.");
-            db.ReqPaymentDiscountDtls.RemoveRange(master.Details);
-            master.Details.Clear();
-            var nowD = DateTime.UtcNow;
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in req.Details)
-            {
-                var carId = (d.CarId ?? "").Trim();
-                if (string.IsNullOrWhiteSpace(carId) || !seen.Add(carId))
-                    throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlInvalid", $"CarId '{carId}' trống hoặc bị trùng.");
-                var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId)
-                    ?? throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlInvalid", $"Không tìm thấy xe '{carId}'.", 404);
-                var amt = d.TotalAmount ?? car.UnitPriceActual;
-                var discountPrice = d.TotalDiscountPrice ?? Math.Round(amt * (master.DiscountPercent / 100m), 0);
-                master.Details.Add(new ReqPaymentDiscountDtl
-                {
-                    PaymentDiscountNo = master.PaymentDiscountNo,
-                    DealerCode = master.DealerCode,
-                    CarId = carId,
-                    VIN = car.VIN,
-                    SOCode = car.SOCode,
-                    SpecDescription = car.SpecDescription,
-                    GuaranteeNo = d.GuaranteeNo?.Trim(),
-                    BankGuaranteeNo = d.BankGuaranteeNo?.Trim(),
-                    BankCode = d.BankCode?.Trim(),
-                    UnitPrice = car.UnitPriceInit,
-                    UnitPriceActual = car.UnitPriceActual,
-                    PGD_GuaranteeValue = amt,
-                    TotalAmount = amt,
-                    DiscountPercentPhase1 = master.DiscountPercent,
-                    DiscountPricePhase1 = discountPrice,
-                    TotalDiscountPrice = discountPrice,
-                    PmtDctDtlStatus = ReqPaymentDiscountConst.SignStatus.Pending,
-                    LogLUDateTime = nowD,
-                    LogLUBy = user
-                });
-            }
-            master.QtyCar = master.Details.Count;
-            master.SUMTotalDiscountPrice = master.Details.Sum(x => x.TotalDiscountPrice);
-        }
+            if (req.DealerName != null) master.DealerName = req.DealerName.Trim();
+            if (req.CompanyName != null) master.CompanyName = req.CompanyName.Trim();
+            var discountChanged = req.DiscountPercent.HasValue && req.DiscountPercent.Value != master.DiscountPercent;
+            if (req.DiscountPercent.HasValue) master.DiscountPercent = req.DiscountPercent.Value;
+            if (req.PenaltyPercent.HasValue) master.PenaltyPercent = req.PenaltyPercent.Value;
 
-        var now = DateTime.UtcNow;
-        master.LUDTime = now;
-        master.LUBy = user;
-        master.LogLUDateTime = now;
-        master.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return master;
+            if (req.Details != null)
+            {
+                if (req.Details.Count == 0)
+                    throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlNotFound", "Danh sách xe chi tiết không được trống.");
+                db.ReqPaymentDiscountDtls.RemoveRange(master.Details);
+                master.Details.Clear();
+                var nowD = DateTime.UtcNow;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var d in req.Details)
+                {
+                    var carId = (d.CarId ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(carId) || !seen.Add(carId))
+                        throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlInvalid", $"CarId '{carId}' trống hoặc bị trùng.");
+                    var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId)
+                        ?? throw new CarDomainException("ErridNDMSSales.Req_PaymentDiscount_Save_Input_Req_PaymentDiscountDtlInvalid", $"Không tìm thấy xe '{carId}'.", 404);
+                    var amt = d.TotalAmount ?? car.UnitPriceActual;
+                    var discountPrice = d.TotalDiscountPrice ?? Math.Round(amt * (master.DiscountPercent / 100m), 0);
+                    master.Details.Add(new ReqPaymentDiscountDtl
+                    {
+                        PaymentDiscountNo = master.PaymentDiscountNo,
+                        DealerCode = master.DealerCode,
+                        CarId = carId,
+                        VIN = car.VIN,
+                        SOCode = car.SOCode,
+                        SpecDescription = car.SpecDescription,
+                        GuaranteeNo = d.GuaranteeNo?.Trim(),
+                        BankGuaranteeNo = d.BankGuaranteeNo?.Trim(),
+                        BankCode = d.BankCode?.Trim(),
+                        UnitPrice = car.UnitPriceInit,
+                        UnitPriceActual = car.UnitPriceActual,
+                        PGD_GuaranteeValue = amt,
+                        TotalAmount = amt,
+                        DiscountPercentPhase1 = master.DiscountPercent,
+                        DiscountPricePhase1 = discountPrice,
+                        TotalDiscountPrice = discountPrice,
+                        PmtDctDtlStatus = ReqPaymentDiscountConst.SignStatus.Pending,
+                        LogLUDateTime = nowD,
+                        LogLUBy = user
+                    });
+                }
+                master.QtyCar = master.Details.Count;
+                master.SUMTotalDiscountPrice = master.Details.Sum(x => x.TotalDiscountPrice);
+            }
+            else if (discountChanged)
+            {
+                var nowD = DateTime.UtcNow;
+                foreach (var d in master.Details)
+                {
+                    d.DiscountPercentPhase1 = master.DiscountPercent;
+                    d.DiscountPricePhase1 = Math.Round(d.TotalAmount * (master.DiscountPercent / 100m), 0);
+                    d.TotalDiscountPrice = d.DiscountPricePhase1;
+                    d.LogLUDateTime = nowD;
+                    d.LogLUBy = user;
+                }
+                master.SUMTotalDiscountPrice = master.Details.Sum(x => x.TotalDiscountPrice);
+            }
+
+            var now = DateTime.UtcNow;
+            master.LUDTime = now;
+            master.LUBy = user;
+            master.LogLUDateTime = now;
+            master.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return master;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<ReqPaymentDiscount> ApproveHQAsync(string paymentDiscountNo, string user)
@@ -410,6 +439,12 @@ public class ReqPaymentDiscountService(AppDbContext db) : IReqPaymentDiscountSer
         master.RejectBy = user;
         master.LogLUDateTime = now;
         master.LogLUBy = user;
+        foreach (var d in master.Details)
+        {
+            d.PmtDctDtlStatus = ReqPaymentDiscountConst.SignStatus.Rejected;
+            d.LogLUDateTime = now;
+            d.LogLUBy = user;
+        }
         await db.SaveChangesAsync();
         return master;
     }
@@ -431,6 +466,12 @@ public class ReqPaymentDiscountService(AppDbContext db) : IReqPaymentDiscountSer
         master.CancelBy = user;
         master.LogLUDateTime = now;
         master.LogLUBy = user;
+        foreach (var d in master.Details)
+        {
+            d.PmtDctDtlStatus = ReqPaymentDiscountConst.PmtDctStatus.Cancel;
+            d.LogLUDateTime = now;
+            d.LogLUBy = user;
+        }
         await db.SaveChangesAsync();
         return master;
     }

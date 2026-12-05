@@ -80,6 +80,9 @@ public class PmtTransportIns : IOrgOwned
     /// <summary>Tổng tiền trước VAT (TotalAmount).</summary>
     public decimal TotalAmount { get; set; }
 
+    /// <summary>Thuế suất VAT % (VAT).</summary>
+    public decimal VAT { get; set; } = 8m;
+
     /// <summary>Tiền thuế VAT (UnitPriceVAT).</summary>
     public decimal UnitPriceVAT { get; set; }
 

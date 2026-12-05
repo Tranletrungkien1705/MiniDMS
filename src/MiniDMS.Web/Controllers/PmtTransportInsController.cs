@@ -69,8 +69,20 @@ public class PmtTransportInsController(IPmtTransportInsService service) : Contro
         {
             PmtMonth = e.PmtMonth,
             PmtMonthView = e.PmtMonthView,
+            VAT = e.VAT,
             Remark = e.Remark,
-            FilePath = e.FilePath
+            FilePath = e.FilePath,
+            Details = e.Details.Select(d => new PmtTransportInsDtlInput
+            {
+                VIN = d.VIN,
+                DlvMnNo = d.DlvMnNo,
+                CarId = d.CarId,
+                TransportCost = d.TransportCost,
+                InsuranceCost = d.InsuranceCost,
+                DelayPenaty = d.DelayPenaty,
+                PriceCar = d.PriceCar,
+                Remark = d.Remark
+            }).ToList()
         });
     }
 
@@ -79,6 +91,11 @@ public class PmtTransportInsController(IPmtTransportInsService service) : Contro
     {
         var existing = await service.GetByIdAsync(id);
         if (existing == null) return NotFound();
+        if (model.Details != null)
+        {
+            model.Details = model.Details.Where(d => !string.IsNullOrWhiteSpace(d.VIN)).ToList();
+            if (model.Details.Count == 0) model.Details = null;
+        }
         try
         {
             var updated = await service.UpdateHQAsync(existing.TransportInsNo, model, CurrentUser);

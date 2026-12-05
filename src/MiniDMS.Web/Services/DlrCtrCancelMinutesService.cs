@@ -135,39 +135,84 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
         if (string.IsNullOrWhiteSpace(dlrCtrNo))
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CreateDL_Input_DlrCtrNoIsEmpty", "Số hợp đồng (DlrCtrNo) không được rỗng.");
 
-        if (await db.Dms40DlrCtrCancelMinutes.AnyAsync(x => x.CancelMinutesNo == no))
-            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_DlrCtr_CancelMinutesExist", $"Số biên bản hủy '{no}' đã tồn tại.", 409);
-
-        // Kiểm tra nếu đã có BB hủy khác chưa hủy (CancelMinutesStatus != C) cho cùng DlrCtrNo
-        var activeOther = await db.Dms40DlrCtrCancelMinutes.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.DlrCtrNo == dlrCtrNo && x.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.Cancel);
-        if (activeOther != null)
-            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_Save_ExistCancelMinutesNoNotCancel", $"Hợp đồng '{dlrCtrNo}' đang có biên bản hủy '{activeOther.CancelMinutesNo}' chưa hủy.", 409);
+        var existing = await db.Dms40DlrCtrCancelMinutes.FirstOrDefaultAsync(x => x.CancelMinutesNo == no);
+        if (existing != null)
+        {
+            if (existing.DlrSignCcMnStatus != DlrCtrCancelMinutesConst.SignStatus.Pending
+                || existing.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
+                throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_Save_InvalidDlrSignCcMnStatus", $"Biên bản hủy '{no}' đã ký/chuyển trạng thái, không thể ghi đè.", 409);
+        }
+        else
+        {
+            var activeOther = await db.Dms40DlrCtrCancelMinutes.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.DlrCtrNo == dlrCtrNo && x.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.Cancel);
+            if (activeOther != null)
+                throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_Save_ExistCancelMinutesNoNotCancel", $"Hợp đồng '{dlrCtrNo}' đang có biên bản hủy '{activeOther.CancelMinutesNo}' chưa hủy.", 409);
+        }
 
         var ctr = await db.CtDealerContracts.AsNoTracking().FirstOrDefaultAsync(c => c.DlrCtrNo == dlrCtrNo);
-        if (ctr != null && ctr.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.Signed)
-            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_Save_DL", $"Hợp đồng '{dlrCtrNo}' phải ở trạng thái đã ký (S) mới được lập biên bản hủy.");
-
-        var now = DateTime.UtcNow;
-        var entity = new Dms40DlrCtrCancelMinutes
+        if (ctr != null)
         {
-            CancelMinutesNo = no,
-            DlrCtrNo = dlrCtrNo,
-            DealerCode = req.DealerCode?.Trim() ?? ctr?.DealerCode,
-            CreateDTime = now,
-            CreateDate = now.Date,
-            CreateBy = user,
-            DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
-            HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
-            CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
-            Remark = req.Remark?.Trim(),
-            LogLUDateTime = now,
-            LogLUBy = user
-        };
+            if (ctr.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.Signed
+                || ctr.DlrSignStatus != CtDealerContractConst.SignStatus.Approved
+                || ctr.HTCSignStatus != CtDealerContractConst.SignStatus.Approved2)
+                throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_Save_DL", $"Hợp đồng '{dlrCtrNo}' phải đủ ĐL ký A / HTC ký A2 / trạng thái S mới được lập biên bản hủy.");
+        }
 
-        db.Dms40DlrCtrCancelMinutes.Add(entity);
-        await db.SaveChangesAsync();
-        return entity;
+        var carIdsForCtr = db.CarCars.AsNoTracking().Where(c => c.DlrCtrNo == dlrCtrNo).Select(c => c.CarId);
+        var hasActiveDo = await db.CarDeliveryOrderDetails.AsNoTracking()
+            .AnyAsync(d => carIdsForCtr.Contains(d.CarId) && d.ConfirmStatus != CarDeliveryOrderConst.Status.Cancel && d.ConfirmStatus != "R");
+        if (hasActiveDo)
+            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_Check_CarDeliveryOrder_NotExistOrStatusCancel_Invalid", $"Hợp đồng '{dlrCtrNo}' đang có lệnh xuất xe chưa hủy.", 409);
+
+        var hasActiveGrt = await db.PmtGuaranteeDetails.AsNoTracking()
+            .AnyAsync(g => g.DlrCtrNo == dlrCtrNo && g.GuaranteeDetailStatus != "C" && g.GuaranteeDetailStatus != "R");
+        if (hasActiveGrt)
+            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_Check_PmtGuarantee_NotExistOrStatusCancel_Invalid", $"Hợp đồng '{dlrCtrNo}' đang có bảo lãnh ngân hàng chưa hủy.", 409);
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            if (existing != null)
+            {
+                existing.DlrCtrNo = dlrCtrNo;
+                existing.DealerCode = req.DealerCode?.Trim() ?? ctr?.DealerCode ?? existing.DealerCode;
+                existing.Remark = req.Remark?.Trim();
+                existing.LogLUDateTime = now;
+                existing.LogLUBy = user;
+                await db.SaveChangesAsync();
+                await tx.CommitAsync();
+                return existing;
+            }
+
+            var entity = new Dms40DlrCtrCancelMinutes
+            {
+                CancelMinutesNo = no,
+                DlrCtrNo = dlrCtrNo,
+                DealerCode = req.DealerCode?.Trim() ?? ctr?.DealerCode,
+                CreateDTime = now,
+                CreateDate = now.Date,
+                CreateBy = user,
+                DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Pending,
+                CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.NotSign,
+                Remark = req.Remark?.Trim(),
+                LogLUDateTime = now,
+                LogLUBy = user
+            };
+
+            db.Dms40DlrCtrCancelMinutes.Add(entity);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteDLAsync(string cancelMinutesNo, string user)
@@ -185,8 +230,19 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
             || e.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_StatusNotMatched", $"Chỉ được xóa biên bản hủy ở trạng thái P/P/NS.", 409);
 
-        db.Dms40DlrCtrCancelMinutes.Remove(e);
-        await db.SaveChangesAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            db.Dms40DlrCtrCancelMinutes.Remove(e);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<Dms40DlrCtrCancelMinutes> ApproveDLAsync(string cancelMinutesNo, string fileName, string user)
@@ -208,19 +264,30 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
             || e.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_StatusNotMatched", $"Trạng thái hiện tại ({e.DlrSignCcMnStatus}/{e.HTCSignCcMnStatus}/{e.CancelMinutesStatus}) không hợp lệ để đại lý ký duyệt.", 409);
 
-        var now = DateTime.UtcNow;
-        var cleanFile = fileName.Trim();
-        e.DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Approved;
-        e.DlrApprDTime = now;
-        e.DlrApprDate = now.Date;
-        e.DlrApprBy = user;
-        e.FileName = cleanFile;
-        e.FilePath = $"/uploads/cancel-minutes/{cleanFile}";
-        e.FileUrl = $"/files/cancel-minutes/{cleanFile}";
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            var cleanFile = fileName.Trim();
+            e.DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Approved;
+            e.DlrApprDTime = now;
+            e.DlrApprDate = now.Date;
+            e.DlrApprBy = user;
+            e.FileName = cleanFile;
+            e.FilePath = $"/uploads/cancel-minutes/{cleanFile}";
+            e.FileUrl = $"/files/cancel-minutes/{cleanFile}";
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<Dms40DlrCtrCancelMinutes> Approve1HQAsync(string cancelMinutesNo, string user)
@@ -238,14 +305,25 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
             || e.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_StatusNotMatched", $"Biên bản hủy '{key}' phải ở trạng thái ĐL đã ký (A) và HTC chờ duyệt (P).", 409);
 
-        var now = DateTime.UtcNow;
-        e.HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Approved1;
-        e.HTCAppr1DTime = now;
-        e.HTCAppr1By = user;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Approved1;
+            e.HTCAppr1DTime = now;
+            e.HTCAppr1By = user;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<Dms40DlrCtrCancelMinutes> Approve2HQAsync(string cancelMinutesNo, string fileName, string user)
@@ -319,13 +397,24 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
             || e.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_StatusNotMatched", $"Chỉ được hủy khi ĐL đã ký (A) và HTC chưa duyệt (P).", 409);
 
-        var now = DateTime.UtcNow;
-        e.DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Cancel;
-        e.CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.Cancel;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.DlrSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Cancel;
+            e.CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.Cancel;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<Dms40DlrCtrCancelMinutes> RejectHQAsync(string cancelMinutesNo, string user)
@@ -343,13 +432,24 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
             || e.CancelMinutesStatus != DlrCtrCancelMinutesConst.MinutesStatus.NotSign)
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelMinutes_CheckDB_StatusNotMatched", $"Biên bản hủy '{key}' không ở trạng thái cho phép HTC từ chối.", 409);
 
-        var now = DateTime.UtcNow;
-        e.HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Rejected;
-        e.CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.Cancel;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.HTCSignCcMnStatus = DlrCtrCancelMinutesConst.SignStatus.Rejected;
+            e.CancelMinutesStatus = DlrCtrCancelMinutesConst.MinutesStatus.Cancel;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(DlrCtrCancelMinutesSearchFilter filter)

@@ -4,7 +4,12 @@
 @{
     ViewData["Title"] = "Biên bản hủy hợp đồng đại lý (DMS40_DlrCtr_CancelMinutes)";
     var f = ViewBag.Filter as DlrCtrCancelMinutesSearchFilter ?? new DlrCtrCancelMinutesSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["CancelMinutesNo"] = f.CancelMinutesNo, ["DlrCtrNo"] = f.DlrCtrNo, ["DealerCode"] = f.DealerCode, ["DlrSignCcMnStatus"] = f.DlrSignCcMnStatus, ["HTCSignCcMnStatus"] = f.HTCSignCcMnStatus, ["CancelMinutesStatus"] = f.CancelMinutesStatus };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["CancelMinutesNo"] = f.CancelMinutesNo, ["DlrCtrNo"] = f.DlrCtrNo, ["DealerCode"] = f.DealerCode,
+        ["CreateDTimeFrom"] = f.CreateDTimeFrom?.ToString("yyyy-MM-dd"), ["CreateDTimeTo"] = f.CreateDTimeTo?.ToString("yyyy-MM-dd"),
+        ["DlrSignCcMnStatus"] = f.DlrSignCcMnStatus, ["HTCSignCcMnStatus"] = f.HTCSignCcMnStatus, ["CancelMinutesStatus"] = f.CancelMinutesStatus
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -28,6 +33,16 @@
                 @foreach (var kv in DlrCtrCancelMinutesConst.MinutesStatus.Labels) { <option value="@kv.Key" selected="@(f.CancelMinutesStatus == kv.Key)">@kv.Value</option> }
             </select>
         </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">ĐL ký</label>
+            <select name="DlrSignCcMnStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in DlrCtrCancelMinutesConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.DlrSignCcMnStatus == kv.Key)">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">HTC ký</label>
+            <select name="HTCSignCcMnStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in DlrCtrCancelMinutesConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.HTCSignCcMnStatus == kv.Key)">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreateDTimeFrom" value="@f.CreateDTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreateDTimeTo" value="@f.CreateDTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

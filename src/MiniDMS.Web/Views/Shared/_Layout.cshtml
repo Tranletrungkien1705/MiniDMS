@@ -277,6 +277,38 @@
                href="/PmtTransportIns">
                 <i class="bi bi-shield-check"></i> TT Bảo hiểm VC
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrContract" ? "active" : "")"
+               href="/DlrContract">
+                <i class="bi bi-file-earmark-text"></i> HĐ Bán lẻ (Dlr_Ctr)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlrCtrCancelBankMD" ? "active" : "")"
+               href="/DlrCtrCancelBankMD">
+                <i class="bi bi-bank2"></i> Hủy NHBL MĐ
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "OrdPerformanceInvoice" ? "active" : "")"
+               href="/OrdPerformanceInvoice">
+                <i class="bi bi-file-earmark-ruled"></i> Performance Inv (PI)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "OrdOrderPlanHTMV" ? "active" : "")"
+               href="/OrdOrderPlanHTMV">
+                <i class="bi bi-calendar3"></i> KH Đặt hàng HTMV
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PDIVIN" ? "active" : "")"
+               href="/PDIVIN">
+                <i class="bi bi-upc-scan"></i> Quản lý PDI VIN
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RDReqInvoice" ? "active" : "")"
+               href="/RDReqInvoice">
+                <i class="bi bi-folder-symlink"></i> ĐN Giao HS (RD)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RDReqRedeem" ? "active" : "")"
+               href="/RDReqRedeem">
+                <i class="bi bi-unlock"></i> ĐN Giải chấp (RD)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "VATTCGInvoice" ? "active" : "")"
+               href="/VATTCGInvoice">
+                <i class="bi bi-receipt"></i> Hóa đơn VAT TCG
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

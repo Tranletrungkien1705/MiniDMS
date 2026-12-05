@@ -46,6 +46,8 @@ public class DlrContractCancelCarInput
     public string? CustomerFullName { get; set; }
     public string? CustomerPhoneNo { get; set; }
     public string? CustomerIDCardNo { get; set; }
+    public string? SMCode { get; set; }
+    public string? MSM_SMName { get; set; }
 }
 
 public class DlrContractCancelCreateReq
@@ -134,7 +136,7 @@ public class DlrContractCancelService(AppDbContext db) : IDlrContractCancelServi
         if (!string.IsNullOrWhiteSpace(f.SMCode))
         {
             var k = f.SMCode.Trim();
-            q = q.Where(x => x.Details.Any(d => d.MSM_SMName == k));
+            q = q.Where(x => x.Details.Any(d => d.SMCode == k));
         }
         if (!string.IsNullOrWhiteSpace(f.IDCardNo))
         {
@@ -217,7 +219,7 @@ public class DlrContractCancelService(AppDbContext db) : IDlrContractCancelServi
         try
         {
             var cars = new List<DlrContractCancelCar>();
-            var dtls = new List<DlrContractCancelDtl>();
+            var rawDtlRows = new List<(DlrContractCancelCarInput Input, DlsDeal? Deal, string? Remark)>();
 
             foreach (var c in req.Cars)
             {
@@ -268,31 +270,52 @@ public class DlrContractCancelService(AppDbContext db) : IDlrContractCancelServi
                     LogLUBy = user
                 });
 
-                dtls.Add(new DlrContractCancelDtl
-                {
-                    ContractCNo = contractCNo,
-                    DlrContractNo = dlrContractNo,
-                    DC_DlrContractNoUser = dlrContractNo,
-                    DC_CreatedDate = deal?.CreatedDate ?? now,
-                    ModelCode = c.ModelCode?.Trim(),
-                    MCM_ModelName = c.ModelName?.Trim(),
-                    SpecCode = c.SpecCode?.Trim(),
-                    MCS_SpecDescription = c.SpecDescription?.Trim(),
-                    ColorCode = c.ColorCode?.Trim(),
-                    MCC_ColorName = c.TenMauTV?.Trim(),
-                    QtyRemain = 1,
-                    Qty = 1,
-                    ContractUpdateType = ctrCtdNo,
-                    Remark = remark,
-                    DDC_CustomerCode = c.CustomerCode?.Trim() ?? deal?.CustomerCodeBuyer,
-                    DDC_FullName = c.CustomerFullName?.Trim() ?? deal?.BuyerName,
-                    DDC_PhoneNo = c.CustomerPhoneNo?.Trim() ?? deal?.BuyerPhone,
-                    DDC_IDCardNo = c.CustomerIDCardNo?.Trim(),
-                    DLVEXPECTEDDATE = c.DlvExpectedDate,
-                    ma_AreaName = req.ma_AreaName?.Trim(),
-                    md_HTCStaffInCharge = req.md_HTCStaffInCharge?.Trim()
-                });
+                rawDtlRows.Add((c, deal, remark));
             }
+
+            // Gom nhóm DlrContractCancelDtl theo (ContractCNo, DlrContractNo, SpecCode, ModelCode, ColorCode) khớp DealerRetail.cs:11794-11827
+            var dtls = rawDtlRows
+                .GroupBy(r => new
+                {
+                    DlrContractNo = r.Input.DlrContractNo.Trim(),
+                    SpecCode = r.Input.SpecCode?.Trim() ?? "",
+                    ModelCode = r.Input.ModelCode?.Trim() ?? "",
+                    ColorCode = r.Input.ColorCode?.Trim() ?? ""
+                })
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var c = first.Input;
+                    var deal = first.Deal;
+                    var qty = g.Count();
+                    return new DlrContractCancelDtl
+                    {
+                        ContractCNo = contractCNo,
+                        DlrContractNo = g.Key.DlrContractNo,
+                        DC_DlrContractNoUser = g.Key.DlrContractNo,
+                        DC_CreatedDate = deal?.CreatedDate ?? now,
+                        ModelCode = string.IsNullOrEmpty(g.Key.ModelCode) ? null : g.Key.ModelCode,
+                        MCM_ModelName = c.ModelName?.Trim(),
+                        SpecCode = string.IsNullOrEmpty(g.Key.SpecCode) ? null : g.Key.SpecCode,
+                        MCS_SpecDescription = c.SpecDescription?.Trim(),
+                        ColorCode = string.IsNullOrEmpty(g.Key.ColorCode) ? null : g.Key.ColorCode,
+                        MCC_ColorName = c.TenMauTV?.Trim(),
+                        QtyRemain = qty,
+                        Qty = qty,
+                        ContractUpdateType = c.CtrCTDNo.Trim(),
+                        Remark = first.Remark,
+                        DDC_CustomerCode = c.CustomerCode?.Trim() ?? deal?.CustomerCodeBuyer,
+                        DDC_FullName = c.CustomerFullName?.Trim() ?? deal?.BuyerName,
+                        DDC_PhoneNo = c.CustomerPhoneNo?.Trim() ?? deal?.BuyerPhone,
+                        DDC_IDCardNo = c.CustomerIDCardNo?.Trim(),
+                        SMCode = c.SMCode?.Trim(),
+                        MSM_SMName = c.MSM_SMName?.Trim(),
+                        DLVEXPECTEDDATE = c.DlvExpectedDate,
+                        ma_AreaName = req.ma_AreaName?.Trim(),
+                        md_HTCStaffInCharge = req.md_HTCStaffInCharge?.Trim()
+                    };
+                })
+                .ToList();
 
             if (existing != null)
             {

@@ -1,0 +1,33 @@
+@using MiniDMS.Models.Entities
+@model RDReqRedeem
+@{
+    ViewData["Title"] = $"ĐN Giải chấp {Model.ReqDMNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">ĐN Giải chấp <span class="font-monospace">@Model.ReqDMNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RDReqRedeemController.cs — RD_ReqRedeem</small></h1>
+        <small class="text-muted">Trạng thái: @RDReqRedeemConst.Status.Get(Model.DMReqStatus) · Ngày tạo: @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm")</small>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        @if (Model.DMReqStatus == "P")
+        {
+            <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="reqDmNo" value="@Model.ReqDMNo" /><button class="btn btn-primary btn-sm">Duyệt tất cả (A)</button></form>
+            <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="reqDmNo" value="@Model.ReqDMNo" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Chi tiết xe giải chấp (@Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>VIN</th><th>CarId</th><th>Loại</th><th>NH BG TS</th><th>Đại lý</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr><td class="font-monospace small">@d.VIN</td><td class="font-monospace small">@d.CarId</td><td class="small">@d.TypeDMReq</td><td class="small">@d.MortageBankCode</td><td class="small">@d.DealerCode</td><td class="small"><span class="badge bg-info text-dark">@RDReqRedeemConst.Status.Get(d.DMReqDtlStatus)</span></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

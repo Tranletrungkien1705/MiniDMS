@@ -115,6 +115,22 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<StoRearrangeCBDetail> StoRearrangeCBDetails => Set<StoRearrangeCBDetail>();
     public DbSet<PmtTransportIns> PmtTransportIns => Set<PmtTransportIns>();
     public DbSet<PmtTransportInsDetail> PmtTransportInsDetails => Set<PmtTransportInsDetail>();
+    // Wave 11: 8 cụm nghiệp vụ mới (Dlr_Contract, DMS40_DlrCtr_CancelBankMD, Ord_PerformanceInvoice, Ord_OrderPlan_HTMV, PDI_VIN, RD_ReqInvoice, RD_ReqRedeem, VAT_TCGInvoice)
+    public DbSet<DlrContract> DlrContracts => Set<DlrContract>();
+    public DbSet<DlrContractDtl> DlrContractDtls => Set<DlrContractDtl>();
+    public DbSet<DlrContractCar> DlrContractCars => Set<DlrContractCar>();
+    public DbSet<Dms40DlrCtrCancelBankMD> Dms40DlrCtrCancelBankMDs => Set<Dms40DlrCtrCancelBankMD>();
+    public DbSet<OrdPerformanceInvoice> OrdPerformanceInvoices => Set<OrdPerformanceInvoice>();
+    public DbSet<OrdPerformanceInvoiceDetail> OrdPerformanceInvoiceDetails => Set<OrdPerformanceInvoiceDetail>();
+    public DbSet<OrdOrderPlanHTMV> OrdOrderPlanHTMVs => Set<OrdOrderPlanHTMV>();
+    public DbSet<OrdOrderPlanHTMVDetail> OrdOrderPlanHTMVDetails => Set<OrdOrderPlanHTMVDetail>();
+    public DbSet<PdiVin> PdiVins => Set<PdiVin>();
+    public DbSet<RDReqInvoice> RDReqInvoices => Set<RDReqInvoice>();
+    public DbSet<RDReqInvoiceDtl> RDReqInvoiceDtls => Set<RDReqInvoiceDtl>();
+    public DbSet<RDReqRedeem> RDReqRedeems => Set<RDReqRedeem>();
+    public DbSet<RDReqRedeemDtl> RDReqRedeemDtls => Set<RDReqRedeemDtl>();
+    public DbSet<VatTcgInvoice> VatTcgInvoices => Set<VatTcgInvoice>();
+    public DbSet<VatTcgInvoiceDetail> VatTcgInvoiceDetails => Set<VatTcgInvoiceDetail>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -995,6 +1011,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(x => new { x.OrgId, x.PmtMonth });
             e.HasIndex(x => new { x.OrgId, x.TransportInsStatus });
             e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.Property(x => x.VAT).HasPrecision(18, 2);
             e.Property(x => x.UnitPriceVAT).HasPrecision(18, 2);
             e.Property(x => x.TotalAmountVAT).HasPrecision(18, 2);
             e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.PmtTransportInsId).OnDelete(DeleteBehavior.Cascade);
@@ -1010,6 +1027,141 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.PriceCar).HasPrecision(18, 2);
             e.Property(x => x.InsuranceCost).HasPrecision(18, 2);
             e.Property(x => x.TotalPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // Wave 11: 8 cụm nghiệp vụ (14 bảng)
+        b.Entity<DlrContract>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DlrContractNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.DlrCtrStatus });
+            e.HasIndex(x => new { x.OrgId, x.CustomerCode });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.DlrContractId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Cars).WithOne(c => c.Header).HasForeignKey(c => c.DlrContractId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrContractDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DlrContractNo, x.SpecCode, x.ModelCode, x.ColorCode });
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.TotalPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<DlrContractCar>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DlrContractNo, x.CtrCarId }).IsUnique();
+            e.Property(x => x.VAT).HasPrecision(18, 2);
+            e.Property(x => x.UPBeforeVAT).HasPrecision(18, 2);
+            e.Property(x => x.ValVAT).HasPrecision(18, 2);
+            e.Property(x => x.UPAfterVAT).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<Dms40DlrCtrCancelBankMD>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CancelBankMDNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DlrCtrNo });
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasIndex(x => new { x.OrgId, x.CancelBankMDStatus });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<OrdPerformanceInvoice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RefNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.OrderMonth });
+            e.HasIndex(x => new { x.OrgId, x.ProductionMonth });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.OrdPerformanceInvoiceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<OrdPerformanceInvoiceDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RefNo, x.WorkOrderNo, x.SpecCode, x.ColorCode });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<OrdOrderPlanHTMV>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrderPlanNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FlagIsMonth });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.OrdOrderPlanHTMVId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<OrdOrderPlanHTMVDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrderPlanNo, x.SpecCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<PdiVin>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.PDIStorageStatus });
+            e.HasIndex(x => new { x.OrgId, x.OrderNoMMSDelivery });
+            e.Property(x => x.ColorFee).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<RDReqInvoice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ReqIVNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ReqIVStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.RDReqInvoiceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<RDReqInvoiceDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ReqIVNo, x.VIN, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<RDReqRedeem>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ReqDMNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DMReqStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.RDReqRedeemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<RDReqRedeemDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ReqDMNo, x.VIN, x.CarId }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.MortageBankCode });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<VatTcgInvoice>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TCGInvoiceCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.VatTCGStatus });
+            e.HasIndex(x => new { x.OrgId, x.TCGInvoiceNo });
+            e.Property(x => x.VAT).HasPrecision(18, 2);
+            e.Property(x => x.CongTien_Hang).HasPrecision(18, 2);
+            e.Property(x => x.CongTien_ThueGTGT).HasPrecision(18, 2);
+            e.Property(x => x.CongTien_TT).HasPrecision(18, 2);
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.VatTcgInvoiceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<VatTcgInvoiceDetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TCGInvoiceCode, x.VIN }).IsUnique();
+            e.Property(x => x.TCGUnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.TCGVAT).HasPrecision(18, 2);
+            e.Property(x => x.DonGia).HasPrecision(18, 2);
+            e.Property(x => x.TienThueGTGT).HasPrecision(18, 2);
+            e.Property(x => x.TongTienGTGT).HasPrecision(18, 2);
+            e.Property(x => x.VTCGIDT_TInvoicePrice).HasPrecision(18, 2);
+            e.Property(x => x.DiffPriceSub).HasPrecision(18, 2);
+            e.Property(x => x.DiffPrice).HasPrecision(18, 2);
+            e.Property(x => x.THANHTIEN).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

@@ -155,26 +155,37 @@ public class DlrStorageLocalService(AppDbContext db) : IDlrStorageLocalService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_CheckDB_StorageGlobalNotFound", $"Không tìm thấy kho '{sc}' của đại lý '{dc}'.", 404);
 
-        if (req.StorageName != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (string.IsNullOrWhiteSpace(req.StorageName))
-                throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_Update_InvalidInput", "Tên kho không được rỗng.");
-            entity.StorageName = req.StorageName.Trim();
-        }
-        if (req.DealerName != null)
-            entity.DealerName = req.DealerName.Trim();
-        if (req.FlagActive != null)
-        {
-            var fa = req.FlagActive.Trim();
-            if (fa != CarVinConst.Flag.Active && fa != CarVinConst.Flag.Inactive)
-                throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_Update_FlagActiveInvalid", $"Giá trị FlagActive '{fa}' không hợp lệ (chỉ nhận '1' hoặc '0').");
-            entity.FlagActive = fa;
-        }
+            if (req.StorageName != null)
+            {
+                if (string.IsNullOrWhiteSpace(req.StorageName))
+                    throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_Update_InvalidInput", "Tên kho không được rỗng.");
+                entity.StorageName = req.StorageName.Trim();
+            }
+            if (req.DealerName != null)
+                entity.DealerName = req.DealerName.Trim();
+            if (req.FlagActive != null)
+            {
+                var fa = req.FlagActive.Trim();
+                if (fa != CarVinConst.Flag.Active && fa != CarVinConst.Flag.Inactive)
+                    throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_Update_FlagActiveInvalid", $"Giá trị FlagActive '{fa}' không hợp lệ (chỉ nhận '1' hoặc '0').");
+                entity.FlagActive = fa;
+            }
 
-        entity.LogLUDTimeUTC = DateTime.UtcNow;
-        entity.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return entity;
+            entity.LogLUDTimeUTC = DateTime.UtcNow;
+            entity.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteAsync(string storageCode, string dealerCode)
@@ -200,23 +211,34 @@ public class DlrStorageLocalService(AppDbContext db) : IDlrStorageLocalService
         if (keyList.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_DeleteMultiple_ObjectNullOrEmpty", "Danh sách kho cần xóa không được rỗng.");
 
-        var deleted = 0;
-        foreach (var k in keyList)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var sc = k.StorageCode.Trim();
-            var dc = k.DealerCode.Trim();
-            var e = await db.DlrStorageLocals.FirstOrDefaultAsync(x => x.StorageCode == sc && x.DealerCode == dc);
-            if (e != null)
+            var deleted = 0;
+            foreach (var k in keyList)
             {
-                db.DlrStorageLocals.Remove(e);
-                deleted++;
+                var sc = k.StorageCode.Trim();
+                var dc = k.DealerCode.Trim();
+                var e = await db.DlrStorageLocals.FirstOrDefaultAsync(x => x.StorageCode == sc && x.DealerCode == dc);
+                if (e != null)
+                {
+                    db.DlrStorageLocals.Remove(e);
+                    deleted++;
+                }
             }
-        }
-        if (deleted == 0)
-            throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_CheckDB_StorageGlobalNotFound", "Không tìm thấy kho nào khớp danh sách cần xóa.", 404);
+            if (deleted == 0)
+                throw new CarDomainException("ErridNDMSSales.Dlr_StorageLocal_CheckDB_StorageGlobalNotFound", "Không tìm thấy kho nào khớp danh sách cần xóa.", 404);
 
-        await db.SaveChangesAsync();
-        return deleted;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return deleted;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(DlrStorageLocalSearchFilter filter)

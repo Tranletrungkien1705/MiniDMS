@@ -9,10 +9,34 @@
     <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
     <div class="card shadow-sm mb-3">
         <div class="card-body row g-2">
-            <div class="col-md-3"><label class="form-label small">Tháng TT</label><input asp-for="PmtMonth" class="form-control form-control-sm" /></div>
-            <div class="col-md-3"><label class="form-label small">Tháng hiển thị</label><input asp-for="PmtMonthView" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Tháng TT</label><input asp-for="PmtMonth" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Tháng hiển thị</label><input asp-for="PmtMonthView" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">Thuế VAT (%)</label><input asp-for="VAT" type="number" step="0.01" class="form-control form-control-sm" /></div>
             <div class="col-md-6"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
         </div>
     </div>
+    @if (Model.Details != null && Model.Details.Count > 0)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Chi tiết xe (Pmt_TransportInsDetail)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>VIN *</th><th>Phí VC</th><th>Phí BH</th><th>Phạt chậm</th><th>Ghi chú</th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Details.Count; i++)
+                        {
+                            <tr>
+                                <td><input name="Details[@i].VIN" value="@Model.Details[i].VIN" class="form-control form-control-sm font-monospace" required /></td>
+                                <td><input name="Details[@i].TransportCost" value="@Model.Details[i].TransportCost" type="number" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].InsuranceCost" value="@Model.Details[i].InsuranceCost" type="number" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].DelayPenaty" value="@Model.Details[i].DelayPenaty" type="number" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].Remark" value="@Model.Details[i].Remark" class="form-control form-control-sm" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
     <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.InsId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
 </form>

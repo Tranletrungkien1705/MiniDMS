@@ -50,6 +50,7 @@ public class PmtTransportInsCreateReq
     public string? TransportInsNo { get; set; }
     public string PmtMonth { get; set; } = "";
     public string? PmtMonthView { get; set; }
+    public decimal VAT { get; set; } = 8m;
     public string? Remark { get; set; }
     public List<PmtTransportInsDtlInput> Details { get; set; } = [];
 }
@@ -59,6 +60,7 @@ public class PmtTransportInsUpdateReq
 {
     public string? PmtMonth { get; set; }
     public string? PmtMonthView { get; set; }
+    public decimal? VAT { get; set; }
     public string? Remark { get; set; }
     public string? FilePath { get; set; }
     public List<PmtTransportInsDtlInput>? Details { get; set; }
@@ -226,8 +228,9 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
 
         var now = DateTime.UtcNow;
         var details = await BuildDetailsAsync(no, req.Details, now, user);
+        var vatRate = req.VAT >= 0 ? req.VAT : 8m;
         var totalAmt = details.Sum(d => d.TotalPrice);
-        var vatAmt = Math.Round(totalAmt * 0.08m, 0);
+        var vatAmt = Math.Round(totalAmt * (vatRate / 100m), 0);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -241,6 +244,7 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
                 CreateDateTime = now,
                 CreatedBy = user,
                 TotalAmount = totalAmt,
+                VAT = vatRate,
                 UnitPriceVAT = vatAmt,
                 TotalAmountVAT = totalAmt + vatAmt,
                 HTVSignStatus = PmtTransportInsConst.SignStatus.Pending,
@@ -273,26 +277,43 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         if (entity.TransportInsStatus != PmtTransportInsConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chỉ được sửa chứng từ ở trạng thái P (hiện tại '{entity.TransportInsStatus}').", 409);
 
-        var now = DateTime.UtcNow;
-        if (req.PmtMonth != null) entity.PmtMonth = req.PmtMonth.Trim();
-        if (req.PmtMonthView != null) entity.PmtMonthView = req.PmtMonthView.Trim();
-        if (req.Remark != null) entity.Remark = req.Remark.Trim();
-        if (req.FilePath != null) entity.FilePath = req.FilePath.Trim();
-
-        if (req.Details != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var newDtls = await BuildDetailsAsync(key, req.Details, now, user);
-            db.PmtTransportInsDetails.RemoveRange(entity.Details);
-            entity.Details = newDtls;
-            entity.TotalAmount = newDtls.Sum(d => d.TotalPrice);
-            entity.UnitPriceVAT = Math.Round(entity.TotalAmount * 0.08m, 0);
-            entity.TotalAmountVAT = entity.TotalAmount + entity.UnitPriceVAT;
-        }
+            var now = DateTime.UtcNow;
+            if (req.PmtMonth != null) entity.PmtMonth = req.PmtMonth.Trim();
+            if (req.PmtMonthView != null) entity.PmtMonthView = req.PmtMonthView.Trim();
+            if (req.VAT.HasValue && req.VAT.Value >= 0) entity.VAT = req.VAT.Value;
+            if (req.Remark != null) entity.Remark = req.Remark.Trim();
+            if (req.FilePath != null) entity.FilePath = req.FilePath.Trim();
 
-        entity.LogLUDateTime = now;
-        entity.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return (await GetByNoAsync(key))!;
+            if (req.Details != null)
+            {
+                var newDtls = await BuildDetailsAsync(key, req.Details, now, user);
+                db.PmtTransportInsDetails.RemoveRange(entity.Details);
+                entity.Details = newDtls;
+                entity.TotalAmount = newDtls.Sum(d => d.TotalPrice);
+                entity.UnitPriceVAT = Math.Round(entity.TotalAmount * (entity.VAT / 100m), 0);
+                entity.TotalAmountVAT = entity.TotalAmount + entity.UnitPriceVAT;
+            }
+            else if (req.VAT.HasValue)
+            {
+                entity.UnitPriceVAT = Math.Round(entity.TotalAmount * (entity.VAT / 100m), 0);
+                entity.TotalAmountVAT = entity.TotalAmount + entity.UnitPriceVAT;
+            }
+
+            entity.LogLUDateTime = now;
+            entity.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return (await GetByNoAsync(key))!;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtTransportIns> Approve1HQAsync(string transportInsNo, string user)
@@ -304,13 +325,24 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         if (e.TransportInsStatus != PmtTransportInsConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chỉ được duyệt C1 chứng từ ở trạng thái P.", 409);
 
-        var now = DateTime.UtcNow;
-        e.TransportInsStatus = PmtTransportInsConst.Status.Approved1;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Approved1; d.LogLUDateTime = now; d.LogLUBy = user; }
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.TransportInsStatus = PmtTransportInsConst.Status.Approved1;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Approved1; d.LogLUDateTime = now; d.LogLUBy = user; }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtTransportIns> Approve2HQAsync(string transportInsNo, string user)
@@ -322,13 +354,24 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         if (e.TransportInsStatus != PmtTransportInsConst.Status.Approved1)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chứng từ '{key}' phải ở trạng thái A1 để duyệt C2.", 409);
 
-        var now = DateTime.UtcNow;
-        e.TransportInsStatus = PmtTransportInsConst.Status.Approved2;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Approved2; d.LogLUDateTime = now; d.LogLUBy = user; }
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.TransportInsStatus = PmtTransportInsConst.Status.Approved2;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Approved2; d.LogLUDateTime = now; d.LogLUBy = user; }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtTransportIns> TCMSApproveAndSignHQAsync(string transportInsNo, string? filePath, string user)
@@ -340,14 +383,25 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         if (e.TransportInsStatus != PmtTransportInsConst.Status.Approved2 || e.TCMSSignStatus != PmtTransportInsConst.SignStatus.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chứng từ '{key}' phải ở trạng thái A2 và TCMS chờ ký (P).", 409);
 
-        var now = DateTime.UtcNow;
-        e.TCMSSignStatus = PmtTransportInsConst.SignStatus.Approved;
-        e.TCMSSignDTime = now;
-        if (!string.IsNullOrWhiteSpace(filePath)) e.FilePath = filePath.Trim();
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.TCMSSignStatus = PmtTransportInsConst.SignStatus.Approved;
+            e.TCMSSignDTime = now;
+            if (!string.IsNullOrWhiteSpace(filePath)) e.FilePath = filePath.Trim();
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtTransportIns> HTVApproveAndSignHQAsync(string transportInsNo, string? filePath, string user)
@@ -361,16 +415,27 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
             || e.HTVSignStatus != PmtTransportInsConst.SignStatus.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"TCMS phải ký trước khi HTV ký duyệt hoàn tất (F).", 409);
 
-        var now = DateTime.UtcNow;
-        e.HTVSignStatus = PmtTransportInsConst.SignStatus.Approved;
-        e.HTVSignDTime = now;
-        e.TransportInsStatus = PmtTransportInsConst.Status.Finished;
-        if (!string.IsNullOrWhiteSpace(filePath)) e.FilePath = filePath.Trim();
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Finished; d.LogLUDateTime = now; d.LogLUBy = user; }
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.HTVSignStatus = PmtTransportInsConst.SignStatus.Approved;
+            e.HTVSignDTime = now;
+            e.TransportInsStatus = PmtTransportInsConst.Status.Finished;
+            if (!string.IsNullOrWhiteSpace(filePath)) e.FilePath = filePath.Trim();
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Finished; d.LogLUDateTime = now; d.LogLUBy = user; }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtTransportIns> CancelHQAsync(string transportInsNo, string user)
@@ -384,15 +449,26 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
             || e.TCMSSignStatus != PmtTransportInsConst.SignStatus.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chỉ được hủy chứng từ khi cả 3 trạng thái đang ở P.", 409);
 
-        var now = DateTime.UtcNow;
-        e.TransportInsStatus = PmtTransportInsConst.Status.Cancel;
-        e.HTVSignStatus = PmtTransportInsConst.SignStatus.Cancel;
-        e.TCMSSignStatus = PmtTransportInsConst.SignStatus.Cancel;
-        e.LogLUDateTime = now;
-        e.LogLUBy = user;
-        foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Cancel; d.LogLUDateTime = now; d.LogLUBy = user; }
-        await db.SaveChangesAsync();
-        return e;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            e.TransportInsStatus = PmtTransportInsConst.Status.Cancel;
+            e.HTVSignStatus = PmtTransportInsConst.SignStatus.Cancel;
+            e.TCMSSignStatus = PmtTransportInsConst.SignStatus.Cancel;
+            e.LogLUDateTime = now;
+            e.LogLUBy = user;
+            foreach (var d in e.Details) { d.TrasportInsDtlStatus = PmtTransportInsConst.Status.Cancel; d.LogLUDateTime = now; d.LogLUBy = user; }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return e;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteHQAsync(string transportInsNo)
@@ -404,8 +480,19 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         if (e.TransportInsStatus != PmtTransportInsConst.Status.Pending && e.TransportInsStatus != PmtTransportInsConst.Status.Cancel)
             throw new CarDomainException("ErridNDMSSales.Pmt_TransportIns_CheckDB_StatusNotMatched", $"Chỉ được xóa chứng từ ở trạng thái P hoặc C.", 409);
 
-        db.PmtTransportIns.Remove(e);
-        await db.SaveChangesAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            db.PmtTransportIns.Remove(e);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(PmtTransportInsSearchFilter filter)

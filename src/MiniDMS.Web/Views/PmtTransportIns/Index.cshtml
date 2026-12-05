@@ -4,7 +4,12 @@
 @{
     ViewData["Title"] = "Thanh toán bảo hiểm vận chuyển (Pmt_TransportIns)";
     var f = ViewBag.Filter as PmtTransportInsSearchFilter ?? new PmtTransportInsSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["TransportInsNo"] = f.TransportInsNo, ["VIN"] = f.VIN, ["PmtMonth"] = f.PmtMonth, ["TransportInsStatus"] = f.TransportInsStatus, ["HTVSignStatus"] = f.HTVSignStatus, ["TCMSSignStatus"] = f.TCMSSignStatus };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["TransportInsNo"] = f.TransportInsNo, ["VIN"] = f.VIN, ["PmtMonth"] = f.PmtMonth,
+        ["CreateDateTimeFrom"] = f.CreateDateTimeFrom?.ToString("yyyy-MM-dd"), ["CreateDateTimeTo"] = f.CreateDateTimeTo?.ToString("yyyy-MM-dd"),
+        ["TransportInsStatus"] = f.TransportInsStatus, ["HTVSignStatus"] = f.HTVSignStatus, ["TCMSSignStatus"] = f.TCMSSignStatus
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -29,6 +34,12 @@
             <label class="form-label small mb-1">HTV ký</label>
             <select name="HTVSignStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PmtTransportInsConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.HTVSignStatus == kv.Key)">@kv.Value</option> }</select>
         </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">TCMS ký</label>
+            <select name="TCMSSignStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in PmtTransportInsConst.SignStatus.Labels) { <option value="@kv.Key" selected="@(f.TCMSSignStatus == kv.Key)">@kv.Value</option> }</select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreateDateTimeFrom" value="@f.CreateDateTimeFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreateDateTimeTo" value="@f.CreateDateTimeTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

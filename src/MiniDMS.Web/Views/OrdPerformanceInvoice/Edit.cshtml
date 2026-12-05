@@ -1,0 +1,23 @@
+@using MiniDMS.Services
+@model OrdPerformanceInvoiceUpdateReq
+@{
+    ViewData["Title"] = $"Sửa PI {ViewBag.RefNo}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa PI <span class="font-monospace">@ViewBag.RefNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 OrdPerformanceInvoiceController.cs — Ord_PerformanceInvoice</small></h1>
+<form asp-action="Edit" asp-route-id="@ViewBag.PiId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-4"><label class="form-label small">Tháng ĐH</label><input asp-for="OrderMonth" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Tháng SX</label><input asp-for="ProductionMonth" class="form-control form-control-sm" /></div>
+            <div class="col-md-4">
+                <label class="form-label small d-block">Tự động PL</label>
+                <input type="checkbox" name="FlagAutoPL" value="1" checked="@(Model.FlagAutoPL == "1")" />
+                <input type="hidden" name="FlagAutoPL" value="0" />
+                <span class="small">FlagAutoPL</span>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.PiId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

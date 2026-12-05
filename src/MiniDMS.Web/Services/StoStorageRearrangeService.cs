@@ -254,29 +254,40 @@ public class StoStorageRearrangeService(AppDbContext db) : IStoStorageRearrangeS
         if (master.RearrangeStatus != StoStorageRearrangeConst.Status.Approved1)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_StorageStorageRearrangeStatusNotMatched", $"Lệnh '{k}' phải ở trạng thái A1 mới được duyệt C2 (hiện tại: {master.RearrangeStatus}).");
 
-        var now = DateTime.UtcNow;
-        var nextStatus = rejectToPending ? StoStorageRearrangeConst.Status.Pending : StoStorageRearrangeConst.Status.Approved2;
-        master.RearrangeStatus = nextStatus;
-        if (!string.IsNullOrWhiteSpace(remark)) master.Remark = remark.Trim();
-        master.ApprovedDate2 = now;
-        master.ApprovedBy2 = user;
-        master.LogLUDateTime = now;
-        master.LogLUBy = user;
-        foreach (var d in master.Details)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            d.RearrangeDtlStatus = nextStatus;
-            if (!rejectToPending)
+            var now = DateTime.UtcNow;
+            var nextStatus = rejectToPending ? StoStorageRearrangeConst.Status.Pending : StoStorageRearrangeConst.Status.Approved2;
+            master.RearrangeStatus = nextStatus;
+            if (!string.IsNullOrWhiteSpace(remark)) master.Remark = remark.Trim();
+            master.ApprovedDate2 = now;
+            master.ApprovedBy2 = user;
+            master.LogLUDateTime = now;
+            master.LogLUBy = user;
+            foreach (var d in master.Details)
             {
-                d.ConfirmDate = now;
-                d.ConfirmBy = user;
-                var vin = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == d.VIN);
-                if (vin != null) vin.StorageCodeCurrent = d.StorageCodeTo;
+                d.RearrangeDtlStatus = nextStatus;
+                if (!rejectToPending)
+                {
+                    d.ConfirmDate = now;
+                    d.ConfirmBy = user;
+                    var vin = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == d.VIN);
+                    if (vin != null) vin.StorageCodeCurrent = d.StorageCodeTo;
+                }
+                d.LogLUDateTime = now;
+                d.LogLUBy = user;
             }
-            d.LogLUDateTime = now;
-            d.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return master;
         }
-        await db.SaveChangesAsync();
-        return master;
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportExcelAsync(StoStorageRearrangeSearchFilter filter)

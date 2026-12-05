@@ -1,0 +1,61 @@
+@using MiniDMS.Models.Entities
+@model DlrContract
+@{
+    ViewData["Title"] = $"HĐBL {Model.DlrContractNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Hợp đồng bán lẻ <span class="font-monospace">@Model.DlrContractNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 DlrContractController.cs — Dlr_Contract</small></h1>
+        <small class="text-muted">Đại lý: @Model.DealerCode · KH: @Model.FullName · Trạng thái: @DlrContractConst.Status.Get(Model.DlrCtrStatus)</small>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        @if (Model.DlrCtrStatus == "P")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa</a>
+            <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="dlrContractNo" value="@Model.DlrContractNo" /><button class="btn btn-primary btn-sm">Duyệt (A)</button></form>
+            <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="dlrContractNo" value="@Model.DlrContractNo" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+        }
+        @if (Model.DlrCtrStatus == "P" || Model.DlrCtrStatus == "A")
+        {
+            <form asp-action="Cancel" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="dlrContractNo" value="@Model.DlrContractNo" /><button class="btn btn-danger btn-sm">Hủy HĐ (C)</button></form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Chi tiết xe per-VIN (Dlr_ContractCar: @Model.Cars.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>CtrCarId</th><th>Model</th><th>Spec</th><th>Màu</th><th class="text-end">VAT %</th><th class="text-end">Trước VAT</th><th class="text-end">Sau VAT</th><th>Hủy</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.Cars)
+                {
+                    <tr>
+                        <td class="font-monospace small">@c.CtrCarId</td>
+                        <td class="small">@c.ModelCode</td>
+                        <td class="small">@c.SpecCode</td>
+                        <td class="small">@c.ColorCode</td>
+                        <td class="small text-end">@c.VAT</td>
+                        <td class="small text-end font-monospace">@c.UPBeforeVAT.ToString("N0")</td>
+                        <td class="small text-end font-monospace">@c.UPAfterVAT.ToString("N0")</td>
+                        <td class="small">@c.FlagCancel</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Tổng hợp theo Spec (Dlr_ContractDtl: @Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Model</th><th>Spec</th><th>Màu</th><th>SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr><td class="small">@d.ModelCode</td><td class="small">@d.SpecCode</td><td class="small">@d.ColorCode</td><td class="small">@d.Qty</td><td class="small text-end font-monospace">@d.UnitPrice.ToString("N0")</td><td class="small text-end font-monospace">@d.TotalPrice.ToString("N0")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

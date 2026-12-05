@@ -145,6 +145,7 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
 
         var now = DateTime.UtcNow;
         var seenVins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? firstStorageTo = null;
         var details = new List<StoRearrangeCBDetail>();
 
         foreach (var item in req.Details)
@@ -157,6 +158,9 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
                 throw new CarDomainException("ErridNDMSSales.StorageRearCBCreate_InvalidCBReqNo", $"Số yêu cầu đóng thùng (CBReqNo) cho VIN '{vin}' không được rỗng.");
             if (string.IsNullOrWhiteSpace(stoTo))
                 throw new CarDomainException("ErridNDMSSales.StorageRearCBCreate_InvalidStorageCodeTo", $"Kho đến đóng thùng (StorageCodeTo) cho VIN '{vin}' không được rỗng.");
+            if (firstStorageTo == null) firstStorageTo = stoTo;
+            else if (!string.Equals(firstStorageTo, stoTo, StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.StorageRearCBCreate_StorageCodeToInvalid", "Các xe trong cùng lệnh điều chuyển đóng thùng phải cùng một kho đến (StorageCodeTo).");
             if (!seenVins.Add(vin))
                 throw new CarDomainException("ErridNDMSSales.StorageRearCBCreate_DuplicateKeyDetail", $"VIN '{vin}' bị trùng lặp trong lệnh điều chuyển đóng thùng.");
             if (item.ExpectedStartDate.HasValue && item.ExpectedEndDate.HasValue && item.ExpectedStartDate.Value.Date > item.ExpectedEndDate.Value.Date)
@@ -169,6 +173,8 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
                 throw new CarDomainException("ErridNDMSSales.StorageRearCBCreate_ExistAnotherStoRearCBNo", $"VIN '{vin}' đang nằm trong lệnh điều chuyển đóng thùng '{activeOther.StoRearCBNo}'.", 409);
 
             var cbDtl = await db.StoCBReqDetails.AsNoTracking().FirstOrDefaultAsync(d => d.CBReqNo == cbReqNo && d.VIN == vin);
+            if (cbDtl == null || cbDtl.CBReqDtlStatus != StoCBReqConst.Status.Approved)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_CBReqDtlStatusNotMatched", $"Yêu cầu đóng thùng '{cbReqNo}' cho VIN '{vin}' chưa tồn tại hoặc chưa ở trạng thái duyệt (A).", 409);
             var vinEntity = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vin);
 
             details.Add(new StoRearrangeCBDetail
@@ -239,17 +245,28 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
         if (start.HasValue && end.HasValue && start.Value.Date > end.Value.Date)
             throw new CarDomainException("ErridNDMSSales.Sto_RearrangeCB_DetailUpdate_InvalidExpectedEndDate", "ExpectedStartDate không được lớn hơn ExpectedEndDate.");
 
-        if (req.ExpectedStartDate.HasValue) dtl.ExpectedStartDate = req.ExpectedStartDate;
-        if (req.ExpectedEndDate.HasValue) dtl.ExpectedEndDate = req.ExpectedEndDate;
-        if (req.InspectionDate.HasValue) dtl.InspectionDate = req.InspectionDate;
-        if (req.LoaiThung != null) dtl.LoaiThung = req.LoaiThung.Trim();
-        if (req.TypeCB != null) dtl.TypeCB = req.TypeCB.Trim();
-        if (req.Remark != null) dtl.Remark = req.Remark.Trim();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (req.ExpectedStartDate.HasValue) dtl.ExpectedStartDate = req.ExpectedStartDate;
+            if (req.ExpectedEndDate.HasValue) dtl.ExpectedEndDate = req.ExpectedEndDate;
+            if (req.InspectionDate.HasValue) dtl.InspectionDate = req.InspectionDate;
+            if (req.LoaiThung != null) dtl.LoaiThung = req.LoaiThung.Trim();
+            if (req.TypeCB != null) dtl.TypeCB = req.TypeCB.Trim();
+            if (req.Remark != null) dtl.Remark = req.Remark.Trim();
 
-        dtl.LogLUDateTime = DateTime.UtcNow;
-        dtl.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return dtl;
+            dtl.LogLUDateTime = DateTime.UtcNow;
+            dtl.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return dtl;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<StoRearrangeCB> ApproveHQAsync(string stoRearCBNo, string user)

@@ -204,48 +204,59 @@ public class DlrPDIRequestService(AppDbContext db) : IDlrPDIRequestService
         if (master.DlrPDIReqStatus != DlrPDIRequestConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Dlr_PDIRequest_CheckDB_DlrPDIReqNoStatusNotMatched", $"Chỉ yêu cầu PDI trạng thái P mới được cập nhật (hiện tại: {master.DlrPDIReqStatus}).");
 
-        if (req.FlagAccessory != null) master.FlagAccessory = req.FlagAccessory == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive;
-        if (req.Remark != null) master.Remark = req.Remark.Trim();
-
-        if (req.Details != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (req.Details.Count == 0)
-                throw new CarDomainException("ErridNDMSSales.Dlr_PDIRequest_Create_TableDetailBeBlank", "Danh sách xe yêu cầu PDI không được trống.");
-            db.DlrPDIRequestDtls.RemoveRange(master.Details);
-            master.Details.Clear();
-            var nowD = DateTime.UtcNow;
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in req.Details)
-            {
-                var vinCode = (d.VIN ?? "").Trim();
-                if (string.IsNullOrWhiteSpace(vinCode) || !seen.Add(vinCode))
-                    throw new CarDomainException("ErridNDMSSales.Dlr_PDIRequest_Create_DuplicateKeyDetail", $"VIN '{vinCode}' trống hoặc bị trùng.");
-                var vin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vinCode)
-                    ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy VIN '{vinCode}'.", 404);
-                master.Details.Add(new DlrPDIRequestDtl
-                {
-                    DlrPDIReqNo = master.DlrPDIReqNo,
-                    VIN = vinCode,
-                    ModelCode = vin.ModelCode,
-                    SpecCode = vin.SpecCode,
-                    DlrContractNo = d.DlrContractNo?.Trim(),
-                    DCDDlrContractNo = d.DlrContractNo?.Trim(),
-                    CtrCarId = d.CtrCarId?.Trim(),
-                    DDCFullName = d.DDCFullName?.Trim(),
-                    DlvExpectedDate = d.DlvExpectedDate,
-                    DCDDlvExpectedDate = d.DlvExpectedDate,
-                    ROStatus = DlrPDIRequestConst.Status.Pending,
-                    DlrPDIReqDtlStatus = DlrPDIRequestConst.Status.Pending,
-                    LogLUDateTime = nowD,
-                    LogLUBy = user
-                });
-            }
-        }
+            if (req.FlagAccessory != null) master.FlagAccessory = req.FlagAccessory == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive;
+            if (req.Remark != null) master.Remark = req.Remark.Trim();
 
-        master.LogLUDateTime = DateTime.UtcNow;
-        master.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return master;
+            if (req.Details != null)
+            {
+                if (req.Details.Count == 0)
+                    throw new CarDomainException("ErridNDMSSales.Dlr_PDIRequest_Create_TableDetailBeBlank", "Danh sách xe yêu cầu PDI không được trống.");
+                db.DlrPDIRequestDtls.RemoveRange(master.Details);
+                master.Details.Clear();
+                var nowD = DateTime.UtcNow;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var d in req.Details)
+                {
+                    var vinCode = (d.VIN ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(vinCode) || !seen.Add(vinCode))
+                        throw new CarDomainException("ErridNDMSSales.Dlr_PDIRequest_Create_DuplicateKeyDetail", $"VIN '{vinCode}' trống hoặc bị trùng.");
+                    var vin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vinCode)
+                        ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy VIN '{vinCode}'.", 404);
+                    master.Details.Add(new DlrPDIRequestDtl
+                    {
+                        DlrPDIReqNo = master.DlrPDIReqNo,
+                        VIN = vinCode,
+                        ModelCode = vin.ModelCode,
+                        SpecCode = vin.SpecCode,
+                        DlrContractNo = d.DlrContractNo?.Trim(),
+                        DCDDlrContractNo = d.DlrContractNo?.Trim(),
+                        CtrCarId = d.CtrCarId?.Trim(),
+                        DDCFullName = d.DDCFullName?.Trim(),
+                        DlvExpectedDate = d.DlvExpectedDate,
+                        DCDDlvExpectedDate = d.DlvExpectedDate,
+                        ROStatus = DlrPDIRequestConst.Status.Pending,
+                        DlrPDIReqDtlStatus = DlrPDIRequestConst.Status.Pending,
+                        LogLUDateTime = nowD,
+                        LogLUBy = user
+                    });
+                }
+            }
+
+            master.LogLUDateTime = DateTime.UtcNow;
+            master.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return master;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<DlrPDIRequest> ApproveDLAsync(string dlrPdiReqNo, string? remark, string user)

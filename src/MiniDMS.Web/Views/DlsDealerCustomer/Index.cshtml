@@ -4,7 +4,12 @@
 @{
     ViewData["Title"] = "Khách hàng đại lý (DLS_DealerCustomer)";
     var f = ViewBag.Filter as DlsDealerCustomerSearchFilter ?? new DlsDealerCustomerSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["CustomerCode"] = f.CustomerCode, ["DealerCode"] = f.DealerCode, ["FullName"] = f.FullName, ["PhoneNo"] = f.PhoneNo, ["IDCardNo"] = f.IDCardNo };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["CustomerCode"] = f.CustomerCode, ["DealerCode"] = f.DealerCode, ["FullName"] = f.FullName,
+        ["PhoneNo"] = f.PhoneNo, ["IDCardNo"] = f.IDCardNo,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"), ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd")
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -23,6 +28,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Họ tên (LIKE)</label><input name="FullName" value="@f.FullName" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Điện thoại (LIKE)</label><input name="PhoneNo" value="@f.PhoneNo" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">CCCD/CMND (LIKE)</label><input name="IDCardNo" value="@f.IDCardNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

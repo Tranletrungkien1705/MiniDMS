@@ -4,7 +4,12 @@
 @{
     ViewData["Title"] = "Điều chuyển kho đóng thùng (Sto_RearrangeCB)";
     var f = ViewBag.Filter as StoRearrangeCBSearchFilter ?? new StoRearrangeCBSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["StoRearCBNo"] = f.StoRearCBNo, ["RearCBStatus"] = f.RearCBStatus, ["VIN"] = f.VIN };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["StoRearCBNo"] = f.StoRearCBNo, ["RearCBStatus"] = f.RearCBStatus, ["VIN"] = f.VIN,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"), ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd"),
+        ["InspectionDateFrom"] = f.InspectionDateFrom?.ToString("yyyy-MM-dd"), ["InspectionDateTo"] = f.InspectionDateTo?.ToString("yyyy-MM-dd")
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -18,9 +23,13 @@
 </div>
 <form method="get" class="card shadow-sm mb-3">
     <div class="card-body row g-2">
-        <div class="col-md-3"><label class="form-label small mb-1">Số lệnh (LIKE)</label><input name="StoRearCBNo" value="@f.StoRearCBNo" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
-        <div class="col-md-4"><label class="form-label small mb-1">Trạng thái (IN: P,A,R)</label><input name="RearCBStatus" value="@f.RearCBStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số lệnh (LIKE)</label><input name="StoRearCBNo" value="@f.StoRearCBNo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">VIN (LIKE)</label><input name="VIN" value="@f.VIN" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Trạng thái (IN)</label><input name="RearCBStatus" value="@f.RearCBStatus" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nghiệm thu từ</label><input name="InspectionDateFrom" value="@f.InspectionDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nghiệm thu đến</label><input name="InspectionDateTo" value="@f.InspectionDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

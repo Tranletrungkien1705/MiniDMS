@@ -188,6 +188,8 @@ public class PmtGrtClaimExtService(AppDbContext db) : IPmtGrtClaimExtService
         if (await db.PmtGrtClaimExts.AnyAsync(x => x.GrtClaimExtNo == code))
             throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_CheckDB_GrtClaimExtNoExist", $"Số công văn gia hạn '{code}' đã tồn tại.", 409);
 
+        if (req.NumberOfGuaranteeExt <= 0)
+            throw new CarDomainException("ErridNDMSSales.PmtGrtClaimExt_GenAuto_NumberOfDaysInvalid", "Số ngày đề nghị gia hạn phải lớn hơn 0.");
         if (req.Details == null || req.Details.Count == 0)
             throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_SaveX_Input_Pmt_GrtClaimExtDtlTblNotFound", "Danh sách xe chi tiết không được trống.");
 
@@ -198,7 +200,7 @@ public class PmtGrtClaimExtService(AppDbContext db) : IPmtGrtClaimExtService
             GrtClaimExtNo = code,
             DealerCode = dealerCode,
             MD_DealerName = req.MD_DealerName?.Trim(),
-            NumberOfGuaranteeExt = req.NumberOfGuaranteeExt <= 0 ? 30 : req.NumberOfGuaranteeExt,
+            NumberOfGuaranteeExt = req.NumberOfGuaranteeExt,
             TotalCarId_NoStart = req.Details.Count,
             FlagisHTC = flagHtc,
             FlagisHTCName = flagHtc == CarVinConst.FlagIsHtc.HTC ? "HTC" : "HTV",
@@ -264,9 +266,14 @@ public class PmtGrtClaimExtService(AppDbContext db) : IPmtGrtClaimExtService
             ?? throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_CheckDB_GrtClaimExtNoNotFound", $"Không tìm thấy công văn gia hạn '{k}'.", 404);
         if (master.GrtClaimExtStatus != PmtGrtClaimExtConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_CheckDB_StatusNotMatched", $"Chỉ công văn gia hạn trạng thái P mới được cập nhật (hiện tại: {master.GrtClaimExtStatus}).");
+        if (req.NumberOfGuaranteeExt.HasValue && req.NumberOfGuaranteeExt.Value <= 0)
+            throw new CarDomainException("ErridNDMSSales.PmtGrtClaimExt_GenAuto_NumberOfDaysInvalid", "Số ngày đề nghị gia hạn phải lớn hơn 0.");
 
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
         if (req.MD_DealerName != null) master.MD_DealerName = req.MD_DealerName.Trim();
-        if (req.NumberOfGuaranteeExt.HasValue && req.NumberOfGuaranteeExt.Value > 0) master.NumberOfGuaranteeExt = req.NumberOfGuaranteeExt.Value;
+        if (req.NumberOfGuaranteeExt.HasValue) master.NumberOfGuaranteeExt = req.NumberOfGuaranteeExt.Value;
         if (req.Remark != null) master.Remark = req.Remark.Trim();
 
         if (req.Details != null)
@@ -285,6 +292,9 @@ public class PmtGrtClaimExtService(AppDbContext db) : IPmtGrtClaimExtService
                 var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId);
                 if (car == null || string.IsNullOrWhiteSpace(car.VIN))
                     throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_SaveX_Detail_CarVINNotFound", $"Không tìm thấy xe/VIN cho CarId='{carId}'.", 404);
+                var vin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == car.VIN);
+                if (vin != null && !string.IsNullOrWhiteSpace(vin.FlagisHTC) && vin.FlagisHTC != master.FlagisHTC)
+                    throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaimExt_SaveX_Detail_InvalidFlagisHTC", $"Xe '{carId}' có pháp nhân không khớp với công văn.");
                 master.Details.Add(new PmtGrtClaimExtDtl
                 {
                     GrtClaimExtNo = master.GrtClaimExtNo,
@@ -318,7 +328,15 @@ public class PmtGrtClaimExtService(AppDbContext db) : IPmtGrtClaimExtService
         master.LogLUDateTime = now;
         master.LogLUBy = user;
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return master;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtGrtClaimExt> ApproveHQAsync(string grtClaimExtNo, string? fileSigned, string user)

@@ -238,10 +238,30 @@ public class Wave10Tests
     [Fact]
     public async Task StoRearrangeCB_StoTranspReqDT_And_PmtTransportIns_FullWorkflow()
     {
-        var (_, _, _, _, _, _, rearrangeCBSvc, transpReqDTSvc, transportInsSvc, conn) = NewEnv();
+        var (db, _, _, _, _, _, rearrangeCBSvc, transpReqDTSvc, transportInsSvc, conn) = NewEnv();
         using (conn)
         {
-            // 1. Sto_RearrangeCB: ngày bắt đầu > ngày kết thúc -> 400
+            // Seed StoCBReq đã duyệt (A) cho CB-01 (guard W10)
+            db.StoCBReqs.Add(new StoCBReq
+            {
+                CBReqNo = "CB-01",
+                CBReqStatus = StoCBReqConst.Status.Approved,
+                Details = [new StoCBReqDetail { CBReqNo = "CB-01", VIN = "RLUW1000000000001", CBReqDtlStatus = StoCBReqConst.Status.Approved }]
+            });
+            await db.SaveChangesAsync();
+
+            // 1. Sto_RearrangeCB: ngày bắt đầu > ngày kết thúc -> 400, khác kho đến -> 400
+            var exStoTo = await Assert.ThrowsAsync<CarDomainException>(() => rearrangeCBSvc.CreateHQAsync(new StoRearrangeCBCreateReq
+            {
+                StoRearCBNo = "2606DCB99000",
+                Details =
+                [
+                    new StoRearrangeCBDtlInput { VIN = "RLUW1000000000001", CBReqNo = "CB-01", StorageCodeTo = "KHO-DT" },
+                    new StoRearrangeCBDtlInput { VIN = "RLUW1000000000002", CBReqNo = "CB-01", StorageCodeTo = "KHO-KHAC" }
+                ]
+            }, "hq"));
+            Assert.Equal("ErridNDMSSales.StorageRearCBCreate_StorageCodeToInvalid", exStoTo.ErrorCode);
+
             var exDate = await Assert.ThrowsAsync<CarDomainException>(() => rearrangeCBSvc.CreateHQAsync(new StoRearrangeCBCreateReq
             {
                 StoRearCBNo = "2606DCB99001",
@@ -265,10 +285,31 @@ public class Wave10Tests
             Assert.Equal("THUNG-MUI-BAT", dtlUpd.LoaiThung);
             Assert.Equal("Da cap nhat lich", dtlUpd.Remark);
 
+            // Negative StoTranspReqDT: tạo YCVT khi Sto_RearrangeCB chưa duyệt A -> 409
+            var exNotAppr = await Assert.ThrowsAsync<CarDomainException>(() => transpReqDTSvc.CreateHQAsync(new StoTranspReqDTCreateReq
+            {
+                TranspReqNo = "2606VTDT99000",
+                TransporterCode = "TCTRANS",
+                Details = [new StoTranspReqDTDtlInput { VIN = "RLUW1000000000001", RefOrdNo = "2606DCB99001" }]
+            }, "hq"));
+            Assert.Equal("ErridNDMSSales.CommonAppData_RearCBStatusNotMatched", exNotAppr.ErrorCode);
+            Assert.Equal(409, exNotAppr.StatusCode);
+
             rcb = await rearrangeCBSvc.ApproveHQAsync("2606DCB99001", "hq");
             Assert.Equal("A", rcb.RearCBStatus);
 
-            // 2. StoTranspReqDT (STORAGEREARRCB) liên kết với Sto_RearrangeCB
+            // 2. StoTranspReqDT (STORAGEREARRCB): Negative empty TransporterCode (400), Approve not found (404), Happy workflow
+            var exNoTrans = await Assert.ThrowsAsync<CarDomainException>(() => transpReqDTSvc.CreateHQAsync(new StoTranspReqDTCreateReq
+            {
+                TranspReqNo = "2606VTDT99000",
+                TransporterCode = "",
+                Details = [new StoTranspReqDTDtlInput { VIN = "RLUW1000000000001", RefOrdNo = "2606DCB99001" }]
+            }, "hq"));
+            Assert.Equal("ErridNDMSSales.StoTranspReqCreateHQ_InvalidTransporterCode", exNoTrans.ErrorCode);
+
+            var exDt404 = await Assert.ThrowsAsync<CarDomainException>(() => transpReqDTSvc.ApproveHQAsync("NO-SUCH-VTDT", "hq"));
+            Assert.Equal(404, exDt404.StatusCode);
+
             var ycvt = await transpReqDTSvc.CreateHQAsync(new StoTranspReqDTCreateReq
             {
                 TranspReqNo = "2606VTDT99001",

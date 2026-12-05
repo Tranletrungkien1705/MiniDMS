@@ -11,6 +11,7 @@
     <div class="d-flex flex-wrap gap-1">
         @if (Model.DlrPDIReqStatus == "P")
         {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa</a>
             <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="dlrPdiReqNo" value="@Model.DlrPDIReqNo" /><button class="btn btn-primary btn-sm">Duyệt (A)</button></form>
             <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="dlrPdiReqNo" value="@Model.DlrPDIReqNo" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
         }

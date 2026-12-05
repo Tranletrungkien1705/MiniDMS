@@ -177,8 +177,8 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
 
             var cbRearDtl = await db.StoRearrangeCBDetails.AsNoTracking()
                 .FirstOrDefaultAsync(r => r.StoRearCBNo == refOrdNo && r.VIN == vin);
-            if (cbRearDtl != null && cbRearDtl.RearCBDtlStatus != StoRearrangeCBConst.Status.Approved)
-                throw new CarDomainException("ErridNDMSSales.CommonAppData_RearCBStatusNotMatched", $"Lệnh điều chuyển đóng thùng '{refOrdNo}' (VIN '{vin}') chưa ở trạng thái duyệt (A).", 409);
+            if (cbRearDtl == null || cbRearDtl.RearCBDtlStatus != StoRearrangeCBConst.Status.Approved)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_RearCBStatusNotMatched", $"Lệnh điều chuyển đóng thùng '{refOrdNo}' (VIN '{vin}') chưa tồn tại hoặc chưa ở trạng thái duyệt (A).", 409);
 
             var activeDup = await db.StoTranspReqDetails.AsNoTracking().AnyAsync(d =>
                 d.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrCB
@@ -263,20 +263,39 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
         if (entity.TranspReqStatus != StoTranspReqConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidSRTReqStatus", $"YCVT '{key}' phải ở trạng thái P để duyệt.", 409);
 
-        var now = DateTime.UtcNow;
-        entity.TranspReqStatus = StoTranspReqConst.Status.Approved;
-        entity.ApprovedDate = now;
-        entity.ApprovedBy = user;
-        entity.LogLUDateTime = now;
-        entity.LogLUBy = user;
         foreach (var d in entity.Details)
         {
-            d.TranspReqDtlStatus = StoTranspReqConst.Status.Approved;
-            d.LogLUDateTime = now;
-            d.LogLUBy = user;
+            var cbRearDtl = await db.StoRearrangeCBDetails.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.StoRearCBNo == d.RefOrdNo && r.VIN == d.VIN);
+            if (cbRearDtl == null || cbRearDtl.RearCBDtlStatus != StoRearrangeCBConst.Status.Approved)
+                throw new CarDomainException("ErridNDMSSales.CommonAppData_RearCBStatusNotMatched", $"Lệnh điều chuyển đóng thùng '{d.RefOrdNo}' (VIN '{d.VIN}') chưa tồn tại hoặc chưa ở trạng thái duyệt (A).", 409);
         }
-        await db.SaveChangesAsync();
-        return entity;
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = DateTime.UtcNow;
+            entity.TranspReqStatus = StoTranspReqConst.Status.Approved;
+            entity.ApprovedDate = now;
+            entity.ApprovedBy = user;
+            entity.LogLUDateTime = now;
+            entity.LogLUBy = user;
+            foreach (var d in entity.Details)
+            {
+                d.TranspReqDtlStatus = StoTranspReqConst.Status.Approved;
+                d.LogLUDateTime = now;
+                d.LogLUBy = user;
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<StoTranspReq> RejectHQAsync(string transpReqNo, string user)
@@ -292,18 +311,29 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
         if (entity.TranspReqStatus != StoTranspReqConst.Status.Pending && entity.TranspReqStatus != StoTranspReqConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidSRTReqStatus", $"Không thể từ chối YCVT ở trạng thái '{entity.TranspReqStatus}'.", 409);
 
-        var now = DateTime.UtcNow;
-        entity.TranspReqStatus = StoTranspReqConst.Status.Rejected;
-        entity.LogLUDateTime = now;
-        entity.LogLUBy = user;
-        foreach (var d in entity.Details)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            d.TranspReqDtlStatus = StoTranspReqConst.Status.Rejected;
-            d.LogLUDateTime = now;
-            d.LogLUBy = user;
+            var now = DateTime.UtcNow;
+            entity.TranspReqStatus = StoTranspReqConst.Status.Rejected;
+            entity.LogLUDateTime = now;
+            entity.LogLUBy = user;
+            foreach (var d in entity.Details)
+            {
+                d.TranspReqDtlStatus = StoTranspReqConst.Status.Rejected;
+                d.LogLUDateTime = now;
+                d.LogLUBy = user;
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return entity;
         }
-        await db.SaveChangesAsync();
-        return entity;
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task DeleteDtlHQAsync(string transpReqNo, string vin, string user)
@@ -324,11 +354,22 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
         if (dtl == null)
             throw new CarDomainException("ErridNDMSSales.StoTranspReqGetHQByTranspReqNo_TranspReqDtlNotFound", $"Không tìm thấy VIN '{cleanVin}' trong YCVT '{key}'.", 404);
 
-        db.StoTranspReqDetails.Remove(dtl);
-        if (entity.Details.Count == 1)
-            db.StoTranspReqs.Remove(entity);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            db.StoTranspReqDetails.Remove(dtl);
+            if (entity.Details.Count == 1)
+                db.StoTranspReqs.Remove(entity);
 
-        await db.SaveChangesAsync();
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<StoTranspReqLoadForBBGNRes> LoadForBBGNHQAsync(string transpReqNo, string vin)

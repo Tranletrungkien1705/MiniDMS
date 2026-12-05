@@ -168,7 +168,7 @@ public class DlrDriveTestService(AppDbContext db) : IDlrDriveTestService
         if (string.IsNullOrWhiteSpace(req.DriverLicenseNo))
             throw new CarDomainException("ErridNDMSSales.Dlr_DriveTest_Create_InvalidDriverLisence", "Số giấy phép lái xe (DriverLicenseNo) không được trống.");
         if (string.IsNullOrWhiteSpace(req.ModelCode))
-            throw new CarDomainException("ErridNDMSSales.Dlr_DriveTest_Update_InvalidModelCode", "Mã model (ModelCode) không được trống.");
+            throw new CarDomainException("ErridNDMSSales.Dlr_DriveTest_Create_DL", "Mã model (ModelCode) không được trống.");
         if (req.DriveDTime == default)
             throw new CarDomainException("ErridNDMSSales.Dlr_DriveTest_Create_InvalidDriveDTime", "Ngày lái thử (DriveDTime) không hợp lệ.");
 

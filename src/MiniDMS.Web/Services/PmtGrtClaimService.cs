@@ -123,6 +123,14 @@ public class PmtGrtClaimService(AppDbContext db) : IPmtGrtClaimService
             var k = f.BankCode.Trim();
             q = q.Where(x => x.Details.Any(d => d.PMGBankCode == k));
         }
+        if (!string.IsNullOrWhiteSpace(f.GuaranteeNo))
+        {
+            var gKey = f.GuaranteeNo.Trim();
+            var matchedCarIds = db.PmtGuaranteeDetails.AsNoTracking()
+                .Where(g => g.GuaranteeNo == gKey)
+                .Select(g => g.CarId);
+            q = q.Where(x => x.Details.Any(d => matchedCarIds.Contains(d.CarId)));
+        }
         if (!string.IsNullOrWhiteSpace(f.BankGuaranteeNo))
         {
             var pat = $"%{f.BankGuaranteeNo.Trim()}%";
@@ -284,56 +292,96 @@ public class PmtGrtClaimService(AppDbContext db) : IPmtGrtClaimService
         if (master.SignStatus != PmtGrtClaimConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CheckDB_InvalidSignStatus", $"Chỉ công văn trạng thái P mới được cập nhật (hiện tại: {master.SignStatus}).");
 
-        if (req.DealerName != null) master.DealerName = req.DealerName.Trim();
-        if (req.GrtClaimTypeCode != null) master.GrtClaimTypeCode = req.GrtClaimTypeCode.Trim();
-        if (req.Remark != null) master.Remark = req.Remark.Trim();
-
-        if (req.Details != null)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            if (req.Details.Count == 0)
-                throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_TableDetailBeBlank", "Danh sách xe chi tiết không được trống.");
-            db.PmtGrtClaimDetails.RemoveRange(master.Details);
-            master.Details.Clear();
-            var nowD = DateTime.UtcNow;
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in req.Details)
-            {
-                var carId = (d.CarId ?? "").Trim();
-                if (string.IsNullOrWhiteSpace(carId))
-                    throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_CarIdIsNotEmpty", "Mã xe (CarId) không được trống.");
-                if (!seen.Add(carId))
-                    throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_DuplicateKeyDetail", $"CarId '{carId}' bị trùng.");
-                var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId)
-                    ?? throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_CarIdNotMapVIN", $"Xe '{carId}' không tồn tại.", 404);
-                master.Details.Add(new PmtGrtClaimDetail
-                {
-                    GrtClaimNo = master.GrtClaimNo,
-                    CarId = carId,
-                    VIN = d.VIN?.Trim() ?? car.VIN,
-                    ModelCode = car.ModelCode,
-                    SpecCode = car.SpecCode,
-                    SpecDescription = car.SpecDescription,
-                    ColorCode = car.ColorCode,
-                    BankGuaranteeNo = d.BankGuaranteeNo?.Trim(),
-                    DlrCtrNo = car.DlrCtrNo,
-                    UnitPriceActual = car.UnitPriceActual,
-                    GuaranteeValue = d.GuaranteeValue ?? car.UnitPriceActual,
-                    BankName = d.BankName?.Trim(),
-                    BankCodeMonitor = d.BankCodeMonitor?.Trim(),
-                    PMGBankCode = d.PMGBankCode?.Trim(),
-                    DealerCode = car.DealerCode,
-                    CVFlagisHTC = master.FlagisHTC,
-                    VinSignStatus = PmtGrtClaimConst.Status.Pending,
-                    LogLUDateTime = nowD,
-                    LogLUBy = user
-                });
-            }
-        }
+            if (req.DealerName != null) master.DealerName = req.DealerName.Trim();
+            if (req.GrtClaimTypeCode != null) master.GrtClaimTypeCode = req.GrtClaimTypeCode.Trim();
+            if (req.Remark != null) master.Remark = req.Remark.Trim();
 
-        master.LogLUDateTime = DateTime.UtcNow;
-        master.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return master;
+            if (req.Details != null)
+            {
+                if (req.Details.Count == 0)
+                    throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_TableDetailBeBlank", "Danh sách xe chi tiết không được trống.");
+                db.PmtGrtClaimDetails.RemoveRange(master.Details);
+                master.Details.Clear();
+                var nowD = DateTime.UtcNow;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                string? firstBank = null;
+                string? firstBankMonitor = null;
+                foreach (var d in req.Details)
+                {
+                    var carId = (d.CarId ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(carId))
+                        throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_CarIdIsNotEmpty", "Mã xe (CarId) không được trống.");
+                    if (!seen.Add(carId))
+                        throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_DuplicateKeyDetail", $"CarId '{carId}' bị trùng.");
+                    var car = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.CarId == carId);
+                    if (car == null || string.IsNullOrWhiteSpace(car.VIN))
+                        throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_CarIdNotMapVIN", $"Xe '{carId}' không tồn tại hoặc chưa ghép VIN.", 404);
+
+                    var vin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == car.VIN);
+                    if (vin != null && !string.IsNullOrWhiteSpace(vin.FlagisHTC) && vin.FlagisHTC != master.FlagisHTC)
+                        throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_FlagisHTCMismatch", $"Xe '{carId}' khác pháp nhân với công văn ({master.FlagisHTC}).");
+
+                    var conflict = await db.PmtGrtClaimDetails.AsNoTracking()
+                        .AnyAsync(x => x.GrtClaimNo != master.GrtClaimNo && x.CarId == carId && (x.VinSignStatus == PmtGrtClaimConst.Status.Pending || x.VinSignStatus == PmtGrtClaimConst.Status.Approved));
+                    if (conflict)
+                        throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_CarIdBelongToAnotherGrtClaim", $"Xe '{carId}' đã thuộc một công văn bảo lãnh khác chưa hủy.", 409);
+
+                    var bankCode = d.PMGBankCode?.Trim();
+                    if (!string.IsNullOrWhiteSpace(bankCode))
+                    {
+                        if (firstBank == null) firstBank = bankCode;
+                        else if (!string.Equals(firstBank, bankCode, StringComparison.OrdinalIgnoreCase))
+                            throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_DifferentBank", "Các xe trong cùng công văn phải thuộc cùng ngân hàng bảo lãnh.");
+                    }
+                    var bankMon = d.BankCodeMonitor?.Trim();
+                    if (!string.IsNullOrWhiteSpace(bankMon))
+                    {
+                        if (firstBankMonitor == null) firstBankMonitor = bankMon;
+                        else if (!string.Equals(firstBankMonitor, bankMon, StringComparison.OrdinalIgnoreCase))
+                            throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CreateMulti_DifferentBankMonitor", "Các xe trong cùng công văn phải thuộc cùng ngân hàng giám sát.");
+                    }
+
+                    master.Details.Add(new PmtGrtClaimDetail
+                    {
+                        GrtClaimNo = master.GrtClaimNo,
+                        CarId = carId,
+                        VIN = d.VIN?.Trim() ?? car.VIN,
+                        ModelCode = car.ModelCode,
+                        SpecCode = car.SpecCode,
+                        SpecDescription = car.SpecDescription,
+                        ColorCode = car.ColorCode,
+                        BankGuaranteeNo = d.BankGuaranteeNo?.Trim(),
+                        DlrCtrNo = car.DlrCtrNo,
+                        FlagDealerContractDMS40 = car.FlagDealerContractDMS40,
+                        UnitPriceActual = car.UnitPriceActual,
+                        GuaranteeValue = d.GuaranteeValue ?? car.UnitPriceActual,
+                        BankName = d.BankName?.Trim(),
+                        BankCodeMonitor = bankMon,
+                        PMGBankCode = bankCode,
+                        DealerCode = car.DealerCode,
+                        CVFlagisHTC = vin?.FlagisHTC ?? master.FlagisHTC,
+                        VinSignStatus = PmtGrtClaimConst.Status.Pending,
+                        LogLUDateTime = nowD,
+                        LogLUBy = user
+                    });
+                }
+            }
+
+            master.LogLUDateTime = DateTime.UtcNow;
+            master.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return master;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<PmtGrtClaim> ApproveAndSignHQAsync(string grtClaimNo, string? fileSigned, string user)
@@ -389,8 +437,8 @@ public class PmtGrtClaimService(AppDbContext db) : IPmtGrtClaimService
         var k = (grtClaimNo ?? "").Trim();
         var master = await db.PmtGrtClaims.Include(x => x.Details).FirstOrDefaultAsync(x => x.GrtClaimNo == k)
             ?? throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CheckDB_GrtClaimNoNotFound", $"Không tìm thấy công văn '{k}'.", 404);
-        if (master.SignStatus != PmtGrtClaimConst.Status.Pending && master.SignStatus != PmtGrtClaimConst.Status.Approved)
-            throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CheckDB_InvalidSignStatus", $"Trạng thái '{master.SignStatus}' không hợp lệ để từ chối.");
+        if (master.SignStatus != PmtGrtClaimConst.Status.Cancel)
+            throw new CarDomainException("ErridNDMSSales.Pmt_GrtClaim_CheckDB_InvalidSignStatus", $"Chỉ công văn trạng thái C mới được từ chối (hiện tại: {master.SignStatus}).");
 
         var now = DateTime.UtcNow;
         master.SignStatus = PmtGrtClaimConst.Status.Rejected;

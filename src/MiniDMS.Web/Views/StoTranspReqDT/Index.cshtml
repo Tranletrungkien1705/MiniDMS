@@ -4,7 +4,12 @@
 @{
     ViewData["Title"] = "Yêu cầu vận tải đóng thùng (Sto_TranspReq_DongThung)";
     var f = ViewBag.Filter as StoTranspReqDTSearchFilter ?? new StoTranspReqDTSearchFilter();
-    var routeData = new Dictionary<string, string?> { ["TranspReqNo"] = f.TranspReqNo, ["VIN"] = f.VIN, ["RefOrdNo"] = f.RefOrdNo, ["TransporterCode"] = f.TransporterCode, ["TranspReqDtlStatus"] = f.TranspReqDtlStatus, ["TranspReqType"] = f.TranspReqType };
+    var routeData = new Dictionary<string, string?>
+    {
+        ["TranspReqNo"] = f.TranspReqNo, ["VIN"] = f.VIN, ["RefOrdNo"] = f.RefOrdNo,
+        ["TransporterCode"] = f.TransporterCode, ["TranspReqDtlStatus"] = f.TranspReqDtlStatus, ["TranspReqType"] = f.TranspReqType,
+        ["CreatedDateFrom"] = f.CreatedDateFrom?.ToString("yyyy-MM-dd"), ["CreatedDateTo"] = f.CreatedDateTo?.ToString("yyyy-MM-dd")
+    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
@@ -26,6 +31,9 @@
             <label class="form-label small mb-1">Trạng thái CT (==)</label>
             <select name="TranspReqDtlStatus" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var kv in StoTranspReqConst.Status.Labels) { <option value="@kv.Key" selected="@(f.TranspReqDtlStatus == kv.Key)">@kv.Value</option> }</select>
         </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Loại YCVT</label><input name="TranspReqType" value="@f.TranspReqType" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

@@ -29,6 +29,8 @@ public class ReqPaymentDiscountController(IReqPaymentDiscountService service) : 
             DealerCode = "VS058",
             DealerName = "Hyundai Bình Dương",
             DiscountPercent = 1.5m,
+            DateEndFrom = DateTime.Today.AddDays(-30),
+            DateEndTo = DateTime.Today,
             Details = [new ReqPaymentDiscountDtlInput { CarId = "2605C64656BN7I-CKD", GuaranteeNo = "BL-2026-001", BankCode = "TCB" }]
         });
     }

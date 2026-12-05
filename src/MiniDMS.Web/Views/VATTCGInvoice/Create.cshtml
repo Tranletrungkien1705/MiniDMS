@@ -1,0 +1,48 @@
+@using MiniDMS.Services
+@model VatTcgInvoiceCreateReq
+@{
+    ViewData["Title"] = "Tạo Hóa đơn VAT TCG";
+}
+<h1 class="h5 fw-bold mb-3">Tạo Hóa đơn VAT TCG <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 VATTCGInvoiceController.cs — VAT_TCGInvoice</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-3"><label class="form-label small">Mã tham chiếu</label><input asp-for="TCGInvoiceCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-2"><label class="form-label small">Pháp nhân (1/2) *</label><input asp-for="FlagisHTC" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small">Ký hiệu HĐ</label><input asp-for="InvoiceIDCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">VAT %</label><input asp-for="VAT" type="number" step="0.01" class="form-control form-control-sm" /></div>
+            <div class="col-md-3">
+                <label class="form-label small d-block">Bỏ qua check ĐNGT</label>
+                <input type="checkbox" name="FlagNotCheckDocReq" value="1" checked="@(Model.FlagNotCheckDocReq == "1")" />
+                <input type="hidden" name="FlagNotCheckDocReq" value="0" />
+                <span class="small">FlagNotCheckDocReq</span>
+            </div>
+            <div class="col-md-6"><label class="form-label small">Đơn vị mua hàng</label><input asp-for="MuaHang_DonVi" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">MST mua</label><input asp-for="MuaHang_MST" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Loại ĐC</label><input asp-for="InvoiceAdjType" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold">Chi tiết xe (VAT_TCGInvoiceDetail)</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>VIN *</th><th>Model</th><th>Spec</th><th>Giá xe HĐ *</th><th>VAT %</th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Details.Count; i++)
+                    {
+                        <tr>
+                            <td><input name="Details[@i].VIN" value="@Model.Details[i].VIN" class="form-control form-control-sm font-monospace" required /></td>
+                            <td><input name="Details[@i].ModelCode" value="@Model.Details[i].ModelCode" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].SpecCode" value="@Model.Details[i].SpecCode" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].TCGUnitPrice" value="@Model.Details[i].TCGUnitPrice" type="number" class="form-control form-control-sm" required /></td>
+                            <td><input name="Details[@i].TCGVAT" value="@Model.Details[i].TCGVAT" type="number" step="0.01" class="form-control form-control-sm" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu hóa đơn</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>
