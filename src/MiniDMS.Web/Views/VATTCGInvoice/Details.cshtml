@@ -25,11 +25,24 @@
     <div class="card-header fw-semibold">Chi tiết xe trên hóa đơn (@Model.Details.Count)</div>
     <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>VIN</th><th>Model</th><th>Spec</th><th class="text-end">Đơn giá</th><th class="text-end">Thuế GTGT</th><th>Trạng thái</th></tr></thead>
+            <thead class="table-light"><tr><th>VIN</th><th>Model</th><th>Spec</th><th class="text-end">Đơn giá</th><th class="text-end">Thuế GTGT</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody>
                 @foreach (var d in Model.Details)
                 {
-                    <tr><td class="font-monospace small">@d.VIN</td><td class="small">@d.ModelCode</td><td class="small">@d.SpecCode</td><td class="small text-end font-monospace">@d.DonGia.ToString("N0")</td><td class="small text-end font-monospace">@d.TienThueGTGT.ToString("N0")</td><td class="small"><span class="badge bg-info text-dark">@VatTcgInvoiceConst.Status.Get(d.TCGStatusDetail)</span></td></tr>
+                    <tr>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="small">@d.ModelCode</td>
+                        <td class="small">@d.SpecCode</td>
+                        <td class="small text-end font-monospace">@d.DonGia.ToString("N0")</td>
+                        <td class="small text-end font-monospace">@d.TienThueGTGT.ToString("N0")</td>
+                        <td class="small"><span class="badge bg-info text-dark">@VatTcgInvoiceConst.Status.Get(d.TCGStatusDetail)</span></td>
+                        <td class="text-center">
+                            @if (Model.VatTCGStatus == "P")
+                            {
+                                <form asp-action="DeleteDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="code" value="@Model.TCGInvoiceCode" /><input type="hidden" name="vin" value="@d.VIN" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+                            }
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>

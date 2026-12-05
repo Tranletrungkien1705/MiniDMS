@@ -38,6 +38,7 @@ public class OrdPerformanceInvoiceCreateReq
     public string RefNo { get; set; } = "";
     public string OrderMonth { get; set; } = "";
     public string ProductionMonth { get; set; } = "";
+    public string? ExpectedMonth { get; set; }
     public string FlagAutoPL { get; set; } = CarVinConst.Flag.Inactive;
     public List<OrdPIDetailInput> Details { get; set; } = [];
 }
@@ -46,6 +47,7 @@ public class OrdPerformanceInvoiceUpdateReq
 {
     public string? OrderMonth { get; set; }
     public string? ProductionMonth { get; set; }
+    public string? ExpectedMonth { get; set; }
     public string? FlagAutoPL { get; set; }
     public List<OrdPIDetailInput>? Details { get; set; }
 }
@@ -65,6 +67,7 @@ public interface IOrdPerformanceInvoiceService
 public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvoiceService
 {
     static OrdPerformanceInvoiceService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<OrdPerformanceInvoice>> SearchAsync(OrdPerformanceInvoiceSearchFilter f)
     {
@@ -72,8 +75,8 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
 
         if (!string.IsNullOrWhiteSpace(f.RefNo))
         {
-            var pat = $"%{f.RefNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.RefNo, pat));
+            var pat = $"%{EscapeLike(f.RefNo.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.RefNo, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.OrderMonth))
         {
@@ -101,8 +104,8 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
         }
         if (!string.IsNullOrWhiteSpace(f.WorkOrderNo))
         {
-            var pat = $"%{f.WorkOrderNo.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.WorkOrderNo, pat)));
+            var pat = $"%{EscapeLike(f.WorkOrderNo.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.WorkOrderNo, pat, "\\")));
         }
 
         var total = await q.CountAsync();
@@ -145,6 +148,7 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
                 RefNo = refNo,
                 OrderMonth = req.OrderMonth.Trim(),
                 ProductionMonth = req.ProductionMonth.Trim(),
+                ExpectedMonth = req.ExpectedMonth?.Trim(),
                 FlagAutoPL = req.FlagAutoPL == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive,
                 CreatedDate = now,
                 CreatedBy = user,
@@ -153,6 +157,7 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
             };
 
             AddDetails(master, req.Details);
+            await CheckCrossPIAsync(master);
             db.OrdPerformanceInvoices.Add(master);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -177,6 +182,7 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
         {
             if (req.OrderMonth != null) master.OrderMonth = req.OrderMonth.Trim();
             if (req.ProductionMonth != null) master.ProductionMonth = req.ProductionMonth.Trim();
+            if (req.ExpectedMonth != null) master.ExpectedMonth = req.ExpectedMonth.Trim();
             if (req.FlagAutoPL != null) master.FlagAutoPL = req.FlagAutoPL == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive;
 
             if (req.Details != null)
@@ -186,6 +192,7 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
                 db.OrdPerformanceInvoiceDetails.RemoveRange(master.Details);
                 master.Details.Clear();
                 AddDetails(master, req.Details);
+                await CheckCrossPIAsync(master);
             }
 
             master.LogLUDateTime = DateTime.UtcNow;
@@ -211,6 +218,11 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
             ?? throw new CarDomainException("ErridNDMSSales.OrdPerformanceInvoiceDeleteDtlHQ_DetailNullOrEmpty", "Không tìm thấy dòng chi tiết PI cần xóa.", 404);
         if (master.Details.Count <= 1)
             throw new CarDomainException("ErridNDMSSales.OrdPerformanceInvoiceDeleteDtlHQ_DetailCountInvalid", "Không thể xóa dòng cuối cùng của PI (hãy xóa cả PI).", 409);
+
+        var hasCtrRef = await db.CtContractOverseaDetails.AsNoTracking().AnyAsync(c =>
+            c.RefNo == k && c.SpecCode == specCode && c.ColorCode == colorCode);
+        if (hasCtrRef)
+            throw new CarDomainException("ErridNDMSSales.Ord_PerformanceInvoiceDetail_SaveMulti_CannotDelRefToContract", "Dòng chi tiết PI đã tham chiếu hợp đồng ngoại, không được xóa.", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -279,7 +291,7 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
             if (d.Quantity <= 0)
                 throw new CarDomainException("ErridNDMSSales.OrdPerformanceInvoiceCreateHQ_DetailQuantityInvalid", "Số lượng phải lớn hơn 0.");
 
-            var key = $"{d.WorkOrderNo.Trim()}|{d.SpecCode.Trim()}|{d.ColorCode.Trim()}";
+            var key = $"{master.RefNo}|{d.LCTemp.Trim()}|{d.SpecCode.Trim()}|{d.ModelCode.Trim()}|{d.ColorCode.Trim()}";
             if (!seen.Add(key))
                 throw new CarDomainException("ErridNDMSSales.Ord_PerformanceInvoice_Create_DuplicateKeyDetail", $"Trùng chi tiết '{key}'.");
 
@@ -298,6 +310,27 @@ public class OrdPerformanceInvoiceService(AppDbContext db) : IOrdPerformanceInvo
                 ProductionMonth = master.ProductionMonth,
                 ContractNo = d.ContractNo?.Trim()
             });
+        }
+    }
+
+    private async Task CheckCrossPIAsync(OrdPerformanceInvoice master)
+    {
+        var workOrders = master.Details.Select(d => d.WorkOrderNo).Distinct().ToList();
+        if (workOrders.Count > 0)
+        {
+            var conflictWo = await db.OrdPerformanceInvoiceDetails.AsNoTracking()
+                .AnyAsync(d => d.RefNo != master.RefNo && workOrders.Contains(d.WorkOrderNo));
+            if (conflictWo)
+                throw new CarDomainException("ErridNDMSSales.Ord_PerformanceInvoice_Check_OtherPIButSameWorkOrderNo", "Tồn tại WorkOrderNo đã thuộc một Performance Invoice khác.", 409);
+        }
+
+        var lcs = master.Details.Select(d => d.LCTemp).Distinct().ToList();
+        if (lcs.Count > 0 && !string.IsNullOrWhiteSpace(master.ProductionMonth))
+        {
+            var conflictPmLc = await db.OrdPerformanceInvoiceDetails.AsNoTracking()
+                .AnyAsync(d => d.RefNo != master.RefNo && d.ProductionMonth == master.ProductionMonth && lcs.Contains(d.LCTemp));
+            if (conflictPmLc)
+                throw new CarDomainException("ErridNDMSSales.Ord_PerformanceInvoice_Check_OtherPIButSameSetPMAndLC", "Tồn tại cùng ProductionMonth và LCTemp trên một Performance Invoice khác.", 409);
         }
     }
 

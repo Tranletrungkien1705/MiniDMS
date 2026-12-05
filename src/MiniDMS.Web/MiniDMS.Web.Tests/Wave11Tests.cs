@@ -131,13 +131,17 @@ public class Wave11Tests
         var json = JsonSerializer.Serialize(termed);
         Assert.Contains("HD-BL-001", json);
 
-        // Approve P -> A, then UpdateDL must reject
+        // Approve P -> A, then UpdateDL & Cancel must reject (only P can cancel)
         var approved = await svc.ApproveAsync("HD-BL-001", "dl01.mgr");
         Assert.Equal(DlrContractConst.Status.Approved, approved.DlrCtrStatus);
 
         var exUpd = await Assert.ThrowsAsync<CarDomainException>(() =>
             svc.UpdateDLAsync("HD-BL-001", new DlrContractUpdateReq { FullName = "Fail" }, "dl01.user"));
         Assert.Equal("ErridNDMSSales.Dlr_Contract_CheckDB_DlrCtrStatusNotMatched", exUpd.ErrorCode);
+
+        var exCancelApproved = await Assert.ThrowsAsync<CarDomainException>(() =>
+            svc.CancelAsync("HD-BL-001", "dl01.mgr"));
+        Assert.Equal("ErridNDMSSales.Dlr_Contract_CancelMulti_InvalidStatus", exCancelApproved.ErrorCode);
 
         // Search IN + LIKE filters
         var found = await svc.SearchAsync(new DlrContractSearchFilter
@@ -148,8 +152,16 @@ public class Wave11Tests
         });
         Assert.Equal(1, found.TotalCount);
 
-        // Cancel A -> C, Delete rejects non-P
-        var canceled = await svc.CancelAsync("HD-BL-001", "dl01.mgr");
+        // Cancel P -> C on second contract, Delete rejects non-P
+        var toCancel = await svc.CreateDLAsync(new DlrContractCreateReq
+        {
+            DlrContractNo = "HD-BL-002",
+            DlrContractNoUser = "2026/02/HD-BL",
+            DealerCode = "DL01",
+            FullName = "Trần Thị Bình",
+            Cars = [new DlrContractCarInput { SpecCode = "CRE-15L-A", ModelCode = "CRETA", ColorCode = "RED", VAT = 10m, UPAfterVAT = 699_000_000m }]
+        }, "dl01.user");
+        var canceled = await svc.CancelAsync(toCancel.DlrContractNo, "dl01.mgr");
         Assert.Equal(DlrContractConst.Status.Cancel, canceled.DlrCtrStatus);
 
         var exDel = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteDLAsync("HD-BL-001", "dl01.user"));
@@ -166,6 +178,29 @@ public class Wave11Tests
         var (conn, db) = NewEnv();
         await using var _ = conn;
         await using var __ = db;
+        db.CtDealerContracts.AddRange(
+            new CtDealerContract
+            {
+                DlrCtrNo = "HD-BL-900",
+                DealerCode = "DL01",
+                BankCodeMD = "TCB",
+                BankNameMD = "Techcombank",
+                DlrSignStatus = CtDealerContractConst.SignStatus.Approved,
+                HTCSignStatus = CtDealerContractConst.SignStatus.Approved2,
+                DlrCtrStatus = CtDealerContractConst.DlrCtrStatus.Signed
+            },
+            new CtDealerContract
+            {
+                DlrCtrNo = "HD-BL-901",
+                DealerCode = "DL02",
+                BankCodeMD = "VPB",
+                BankNameMD = "VPBank",
+                DlrSignStatus = CtDealerContractConst.SignStatus.Approved,
+                HTCSignStatus = CtDealerContractConst.SignStatus.Approved2,
+                DlrCtrStatus = CtDealerContractConst.DlrCtrStatus.Signed
+            });
+        await db.SaveChangesAsync();
+
         var svc = new DlrCtrCancelBankMDService(db);
 
         var created = await svc.CreateDLAsync(new DlrCtrCancelBankMDCreateReq
@@ -190,10 +225,13 @@ public class Wave11Tests
         Assert.Equal(409, exDupCtr.StatusCode);
         Assert.Equal("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistCancelBankMD_NotCancel", exDupCtr.ErrorCode);
 
-        // Approve P -> F
+        // Approve P -> F: MUST clear BankCodeMD = null while keeping CtDealerContract Signed (NOT cancelled!)
         var approved = await svc.ApproveHQAsync("CBMD-001", "Đồng ý hủy", "hq.bank");
         Assert.Equal(DlrCtrCancelBankMDConst.Status.Finished, approved.CancelBankMDStatus);
         Assert.Equal("Đồng ý hủy", approved.RemarkBank);
+        var ctrAfter = await db.CtDealerContracts.AsNoTracking().FirstAsync(c => c.DlrCtrNo == "HD-BL-900");
+        Assert.Equal(CtDealerContractConst.DlrCtrStatus.Signed, ctrAfter.DlrCtrStatus);
+        Assert.Null(ctrAfter.BankCodeMD);
 
         // Approve again when F -> invalid status
         var exReApprove = await Assert.ThrowsAsync<CarDomainException>(() =>
@@ -403,6 +441,11 @@ public class Wave11Tests
         Assert.Equal(PdiVinConst.StorageStatus.Approved, approved.PDIStorageStatus);
         Assert.NotNull(approved.PLDTime);
 
+        // UpdateHQ when A -> rejects (only P allowed)
+        var exUpdA = await Assert.ThrowsAsync<CarDomainException>(() =>
+            svc.UpdateHQAsync("KMH00000000011111", new PdiVinUpdateReq { Remark = "Cannot" }, "pdi.user"));
+        Assert.Equal("ErridNDMSSales.PDI_VIN_CheckDB_PDIStorageStatusNotMatched", exUpdA.ErrorCode);
+
         // Delete when A rejects
         var exDel = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteHQAsync("KMH00000000011111", "pdi.mgr"));
         Assert.Equal("ErridNDMSSales.PDI_VIN_CheckDB_PDIStorageStatusNotMatched", exDel.ErrorCode);
@@ -429,6 +472,13 @@ public class Wave11Tests
         await using var __ = db;
         SeedCar(db, "CAR-W11-01", "DL01", "KMH11111111110001");
         SeedCar(db, "CAR-W11-02", "DL01", "KMH11111111110002");
+        foreach (var v in db.CarVins.Where(x => x.VIN == "KMH11111111110001" || x.VIN == "KMH11111111110002"))
+        {
+            v.DocumentsStatus = "A";
+            v.MortageBankCode = "HTC.HO";
+            v.RedeemDate = DateTime.UtcNow.AddDays(-1);
+        }
+        await db.SaveChangesAsync();
 
         var svc = new RDReqInvoiceService(db);
 
@@ -444,8 +494,8 @@ public class Wave11Tests
                         VIN = "KMH99999999999999",
                         CarId = "NO-SUCH-CAR",
                         DealerCode = "DL01",
-                        TypeRDReqIv = RDReqInvoiceConst.TypeReq.Normal,
-                        MortageBankCode = "VCB"
+                        TypeRDReqIv = RDReqInvoiceConst.TypeReq.Dealer,
+                        MortageBankCode = "HTC.HO"
                     }
                 ]
             }, "rd.user"));
@@ -458,8 +508,8 @@ public class Wave11Tests
             Remark = "Đợt 1",
             Details =
             [
-                new RDReqInvoiceDtlInput { VIN = "KMH11111111110001", CarId = "CAR-W11-01", DealerCode = "DL01", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Normal, MortageBankCode = "VCB" },
-                new RDReqInvoiceDtlInput { VIN = "KMH11111111110002", CarId = "CAR-W11-02", DealerCode = "DL01", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Special, MortageBankCode = "TCB" }
+                new RDReqInvoiceDtlInput { VIN = "KMH11111111110001", CarId = "CAR-W11-01", DealerCode = "DL01", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Dealer, MortageBankCode = "HTC.HO" },
+                new RDReqInvoiceDtlInput { VIN = "KMH11111111110002", CarId = "CAR-W11-02", DealerCode = "DL01", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Bank, MortageBankCode = "HTC.HO" }
             ]
         }, "rd.user");
         Assert.Equal(2, created.Details.Count);
@@ -476,7 +526,7 @@ public class Wave11Tests
         // JSON cycle check + Search
         var s = JsonSerializer.Serialize(approved);
         Assert.Contains("RDIV-001", s);
-        var paged = await svc.SearchAsync(new RDReqInvoiceSearchFilter { MortageBankCode = "VCB" });
+        var paged = await svc.SearchAsync(new RDReqInvoiceSearchFilter { MortageBankCode = "HTC.HO" });
         Assert.Equal(1, paged.TotalCount);
     }
 
@@ -492,6 +542,12 @@ public class Wave11Tests
         await using var __ = db;
         SeedCar(db, "CAR-DM-01", "DL02", "KMH22222222220001");
         SeedCar(db, "CAR-DM-02", "DL02", "KMH22222222220002");
+        foreach (var v in db.CarVins.Where(x => x.VIN == "KMH22222222220001" || x.VIN == "KMH22222222220002"))
+        {
+            v.DocumentsStatus = "A";
+            v.MortageBankCode = "BIDV";
+        }
+        await db.SaveChangesAsync();
 
         var svc = new RDReqRedeemService(db);
 
@@ -510,15 +566,17 @@ public class Wave11Tests
             ReqDMNo = "RDDM-001",
             Details =
             [
-                new RDReqRedeemDtlInput { VIN = "KMH22222222220001", CarId = "CAR-DM-01", MortageBankCode = "BIDV", TypeDMReq = RDReqRedeemConst.TypeDMReq.Normal },
-                new RDReqRedeemDtlInput { VIN = "KMH22222222220002", CarId = "CAR-DM-02", MortageBankCode = "BIDV", TypeDMReq = RDReqRedeemConst.TypeDMReq.Special }
+                new RDReqRedeemDtlInput { VIN = "KMH22222222220001", CarId = "CAR-DM-01", MortageBankCode = "BIDV", TypeDMReq = RDReqRedeemConst.TypeDMReq.Direct },
+                new RDReqRedeemDtlInput { VIN = "KMH22222222220002", CarId = "CAR-DM-02", MortageBankCode = "BIDV", TypeDMReq = RDReqRedeemConst.TypeDMReq.Guarantee }
             ]
         }, "rd.user");
         Assert.Equal(2, created.Details.Count);
 
-        // Approve only first detail -> master remains P while second detail is P
+        // Approve only first detail -> master remains P while second detail is P, and MortageBankCode = HTC.HO
         var partialApp = await svc.ApproveDtlHQAsync("RDDM-001", "KMH22222222220001", "rd.mgr");
         Assert.Equal(RDReqRedeemConst.Status.Pending, partialApp.DMReqStatus);
+        var vin1 = await db.CarVins.AsNoTracking().FirstAsync(v => v.VIN == "KMH22222222220001");
+        Assert.Equal("HTC.HO", vin1.MortageBankCode);
 
         // Approve all remaining -> master becomes A
         var fullApp = await svc.ApproveDtlHQAsync("RDDM-001", null, "rd.mgr");
@@ -583,23 +641,28 @@ public class Wave11Tests
         Assert.Equal(VatTcgInvoiceConst.Status.Approved, issued.VatTCGStatus);
         Assert.Equal("0000123", issued.TCGInvoiceNo);
 
-        // Replace invoice checks OneRootOneReplace
+        // Replace invoice checks OneRootOneReplace + NotDelInvoiceReplace
         var rep = await svc.CreateHQAsync(new VatTcgInvoiceCreateReq
         {
             TCGInvoiceCode = "VAT-TCG-REP1",
             FlagisHTC = CarVinConst.FlagIsHtc.HTC,
-            InvoiceAdjType = VatTcgInvoiceConst.AdjType.Replace,
+            SourceInvoiceCode = VatTcgInvoiceConst.SourceCode.InvoiceReplace,
+            InvoiceAdjType = VatTcgInvoiceConst.AdjType.Normal,
             RefNo = "VAT-TCG-001",
             Details = [new VatTcgInvoiceDtlInput { VIN = "KMH33333333330002", TCGUnitPrice = 610_000_000m }]
         }, "vat.user");
-        Assert.Equal(VatTcgInvoiceConst.AdjType.Replace, rep.InvoiceAdjType);
+        Assert.Equal(VatTcgInvoiceConst.SourceCode.InvoiceReplace, rep.SourceInvoiceCode);
+
+        var exDelRep = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteHQAsync("VAT-TCG-REP1", "vat.user"));
+        Assert.Equal("ErridNDMSSales.VAT_TCGInvoiceDelete_NotDelInvoiceReplace", exDelRep.ErrorCode);
 
         var exDupRep = await Assert.ThrowsAsync<CarDomainException>(() =>
             svc.CreateHQAsync(new VatTcgInvoiceCreateReq
             {
                 TCGInvoiceCode = "VAT-TCG-REP2",
                 FlagisHTC = CarVinConst.FlagIsHtc.HTC,
-                InvoiceAdjType = VatTcgInvoiceConst.AdjType.Replace,
+                SourceInvoiceCode = VatTcgInvoiceConst.SourceCode.InvoiceReplace,
+                InvoiceAdjType = VatTcgInvoiceConst.AdjType.Normal,
                 RefNo = "VAT-TCG-001",
                 Details = [new VatTcgInvoiceDtlInput { VIN = "KMH33333333330003", TCGUnitPrice = 610_000_000m }]
             }, "vat.user"));

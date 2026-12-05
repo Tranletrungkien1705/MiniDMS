@@ -27,7 +27,7 @@ public class RDReqRedeemDtlInput
 {
     public string VIN { get; set; } = "";
     public string CarId { get; set; } = "";
-    public string TypeDMReq { get; set; } = RDReqRedeemConst.TypeDMReq.Normal;
+    public string TypeDMReq { get; set; } = RDReqRedeemConst.TypeDMReq.Direct;
     public string MortageBankCode { get; set; } = "";
     public string? DealerCode { get; set; }
     public string? DealerName { get; set; }
@@ -60,6 +60,7 @@ public interface IRDReqRedeemService
 public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
 {
     static RDReqRedeemService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<RDReqRedeem>> SearchAsync(RDReqRedeemSearchFilter f)
     {
@@ -85,13 +86,13 @@ public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
             q = q.Where(x => x.ApprovedDate.HasValue && x.ApprovedDate.Value <= f.ApprovedDateTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var pat = $"%{f.VIN.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat)));
+            var pat = $"%{EscapeLike(f.VIN.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var pat = $"%{f.CarId.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
+            var pat = $"%{EscapeLike(f.CarId.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.DMReqDtlStatus))
         {
@@ -100,8 +101,8 @@ public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
         }
         if (!string.IsNullOrWhiteSpace(f.TypeDMReq))
         {
-            var pat = $"%{f.TypeDMReq.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.TypeDMReq, pat)));
+            var pat = $"%{EscapeLike(f.TypeDMReq.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.TypeDMReq, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.MortageBankCode))
         {
@@ -172,6 +173,9 @@ public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
                     throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_InvalidRD_ReqRedeemDtl", "VIN và CarId không được trống.");
                 if (string.IsNullOrWhiteSpace(d.MortageBankCode))
                     throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_InvalidMortageBankCode", "Ngân hàng bàn giao tài sản (MortageBankCode) không được trống.");
+                var typeDm = string.IsNullOrWhiteSpace(d.TypeDMReq) ? RDReqRedeemConst.TypeDMReq.Direct : d.TypeDMReq.Trim().ToUpperInvariant();
+                if (typeDm != RDReqRedeemConst.TypeDMReq.Direct && typeDm != RDReqRedeemConst.TypeDMReq.Guarantee)
+                    throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_InvalidRD_ReqRedeemDtl", "TypeDMReq phải là DIRECT hoặc GUARANTEE.");
                 if (!seen.Add($"{vin}|{carId}"))
                     throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_DuplicateKeyDetail", $"VIN/CarId '{vin}/{carId}' bị trùng.");
 
@@ -179,14 +183,27 @@ public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
                 if (car == null)
                     throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_CarIdNotFound", $"Không tìm thấy xe '{carId}'.", 404);
 
-                var activeOther = await db.RDReqRedeemDtls.AsNoTracking().AnyAsync(x => x.CarId == carId && x.DMReqDtlStatus == RDReqRedeemConst.Status.Pending);
+                var activeOther = await db.RDReqRedeemDtls.AsNoTracking().AnyAsync(x =>
+                    (x.CarId == carId || x.VIN == vin)
+                    && x.DMReqDtlStatus != RDReqRedeemConst.Status.Cancel
+                    && x.DMReqDtlStatus != "R");
                 if (activeOther)
-                    throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_ExistOther", $"Xe '{carId}' đang có đề nghị giải chấp chờ duyệt.", 409);
+                    throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_ExistOther", $"Xe '{carId}' đang có đề nghị giải chấp chưa hủy/từ chối.", 409);
+
+                var carVin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vin);
+                if (carVin != null)
+                {
+                    if (!string.Equals(carVin.DocumentsStatus, "A", StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_InvalidDocumentsStatus", $"VIN '{vin}' phải có DocumentsStatus = 'A' (hiện tại: '{carVin.DocumentsStatus}').", 409);
+                    if (string.IsNullOrWhiteSpace(carVin.MortageBankCode)
+                        || string.Equals(carVin.MortageBankCode, "HTC.HO", StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqRedeem_Create_InvalidMortageBankCode", $"VIN '{vin}' phải đang thế chấp tại ngân hàng khác 'HTC.HO' (hiện tại: '{carVin.MortageBankCode}').", 409);
+                }
 
                 master.Details.Add(new RDReqRedeemDtl
                 {
                     ReqDMNo = no,
-                    TypeDMReq = string.IsNullOrWhiteSpace(d.TypeDMReq) ? RDReqRedeemConst.TypeDMReq.Normal : d.TypeDMReq.Trim(),
+                    TypeDMReq = typeDm,
                     VIN = vin,
                     CarId = carId,
                     MortageBankCode = d.MortageBankCode.Trim(),
@@ -236,8 +253,18 @@ public class RDReqRedeemService(AppDbContext db) : IRDReqRedeemService
             foreach (var d in targets)
             {
                 d.DMReqDtlStatus = RDReqRedeemConst.Status.Approved;
+                d.MortageBankCode = "HTC.HO";
                 d.ApprovedDate = now;
                 d.ApprovedBy = user;
+
+                // Biz/Redeem.cs:2923-2938: Duyệt giải chấp cập nhật MortageBankCode = "HTC.HO" trên cả RD_ReqRedeemDtl và Car_VIN
+                var carVin = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == d.VIN);
+                if (carVin != null)
+                {
+                    carVin.MortageBankCode = "HTC.HO";
+                    carVin.LogLUDateTime = now;
+                    carVin.LogLUBy = user;
+                }
             }
             if (master.Details.All(d => d.DMReqDtlStatus == RDReqRedeemConst.Status.Approved))
             {

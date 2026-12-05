@@ -27,11 +27,48 @@ public static class VatTcgInvoiceConst
         public static string Get(string? code) => !string.IsNullOrWhiteSpace(code) && Labels.TryGetValue(code, out var v) ? v : (code ?? "-");
     }
 
+    public static class SourceCode
+    {
+        public const string InvoiceRoot = "INVOICEROOT";
+        public const string InvoiceReplace = "INVOICEREPLACE";
+        public const string InvoiceAdj = "INVOICEADJ";
+
+        public static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [InvoiceRoot] = "HĐ gốc (INVOICEROOT)",
+            [InvoiceReplace] = "HĐ thay thế (INVOICEREPLACE)",
+            [InvoiceAdj] = "HĐ điều chỉnh (INVOICEADJ)",
+        };
+
+        public static string Get(string? code) => !string.IsNullOrWhiteSpace(code) && Labels.TryGetValue(code, out var v) ? v : (code ?? "-");
+    }
+
+    public static class InvoiceIdType
+    {
+        public const string TCG = "TCG";
+        public const string HTC = "HTC";
+
+        public static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [TCG] = "TCG",
+            [HTC] = "HTC",
+        };
+    }
+
     public static class AdjType
     {
         public const string Normal = "NORMAL";
-        public const string Replace = "REPLACE";
-        public const string Adjust = "ADJUST";
+        public const string AdjIncrease = "ADJINCREASE";
+        public const string AdjDecrease = "ADJDESCREASE";
+
+        public static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [Normal] = "Thông thường (NORMAL)",
+            [AdjIncrease] = "Điều chỉnh tăng (ADJINCREASE)",
+            [AdjDecrease] = "Điều chỉnh giảm (ADJDESCREASE)",
+        };
+
+        public static string Get(string? code) => !string.IsNullOrWhiteSpace(code) && Labels.TryGetValue(code, out var v) ? v : (code ?? "-");
     }
 }
 

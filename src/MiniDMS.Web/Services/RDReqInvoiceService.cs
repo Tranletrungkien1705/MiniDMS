@@ -28,7 +28,7 @@ public class RDReqInvoiceDtlInput
     public string CarId { get; set; } = "";
     public string DealerCode { get; set; } = "";
     public string? DealerName { get; set; }
-    public string TypeRDReqIv { get; set; } = RDReqInvoiceConst.TypeReq.Normal;
+    public string TypeRDReqIv { get; set; } = RDReqInvoiceConst.TypeReq.Dealer;
     public string MortageBankCode { get; set; } = "";
     public string? PGBankCode { get; set; }
     public string? PGBankCodeMonitor { get; set; }
@@ -59,6 +59,7 @@ public interface IRDReqInvoiceService
 public class RDReqInvoiceService(AppDbContext db) : IRDReqInvoiceService
 {
     static RDReqInvoiceService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<RDReqInvoice>> SearchAsync(RDReqInvoiceSearchFilter f)
     {
@@ -80,13 +81,13 @@ public class RDReqInvoiceService(AppDbContext db) : IRDReqInvoiceService
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var pat = $"%{f.VIN.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat)));
+            var pat = $"%{EscapeLike(f.VIN.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
-            var pat = $"%{f.CarId.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat)));
+            var pat = $"%{EscapeLike(f.CarId.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.CarId, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.DealerCode))
         {
@@ -177,8 +178,12 @@ public class RDReqInvoiceService(AppDbContext db) : IRDReqInvoiceService
                     throw new CarDomainException("ErridNDMSSales.RDReqInvoiceCreateHQ_DetailDealerCodeNullOrEmpty", "DealerCode không được trống.");
                 if (string.IsNullOrWhiteSpace(d.MortageBankCode))
                     throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidMortageBankCode", "Ngân hàng bàn giao tài sản (MortageBankCode) không được trống.");
-                if (d.TypeRDReqIv != RDReqInvoiceConst.TypeReq.Normal && d.TypeRDReqIv != RDReqInvoiceConst.TypeReq.Special)
-                    throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidTypeRDReqIv", "TypeRDReqIv phải là NORMAL hoặc SPECIAL.");
+                var typeReq = string.IsNullOrWhiteSpace(d.TypeRDReqIv) ? RDReqInvoiceConst.TypeReq.Dealer : d.TypeRDReqIv.Trim().ToUpperInvariant();
+                if (typeReq != RDReqInvoiceConst.TypeReq.Dealer
+                    && typeReq != RDReqInvoiceConst.TypeReq.Bank
+                    && typeReq != RDReqInvoiceConst.TypeReq.BankBL
+                    && typeReq != RDReqInvoiceConst.TypeReq.BankLC)
+                    throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidTypeRDReqIv", "TypeRDReqIv phải là DEALER, BANK, BANKBL hoặc BANKLC.");
 
                 if (!seen.Add($"{vin}|{carId}"))
                     throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_DuplicateKeyDetail", $"VIN/CarId '{vin}/{carId}' bị trùng.");
@@ -187,9 +192,28 @@ public class RDReqInvoiceService(AppDbContext db) : IRDReqInvoiceService
                 if (car == null)
                     throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_CarIdNotFound", $"Không tìm thấy xe '{carId}'.", 404);
 
-                var activeOther = await db.RDReqInvoiceDtls.AsNoTracking().AnyAsync(x => x.CarId == carId && x.RDReqIvDtlStatus == RDReqInvoiceConst.Status.Pending);
+                var activeOther = await db.RDReqInvoiceDtls.AsNoTracking().AnyAsync(x =>
+                    (x.CarId == carId || x.VIN == vin)
+                    && x.RDReqIvDtlStatus != RDReqInvoiceConst.Status.Cancel
+                    && x.RDReqIvDtlStatus != "R");
                 if (activeOther)
-                    throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_ExistOther", $"Xe '{carId}' đang có đề nghị giao hồ sơ chờ duyệt.", 409);
+                    throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_ExistOther", $"Xe '{carId}' đang có đề nghị giao hồ sơ chưa hủy/từ chối.", 409);
+
+                var carVin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vin);
+                if (carVin != null)
+                {
+                    if (!carVin.RedeemDate.HasValue)
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidRedeemDate", $"VIN '{vin}' chưa có ngày giải chấp (RedeemDate).", 409);
+                    if (!string.Equals(carVin.DocumentsStatus, "A", StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidDocumentsStatus", $"VIN '{vin}' phải có DocumentsStatus = 'A' (hiện tại: '{carVin.DocumentsStatus}').", 409);
+                    if (!string.Equals(carVin.MortageBankCode, "HTC.HO", StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidMortageBankCode", $"VIN '{vin}' phải thuộc MortageBankCode = 'HTC.HO' (hiện tại: '{carVin.MortageBankCode}').", 409);
+                    if (carVin.MortageEndDate.HasValue)
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_InvalidMortageEndDate", $"VIN '{vin}' đã có ngày giao hồ sơ (MortageEndDate).", 409);
+                    if (await db.CarDocReqDetails.AsNoTracking().AnyAsync(x => x.VIN == vin)
+                        && !await db.CarDocReqDetails.AsNoTracking().AnyAsync(x => x.VIN == vin && x.DRDtlStatus == "A2"))
+                        throw new CarDomainException("ErridNDMSSales.RD_ReqInvoice_Create_RD_ReqInvoiceDtl_Normal_A2", $"VIN '{vin}' chưa có đề nghị giấy tờ trạng thái A2.", 409);
+                }
 
                 master.Details.Add(new RDReqInvoiceDtl
                 {
@@ -198,7 +222,7 @@ public class RDReqInvoiceService(AppDbContext db) : IRDReqInvoiceService
                     CarId = carId,
                     DealerCode = d.DealerCode.Trim(),
                     DealerName = d.DealerName?.Trim(),
-                    TypeRDReqIv = d.TypeRDReqIv,
+                    TypeRDReqIv = typeReq,
                     MortageBankCode = d.MortageBankCode.Trim(),
                     PGBankCode = d.PGBankCode?.Trim(),
                     PGBankCodeMonitor = d.PGBankCodeMonitor?.Trim(),

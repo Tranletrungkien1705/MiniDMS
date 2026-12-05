@@ -1,0 +1,28 @@
+@using MiniDMS.Services
+@model HRSalesManViolateCreateReq
+@{
+    ViewData["Title"] = "Ghi nhận Vi phạm NVBH";
+}
+<h1 class="h5 fw-bold mb-3">Ghi nhận Vi phạm NVBH <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 HRSalesManViolateController.cs — HR_SalesManViolate</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-4"><label class="form-label small">Mã NV (SMCode) *</label><input asp-for="SMCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-4"><label class="form-label small">Mã NV Hyundai *</label><input asp-for="SMHyundaiCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-4"><label class="form-label small">Mã đại lý *</label><input asp-for="DealerCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-4">
+                <label class="form-label small">Loại vi phạm *</label>
+                <select asp-for="ViolateTypeId" class="form-select form-select-sm">
+                    <option value="TT">Tạm thời (TT)</option>
+                    <option value="VV">Vĩnh viễn (VV)</option>
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small">Từ ngày *</label><input name="ViolateDateStart" value="@Model.ViolateDateStart?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" required /></div>
+            <div class="col-md-4"><label class="form-label small">Đến ngày</label><input name="ViolateDateEnd" value="@Model.ViolateDateEnd?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-12"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

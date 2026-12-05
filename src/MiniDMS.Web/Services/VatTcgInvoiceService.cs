@@ -45,8 +45,8 @@ public class VatTcgInvoiceCreateReq
     public string FlagisHTC { get; set; } = CarVinConst.FlagIsHtc.HTC;
     public string FlagNotCheckDocReq { get; set; } = CarVinConst.Flag.Inactive;
     public string? InvoiceIDCode { get; set; }
-    public string? InvoiceIDType { get; set; } = "GTGT";
-    public string? SourceInvoiceCode { get; set; } = "XE";
+    public string? InvoiceIDType { get; set; } = VatTcgInvoiceConst.InvoiceIdType.TCG;
+    public string? SourceInvoiceCode { get; set; } = VatTcgInvoiceConst.SourceCode.InvoiceRoot;
     public string? SourceInvoiceName { get; set; }
     public string? InvoiceAdjType { get; set; } = VatTcgInvoiceConst.AdjType.Normal;
     public string? RefNo { get; set; }
@@ -84,6 +84,7 @@ public interface IVatTcgInvoiceService
 public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
 {
     static VatTcgInvoiceService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<VatTcgInvoice>> SearchAsync(VatTcgInvoiceSearchFilter f)
     {
@@ -91,8 +92,8 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
 
         if (!string.IsNullOrWhiteSpace(f.TCGInvoiceCode))
         {
-            var pat = $"%{f.TCGInvoiceCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.TCGInvoiceCode, pat));
+            var pat = $"%{EscapeLike(f.TCGInvoiceCode.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.TCGInvoiceCode, pat, "\\"));
         }
         if (f.CreatedDateFrom.HasValue)
             q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
@@ -104,13 +105,13 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
             q = q.Where(x => x.TCGInvoiceDate.HasValue && x.TCGInvoiceDate.Value <= f.TCGInvoiceDateTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.TCGInvoiceNo))
         {
-            var pat = $"%{f.TCGInvoiceNo.Trim()}%";
-            q = q.Where(x => x.TCGInvoiceNo != null && EF.Functions.Like(x.TCGInvoiceNo, pat));
+            var pat = $"%{EscapeLike(f.TCGInvoiceNo.Trim())}%";
+            q = q.Where(x => x.TCGInvoiceNo != null && EF.Functions.Like(x.TCGInvoiceNo, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var pat = $"%{f.VIN.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat)));
+            var pat = $"%{EscapeLike(f.VIN.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.VIN, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.VatTCGStatus))
         {
@@ -119,8 +120,8 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
         }
         if (!string.IsNullOrWhiteSpace(f.OS_HDDT_InvoiceCode))
         {
-            var pat = $"%{f.OS_HDDT_InvoiceCode.Trim()}%";
-            q = q.Where(x => x.OS_HDDT_InvoiceCode != null && EF.Functions.Like(x.OS_HDDT_InvoiceCode, pat));
+            var pat = $"%{EscapeLike(f.OS_HDDT_InvoiceCode.Trim())}%";
+            q = q.Where(x => x.OS_HDDT_InvoiceCode != null && EF.Functions.Like(x.OS_HDDT_InvoiceCode, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.SourceInvoiceCode))
         {
@@ -183,10 +184,24 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
             throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidFlagisHTC", "FlagisHTC phải là 1 (HTC) hoặc 2 (HTV).");
 
         var adjType = string.IsNullOrWhiteSpace(req.InvoiceAdjType) ? VatTcgInvoiceConst.AdjType.Normal : req.InvoiceAdjType.Trim().ToUpperInvariant();
-        if (adjType != VatTcgInvoiceConst.AdjType.Normal && adjType != VatTcgInvoiceConst.AdjType.Replace && adjType != VatTcgInvoiceConst.AdjType.Adjust)
-            throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidInvoiceAdjType", "InvoiceAdjType phải là NORMAL, REPLACE hoặc ADJUST.");
+        if (adjType != VatTcgInvoiceConst.AdjType.Normal
+            && adjType != VatTcgInvoiceConst.AdjType.AdjIncrease
+            && adjType != VatTcgInvoiceConst.AdjType.AdjDecrease)
+            throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidInvoiceAdjType", "InvoiceAdjType phải là NORMAL, ADJINCREASE hoặc ADJDESCREASE.");
 
-        if ((adjType == VatTcgInvoiceConst.AdjType.Replace || adjType == VatTcgInvoiceConst.AdjType.Adjust) && string.IsNullOrWhiteSpace(req.RefNo))
+        var sourceCode = string.IsNullOrWhiteSpace(req.SourceInvoiceCode) ? VatTcgInvoiceConst.SourceCode.InvoiceRoot : req.SourceInvoiceCode.Trim().ToUpperInvariant();
+        if (sourceCode != VatTcgInvoiceConst.SourceCode.InvoiceRoot
+            && sourceCode != VatTcgInvoiceConst.SourceCode.InvoiceReplace
+            && sourceCode != VatTcgInvoiceConst.SourceCode.InvoiceAdj)
+            throw new CarDomainException("ErridNDMSSales.VATTCGInvoice_ImportForTCGInvImportHQ_InvalidSourceInvoiceCode", "SourceInvoiceCode phải là INVOICEROOT, INVOICEREPLACE hoặc INVOICEADJ.");
+
+        var invIdType = string.IsNullOrWhiteSpace(req.InvoiceIDType) ? VatTcgInvoiceConst.InvoiceIdType.TCG : req.InvoiceIDType.Trim().ToUpperInvariant();
+        if (invIdType != VatTcgInvoiceConst.InvoiceIdType.TCG && invIdType != VatTcgInvoiceConst.InvoiceIdType.HTC)
+            throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidInvoiceIDType", "InvoiceIDType phải là TCG hoặc HTC.");
+
+        if ((sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceReplace || sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceAdj
+            || adjType == VatTcgInvoiceConst.AdjType.AdjIncrease || adjType == VatTcgInvoiceConst.AdjType.AdjDecrease)
+            && string.IsNullOrWhiteSpace(req.RefNo))
             throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidRefNo", "Hóa đơn thay thế/điều chỉnh phải có RefNo gốc.");
 
         var code = string.IsNullOrWhiteSpace(req.TCGInvoiceCode) ? await GetSeqAsync() : req.TCGInvoiceCode.Trim();
@@ -197,9 +212,12 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
         if (req.Details == null || req.Details.Count == 0)
             throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_TableDetailBeBlank", "Danh sách xe hóa đơn không được trống.");
 
-        if (adjType == VatTcgInvoiceConst.AdjType.Replace)
+        if (sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceReplace)
         {
-            var alreadyReplaced = await db.VatTcgInvoices.AnyAsync(x => x.RefNo == req.RefNo && x.InvoiceAdjType == VatTcgInvoiceConst.AdjType.Replace && x.VatTCGStatus != VatTcgInvoiceConst.Status.Cancel);
+            var alreadyReplaced = await db.VatTcgInvoices.AnyAsync(x =>
+                x.RefNo == req.RefNo
+                && x.SourceInvoiceCode == VatTcgInvoiceConst.SourceCode.InvoiceReplace
+                && x.VatTCGStatus != VatTcgInvoiceConst.Status.Cancel);
             if (alreadyReplaced)
                 throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoice_CheckOneRootOneReplace", $"Hóa đơn gốc '{req.RefNo}' đã có hóa đơn thay thế.", 409);
         }
@@ -214,8 +232,8 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
                 FlagisHTC = flagHtc,
                 FlagNotCheckDocReq = req.FlagNotCheckDocReq == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive,
                 InvoiceIDCode = req.InvoiceIDCode?.Trim(),
-                InvoiceIDType = req.InvoiceIDType?.Trim() ?? "GTGT",
-                SourceInvoiceCode = req.SourceInvoiceCode?.Trim() ?? "XE",
+                InvoiceIDType = invIdType,
+                SourceInvoiceCode = sourceCode,
                 SourceInvoiceName = req.SourceInvoiceName?.Trim(),
                 InvoiceAdjType = adjType,
                 RefNo = req.RefNo?.Trim(),
@@ -233,20 +251,64 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
                 LogLUBy = user
             };
 
+            if (sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceReplace && !string.IsNullOrWhiteSpace(master.RefNo))
+            {
+                var rootInv = await db.VatTcgInvoices.Include(x => x.Details)
+                    .FirstOrDefaultAsync(x => x.TCGInvoiceCode == master.RefNo || x.TCGInvoiceNo == master.RefNo);
+                if (rootInv != null && rootInv.VatTCGStatus == VatTcgInvoiceConst.Status.Finished)
+                {
+                    rootInv.VatTCGStatus = VatTcgInvoiceConst.Status.Cancel;
+                    rootInv.LogLUDateTime = now;
+                    rootInv.LogLUBy = user;
+                    foreach (var rd in rootInv.Details) rd.TCGStatusDetail = VatTcgInvoiceConst.Status.Cancel;
+                }
+            }
+
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in req.Details)
             {
                 var vin = (d.VIN ?? "").Trim();
                 if (string.IsNullOrWhiteSpace(vin) || !seen.Add(vin))
                     throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_DuplicateKeyDetail", $"VIN '{vin}' trống hoặc bị trùng.");
-                if (d.TCGUnitPrice < 0 && adjType != VatTcgInvoiceConst.AdjType.Adjust)
+                var isAdj = sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceAdj || adjType != VatTcgInvoiceConst.AdjType.Normal;
+                if (d.TCGUnitPrice < 0 && !isAdj)
                     throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoice_UpdTInvoicePrice_InvalidTInvoicePrice", "Giá xe hóa đơn không được âm.");
 
                 var pendingOther = await db.VatTcgInvoiceDetails.AsNoTracking().AnyAsync(x => x.VIN == vin && x.TCGStatusDetail == VatTcgInvoiceConst.Status.Pending);
                 if (pendingOther)
                     throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoice_VINExist2InvoicePending", $"VIN '{vin}' đang nằm trên một hóa đơn khác ở trạng thái P.", 409);
 
-                var baseAmt = adjType == VatTcgInvoiceConst.AdjType.Adjust && d.DiffPrice != 0 ? d.DiffPrice : d.TCGUnitPrice;
+                if (sourceCode == VatTcgInvoiceConst.SourceCode.InvoiceRoot)
+                {
+                    var activeRootDtl = await db.VatTcgInvoiceDetails.AsNoTracking().AnyAsync(x =>
+                        x.VIN == vin
+                        && (x.TCGStatusDetail == VatTcgInvoiceConst.Status.Pending
+                            || x.TCGStatusDetail == VatTcgInvoiceConst.Status.Approved
+                            || x.TCGStatusDetail == VatTcgInvoiceConst.Status.Finished));
+                    if (activeRootDtl)
+                        throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_ExistTCGInvoice", $"VIN '{vin}' đã thuộc một hóa đơn gốc hiệu lực khác.", 409);
+                }
+
+                var carVin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(v => v.VIN == vin);
+                if (carVin != null)
+                {
+                    if (string.Equals(carVin.ModelCode, "HR-CKD", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(carVin.ModelCode, "TM HEV-CKD", StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidDetail_VIN_InvalidModelCode", $"Model '{carVin.ModelCode}' không được lập hóa đơn TCG.", 409);
+
+                    var carRef = await db.CarCars.AsNoTracking().FirstOrDefaultAsync(c => c.VIN == vin && c.AssemblyStatus != null);
+                    var pdiRef = carRef == null ? await db.PdiVins.AsNoTracking().FirstOrDefaultAsync(p => p.VIN == vin && p.AssemblyStatus != null) : null;
+                    var assembly = carRef?.AssemblyStatus ?? pdiRef?.AssemblyStatus
+                        ?? (!string.IsNullOrWhiteSpace(carVin.ModelCode) && carVin.ModelCode.Contains("CKD", StringComparison.OrdinalIgnoreCase) ? "CKD"
+                        : (!string.IsNullOrWhiteSpace(carVin.ModelCode) && carVin.ModelCode.Contains("CBU", StringComparison.OrdinalIgnoreCase) ? "CBU" : null));
+
+                    if (string.Equals(assembly, "CKD", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(carVin.InvoiceNoFactory))
+                        throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidDetail_SpecCKD_InvoiceNoFactoryNotNull", $"Xe CKD '{vin}' phải có số hóa đơn nhà máy (InvoiceNoFactory).", 409);
+                    if (string.Equals(assembly, "CBU", StringComparison.OrdinalIgnoreCase) && !carVin.CustomsClearanceDate.HasValue)
+                        throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_InvalidDetail_VIN_CustomsClearanceDateNotNull", $"Xe CBU '{vin}' phải có ngày thông quan hải quan (CustomsClearanceDate).", 409);
+                }
+
+                var baseAmt = isAdj && d.DiffPrice != 0 ? d.DiffPrice : d.TCGUnitPrice;
                 var vatRate = d.TCGVAT >= 0 ? d.TCGVAT : req.VAT;
                 var vatAmt = Math.Round(baseAmt * (vatRate / 100m), 0);
 
@@ -342,6 +404,18 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
         if (master.VatTCGStatus != VatTcgInvoiceConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_VAT_TCGInvoiceNotFound", $"Chỉ hóa đơn đã phát hành (A) mới được thu hồi (hiện tại: {master.VatTCGStatus}).", 409);
 
+        var detailVins = master.Details.Select(d => d.VIN).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+        if (detailVins.Count > 0)
+        {
+            var hasHtcInv = await db.VatHtcInvoiceDetails.AsNoTracking().AnyAsync(v =>
+                detailVins.Contains(v.VIN)
+                && (v.HTCStatusDetail == VatHtcInvoiceConst.Status.Pending
+                    || v.HTCStatusDetail == VatHtcInvoiceConst.Status.Finished
+                    || v.HTCStatusDetail == "A"));
+            if (hasHtcInv)
+                throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceApprove_ExistHTCInvoice", "VIN trên hóa đơn TCG đã phát sinh hóa đơn HTC xuất cho đại lý, không được thu hồi.", 409);
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
@@ -402,6 +476,8 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
             ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_VAT_TCGInvoiceNotFound", $"Không tìm thấy hóa đơn '{k}'.", 404);
         if (master.VatTCGStatus != VatTcgInvoiceConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_VAT_TCGInvoiceNotFound", $"Chỉ hóa đơn trạng thái P mới được xóa (hiện tại: {master.VatTCGStatus}).", 409);
+        if (string.Equals(master.SourceInvoiceCode, VatTcgInvoiceConst.SourceCode.InvoiceReplace, StringComparison.OrdinalIgnoreCase))
+            throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceDelete_NotDelInvoiceReplace", $"Không được xóa hóa đơn thay thế '{k}'.", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try

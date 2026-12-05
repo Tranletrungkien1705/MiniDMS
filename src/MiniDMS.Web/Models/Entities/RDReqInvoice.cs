@@ -26,8 +26,20 @@ public static class RDReqInvoiceConst
 
     public static class TypeReq
     {
-        public const string Normal = "NORMAL";
-        public const string Special = "SPECIAL";
+        public const string Dealer = "DEALER";
+        public const string Bank = "BANK";
+        public const string BankBL = "BANKBL";
+        public const string BankLC = "BANKLC";
+
+        public static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [Dealer] = "Đại lý (DEALER)",
+            [Bank] = "Ngân hàng (BANK)",
+            [BankBL] = "Ngân hàng BL (BANKBL)",
+            [BankLC] = "Ngân hàng L/C (BANKLC)",
+        };
+
+        public static string Get(string? code) => !string.IsNullOrWhiteSpace(code) && Labels.TryGetValue(code, out var v) ? v : (code ?? "-");
     }
 }
 
@@ -109,9 +121,9 @@ public class RDReqInvoiceDtl : IOrgOwned
     [Required, MaxLength(50)]
     public string DealerCode { get; set; } = "";
 
-    /// <summary>Loại ĐN giao hồ sơ NORMAL/SPECIAL (RD_ReqInvoiceDtl.TypeRDReqIv).</summary>
+    /// <summary>Loại ĐN giao hồ sơ DEALER/BANK/BANKBL/BANKLC (RD_ReqInvoiceDtl.TypeRDReqIv).</summary>
     [Required, MaxLength(30)]
-    public string TypeRDReqIv { get; set; } = RDReqInvoiceConst.TypeReq.Normal;
+    public string TypeRDReqIv { get; set; } = RDReqInvoiceConst.TypeReq.Dealer;
 
     /// <summary>Ngân hàng bàn giao tài sản (RD_ReqInvoiceDtl.MortageBankCode).</summary>
     [Required, MaxLength(50)]

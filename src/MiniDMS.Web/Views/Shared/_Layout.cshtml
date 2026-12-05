@@ -309,6 +309,39 @@
                href="/VATTCGInvoice">
                 <i class="bi bi-receipt"></i> Hóa đơn VAT TCG
             </a>
+            <div class="nav-section">Vận tải · Hỗ trợ · SX &amp; QC (W12)</div>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoTranspReqNB" ? "active" : "")"
+               href="/StoTranspReqNB">
+                <i class="bi bi-truck"></i> YCVT Nội bộ
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StoTranspReqTH" ? "active" : "")"
+               href="/StoTranspReqTH">
+                <i class="bi bi-arrow-return-left"></i> YCVT Thu hồi
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SPLSPSupportRetail" ? "active" : "")"
+               href="/SPLSPSupportRetail">
+                <i class="bi bi-cash-coin"></i> Hỗ trợ bán lẻ
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "HRSalesManViolate" ? "active" : "")"
+               href="/HRSalesManViolate">
+                <i class="bi bi-person-exclamation"></i> Vi phạm NVBH
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MngQuota" ? "active" : "")"
+               href="/MngQuota">
+                <i class="bi bi-speedometer2"></i> Quản lý Quota
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MngDeviceCar" ? "active" : "")"
+               href="/MngDeviceCar">
+                <i class="bi bi-cpu"></i> Thiết bị xe
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MMSMnfPlOrder" ? "active" : "")"
+               href="/MMSMnfPlOrder">
+                <i class="bi bi-gear-wide-connected"></i> Kế hoạch ĐH SX
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MMSQCDocReq" ? "active" : "")"
+               href="/MMSQCDocReq">
+                <i class="bi bi-file-earmark-check"></i> ĐN Giao HS QC
+            </a>
 
             <div class="nav-section">Báo cáo</div>
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Debt" ? "active" : "")"

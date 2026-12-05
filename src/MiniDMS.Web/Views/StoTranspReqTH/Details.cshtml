@@ -1,0 +1,52 @@
+@using MiniDMS.Models.Entities
+@model StoTranspReq
+@{
+    ViewData["Title"] = $"Chi tiết YCVT Thu hồi {Model.TranspReqNo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Chi tiết YCVT Thu hồi <span class="font-monospace text-primary">@Model.TranspReqNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 StoTranspReqTHController.cs — Sto_TranspReq</small></h1>
+    <div class="d-flex gap-2">
+        @if (Model.TranspReqStatus == StoTranspReqConst.Status.Pending)
+        {
+            <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" /><button type="submit" class="btn btn-success btn-sm">Duyệt</button></form>
+        }
+        @if (Model.TranspReqStatus == StoTranspReqConst.Status.Pending || Model.TranspReqStatus == StoTranspReqConst.Status.Approved)
+        {
+            <form asp-action="Reject" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" /><button type="submit" class="btn btn-warning btn-sm">Từ chối</button></form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><strong>Trạng thái:</strong> @StoTranspReqConst.Status.Get(Model.TranspReqStatus)</div>
+        <div class="col-md-3"><strong>Đại lý:</strong> @Model.DealerCode</div>
+        <div class="col-md-3"><strong>ĐV vận tải:</strong> @Model.TransporterCode</div>
+        <div class="col-md-3"><strong>Ngày tạo:</strong> @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm")</div>
+        <div class="col-md-12"><strong>Ghi chú:</strong> @Model.Remark</div>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Danh sách xe thu hồi (@Model.Details.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Lệnh thu hồi</th><th>CarId</th><th>VIN</th><th>Kho đi</th><th>Kho nhận</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="font-monospace small">@d.RefOrdNo</td>
+                        <td class="font-monospace small">@d.CarId</td>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="small">@d.CDODStorageCode</td>
+                        <td class="small">@d.TStorageCode</td>
+                        <td class="small"><span class="badge bg-secondary">@d.TranspReqDtlStatus</span></td>
+                        <td class="text-end">
+                            <form asp-action="DeleteDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="transpReqNo" value="@Model.TranspReqNo" /><input type="hidden" name="vinOrCarId" value="@d.VIN" /><button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button></form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

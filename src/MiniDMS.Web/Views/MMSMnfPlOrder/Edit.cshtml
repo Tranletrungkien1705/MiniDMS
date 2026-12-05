@@ -1,0 +1,49 @@
+@using MiniDMS.Services
+@model MMSMnfPlOrderUpdateReq
+@{
+    ViewData["Title"] = $"Sửa Kế hoạch SX {ViewBag.OrderNo}";
+    var details = Model.Details ?? [];
+}
+<h1 class="h5 fw-bold mb-3">Sửa Kế hoạch đặt hàng SX <span class="font-monospace text-primary">@ViewBag.OrderNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MMSMnfPlOrderController.cs — MMS_MnfPl_Order</small></h1>
+<form asp-action="Edit" asp-route-id="@ViewBag.OrderId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-4">
+                <label class="form-label small">Loại ĐH</label>
+                <select asp-for="OrdType" class="form-select form-select-sm">
+                    <option value="MONTHLY">MONTHLY</option>
+                    <option value="ADDITIONAL">ADDITIONAL</option>
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small">Tháng ĐH (YYYY-MM)</label><input asp-for="OrdMonth" class="form-control form-control-sm font-monospace" /></div>
+            <div class="col-md-4"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold">Chi tiết Spec đặt hàng (MMS_MnfPl_OrderSpec)</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>Model</th><th>Spec</th><th>Màu</th><th>SL đặt N</th><th>Giao ngay N</th><th>SX N</th><th>N+1</th><th>N+2</th><th>N+3</th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < details.Count; i++)
+                    {
+                        <tr>
+                            <td><input name="Details[@i].ModelCode" value="@details[i].ModelCode" class="form-control form-control-sm" required /></td>
+                            <td><input name="Details[@i].SpecCode" value="@details[i].SpecCode" class="form-control form-control-sm" required /></td>
+                            <td><input name="Details[@i].ColorCode" value="@details[i].ColorCode" class="form-control form-control-sm" required /></td>
+                            <td><input name="Details[@i].QtyOrdMonthN0" value="@details[i].QtyOrdMonthN0" type="number" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].QtyDeliveryMonthN0" value="@details[i].QtyDeliveryMonthN0" type="number" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].QtyMonthN0" value="@details[i].QtyMonthN0" type="number" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].QtyMonthN1" value="@details[i].QtyMonthN1" type="number" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].QtyMonthN2" value="@details[i].QtyMonthN2" type="number" class="form-control form-control-sm" /></td>
+                            <td><input name="Details[@i].QtyMonthN3" value="@details[i].QtyMonthN3" type="number" class="form-control form-control-sm" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.OrderId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

@@ -37,6 +37,24 @@
             </select>
         </div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input name="ApprovedDateFrom" value="@f.ApprovedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến ngày</label><input name="ApprovedDateTo" value="@f.ApprovedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại giải chấp</label>
+            <select name="TypeDMReq" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in RDReqRedeemConst.TypeDMReq.Labels) { <option value="@kv.Key" selected="@(f.TypeDMReq == kv.Key)">@kv.Value</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">TT Chi tiết</label>
+            <select name="DMReqDtlStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var kv in RDReqRedeemConst.Status.Labels) { <option value="@kv.Key" selected="@(f.DMReqDtlStatus == kv.Key)">@kv.Value</option> }
+            </select>
+        </div>
     </div>
 </form>
 <div class="card shadow-sm">

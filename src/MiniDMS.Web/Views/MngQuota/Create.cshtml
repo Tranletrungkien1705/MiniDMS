@@ -1,0 +1,21 @@
+@using MiniDMS.Services
+@model MngQuotaCreateReq
+@{
+    ViewData["Title"] = "Thêm Quota đại lý";
+}
+<h1 class="h5 fw-bold mb-3">Thêm Quota đại lý <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MngQuotaController.cs — Mng_Quota</small></h1>
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-4"><label class="form-label small">Mã đại lý *</label><input asp-for="DealerCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-4"><label class="form-label small">SpecCode *</label><input asp-for="SpecCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="col-md-4"><label class="form-label small">Quota *</label><input asp-for="QtyQuota" type="number" class="form-control form-control-sm" required /></div>
+            <div class="col-md-4"><label class="form-label small">Tên đại lý</label><input asp-for="md_DealerName" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Mã Model</label><input asp-for="mcm_ModelCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Mô tả xe</label><input asp-for="mcs_SpecDescription" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Lưu</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

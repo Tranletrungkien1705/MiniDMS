@@ -205,6 +205,28 @@ public class DlrContract : IOrgOwned
     /// <summary>Ngày duyệt hợp đồng (Dlr_Contract.ApproveDTime).</summary>
     public DateTime? ApproveDTime { get; set; }
 
+    /// <summary>Người duyệt hợp đồng (Dlr_Contract.ApproveBy).</summary>
+    [MaxLength(100)]
+    public string? ApproveBy { get; set; }
+
+    /// <summary>Người tạo (Dlr_Contract.CreateBy).</summary>
+    [MaxLength(100)]
+    public string? CreateBy { get; set; }
+
+    /// <summary>Ngày cập nhật (Dlr_Contract.UpdateDTime).</summary>
+    public DateTime? UpdateDTime { get; set; }
+
+    /// <summary>Người cập nhật (Dlr_Contract.UpdateBy).</summary>
+    [MaxLength(100)]
+    public string? UpdateBy { get; set; }
+
+    /// <summary>Ngày hủy hợp đồng (Dlr_Contract.CancelDTime).</summary>
+    public DateTime? CancelDTime { get; set; }
+
+    /// <summary>Người hủy hợp đồng (Dlr_Contract.CancelBy).</summary>
+    [MaxLength(100)]
+    public string? CancelBy { get; set; }
+
     /// <summary>Trạng thái duyệt HĐ: P/A/C/F (Dlr_Contract.DlrCtrStatus).</summary>
     [MaxLength(10)]
     public string DlrCtrStatus { get; set; } = DlrContractConst.Status.Pending;

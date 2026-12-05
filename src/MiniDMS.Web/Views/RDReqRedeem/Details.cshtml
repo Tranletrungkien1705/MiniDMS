@@ -21,11 +21,25 @@
     <div class="card-header fw-semibold">Chi tiết xe giải chấp (@Model.Details.Count)</div>
     <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>VIN</th><th>CarId</th><th>Loại</th><th>NH BG TS</th><th>Đại lý</th><th>Trạng thái</th></tr></thead>
+            <thead class="table-light"><tr><th>VIN</th><th>CarId</th><th>Loại</th><th>NH BG TS</th><th>Đại lý</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody>
                 @foreach (var d in Model.Details)
                 {
-                    <tr><td class="font-monospace small">@d.VIN</td><td class="font-monospace small">@d.CarId</td><td class="small">@d.TypeDMReq</td><td class="small">@d.MortageBankCode</td><td class="small">@d.DealerCode</td><td class="small"><span class="badge bg-info text-dark">@RDReqRedeemConst.Status.Get(d.DMReqDtlStatus)</span></td></tr>
+                    <tr>
+                        <td class="font-monospace small">@d.VIN</td>
+                        <td class="font-monospace small">@d.CarId</td>
+                        <td class="small">@d.TypeDMReq</td>
+                        <td class="small">@d.MortageBankCode</td>
+                        <td class="small">@d.DealerCode</td>
+                        <td class="small"><span class="badge bg-info text-dark">@RDReqRedeemConst.Status.Get(d.DMReqDtlStatus)</span></td>
+                        <td class="text-center">
+                            @if (d.DMReqDtlStatus == "P")
+                            {
+                                <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="reqDmNo" value="@Model.ReqDMNo" /><input type="hidden" name="vin" value="@d.VIN" /><button class="btn btn-outline-primary btn-sm">Duyệt</button></form>
+                                <form asp-action="DeleteDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="reqDmNo" value="@Model.ReqDMNo" /><input type="hidden" name="vin" value="@d.VIN" /><input type="hidden" name="carId" value="@d.CarId" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+                            }
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>

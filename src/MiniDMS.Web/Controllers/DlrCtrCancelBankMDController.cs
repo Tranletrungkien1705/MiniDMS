@@ -27,7 +27,7 @@ public class DlrCtrCancelBankMDController(IDlrCtrCancelBankMDService service) : 
         {
             CancelBankMDNo = seq,
             DealerCode = "VS058",
-            DlrCtrNo = "HD-DL-2026-001",
+            DlrCtrNo = "HD-VS058-2026-001",
             BankCodeMD = "TCB",
             MBBankName = "Techcombank"
         });

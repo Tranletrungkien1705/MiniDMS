@@ -1,0 +1,21 @@
+@using MiniDMS.Services
+@model SplSPSupportRetailUpdateItem
+@{
+    ViewData["Title"] = $"Sửa Hỗ trợ bán lẻ {ViewBag.SPSRCode}/{ViewBag.VIN}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa Hỗ trợ bán lẻ <span class="font-monospace text-primary">@ViewBag.SPSRCode / @ViewBag.VIN</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 SPLSPSupportRetailController.cs — SPL_SPSupportRetail</small></h1>
+<form asp-action="Edit" asp-route-id="@ViewBag.ItemId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body row g-2">
+            <div class="col-md-3"><label class="form-label small">Tiền hỗ trợ</label><input asp-for="AmountSupport" type="number" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Tiền HTC duyệt</label><input asp-for="AmountHTCAppr" type="number" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Tháng hỗ trợ</label><input name="DateSupport" value="@Model.DateSupport?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-3"><label class="form-label small">Ngày HTC TT</label><input name="HTCDatePayment" value="@Model.HTCDatePayment?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Số đề nghị CK</label><input asp-for="PRDiscountNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-8"><label class="form-label small">Ghi chú</label><input asp-for="Remark" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.ItemId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

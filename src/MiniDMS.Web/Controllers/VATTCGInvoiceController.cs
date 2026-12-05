@@ -29,6 +29,9 @@ public class VATTCGInvoiceController(IVatTcgInvoiceService service) : Controller
             TCGInvoiceCode = seq,
             FlagisHTC = CarVinConst.FlagIsHtc.HTC,
             InvoiceIDCode = "1C26THT",
+            InvoiceIDType = VatTcgInvoiceConst.InvoiceIdType.TCG,
+            SourceInvoiceCode = VatTcgInvoiceConst.SourceCode.InvoiceRoot,
+            InvoiceAdjType = VatTcgInvoiceConst.AdjType.Normal,
             VAT = 10m,
             MuaHang_DonVi = "Hyundai Bình Dương",
             Details = [new VatTcgInvoiceDtlInput { VIN = "RLUGT41DBST018250", ModelCode = "BN7I-CKD", SpecCode = "BN7I-STD-01", TCGUnitPrice = 470_000_000m, TCGVAT = 10m }]
@@ -73,6 +76,14 @@ public class VATTCGInvoiceController(IVatTcgInvoiceService service) : Controller
     public async Task<IActionResult> Retrieve(int id, string code, string? reason = null)
     {
         try { await service.RetrieveHQAsync(code, reason, CurrentUser); TempData["Success"] = $"Đã thu hồi hóa đơn {code}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteDtl(int id, string code, string vin)
+    {
+        try { await service.DeleteDetailHQAsync(code, vin, CurrentUser); TempData["Success"] = $"Đã xóa VIN {vin} khỏi hóa đơn {code}."; }
         catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
         return RedirectToAction(nameof(Details), new { id });
     }

@@ -60,7 +60,22 @@ public class OrdOrderPlanHTMVController(IOrdOrderPlanHTMVService service) : Cont
         return View(new OrdOrderPlanHTMVUpdateReq
         {
             PeriodDate = e.PeriodDate,
-            FlagIsMonth = e.FlagIsMonth
+            FlagIsMonth = e.FlagIsMonth,
+            Details = e.Details.Select(d => new OrdOrderPlanHTMVDetailInput
+            {
+                SpecCode = d.SpecCode,
+                ModelCode = d.ModelCode,
+                ModelName = d.ModelName,
+                SpecDescription = d.SpecDescription,
+                QtyBOApp = d.QtyBOApp,
+                QtySalesOrderP = d.QtySalesOrderP,
+                QtyStock = d.QtyStock,
+                QtyBOHTMV = d.QtyBOHTMV,
+                QtyStockDealer = d.QtyStockDealer,
+                QtySalesOrderPlan = d.QtySalesOrderPlan,
+                QtySalesOrder = d.QtySalesOrder,
+                QtyHTMVApp = d.QtyHTMVApp
+            }).ToList()
         });
     }
 
@@ -69,6 +84,8 @@ public class OrdOrderPlanHTMVController(IOrdOrderPlanHTMVService service) : Cont
     {
         var e = await service.GetByIdAsync(id);
         if (e == null) return NotFound();
+        if (model.Details != null)
+            model.Details = model.Details.Where(d => !string.IsNullOrWhiteSpace(d.SpecCode)).ToList();
         try
         {
             await service.UpdateHQAsync(e.OrderPlanNo, model, CurrentUser);
@@ -80,6 +97,7 @@ public class OrdOrderPlanHTMVController(IOrdOrderPlanHTMVService service) : Cont
             ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}");
             ViewBag.PlanId = id;
             ViewBag.OrderPlanNo = e.OrderPlanNo;
+            if (model.Details == null || model.Details.Count == 0) model.Details = [new OrdOrderPlanHTMVDetailInput()];
             return View(model);
         }
     }

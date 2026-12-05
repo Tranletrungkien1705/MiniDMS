@@ -81,12 +81,33 @@ public class Dms40DlrCtrCancelBankMD : IOrgOwned
     [MaxLength(100)]
     public string? ApprovedBy { get; set; }
 
+    /// <summary>Ngày hoàn thành hủy NHBL (DMS40_DlrCtr_CancelBankMD.FinishDTime).</summary>
+    public DateTime? FinishDTime { get; set; }
+
+    /// <summary>Người hoàn thành hủy NHBL (DMS40_DlrCtr_CancelBankMD.FinishBy).</summary>
+    [MaxLength(100)]
+    public string? FinishBy { get; set; }
+
+    /// <summary>Ngày hủy yêu cầu (DMS40_DlrCtr_CancelBankMD.CancelDTime).</summary>
+    public DateTime? CancelDTime { get; set; }
+
+    /// <summary>Người hủy yêu cầu (DMS40_DlrCtr_CancelBankMD.CancelBy).</summary>
+    [MaxLength(100)]
+    public string? CancelBy { get; set; }
+
     /// <summary>Ngày từ chối (DMS40_DlrCtr_CancelBankMD.RejectDTime).</summary>
     public DateTime? RejectDTime { get; set; }
 
     /// <summary>Người từ chối (DMS40_DlrCtr_CancelBankMD.RejectBy).</summary>
     [MaxLength(100)]
     public string? RejectBy { get; set; }
+
+    /// <summary>Ngày cập nhật nghiệp vụ gần nhất (DMS40_DlrCtr_CancelBankMD.LUDTime).</summary>
+    public DateTime? LUDTime { get; set; }
+
+    /// <summary>Người cập nhật nghiệp vụ gần nhất (DMS40_DlrCtr_CancelBankMD.LUBy).</summary>
+    [MaxLength(100)]
+    public string? LUBy { get; set; }
 
     /// <summary>Thời điểm cập nhật hệ thống (DMS40_DlrCtr_CancelBankMD.LogLUDateTime).</summary>
     public DateTime LogLUDateTime { get; set; } = DateTime.UtcNow;

@@ -1,0 +1,23 @@
+@using MiniDMS.Models.Entities
+@model MngDeviceCar
+@{
+    ViewData["Title"] = $"Chi tiết Thiết bị {Model.VIN}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Chi tiết Thiết bị xe <span class="font-monospace text-primary">@Model.VIN</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 MngDeviceCarController.cs — Mng_Device_Car</small></h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Sửa HĐ đầu vào</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><strong>VIN:</strong> <span class="font-monospace">@Model.VIN</span></div>
+        <div class="col-md-3"><strong>Loại thiết bị:</strong> @Model.DeviceTypeCode</div>
+        <div class="col-md-3"><strong>Model / Spec:</strong> @Model.ModelCode / @Model.SpecCode</div>
+        <div class="col-md-3"><strong>Màu:</strong> @Model.ColorName (@Model.ColorCode)</div>
+        <div class="col-md-4"><strong>Đặc tả xe:</strong> @Model.SpecDescription</div>
+        <div class="col-md-4"><strong>Số HĐ đầu vào:</strong> <span class="font-monospace">@Model.InputInvoiceNo</span></div>
+        <div class="col-md-4"><strong>Ngày HĐ đầu vào:</strong> @(Model.InputInvoiceDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+    </div>
+</div>

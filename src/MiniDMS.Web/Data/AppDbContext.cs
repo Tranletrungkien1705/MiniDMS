@@ -131,6 +131,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RDReqRedeemDtl> RDReqRedeemDtls => Set<RDReqRedeemDtl>();
     public DbSet<VatTcgInvoice> VatTcgInvoices => Set<VatTcgInvoice>();
     public DbSet<VatTcgInvoiceDetail> VatTcgInvoiceDetails => Set<VatTcgInvoiceDetail>();
+    // Wave 12: 8 cụm nghiệp vụ mới (Sto_TranspReqNB & Sto_TranspReqTH [reuse StoTranspReq], SPL_SPSupportRetail, HR_SalesManViolate, Mng_Quota, Mng_Device_Car, MMS_MnfPl_Order, MMS_QC_DocReq)
+    public DbSet<SplSPSupportRetail> SplSPSupportRetails => Set<SplSPSupportRetail>();
+    public DbSet<HRSalesManViolate> HRSalesManViolates => Set<HRSalesManViolate>();
+    public DbSet<MngQuota> MngQuotas => Set<MngQuota>();
+    public DbSet<MngDeviceCar> MngDeviceCars => Set<MngDeviceCar>();
+    public DbSet<MMSMnfPlOrder> MMSMnfPlOrders => Set<MMSMnfPlOrder>();
+    public DbSet<MMSMnfPlOrderSpec> MMSMnfPlOrderSpecs => Set<MMSMnfPlOrderSpec>();
+    public DbSet<MMSQCDocReq> MMSQCDocReqs => Set<MMSQCDocReq>();
+    public DbSet<MMSQCDocReqDtl> MMSQCDocReqDtls => Set<MMSQCDocReqDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -1080,7 +1089,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
         b.Entity<OrdPerformanceInvoiceDetail>(e =>
         {
-            e.HasIndex(x => new { x.OrgId, x.RefNo, x.WorkOrderNo, x.SpecCode, x.ColorCode });
+            e.HasIndex(x => new { x.OrgId, x.RefNo, x.LCTemp, x.SpecCode, x.ModelCode, x.ColorCode });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
 
@@ -1162,6 +1171,67 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.DiffPriceSub).HasPrecision(18, 2);
             e.Property(x => x.DiffPrice).HasPrecision(18, 2);
             e.Property(x => x.THANHTIEN).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<SplSPSupportRetail>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SPSRCode, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.Property(x => x.AmountHTCAppr).HasPrecision(18, 2);
+            e.Property(x => x.AmountSupport).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<HRSalesManViolate>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SMCode, x.ViolateNumber }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.SMHyundaiCode });
+            e.HasIndex(x => new { x.OrgId, x.DealerCode });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MngQuota>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.SpecCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FlagActive });
+            e.Property(x => x.QtyQuota).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MngDeviceCar>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.VIN, x.DeviceTypeCode, x.SpecCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.InputInvoiceNo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MMSMnfPlOrder>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrderNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.OrdMonth, x.OrdType });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.MMSMnfPlOrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MMSMnfPlOrderSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrderNo, x.ModelCode, x.SpecCode, x.ColorCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MMSQCDocReq>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DocReqNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DocReqStatus });
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.MMSQCDocReqId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MMSQCDocReqDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DocReqNo, x.VIN }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DocReqDtlStatus });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

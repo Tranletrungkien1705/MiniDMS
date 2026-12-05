@@ -26,8 +26,16 @@ public static class RDReqRedeemConst
 
     public static class TypeDMReq
     {
-        public const string Normal = "NORMAL";
-        public const string Special = "SPECIAL";
+        public const string Direct = "DIRECT";
+        public const string Guarantee = "GUARANTEE";
+
+        public static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [Direct] = "Trực tiếp (DIRECT)",
+            [Guarantee] = "Bảo lãnh (GUARANTEE)",
+        };
+
+        public static string Get(string? code) => !string.IsNullOrWhiteSpace(code) && Labels.TryGetValue(code, out var v) ? v : (code ?? "-");
     }
 }
 
@@ -93,9 +101,9 @@ public class RDReqRedeemDtl : IOrgOwned
     [Required, MaxLength(60)]
     public string ReqDMNo { get; set; } = "";
 
-    /// <summary>Loại giải chấp NORMAL/SPECIAL (RD_ReqRedeemDtl.TypeDMReq).</summary>
+    /// <summary>Loại giải chấp DIRECT/GUARANTEE (RD_ReqRedeemDtl.TypeDMReq).</summary>
     [Required, MaxLength(30)]
-    public string TypeDMReq { get; set; } = RDReqRedeemConst.TypeDMReq.Normal;
+    public string TypeDMReq { get; set; } = RDReqRedeemConst.TypeDMReq.Direct;
 
     /// <summary>Mô tả spec thực tế (RD_ReqRedeemDtl.AC_SpecDescription).</summary>
     [MaxLength(200)]

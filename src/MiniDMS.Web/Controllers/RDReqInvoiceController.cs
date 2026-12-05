@@ -27,7 +27,7 @@ public class RDReqInvoiceController(IRDReqInvoiceService service) : Controller
         return View(new RDReqInvoiceCreateReq
         {
             ReqIVNo = seq,
-            Details = [new RDReqInvoiceDtlInput { VIN = "RLUGT41DBST018249", CarId = "2605C64655BN7I-CKD", DealerCode = "VS058", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Normal, MortageBankCode = "TCB" }]
+            Details = [new RDReqInvoiceDtlInput { VIN = "RLUGT41DBST018249", CarId = "2605C64655BN7I-CKD", DealerCode = "VS058", TypeRDReqIv = RDReqInvoiceConst.TypeReq.Dealer, MortageBankCode = "HTC.HO" }]
         });
     }
 
@@ -61,6 +61,14 @@ public class RDReqInvoiceController(IRDReqInvoiceService service) : Controller
     public async Task<IActionResult> Approve(int id, string reqIvNo, string? vin = null)
     {
         try { await service.ApproveDtlHQAsync(reqIvNo, vin, CurrentUser); TempData["Success"] = $"Đã duyệt ĐN giao hồ sơ {reqIvNo}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteDtl(int id, string reqIvNo, string vin, string carId)
+    {
+        try { await service.DeleteDtlHQAsync(reqIvNo, vin, carId, CurrentUser); TempData["Success"] = $"Đã xóa xe {vin} khỏi ĐN {reqIvNo}."; }
         catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
         return RedirectToAction(nameof(Details), new { id });
     }

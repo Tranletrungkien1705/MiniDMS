@@ -62,7 +62,7 @@ public interface IPdiVinService
     Task<PdiVin?> GetByVinAsync(string vin);
     Task<PdiVin> CreateHQAsync(PdiVinCreateReq req, string user);
     Task<PdiVin> UpdateHQAsync(string vin, PdiVinUpdateReq req, string user);
-    Task<PdiVin> UpdateStatusHQAsync(string vin, string newStatus, string? remark, string user);
+    Task<PdiVin> UpdateStatusHQAsync(string vin, string newStatus, string? remark, string user, string? flagActive = null);
     Task DeleteHQAsync(string vin, string user);
     Task<byte[]> ExportExcelAsync(PdiVinSearchFilter filter);
 }
@@ -70,6 +70,7 @@ public interface IPdiVinService
 public class PdiVinService(AppDbContext db) : IPdiVinService
 {
     static PdiVinService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<PdiVin>> SearchAsync(PdiVinSearchFilter f)
     {
@@ -77,18 +78,18 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
 
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {
-            var pat = $"%{f.VIN.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.VIN, pat));
+            var pat = $"%{EscapeLike(f.VIN.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.VIN, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.OrderNoMMSDelivery))
         {
-            var pat = $"%{f.OrderNoMMSDelivery.Trim()}%";
-            q = q.Where(x => x.OrderNoMMSDelivery != null && EF.Functions.Like(x.OrderNoMMSDelivery, pat));
+            var pat = $"%{EscapeLike(f.OrderNoMMSDelivery.Trim())}%";
+            q = q.Where(x => x.OrderNoMMSDelivery != null && EF.Functions.Like(x.OrderNoMMSDelivery, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.OrderNoMMS))
         {
-            var pat = $"%{f.OrderNoMMS.Trim()}%";
-            q = q.Where(x => x.OrderNoMMS != null && EF.Functions.Like(x.OrderNoMMS, pat));
+            var pat = $"%{EscapeLike(f.OrderNoMMS.Trim())}%";
+            q = q.Where(x => x.OrderNoMMS != null && EF.Functions.Like(x.OrderNoMMS, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.OrdCategoryTypeMMS))
         {
@@ -140,6 +141,16 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
         if (await db.PdiVins.AnyAsync(x => x.VIN == vin))
             throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_VINExist", $"VIN '{vin}' đã tồn tại trong PDI_VIN.", 409);
 
+        var carVin = await db.CarVins.AsNoTracking().FirstOrDefaultAsync(x => x.VIN == vin);
+        if (carVin != null)
+        {
+            if (!string.Equals(carVin.ModelCode, req.ModelCode.Trim(), StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(carVin.SpecCode, req.SpecCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.PDIVINImportForPLHQ_InvalidSpecCode", $"Model/Spec '{req.ModelCode}/{req.SpecCode}' không khớp với Car_VIN '{carVin.ModelCode}/{carVin.SpecCode}'.", 409);
+            if (!string.Equals(carVin.ColorCode, req.ColorCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.PDIVINImportForPLHQ_InvalidColorCode", $"ColorCode '{req.ColorCode}' không khớp với Car_VIN '{carVin.ColorCode}'.", 409);
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
@@ -190,6 +201,8 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
         var k = (vin ?? "").Trim();
         var entity = await db.PdiVins.FirstOrDefaultAsync(x => x.VIN == k)
             ?? throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_VINNotFound", $"Không tìm thấy PDI_VIN '{k}'.", 404);
+        if (entity.PDIStorageStatus != PdiVinConst.StorageStatus.Pending)
+            throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_PDIStorageStatusNotMatched", $"Chỉ PDI_VIN trạng thái P mới được cập nhật (hiện tại: {entity.PDIStorageStatus}).", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -218,7 +231,7 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
         }
     }
 
-    public async Task<PdiVin> UpdateStatusHQAsync(string vin, string newStatus, string? remark, string user)
+    public async Task<PdiVin> UpdateStatusHQAsync(string vin, string newStatus, string? remark, string user, string? flagActive = null)
     {
         var k = (vin ?? "").Trim();
         var st = (newStatus ?? "").Trim().ToUpperInvariant();
@@ -228,15 +241,19 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
         var entity = await db.PdiVins.FirstOrDefaultAsync(x => x.VIN == k)
             ?? throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_VINNotFound", $"Không tìm thấy PDI_VIN '{k}'.", 404);
 
-        // Chuyển trạng thái theo vòng đời P -> A/C/R, A -> F/C
+        // Chuyển trạng thái theo vòng đời P -> P/A/C/R, A -> F/C; cập nhật FlagActive chỉ khi P
         if (entity.PDIStorageStatus == PdiVinConst.StorageStatus.Cancel || entity.PDIStorageStatus == PdiVinConst.StorageStatus.Finished)
             throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_PDIStorageStatusNotMatched", $"VIN '{k}' đang ở trạng thái {entity.PDIStorageStatus}, không thể đổi trạng thái.", 409);
+        if (flagActive != null && entity.PDIStorageStatus != PdiVinConst.StorageStatus.Pending)
+            throw new CarDomainException("ErridNDMSSales.PDI_VIN_CheckDB_PDIStorageStatusNotMatched", $"Chỉ PDI_VIN trạng thái P mới được đổi FlagActive (hiện tại: {entity.PDIStorageStatus}).", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
             var now = DateTime.UtcNow;
             entity.PDIStorageStatus = st;
+            if (flagActive != null)
+                entity.FlagActive = flagActive == CarVinConst.Flag.Inactive ? CarVinConst.Flag.Inactive : CarVinConst.Flag.Active;
             if (st == PdiVinConst.StorageStatus.Approved)
             {
                 entity.PLDTime = now;

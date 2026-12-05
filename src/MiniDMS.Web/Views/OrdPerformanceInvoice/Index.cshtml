@@ -29,6 +29,9 @@
         <div class="col-md-2"><label class="form-label small mb-1">Lệnh SX (LIKE)</label><input name="WorkOrderNo" value="@f.WorkOrderNo" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input name="CreatedDateFrom" value="@f.CreatedDateFrom?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input name="CreatedDateTo" value="@f.CreatedDateTo?.ToString("yyyy-MM-dd")" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng ĐH từ</label><input name="OrderMonthFrom" value="@f.OrderMonthFrom" placeholder="yyyy-MM" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng ĐH đến</label><input name="OrderMonthTo" value="@f.OrderMonthTo" placeholder="yyyy-MM" class="form-control form-control-sm" /></div>
     </div>
 </form>
 <div class="card shadow-sm">

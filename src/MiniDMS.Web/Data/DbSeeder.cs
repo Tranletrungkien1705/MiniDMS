@@ -2584,6 +2584,7 @@ public class DbSeeder(
         }
 
         await SeedWave11Async();
+        await SeedWave12Async();
     }
 
     private async Task SeedWave11Async()
@@ -2668,13 +2669,15 @@ public class DbSeeder(
             db.Dms40DlrCtrCancelBankMDs.Add(new Dms40DlrCtrCancelBankMD
             {
                 CancelBankMDNo = "2606CBMD00001",
-                DlrCtrNo = "HD-DL-2026-001",
+                DlrCtrNo = "HD-VS058-2026-001",
                 DealerCode = "VS058",
                 BankCodeMD = "TCB",
                 MBBankName = "Techcombank",
                 CancelBankMDStatus = DlrCtrCancelBankMDConst.Status.Pending,
                 RemarkDlr = "Đề nghị hủy bảo lãnh ngân hàng MĐ mẫu",
                 CreatedBy = "seed",
+                LUDTime = DateTime.UtcNow,
+                LUBy = "seed",
                 LogLUBy = "seed"
             });
             await db.SaveChangesAsync();
@@ -2795,7 +2798,7 @@ public class DbSeeder(
                         CarId = "2605C64655BN7I-CKD",
                         DealerCode = "VS058",
                         DealerName = "Hyundai Bình Dương",
-                        TypeRDReqIv = RDReqInvoiceConst.TypeReq.Normal,
+                        TypeRDReqIv = RDReqInvoiceConst.TypeReq.Dealer,
                         MortageBankCode = "TCB",
                         PGBankCode = "TCB",
                         PGBankCodeMonitor = "VPB",
@@ -2821,7 +2824,7 @@ public class DbSeeder(
                     new RDReqRedeemDtl
                     {
                         ReqDMNo = "2606RDDM00001",
-                        TypeDMReq = RDReqRedeemConst.TypeDMReq.Normal,
+                        TypeDMReq = RDReqRedeemConst.TypeDMReq.Direct,
                         VIN = "RLUGT41DBST018249",
                         CarId = "2605C64655BN7I-CKD",
                         DealerCode = "VS058",
@@ -2844,9 +2847,9 @@ public class DbSeeder(
                 FlagisHTC = CarVinConst.FlagIsHtc.HTC,
                 FlagNotCheckDocReq = CarVinConst.Flag.Inactive,
                 InvoiceIDCode = "1C26THT",
-                InvoiceIDType = "GTGT",
-                SourceInvoiceCode = "XE",
-                SourceInvoiceName = "Hóa đơn bán xe",
+                InvoiceIDType = VatTcgInvoiceConst.InvoiceIdType.TCG,
+                SourceInvoiceCode = VatTcgInvoiceConst.SourceCode.InvoiceRoot,
+                SourceInvoiceName = "Hóa đơn gốc",
                 InvoiceAdjType = VatTcgInvoiceConst.AdjType.Normal,
                 VAT = 10m,
                 CongTien_Hang = 470_000_000m,
@@ -2876,6 +2879,277 @@ public class DbSeeder(
                         THANHTIEN = 470_000_000m,
                         FlagisHTC = CarVinConst.FlagIsHtc.HTC,
                         TCGStatusDetail = VatTcgInvoiceConst.Status.Pending
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SeedWave12Async()
+    {
+        var now = DateTime.UtcNow;
+
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.StorageRearrange))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "YCVTNB-2606-001",
+                DealerCode = "HTCVN",
+                FDealerCode = "HTCVN",
+                TransporterCode = "VT-THANG-LONG",
+                TransporterName = "Công ty Vận tải Thăng Long",
+                TransportContractNo = "HDVT-NB-2026",
+                MTSTransportContractNo = "HDVT-NB-2026",
+                TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrange,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                Remark = "Seed YCVT nội bộ Wave 12",
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "YCVTNB-2606-001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrange,
+                        RefOrdNo = "DC-2606-001",
+                        StorageRearrangeNo = "DC-2606-001",
+                        VIN = "RLUGT41DBST018249",
+                        SpecDescription = "Accent 1.5 AT Đặc biệt",
+                        CVSpecCode = "BN7I-STD-01",
+                        CVModelCode = "BN7I-CKD",
+                        CVColorCode = "PW6",
+                        CDODStorageCode = "KHO-NB",
+                        TStorageCode = "KHO-MIENNAM",
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(2),
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.StoTranspReqs.AnyAsync(x => x.TranspReqType == StoTranspReqConst.TranspReqType.CarRetrieve))
+        {
+            db.StoTranspReqs.Add(new StoTranspReq
+            {
+                TranspReqNo = "YCVTTH-2606-001",
+                DealerCode = "VS058",
+                FDealerCode = "VS058",
+                TransporterCode = "VT-THANG-LONG",
+                TransporterName = "Công ty Vận tải Thăng Long",
+                TransportContractNo = "HDVT-TH-2026",
+                MTSTransportContractNo = "HDVT-TH-2026",
+                TranspReqType = StoTranspReqConst.TranspReqType.CarRetrieve,
+                TranspReqStatus = StoTranspReqConst.Status.Pending,
+                Remark = "Seed YCVT thu hồi Wave 12",
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new StoTranspReqDtl
+                    {
+                        TranspReqNo = "YCVTTH-2606-001",
+                        TranspReqType = StoTranspReqConst.TranspReqType.CarRetrieve,
+                        RefOrdNo = "TH-2606-001",
+                        VIN = "RLUGT41DBST018249",
+                        CarId = "CAR-TH-001",
+                        SpecDescription = "Accent 1.5 AT Đặc biệt",
+                        CVSpecCode = "BN7I-STD-01",
+                        CVModelCode = "BN7I-CKD",
+                        CVColorCode = "PW6",
+                        CCDealerCode = "VS058",
+                        CDODStorageCode = "KHO-VS058",
+                        TStorageCode = "KHO-HTC",
+                        TranspReqDtlStatus = StoTranspReqConst.Status.Pending,
+                        ExpectedStartDate = DateTime.Today,
+                        ExpectedEndDate = DateTime.Today.AddDays(3),
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SplSPSupportRetails.AnyAsync())
+        {
+            db.SplSPSupportRetails.Add(new SplSPSupportRetail
+            {
+                DealerCode = "VS058",
+                SPSRCode = "SP-2026-001",
+                SPNo = "QD-2026/01/HTC",
+                VIN = "RLUGT41DBST018249",
+                SpecCode = "BN7I-STD-01",
+                ModelCode = "BN7I-CKD",
+                AmountSupport = 15_000_000m,
+                AmountHTCAppr = 15_000_000m,
+                DateSupport = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1),
+                Remark = "Seed hỗ trợ bán lẻ Wave 12",
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.HRSalesManViolates.AnyAsync())
+        {
+            db.HRSalesManViolates.Add(new HRSalesManViolate
+            {
+                SMCode = "SM-VS058-01",
+                ViolateNumber = 1,
+                DealerCode = "VS058",
+                ViolateDateStart = DateTime.Today.AddDays(-5),
+                ViolateDateEnd = DateTime.Today.AddDays(25),
+                ViolateTypeId = HRSalesManViolateConst.ViolateType.TamThoi,
+                ViolateTypeName = HRSalesManViolateConst.ViolateType.Get(HRSalesManViolateConst.ViolateType.TamThoi),
+                SMHyundaiCode = "HY-VS058-001",
+                SMName = "Trần Văn Minh",
+                IdentityCardNo = "079091002233",
+                SMPhoneNo = "0909333444",
+                SMType = "TVBH",
+                msmt_SMTypeName = "Tư vấn bán hàng (TVBH)",
+                SMStatus = "1",
+                SMStatusView = "Chính thức (1)",
+                Remark = "Seed vi phạm chế tài Wave 12",
+                FlagActive = "1",
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MngQuotas.AnyAsync())
+        {
+            db.MngQuotas.Add(new MngQuota
+            {
+                DealerCode = "VS058",
+                SpecCode = "BN7I-STD-01",
+                QtyQuota = 25m,
+                FlagActive = "1",
+                md_DealerName = "Hyundai Bình Dương",
+                mcm_ModelCode = "BN7I-CKD",
+                mcm_ModelName = "Hyundai Accent",
+                mcs_SpecDescription = "Accent 1.5 AT Đặc biệt",
+                UpdateBy = "seed",
+                UpdateDTime = now,
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MngDeviceCars.AnyAsync())
+        {
+            db.MngDeviceCars.Add(new MngDeviceCar
+            {
+                VIN = "RLUGT41DBST018249",
+                DeviceTypeCode = "AVN-GEN5",
+                SpecCode = "BN7I-STD-01",
+                ModelCode = "BN7I-CKD",
+                SpecDescription = "Accent 1.5 AT Đặc biệt",
+                ColorCode = "PW6",
+                ColorName = "Trắng",
+                InputInvoiceNo = "HD-TB-2026-001",
+                InputInvoiceDate = DateTime.Today.AddDays(-2),
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MMSMnfPlOrders.AnyAsync())
+        {
+            db.MMSMnfPlOrders.Add(new MMSMnfPlOrder
+            {
+                OrderNo = "MNF-2606-001",
+                OrdCategoryType = "MTO",
+                OrdType = MMSMnfPlOrderConst.OrdTypeConst.Monthly,
+                OrdMonth = DateTime.Today.ToString("yyyy-MM"),
+                Remark = "Seed kế hoạch đặt hàng SX Wave 12",
+                OrderStatus = MMSMnfPlOrderConst.Status.Pending,
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new MMSMnfPlOrderSpec
+                    {
+                        OrderNo = "MNF-2606-001",
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        SpecCode = "BN7I-STD-01",
+                        SpecDescription = "Accent 1.5 AT Đặc biệt",
+                        ColorCode = "PW6",
+                        VIN_Color_Vn_Combined = "Trắng",
+                        QtyOrdMonthN0 = 30,
+                        QtyDeliveryMonthN0 = 10,
+                        QtyMonthN0 = 20,
+                        QtyMonthN1 = 25,
+                        QtyMonthN2 = 25,
+                        QtyMonthN3 = 30,
+                        QtyRemain = 30,
+                        OrderStatusSpec = MMSMnfPlOrderConst.Status.Pending,
+                        LogLUDTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MMSQCDocReqs.AnyAsync())
+        {
+            db.MMSQCDocReqs.Add(new MMSQCDocReq
+            {
+                DocReqNo = "QC-DOC-2606-001",
+                CreateDTime = now,
+                CreateBy = "seed",
+                DocReqStatus = MMSQCDocReqConst.Status.Pending,
+                Remark = "Seed đề nghị giao hồ sơ QC Wave 12",
+                LogLUDTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new MMSQCDocReqDtl
+                    {
+                        DocReqNo = "QC-DOC-2606-001",
+                        VIN = "RLUGT41DBST018249",
+                        VINReal = "RLUGT41DBST018249",
+                        Mv_VinReal = "RLUGT41DBST018249",
+                        DocDeliverTypeCode = MMSQCDocReqConst.DocDeliverType.Normal,
+                        CreateDTime = now,
+                        CreateBy = "seed",
+                        DocReqDtlStatus = MMSQCDocReqConst.Status.Pending,
+                        Mv_ModelCode = "BN7I-CKD",
+                        Mv_SpecCode = "BN7I-STD-01",
+                        Mv_ColorCode = "PW6",
+                        Mv_EngineNo = "G4FL123456",
+                        Mv_OriginNo = "NG-2026-001",
+                        Mv_FGFormNo = "PXX-2026-001",
+                        Mv_FGFormDate = DateTime.Today.AddDays(-1),
+                        Mv_QCNo = "GCN-2026-001",
+                        Mv_IssuedDate = DateTime.Today.AddDays(-1),
+                        Mv_OrderNo = "MNF-2606-001",
+                        Mv_OrdMonth = DateTime.Today.ToString("yyyy-MM"),
+                        SpecDescription = "Accent 1.5 AT Đặc biệt",
+                        Vin_Color_VN_Combined = "Trắng",
+                        Mv_FlagChangedFGFormNo = "0",
+                        Mv_AvailDocStatus = "1",
+                        LogLUDTime = now,
+                        LogLUBy = "seed"
                     }
                 ]
             });
@@ -3026,7 +3300,15 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(RDReqRedeem)),
                 db.Model.FindEntityType(typeof(RDReqRedeemDtl)),
                 db.Model.FindEntityType(typeof(VatTcgInvoice)),
-                db.Model.FindEntityType(typeof(VatTcgInvoiceDetail))
+                db.Model.FindEntityType(typeof(VatTcgInvoiceDetail)),
+                db.Model.FindEntityType(typeof(SplSPSupportRetail)),
+                db.Model.FindEntityType(typeof(HRSalesManViolate)),
+                db.Model.FindEntityType(typeof(MngQuota)),
+                db.Model.FindEntityType(typeof(MngDeviceCar)),
+                db.Model.FindEntityType(typeof(MMSMnfPlOrder)),
+                db.Model.FindEntityType(typeof(MMSMnfPlOrderSpec)),
+                db.Model.FindEntityType(typeof(MMSQCDocReq)),
+                db.Model.FindEntityType(typeof(MMSQCDocReqDtl))
             };
             foreach (var entityType in managedTypes)
             {
@@ -3131,7 +3413,9 @@ public class DbSeeder(
             "PdiVins",
             "RDReqInvoices", "RDReqInvoiceDtls",
             "RDReqRedeems", "RDReqRedeemDtls",
-            "VatTcgInvoices", "VatTcgInvoiceDetails"
+            "VatTcgInvoices", "VatTcgInvoiceDetails",
+            "SplSPSupportRetails", "HRSalesManViolates", "MngQuotas", "MngDeviceCars",
+            "MMSMnfPlOrders", "MMSMnfPlOrderSpecs", "MMSQCDocReqs", "MMSQCDocReqDtls"
         };
         var sql = new List<string>
         {
@@ -3156,6 +3440,19 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"StoTranspReqDetails\" ADD COLUMN IF NOT EXISTS \"StoRearCBNo\" varchar(60)",
             "ALTER TABLE minidms.\"DlrContractCancelDtls\" ADD COLUMN IF NOT EXISTS \"SMCode\" varchar(60)",
             "ALTER TABLE minidms.\"PmtTransportIns\" ADD COLUMN IF NOT EXISTS \"VAT\" numeric(18,2) NOT NULL DEFAULT 8",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"FinishDTime\" timestamp",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"FinishBy\" varchar(100)",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"CancelDTime\" timestamp",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"CancelBy\" varchar(100)",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"LUDTime\" timestamp",
+            "ALTER TABLE minidms.\"Dms40DlrCtrCancelBankMDs\" ADD COLUMN IF NOT EXISTS \"LUBy\" varchar(100)",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"ApproveBy\" varchar(100)",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"CreateBy\" varchar(100)",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"UpdateDTime\" timestamp",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"UpdateBy\" varchar(100)",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"CancelDTime\" timestamp",
+            "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"CancelBy\" varchar(100)",
+            "ALTER TABLE minidms.\"OrdPerformanceInvoices\" ADD COLUMN IF NOT EXISTS \"ExpectedMonth\" varchar(20)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

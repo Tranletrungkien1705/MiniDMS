@@ -1,3 +1,4 @@
+@using MiniDMS.Models.Entities
 @using MiniDMS.Services
 @model VatTcgInvoiceCreateReq
 @{
@@ -19,9 +20,21 @@
                 <input type="hidden" name="FlagNotCheckDocReq" value="0" />
                 <span class="small">FlagNotCheckDocReq</span>
             </div>
-            <div class="col-md-6"><label class="form-label small">Đơn vị mua hàng</label><input asp-for="MuaHang_DonVi" class="form-control form-control-sm" /></div>
-            <div class="col-md-3"><label class="form-label small">MST mua</label><input asp-for="MuaHang_MST" class="form-control form-control-sm" /></div>
-            <div class="col-md-3"><label class="form-label small">Loại ĐC</label><input asp-for="InvoiceAdjType" class="form-control form-control-sm" /></div>
+            <div class="col-md-4"><label class="form-label small">Đơn vị mua hàng</label><input asp-for="MuaHang_DonVi" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small">MST mua</label><input asp-for="MuaHang_MST" class="form-control form-control-sm" /></div>
+            <div class="col-md-2">
+                <label class="form-label small">Loại nguồn HĐ</label>
+                <select asp-for="SourceInvoiceCode" class="form-select form-select-sm">
+                    @foreach (var kv in VatTcgInvoiceConst.SourceCode.Labels) { <option value="@kv.Key">@kv.Value</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Loại ĐC</label>
+                <select asp-for="InvoiceAdjType" class="form-select form-select-sm">
+                    @foreach (var kv in VatTcgInvoiceConst.AdjType.Labels) { <option value="@kv.Key">@kv.Value</option> }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small">RefNo HĐ gốc</label><input asp-for="RefNo" class="form-control form-control-sm font-monospace" /></div>
         </div>
     </div>
     <div class="card shadow-sm mb-3">

@@ -18,5 +18,37 @@
             </div>
         </div>
     </div>
+    @if (Model.Details != null && Model.Details.Count > 0)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Chi tiết kế hoạch (Ord_OrderPlan_HTMVDetail)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Spec *</th><th>Model *</th><th>Tên Model</th><th>Dự báo ĐH (Plan)</th><th>Đơn hàng (SO)</th><th>HTMV xác nhận (App)</th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Details.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="hidden" name="Details[@i].SpecDescription" value="@Model.Details[i].SpecDescription" />
+                                    <input type="hidden" name="Details[@i].QtyBOApp" value="@Model.Details[i].QtyBOApp" />
+                                    <input type="hidden" name="Details[@i].QtySalesOrderP" value="@Model.Details[i].QtySalesOrderP" />
+                                    <input type="hidden" name="Details[@i].QtyStock" value="@Model.Details[i].QtyStock" />
+                                    <input type="hidden" name="Details[@i].QtyBOHTMV" value="@Model.Details[i].QtyBOHTMV" />
+                                    <input type="hidden" name="Details[@i].QtyStockDealer" value="@Model.Details[i].QtyStockDealer" />
+                                    <input name="Details[@i].SpecCode" value="@Model.Details[i].SpecCode" class="form-control form-control-sm" required />
+                                </td>
+                                <td><input name="Details[@i].ModelCode" value="@Model.Details[i].ModelCode" class="form-control form-control-sm" required /></td>
+                                <td><input name="Details[@i].ModelName" value="@Model.Details[i].ModelName" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].QtySalesOrderPlan" value="@Model.Details[i].QtySalesOrderPlan" type="number" min="0" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].QtySalesOrder" value="@Model.Details[i].QtySalesOrder" type="number" min="0" class="form-control form-control-sm" /></td>
+                                <td><input name="Details[@i].QtyHTMVApp" value="@Model.Details[i].QtyHTMVApp" type="number" min="0" class="form-control form-control-sm" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
     <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@ViewBag.PlanId" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
 </form>

@@ -1,3 +1,4 @@
+@using MiniDMS.Models.Entities
 @using MiniDMS.Services
 @model RDReqRedeemCreateReq
 @{
@@ -24,7 +25,11 @@
                         <tr>
                             <td><input name="Details[@i].VIN" value="@Model.Details[i].VIN" class="form-control form-control-sm font-monospace" required /></td>
                             <td><input name="Details[@i].CarId" value="@Model.Details[i].CarId" class="form-control form-control-sm font-monospace" required /></td>
-                            <td><input name="Details[@i].TypeDMReq" value="@Model.Details[i].TypeDMReq" class="form-control form-control-sm" /></td>
+                            <td>
+                                <select name="Details[@i].TypeDMReq" class="form-select form-select-sm">
+                                    @foreach (var kv in RDReqRedeemConst.TypeDMReq.Labels) { <option value="@kv.Key" selected="@(Model.Details[i].TypeDMReq == kv.Key)">@kv.Value</option> }
+                                </select>
+                            </td>
                             <td><input name="Details[@i].MortageBankCode" value="@Model.Details[i].MortageBankCode" class="form-control form-control-sm" required /></td>
                             <td><input name="Details[@i].DealerCode" value="@Model.Details[i].DealerCode" class="form-control form-control-sm" /></td>
                         </tr>

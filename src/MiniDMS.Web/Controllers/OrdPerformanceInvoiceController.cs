@@ -63,7 +63,20 @@ public class OrdPerformanceInvoiceController(IOrdPerformanceInvoiceService servi
         {
             OrderMonth = e.OrderMonth,
             ProductionMonth = e.ProductionMonth,
-            FlagAutoPL = e.FlagAutoPL
+            ExpectedMonth = e.ExpectedMonth,
+            FlagAutoPL = e.FlagAutoPL,
+            Details = e.Details.Select(d => new OrdPIDetailInput
+            {
+                LCTemp = d.LCTemp,
+                SpecCode = d.SpecCode,
+                ModelCode = d.ModelCode,
+                ColorCode = d.ColorCode,
+                WorkOrderNo = d.WorkOrderNo,
+                PortCode = d.PortCode,
+                PlantCode = d.PlantCode,
+                Quantity = d.Quantity,
+                ContractNo = d.ContractNo
+            }).ToList()
         });
     }
 
@@ -72,6 +85,8 @@ public class OrdPerformanceInvoiceController(IOrdPerformanceInvoiceService servi
     {
         var e = await service.GetByIdAsync(id);
         if (e == null) return NotFound();
+        if (model.Details != null)
+            model.Details = model.Details.Where(d => !string.IsNullOrWhiteSpace(d.WorkOrderNo)).ToList();
         try
         {
             await service.UpdateHQAsync(e.RefNo, model, CurrentUser);
@@ -83,8 +98,17 @@ public class OrdPerformanceInvoiceController(IOrdPerformanceInvoiceService servi
             ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}");
             ViewBag.PiId = id;
             ViewBag.RefNo = e.RefNo;
+            if (model.Details == null || model.Details.Count == 0) model.Details = [new OrdPIDetailInput()];
             return View(model);
         }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteDtl(int id, string refNo, string workOrderNo, string specCode, string colorCode)
+    {
+        try { await service.DeleteDtlHQAsync(refNo, workOrderNo, specCode, colorCode, CurrentUser); TempData["Success"] = $"Đã xóa chi tiết {workOrderNo}/{specCode}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]

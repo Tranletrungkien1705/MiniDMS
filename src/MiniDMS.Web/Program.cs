@@ -131,6 +131,15 @@ builder.Services.AddScoped<IPdiVinService, PdiVinService>();
 builder.Services.AddScoped<IRDReqInvoiceService, RDReqInvoiceService>();
 builder.Services.AddScoped<IRDReqRedeemService, RDReqRedeemService>();
 builder.Services.AddScoped<IVatTcgInvoiceService, VatTcgInvoiceService>();
+// Wave 12 Services:
+builder.Services.AddScoped<IStoTranspReqNBService, StoTranspReqNBService>();
+builder.Services.AddScoped<IStoTranspReqTHService, StoTranspReqTHService>();
+builder.Services.AddScoped<ISplSPSupportRetailService, SplSPSupportRetailService>();
+builder.Services.AddScoped<IHRSalesManViolateService, HRSalesManViolateService>();
+builder.Services.AddScoped<IMngQuotaService, MngQuotaService>();
+builder.Services.AddScoped<IMngDeviceCarService, MngDeviceCarService>();
+builder.Services.AddScoped<IMMSMnfPlOrderService, MMSMnfPlOrderService>();
+builder.Services.AddScoped<IMMSQCDocReqService, MMSQCDocReqService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

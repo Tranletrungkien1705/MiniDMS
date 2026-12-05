@@ -18,11 +18,26 @@
     <div class="card-header fw-semibold">Chi tiết PI (@Model.Details.Count dòng)</div>
     <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>LCTemp</th><th>WorkOrderNo</th><th>Model</th><th>Spec</th><th>Màu</th><th>Cảng</th><th>Nhà máy</th><th class="text-end">SL</th></tr></thead>
+            <thead class="table-light"><tr><th>LCTemp</th><th>WorkOrderNo</th><th>Model</th><th>Spec</th><th>Màu</th><th>Cảng</th><th>Nhà máy</th><th class="text-end">SL</th><th class="text-center">Thao tác</th></tr></thead>
             <tbody>
                 @foreach (var d in Model.Details)
                 {
-                    <tr><td class="small">@d.LCTemp</td><td class="font-monospace small">@d.WorkOrderNo</td><td class="small">@d.ModelCode</td><td class="small">@d.SpecCode</td><td class="small">@d.ColorCode</td><td class="small">@d.PortCode</td><td class="small">@d.PlantCode</td><td class="small text-end">@d.Quantity</td></tr>
+                    <tr>
+                        <td class="small">@d.LCTemp</td>
+                        <td class="font-monospace small">@d.WorkOrderNo</td>
+                        <td class="small">@d.ModelCode</td>
+                        <td class="small">@d.SpecCode</td>
+                        <td class="small">@d.ColorCode</td>
+                        <td class="small">@d.PortCode</td>
+                        <td class="small">@d.PlantCode</td>
+                        <td class="small text-end">@d.Quantity</td>
+                        <td class="text-center">
+                            @if (Model.Details.Count > 1)
+                            {
+                                <form asp-action="DeleteDtl" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="refNo" value="@Model.RefNo" /><input type="hidden" name="workOrderNo" value="@d.WorkOrderNo" /><input type="hidden" name="specCode" value="@d.SpecCode" /><input type="hidden" name="colorCode" value="@d.ColorCode" /><button class="btn btn-outline-danger btn-sm">Xóa</button></form>
+                            }
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>

@@ -71,7 +71,21 @@ public class DlrContractController(IDlrContractService service) : Controller
             PmtType = e.PmtType,
             BankCode = e.BankCode,
             ContractDate = e.ContractDate,
-            Remark = e.Remark
+            DealerSaleCode = e.DealerSaleCode,
+            FlagDealFinish = e.FlagDealFinish,
+            Remark = e.Remark,
+            Cars = e.Cars.Select(c => new DlrContractCarInput
+            {
+                CtrCarId = c.CtrCarId,
+                ModelCode = c.ModelCode,
+                SpecCode = c.SpecCode,
+                ColorCode = c.ColorCode,
+                ModelName = c.ModelName,
+                SpecDescription = c.SpecDescription,
+                VAT = c.VAT,
+                UPAfterVAT = c.UPAfterVAT,
+                DlvExpectedDate = c.DlvExpectedDate
+            }).ToList()
         });
     }
 
@@ -80,6 +94,8 @@ public class DlrContractController(IDlrContractService service) : Controller
     {
         var e = await service.GetByIdAsync(id);
         if (e == null) return NotFound();
+        if (model.Cars != null)
+            model.Cars = model.Cars.Where(c => !string.IsNullOrWhiteSpace(c.SpecCode)).ToList();
         try
         {
             await service.UpdateDLAsync(e.DlrContractNo, model, CurrentUser);
@@ -91,8 +107,18 @@ public class DlrContractController(IDlrContractService service) : Controller
             ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}");
             ViewBag.ContractId = id;
             ViewBag.DlrContractNo = e.DlrContractNo;
+            if (model.Cars == null || model.Cars.Count == 0)
+                model.Cars = [new DlrContractCarInput()];
             return View(model);
         }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateTerms(int id, string dlrContractNo, DlrContractTermsReq terms)
+    {
+        try { await service.UpdateTermsAsync(dlrContractNo, terms, CurrentUser); TempData["Success"] = $"Đã cập nhật điều khoản in {dlrContractNo}."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]

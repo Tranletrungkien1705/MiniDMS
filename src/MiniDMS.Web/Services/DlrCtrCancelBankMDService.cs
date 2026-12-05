@@ -45,6 +45,7 @@ public interface IDlrCtrCancelBankMDService
 public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDService
 {
     static DlrCtrCancelBankMDService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<Dms40DlrCtrCancelBankMD>> SearchAsync(DlrCtrCancelBankMDSearchFilter f)
     {
@@ -52,8 +53,8 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
 
         if (!string.IsNullOrWhiteSpace(f.CancelBankMDNo))
         {
-            var pat = $"%{f.CancelBankMDNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.CancelBankMDNo, pat));
+            var pat = $"%{EscapeLike(f.CancelBankMDNo.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.CancelBankMDNo, pat, "\\"));
         }
         if (f.CreateDTimeFrom.HasValue)
             q = q.Where(x => x.CreateDTime >= f.CreateDTimeFrom.Value.Date);
@@ -61,8 +62,8 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
             q = q.Where(x => x.CreateDTime <= f.CreateDTimeTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.DlrCtrNo))
         {
-            var pat = $"%{f.DlrCtrNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.DlrCtrNo, pat));
+            var pat = $"%{EscapeLike(f.DlrCtrNo.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.DlrCtrNo, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.BankCodeMD))
         {
@@ -123,9 +124,36 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
             throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_CheckDB_DlrCtr_CancelBankMDExist", $"Yêu cầu hủy NHBL '{code}' đã tồn tại.", 409);
 
         var dlrCtrNo = req.DlrCtrNo.Trim();
-        var hasOther = await db.Dms40DlrCtrCancelBankMDs.AnyAsync(x => x.DlrCtrNo == dlrCtrNo && x.CancelBankMDStatus != DlrCtrCancelBankMDConst.Status.Rejected);
+        var ctr = await db.CtDealerContracts.FirstOrDefaultAsync(c => c.DlrCtrNo == dlrCtrNo)
+            ?? throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_CT_DealerContractNotFound", $"Không tìm thấy hợp đồng đại lý '{dlrCtrNo}'.", 404);
+        if (ctr.DlrSignStatus != CtDealerContractConst.SignStatus.Approved
+            || ctr.HTCSignStatus != CtDealerContractConst.SignStatus.Approved2
+            || ctr.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.Signed)
+            throw new CarDomainException("ErridNDMSSales.DMS40_CT_DealerContract_CheckDB_StatusNotMatched", $"Hợp đồng '{dlrCtrNo}' chưa ký hoàn tất (DlrSign=A, HTCSign=A2, DlrCtrStatus=S).", 409);
+
+        var hasOther = await db.Dms40DlrCtrCancelBankMDs.AnyAsync(x =>
+            x.DlrCtrNo == dlrCtrNo
+            && x.CancelBankMDNo != code
+            && x.CancelBankMDStatus != DlrCtrCancelBankMDConst.Status.Rejected
+            && x.CancelBankMDStatus != "C"
+            && x.CancelBankMDStatus != DlrCtrCancelBankMDConst.Status.Finished);
         if (hasOther)
-            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistCancelBankMD_NotCancel", $"Hợp đồng '{dlrCtrNo}' đã có yêu cầu hủy NHBL chưa từ chối.", 409);
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistCancelBankMD_NotCancel", $"Hợp đồng '{dlrCtrNo}' đã có yêu cầu hủy NHBL chưa kết thúc/từ chối.", 409);
+
+        var hasGuarantee = await db.PmtGuaranteeDetails.AnyAsync(d =>
+            d.DlrCtrNo == dlrCtrNo && d.Guarantee != null && d.Guarantee.GuaranteeStatus != CarCarConst.Stage.Cancel);
+        if (hasGuarantee)
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistGuarantee", $"Hợp đồng '{dlrCtrNo}' đã phát sinh bảo lãnh thanh toán chưa hủy.", 409);
+
+        var hasPayment = await db.PmtPaymentDetails.AnyAsync(d =>
+            d.DlrCtrNo == dlrCtrNo && d.Payment != null && d.Payment.PaymentStatus != CarCarConst.Stage.Cancel);
+        if (hasPayment)
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistGuarantee", $"Hợp đồng '{dlrCtrNo}' đã phát sinh thanh toán chưa hủy.", 409);
+
+        var hasActiveChild = await db.CtDealerContracts.AnyAsync(c =>
+            c.DlrCtrNoParent == dlrCtrNo && c.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.Cancel);
+        if (hasActiveChild)
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_Save_ExistDlrCtrNoChild_NotCancel", $"Hợp đồng '{dlrCtrNo}' đang có hợp đồng điều chỉnh con chưa hủy.", 409);
 
         var hasMinutes = await db.Dms40DlrCtrCancelMinutes.AnyAsync(x => x.DlrCtrNo == dlrCtrNo && x.CancelMinutesStatus != "C");
         if (hasMinutes)
@@ -140,12 +168,14 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
                 CancelBankMDNo = code,
                 DlrCtrNo = dlrCtrNo,
                 DealerCode = req.DealerCode.Trim(),
-                BankCodeMD = req.BankCodeMD?.Trim(),
-                MBBankName = req.MBBankName?.Trim(),
+                BankCodeMD = string.IsNullOrWhiteSpace(req.BankCodeMD) ? ctr.BankCodeMD : req.BankCodeMD.Trim(),
+                MBBankName = string.IsNullOrWhiteSpace(req.MBBankName) ? ctr.BankNameMD : req.MBBankName.Trim(),
                 RemarkDlr = req.RemarkDlr?.Trim(),
                 CancelBankMDStatus = DlrCtrCancelBankMDConst.Status.Pending,
                 CreateDTime = now,
                 CreatedBy = user,
+                LUDTime = now,
+                LUBy = user,
                 LogLUDateTime = now,
                 LogLUBy = user
             };
@@ -180,15 +210,41 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
             if (!string.IsNullOrWhiteSpace(remarkBank)) entity.RemarkBank = remarkBank.Trim();
             entity.ApprovedDTime = now;
             entity.ApprovedBy = user;
+            entity.FinishDTime = now;
+            entity.FinishBy = user;
+            entity.LUDTime = now;
+            entity.LUBy = user;
             entity.LogLUDateTime = now;
             entity.LogLUBy = user;
 
+            // Biz/DMS40.0.34.Contract.cs:15056-15110: Hủy NHBL chỉ gỡ BankCodeMD = null trên HĐĐL và HĐ cha/liên kết, KHÔNG hủy hợp đồng!
             var ctr = await db.CtDealerContracts.FirstOrDefaultAsync(c => c.DlrCtrNo == entity.DlrCtrNo);
-            if (ctr != null && ctr.DlrCtrStatus != CtDealerContractConst.DlrCtrStatus.Cancel)
+            if (ctr != null)
             {
-                ctr.DlrCtrStatus = CtDealerContractConst.DlrCtrStatus.Cancel;
+                ctr.BankCodeMD = null;
+                ctr.BankNameMD = null;
                 ctr.LogLUDateTime = now;
                 ctr.LogLUBy = user;
+
+                if (!string.IsNullOrWhiteSpace(ctr.DlrCtrNoParent))
+                {
+                    var parentCtr = await db.CtDealerContracts.FirstOrDefaultAsync(c => c.DlrCtrNo == ctr.DlrCtrNoParent);
+                    if (parentCtr != null)
+                    {
+                        parentCtr.BankCodeMD = null;
+                        parentCtr.BankNameMD = null;
+                        parentCtr.LogLUDateTime = now;
+                        parentCtr.LogLUBy = user;
+                    }
+                }
+            }
+            var childCtrs = await db.CtDealerContracts.Where(c => c.DlrCtrNoParent == entity.DlrCtrNo).ToListAsync();
+            foreach (var child in childCtrs)
+            {
+                child.BankCodeMD = null;
+                child.BankNameMD = null;
+                child.LogLUDateTime = now;
+                child.LogLUBy = user;
             }
 
             await db.SaveChangesAsync();
@@ -221,6 +277,8 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
             if (!string.IsNullOrWhiteSpace(remarkBank)) entity.RemarkBank = remarkBank.Trim();
             entity.RejectDTime = now;
             entity.RejectBy = user;
+            entity.LUDTime = now;
+            entity.LUBy = user;
             entity.LogLUDateTime = now;
             entity.LogLUBy = user;
             await db.SaveChangesAsync();

@@ -83,6 +83,8 @@ public class DlrContractUpdateReq
     public string? BankName { get; set; }
     public DateTime? ContractDate { get; set; }
     public string? DealerSaleCode { get; set; }
+    public string? DealerSaleName { get; set; }
+    public string? FlagDealFinish { get; set; }
     public string? Remark { get; set; }
     public List<DlrContractCarInput>? Cars { get; set; }
 }
@@ -125,6 +127,7 @@ public interface IDlrContractService
 public class DlrContractService(AppDbContext db) : IDlrContractService
 {
     static DlrContractService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+    private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<PagedResult<DlrContract>> SearchAsync(DlrContractSearchFilter f)
     {
@@ -137,13 +140,13 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         }
         if (!string.IsNullOrWhiteSpace(f.DlrContractNo))
         {
-            var pat = $"%{f.DlrContractNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.DlrContractNo, pat));
+            var pat = $"%{EscapeLike(f.DlrContractNo.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.DlrContractNo, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.DlrContractNoUser))
         {
-            var pat = $"%{f.DlrContractNoUser.Trim()}%";
-            q = q.Where(x => x.DlrContractNoUser != null && EF.Functions.Like(x.DlrContractNoUser, pat));
+            var pat = $"%{EscapeLike(f.DlrContractNoUser.Trim())}%";
+            q = q.Where(x => x.DlrContractNoUser != null && EF.Functions.Like(x.DlrContractNoUser, pat, "\\"));
         }
         if (f.CreatedDateFrom.HasValue)
             q = q.Where(x => x.CreatedDate >= f.CreatedDateFrom.Value.Date);
@@ -151,8 +154,8 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
             q = q.Where(x => x.CreatedDate <= f.CreatedDateTo.Value.Date.AddDays(1).AddTicks(-1));
         if (!string.IsNullOrWhiteSpace(f.FullName))
         {
-            var pat = $"%{f.FullName.Trim()}%";
-            q = q.Where(x => x.FullName != null && EF.Functions.Like(x.FullName, pat));
+            var pat = $"%{EscapeLike(f.FullName.Trim())}%";
+            q = q.Where(x => x.FullName != null && EF.Functions.Like(x.FullName, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.SMCode))
         {
@@ -161,13 +164,13 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         }
         if (!string.IsNullOrWhiteSpace(f.ModelCode))
         {
-            var pat = $"%{f.ModelCode.Trim()}%";
-            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.ModelCode, pat)));
+            var pat = $"%{EscapeLike(f.ModelCode.Trim())}%";
+            q = q.Where(x => x.Details.Any(d => EF.Functions.Like(d.ModelCode, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(f.IDCardNo))
         {
-            var pat = $"%{f.IDCardNo.Trim()}%";
-            q = q.Where(x => x.IDCardNo != null && EF.Functions.Like(x.IDCardNo, pat));
+            var pat = $"%{EscapeLike(f.IDCardNo.Trim())}%";
+            q = q.Where(x => x.IDCardNo != null && EF.Functions.Like(x.IDCardNo, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(f.FlagDealFinish))
         {
@@ -219,8 +222,13 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         var no = string.IsNullOrWhiteSpace(req.DlrContractNo) ? await GetSeqAsync() : req.DlrContractNo.Trim();
         if (no.Length < 3)
             throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidDlrContractNo", "Số hợp đồng bán lẻ không hợp lệ.");
+        if (string.IsNullOrWhiteSpace(req.DlrContractNoUser))
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidDlrContractNoUser", "Số hợp đồng User (DlrContractNoUser) không được trống.");
         if (string.IsNullOrWhiteSpace(req.DealerCode))
             throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_DL", "Mã đại lý (DealerCode) không được trống.");
+        var ctrDate = (req.ContractDate ?? DateTime.Today).Date;
+        if (ctrDate > DateTime.Today)
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidContractDate", "Ngày ký hợp đồng (ContractDate) không được lớn hơn ngày hiện tại.");
         if (await db.DlrContracts.AnyAsync(x => x.DlrContractNo == no))
             throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CheckDB_ContractExist", $"Hợp đồng bán lẻ '{no}' đã tồn tại.", 409);
         if (req.Cars == null || req.Cars.Count == 0)
@@ -233,7 +241,7 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
             var master = new DlrContract
             {
                 DlrContractNo = no,
-                DlrContractNoUser = string.IsNullOrWhiteSpace(req.DlrContractNoUser) ? no : req.DlrContractNoUser.Trim(),
+                DlrContractNoUser = req.DlrContractNoUser.Trim(),
                 DealerCode = req.DealerCode.Trim(),
                 AreaNameDealer = req.AreaNameDealer?.Trim(),
                 SalesGroupType = req.SalesGroupType?.Trim() ?? "CN",
@@ -250,8 +258,9 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
                 PmtType = req.PmtType?.Trim() ?? DlrContractConst.PmtType.TienMat,
                 BankCode = req.BankCode?.Trim(),
                 BankName = req.BankName?.Trim(),
-                ContractDate = req.ContractDate ?? DateTime.Today,
+                ContractDate = ctrDate,
                 CreatedDate = now,
+                CreateBy = user,
                 DlrCtrStatus = DlrContractConst.Status.Pending,
                 FlagDealFinish = CarVinConst.Flag.Inactive,
                 CustomerCode_Driver = req.CustomerCode_Driver?.Trim(),
@@ -286,6 +295,10 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
             throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CheckDB_DlrCtrStatusNotMatched", $"Chỉ hợp đồng trạng thái P mới được cập nhật (hiện tại: {master.DlrCtrStatus}).");
         if (master.Cars.Any(c => c.FlagCancel == "Y" || c.FlagCancel == "1" || c.FlagDelivery == "Y" || c.FlagDelivery == "1"))
             throw new CarDomainException("ErridNDMSSales.DlrContract_Update_HasCancelledOrDeliveredCar", "Hợp đồng có xe đã hủy hoặc đã giao, không thể sửa.", 409);
+        if (req.DlrContractNoUser != null && string.IsNullOrWhiteSpace(req.DlrContractNoUser))
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidDlrContractNoUser", "Số hợp đồng User (DlrContractNoUser) không được trống.");
+        if (req.ContractDate.HasValue && req.ContractDate.Value.Date > DateTime.Today)
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidContractDate", "Ngày ký hợp đồng (ContractDate) không được lớn hơn ngày hiện tại.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
@@ -301,8 +314,10 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
             if (req.PmtType != null) master.PmtType = req.PmtType.Trim();
             if (req.BankCode != null) master.BankCode = req.BankCode.Trim();
             if (req.BankName != null) master.BankName = req.BankName.Trim();
-            if (req.ContractDate.HasValue) master.ContractDate = req.ContractDate.Value;
+            if (req.ContractDate.HasValue) master.ContractDate = req.ContractDate.Value.Date;
             if (req.DealerSaleCode != null) master.DealerSaleCode = req.DealerSaleCode.Trim();
+            if (req.DealerSaleName != null) master.DealerSaleName = req.DealerSaleName.Trim();
+            if (req.FlagDealFinish != null) master.FlagDealFinish = req.FlagDealFinish == CarVinConst.Flag.Active ? CarVinConst.Flag.Active : CarVinConst.Flag.Inactive;
             if (req.Remark != null) master.Remark = req.Remark.Trim();
 
             var now = DateTime.UtcNow;
@@ -317,6 +332,8 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
                 BuildCarsAndDetails(master, req.Cars, user, now);
             }
 
+            master.UpdateDTime = now;
+            master.UpdateBy = user;
             master.LogLUDateTime = now;
             master.LogLUBy = user;
             await db.SaveChangesAsync();
@@ -337,28 +354,42 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         var master = await db.DlrContracts.Include(x => x.Details).Include(x => x.Cars).FirstOrDefaultAsync(x => x.DlrContractNo == k)
             ?? throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CheckDB_ContractNotFound", $"Không tìm thấy hợp đồng '{k}'.", 404);
 
-        if (req.ContractFNo != null) master.ContractFNo = req.ContractFNo.Trim();
-        if (req.Note != null) master.Note = req.Note.Trim();
-        if (req.Promotion != null) master.Promotion = req.Promotion.Trim();
-        if (req.TimePayment != null) master.TimePayment = req.TimePayment.Trim();
-        if (req.MethodPayment != null) master.MethodPayment = req.MethodPayment.Trim();
-        if (req.TimeAndAddressDelivery != null) master.TimeAndAddressDelivery = req.TimeAndAddressDelivery.Trim();
-        if (req.TimeOwnerTransfer != null) master.TimeOwnerTransfer = req.TimeOwnerTransfer.Trim();
-        if (req.RightAndResponsibilityPartySeller != null) master.RightAndResponsibilityPartySeller = req.RightAndResponsibilityPartySeller.Trim();
-        if (req.RightAndResponsibilityPartyBuyer != null) master.RightAndResponsibilityPartyBuyer = req.RightAndResponsibilityPartyBuyer.Trim();
-        if (req.Warrantly != null) master.Warrantly = req.Warrantly.Trim();
-        if (req.OtherTerms != null) master.OtherTerms = req.OtherTerms.Trim();
-        if (req.Remark != null) master.Remark = req.Remark.Trim();
-        if (req.DlrDirectorName != null) master.DlrDirectorName = req.DlrDirectorName.Trim();
-        if (req.DlrPosition != null) master.DlrPosition = req.DlrPosition.Trim();
-        if (req.DlrNote != null) master.DlrNote = req.DlrNote.Trim();
-        if (req.CusAccountBank != null) master.CusAccountBank = req.CusAccountBank.Trim();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (req.ContractFNo != null) master.ContractFNo = req.ContractFNo.Trim();
+            if (req.Note != null) master.Note = req.Note.Trim();
+            if (req.Promotion != null) master.Promotion = req.Promotion.Trim();
+            if (req.TimePayment != null) master.TimePayment = req.TimePayment.Trim();
+            if (req.MethodPayment != null) master.MethodPayment = req.MethodPayment.Trim();
+            if (req.TimeAndAddressDelivery != null) master.TimeAndAddressDelivery = req.TimeAndAddressDelivery.Trim();
+            if (req.TimeOwnerTransfer != null) master.TimeOwnerTransfer = req.TimeOwnerTransfer.Trim();
+            if (req.RightAndResponsibilityPartySeller != null) master.RightAndResponsibilityPartySeller = req.RightAndResponsibilityPartySeller.Trim();
+            if (req.RightAndResponsibilityPartyBuyer != null) master.RightAndResponsibilityPartyBuyer = req.RightAndResponsibilityPartyBuyer.Trim();
+            if (req.Warrantly != null) master.Warrantly = req.Warrantly.Trim();
+            if (req.OtherTerms != null) master.OtherTerms = req.OtherTerms.Trim();
+            if (req.Remark != null) master.Remark = req.Remark.Trim();
+            if (req.DlrDirectorName != null) master.DlrDirectorName = req.DlrDirectorName.Trim();
+            if (req.DlrPosition != null) master.DlrPosition = req.DlrPosition.Trim();
+            if (req.DlrNote != null) master.DlrNote = req.DlrNote.Trim();
+            if (req.CusAccountBank != null) master.CusAccountBank = req.CusAccountBank.Trim();
 
-        master.LastestFormDateTime = DateTime.UtcNow;
-        master.LogLUDateTime = DateTime.UtcNow;
-        master.LogLUBy = user;
-        await db.SaveChangesAsync();
-        return master;
+            var now = DateTime.UtcNow;
+            master.LastestFormDateTime = now;
+            master.UpdateDTime = now;
+            master.UpdateBy = user;
+            master.LogLUDateTime = now;
+            master.LogLUBy = user;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return master;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<DlrContract> ApproveAsync(string dlrContractNo, string user)
@@ -375,6 +406,7 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
             var now = DateTime.UtcNow;
             master.DlrCtrStatus = DlrContractConst.Status.Approved;
             master.ApproveDTime = now;
+            master.ApproveBy = user;
             master.LogLUDateTime = now;
             master.LogLUBy = user;
             await db.SaveChangesAsync();
@@ -394,8 +426,8 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         var k = (dlrContractNo ?? "").Trim();
         var master = await db.DlrContracts.Include(x => x.Details).Include(x => x.Cars).FirstOrDefaultAsync(x => x.DlrContractNo == k)
             ?? throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CheckDB_ContractNotFound", $"Không tìm thấy hợp đồng '{k}'.", 404);
-        if (master.DlrCtrStatus != DlrContractConst.Status.Pending && master.DlrCtrStatus != DlrContractConst.Status.Approved)
-            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CancelMulti_InvalidStatus", $"Trạng thái '{master.DlrCtrStatus}' không hợp lệ để hủy.", 409);
+        if (master.DlrCtrStatus != DlrContractConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CancelMulti_InvalidStatus", $"Chỉ hợp đồng trạng thái P mới được hủy (hiện tại: {master.DlrCtrStatus}).", 409);
         if (master.FlagDealFinish == CarVinConst.Flag.Active)
             throw new CarDomainException("ErridNDMSSales.Dlr_Contract_CancelMulti_InvalidStatus", "Hợp đồng đã hoàn thành giao dịch, không thể hủy.", 409);
 
@@ -404,6 +436,8 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
         {
             var now = DateTime.UtcNow;
             master.DlrCtrStatus = DlrContractConst.Status.Cancel;
+            master.CancelDTime = now;
+            master.CancelBy = user;
             master.LogLUDateTime = now;
             master.LogLUBy = user;
             foreach (var c in master.Cars) { c.FlagCancel = "Y"; c.LogLUDateTime = now; c.LogLUBy = user; }
@@ -444,6 +478,9 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
 
     private static void BuildCarsAndDetails(DlrContract master, List<DlrContractCarInput> inputs, string user, DateTime now)
     {
+        if (inputs.Count > 100)
+            throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_TotalQtyIsMax", "Tổng số lượng xe trong hợp đồng bán lẻ tối đa 100 xe.");
+
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int idx = 0;
         foreach (var c in inputs)
@@ -453,6 +490,10 @@ public class DlrContractService(AppDbContext db) : IDlrContractService
                 throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_TableDetailBeBlank", "SpecCode, ModelCode và ColorCode của xe không được trống.");
             if (c.VAT < 0)
                 throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_DetailVATLessThanZero", "Thuế suất VAT không được âm.");
+            if (c.VAT > 100m)
+                throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_DetailVATIsNotNumeric", "Thuế suất VAT không được vượt quá 100%.");
+            if (c.DlvExpectedDate.HasValue && master.ContractDate.HasValue && c.DlvExpectedDate.Value.Date < master.ContractDate.Value.Date)
+                throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_InvalidDetailDlvExpectedDate_ContractDate", "Ngày giao xe dự kiến không được nhỏ hơn ngày ký hợp đồng.");
             if (c.UPAfterVAT < 0)
                 throw new CarDomainException("ErridNDMSSales.Dlr_Contract_Create_DetailUPAfterVATLessThanZero", "Giá bán sau VAT không được âm.");
 

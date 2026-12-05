@@ -24,6 +24,10 @@ public class OrdPerformanceInvoice : IOrgOwned
     [Required, MaxLength(20)]
     public string OrderMonth { get; set; } = "";
 
+    /// <summary>Tháng dự kiến giao/về cảng yyyy-MM (Ord_PerformanceInvoice.ExpectedMonth).</summary>
+    [MaxLength(20)]
+    public string? ExpectedMonth { get; set; }
+
     /// <summary>Ngày tạo (Ord_PerformanceInvoice.CreatedDate).</summary>
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
