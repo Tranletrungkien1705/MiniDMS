@@ -12,8 +12,13 @@
         ["RefType"] = f.RefType,
         ["StorageCode"] = f.StorageCode,
         ["StorageCodeTo"] = f.StorageCodeTo,
+        ["RefNoTo"] = f.RefNoTo,
+        ["CreatedDTimeFrom"] = f.CreatedDTimeFrom?.ToString("yyyy-MM-dd"),
+        ["CreatedDTimeTo"] = f.CreatedDTimeTo?.ToString("yyyy-MM-dd"),
         ["DTimeFromFrom"] = f.DTimeFromFrom?.ToString("yyyy-MM-dd"),
-        ["DTimeFromTo"] = f.DTimeFromTo?.ToString("yyyy-MM-dd")
+        ["DTimeFromTo"] = f.DTimeFromTo?.ToString("yyyy-MM-dd"),
+        ["DTimeToFrom"] = f.DTimeToFrom?.ToString("yyyy-MM-dd"),
+        ["DTimeToTo"] = f.DTimeToTo?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -36,8 +41,14 @@
             <select name="RefType" class="form-select form-select-sm"><option value="">--</option>@foreach (var kv in StoStorageTransactionConst.RefTypeConst.Labels) { <option value="@kv.Key" selected="@(f.RefType == kv.Key)">@kv.Key</option> }</select>
         </div>
         <div class="col-md-1"><label class="form-label small mb-1">Kho nhập</label><input name="StorageCode" value="@f.StorageCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Kho xuất</label><input name="StorageCodeTo" value="@f.StorageCodeTo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã CT xuất</label><input name="RefNoTo" value="@f.RefNoTo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo từ</label><input name="CreatedDTimeFrom" type="date" value="@(f.CreatedDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tạo đến</label><input name="CreatedDTimeTo" type="date" value="@(f.CreatedDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Nhập từ</label><input name="DTimeFromFrom" type="date" value="@(f.DTimeFromFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Nhập đến</label><input name="DTimeFromTo" type="date" value="@(f.DTimeFromTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Xuất từ</label><input name="DTimeToFrom" type="date" value="@(f.DTimeToFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Xuất đến</label><input name="DTimeToTo" type="date" value="@(f.DTimeToTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-12 d-flex justify-content-end gap-2 mt-2"><button type="submit" class="btn btn-primary btn-sm">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

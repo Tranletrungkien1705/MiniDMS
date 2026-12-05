@@ -1,0 +1,23 @@
+@using MiniDMS.Models.Entities
+@model RecCretaFLAwardMinutes
+@{ ViewData["Title"] = $"Biên bản Creta FL {Model.CretaFLAwardMinutesNo}"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Biên bản Creta FL <span class="font-monospace text-primary">@Model.CretaFLAwardMinutesNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RecCretaFLAwardMinutesController.cs — Rec_CretaFLAwardMinutes</small></h1>
+    <div class="d-flex gap-2">
+        @if (Model.CretaFLAwardMinutesStatus == "P") { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">Sửa</a> <form asp-action="Approve1" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.CretaFLAwardMinutesNo" /><button type="submit" class="btn btn-info btn-sm text-white">Duyệt A1</button></form> <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.CretaFLAwardMinutesNo" /><button type="submit" class="btn btn-secondary btn-sm">Hủy</button></form> }
+        @if (Model.CretaFLAwardMinutesStatus == "A1") { <form asp-action="Approve2" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.CretaFLAwardMinutesNo" /><button type="submit" class="btn btn-success btn-sm">Duyệt A2</button></form> }
+        @if (Model.CretaFLAwardMinutesStatus == "A2") { <form asp-action="Finish" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.CretaFLAwardMinutesNo" /><button type="submit" class="btn btn-primary btn-sm">Ký hoàn thành</button></form> }
+        @if (Model.CretaFLAwardMinutesStatus == "P" || Model.CretaFLAwardMinutesStatus == "A1" || Model.CretaFLAwardMinutesStatus == "A2") { <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="no" value="@Model.CretaFLAwardMinutesNo" /><button type="submit" class="btn btn-danger btn-sm">Từ chối</button></form> }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+<div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
+    <div class="col-md-3"><strong>Đại lý:</strong> <span class="font-monospace">@Model.DealerCode</span> (@Model.DealerName)</div>
+    <div class="col-md-3"><strong>Trạng thái:</strong> @CretaFLAwardMinutesConst.Status.Get(Model.CretaFLAwardMinutesStatus)</div>
+    <div class="col-md-3"><strong>Người tạo:</strong> @Model.CreateBy</div>
+    <div class="col-md-3"><strong>File ký:</strong> @Model.FileName</div>
+</div></div>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>RefNo</th><th>Hội viên</th><th>Biển số</th><th class="text-end">Điểm trước VAT</th><th class="text-end">VAT</th><th class="text-end">Tổng điểm</th></tr></thead>
+    <tbody>@foreach (var d in Model.Details) { <tr><td class="font-monospace small">@d.RefNo</td><td class="small">@d.MemberCode</td><td class="small">@d.LicensePlate</td><td class="small text-end">@d.PointsBeforeVAT.ToString("N2")</td><td class="small text-end">@d.VATAmount.ToString("N2")</td><td class="small text-end fw-semibold">@d.PointsWithVAT.ToString("N2")</td></tr> }</tbody>
+</table></div></div>

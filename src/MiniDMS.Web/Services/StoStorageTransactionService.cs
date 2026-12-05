@@ -19,6 +19,8 @@ public class StoStorageTransactionSearchFilter
     public DateTime? CreatedDTimeTo { get; set; }
     public DateTime? DTimeFromFrom { get; set; }
     public DateTime? DTimeFromTo { get; set; }
+    public DateTime? DTimeToFrom { get; set; }
+    public DateTime? DTimeToTo { get; set; }
     public int PageIndex { get; set; } = 0;
     public int PageSize { get; set; } = 50;
 }
@@ -82,6 +84,8 @@ public class StoStorageTransactionService(AppDbContext db) : IStoStorageTransact
         if (f.CreatedDTimeTo.HasValue) { var dt = f.CreatedDTimeTo.Value.Date.AddDays(1); q = q.Where(x => x.CreatedDTime < dt); }
         if (f.DTimeFromFrom.HasValue) { var df = f.DTimeFromFrom.Value.Date; q = q.Where(x => x.DTimeFrom >= df); }
         if (f.DTimeFromTo.HasValue) { var dt = f.DTimeFromTo.Value.Date.AddDays(1); q = q.Where(x => x.DTimeFrom < dt); }
+        if (f.DTimeToFrom.HasValue) { var df = f.DTimeToFrom.Value.Date; q = q.Where(x => x.DTimeTo != null && x.DTimeTo >= df); }
+        if (f.DTimeToTo.HasValue) { var dt = f.DTimeToTo.Value.Date.AddDays(1); q = q.Where(x => x.DTimeTo != null && x.DTimeTo < dt); }
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.CreatedDTime).ThenByDescending(x => x.Id)

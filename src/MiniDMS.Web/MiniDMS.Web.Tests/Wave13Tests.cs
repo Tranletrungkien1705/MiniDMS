@@ -248,7 +248,21 @@ public class Wave13Tests
             HRMonth = "2026-06",
             Details =
             [
-                new HRSalesManOfMonthDtlInput { SMCode = "SM01", SMName = "Nguyễn Văn A", DaysOfService = 26, SMType = "TVBH" }
+                new HRSalesManOfMonthDtlInput
+                {
+                    SMCode = "SM01",
+                    SMName = "Nguyễn Văn A",
+                    DaysOfService = 26,
+                    DepartmentCode = "KD01",
+                    DepartmentName = "Phòng Kinh Doanh 1",
+                    SMPosition = "TVBH",
+                    SMPositionCode = "TVBH",
+                    SMType = "TVBH",
+                    SMTypeName = "Chính thức",
+                    CertificateCode = "CERT-001",
+                    DealerSaleCode = "SHOWROOM-01",
+                    DealerSaleName = "Showroom Phạm Văn Đồng"
+                }
             ]
         }, "u1");
         Assert.Equal("2026-06-01", created.HRMonth);
@@ -276,6 +290,11 @@ public class Wave13Tests
             ]
         }, "u2");
         Assert.Equal(2, upd.Details.Count);
+        var sm01 = upd.Details.First(d => d.SMCode == "SM01");
+        Assert.Equal("Phòng Kinh Doanh 1", sm01.DepartmentName);
+        Assert.Equal("CERT-001", sm01.CertificateCode);
+        Assert.Equal("SHOWROOM-01", sm01.DealerSaleCode);
+        Assert.Equal("Showroom Phạm Văn Đồng", sm01.DealerSaleName);
 
         await svc.DeleteHQAsync("DL01", "2026-06", "u2");
         var ex404 = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteHQAsync("DL01", "2026-06", "u2"));
@@ -501,6 +520,32 @@ public class Wave13Tests
         var upd = await svc.UpdateHQAsync("2026-06-20", new WOScheduleUpdateReq { Remark = "Đã điều chỉnh" }, "u2");
         Assert.Equal("/wo/20260620.xlsx", upd.FilePath);
         Assert.Equal("Đã điều chỉnh", upd.Remark);
+
+        // Anti-wipe: UpdateHQAsync có gửi Details (nhưng PlanDates = null) -> bảo toàn DetailDates + QtyCurr*
+        var updDtl = await svc.UpdateHQAsync("2026-06-20", new WOScheduleUpdateReq
+        {
+            Details =
+            [
+                new WOScheduleDetailInput
+                {
+                    WorkOrderNo = "WO-2606-01",
+                    SpecCode = "BN7I-STD-01",
+                    ModelCode = "BN7I-CKD",
+                    ColorCode = "PW6",
+                    QtyOrder = 12,
+                    QtyCurrProduct = 3,
+                    QtyCurrEstimate = 4,
+                    QtyCurrTotal = 7,
+                    QtyRemainOrder = 5,
+                    PlanDates = null!
+                }
+            ]
+        }, "u3");
+        Assert.Equal(2, updDtl.DetailDates.Count);
+        Assert.Equal(3, updDtl.Details[0].QtyCurrProduct);
+        Assert.Equal(4, updDtl.Details[0].QtyCurrEstimate);
+        Assert.Equal(7, updDtl.Details[0].QtyCurrTotal);
+        Assert.Equal(5, updDtl.Details[0].QtyRemainOrder);
 
         await svc.DeleteHQAsync("2026-06-20", "u2");
         var ex404 = await Assert.ThrowsAsync<CarDomainException>(() => svc.DeleteHQAsync("2026-06-20", "u2"));

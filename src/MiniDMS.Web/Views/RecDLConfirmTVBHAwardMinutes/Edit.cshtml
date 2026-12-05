@@ -1,0 +1,32 @@
+@using MiniDMS.Models.Entities
+@model MiniDMS.Services.RecDLConfirmTVBHUpdateReq
+@{
+    var item = ViewBag.Item as RecDLConfirmTVBHAwardMinutes;
+    var dtls = Model.Details ?? [];
+    ViewData["Title"] = $"Sửa biên bản {item?.DLConfirmTVBHAwardMinutesNo}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa biên bản ĐL xác nhận TVBH <span class="font-monospace text-primary">@item?.DLConfirmTVBHAwardMinutesNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RecDLConfirmTVBHAwardMinutesController.cs — Rec_DLConfirmTVBHAwardMinutes</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-6"><label class="form-label">Tên đại lý</label><input asp-for="DealerName" class="form-control" /></div>
+    </div></div>
+    <div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Lưới chi tiết (Rec_DLConfirmTVBHAwardMinutesDetail)</div><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>VIN *</th><th>Số CV</th><th>Mã TVBH</th><th>Tên TVBH</th><th>Hỗ trợ</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+            @for (int i = 0; i < dtls.Count; i++)
+            {
+                <tr>
+                    <td><input name="Details[@i].VIN" value="@dtls[i].VIN" class="form-control form-control-sm font-monospace" required /></td>
+                    <td><input name="Details[@i].OficialDisNumber" value="@dtls[i].OficialDisNumber" class="form-control form-control-sm" /></td>
+                    <td><input name="Details[@i].SMCode" value="@dtls[i].SMCode" class="form-control form-control-sm font-monospace" /></td>
+                    <td><input name="Details[@i].SMName" value="@dtls[i].SMName" class="form-control form-control-sm" /></td>
+                    <td><input name="Details[@i].SupportCosts" value="@dtls[i].SupportCosts" type="number" step="1000" class="form-control form-control-sm" /></td>
+                    <td><input name="Details[@i].Remark" value="@dtls[i].Remark" class="form-control form-control-sm" /></td>
+                </tr>
+            }
+        </tbody>
+    </table></div></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

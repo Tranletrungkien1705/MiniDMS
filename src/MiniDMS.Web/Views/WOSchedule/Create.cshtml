@@ -13,10 +13,11 @@
     <div class="card shadow-sm mb-3">
         <div class="card-header fw-semibold">Chi tiết Work Order (WO_ScheduleDetail)</div>
         <div class="table-responsive"><table class="table table-sm mb-0">
-            <thead class="table-light"><tr><th>WorkOrderNo *</th><th>ModelCode</th><th>SpecCode *</th><th>ColorCode</th><th>QtyOrder</th><th>QtyProduct</th><th>QtyRemain</th><th>QtyCFOrder</th></tr></thead>
+            <thead class="table-light"><tr><th>WorkOrderNo *</th><th>ModelCode</th><th>SpecCode *</th><th>ColorCode</th><th>QtyOrder</th><th>QtyProduct</th><th>QtyRemain</th><th>QtyCurrProduct</th><th>QtyCurrEstimate</th><th>QtyCurrTotal</th><th>QtyCFOrder</th><th>QtyRemainOrder</th><th>Ngày KH</th><th>SL KH</th></tr></thead>
             <tbody>
                 @for (int i = 0; i < details.Count; i++)
                 {
+                    var pd = details[i].PlanDates?.FirstOrDefault();
                     <tr>
                         <td><input name="Details[@i].WorkOrderNo" value="@details[i].WorkOrderNo" class="form-control form-control-sm font-monospace" required /></td>
                         <td><input name="Details[@i].ModelCode" value="@details[i].ModelCode" class="form-control form-control-sm" /></td>
@@ -25,7 +26,13 @@
                         <td><input name="Details[@i].QtyOrder" value="@details[i].QtyOrder" type="number" class="form-control form-control-sm" /></td>
                         <td><input name="Details[@i].QtyProduct" value="@details[i].QtyProduct" type="number" class="form-control form-control-sm" /></td>
                         <td><input name="Details[@i].QtyRemain" value="@details[i].QtyRemain" type="number" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].QtyCurrProduct" value="@details[i].QtyCurrProduct" type="number" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].QtyCurrEstimate" value="@details[i].QtyCurrEstimate" type="number" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].QtyCurrTotal" value="@details[i].QtyCurrTotal" type="number" class="form-control form-control-sm" /></td>
                         <td><input name="Details[@i].QtyCFOrder" value="@details[i].QtyCFOrder" type="number" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].QtyRemainOrder" value="@details[i].QtyRemainOrder" type="number" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].PlanDates[0].PlanDate" value="@(pd?.PlanDate ?? Model.CreatedDate)" type="date" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].PlanDates[0].QtyPlan" value="@(pd?.QtyPlan ?? details[i].QtyOrder)" type="number" class="form-control form-control-sm" /></td>
                     </tr>
                 }
             </tbody>

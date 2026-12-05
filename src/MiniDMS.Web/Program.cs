@@ -153,6 +153,21 @@ builder.Services.AddScoped<IWOScheduleService, WOScheduleService>();
 builder.Services.AddScoped<IMapSGSOService, MapSGSOService>();
 builder.Services.AddScoped<IMapSGSUService, MapSGSUService>();
 builder.Services.AddScoped<IAutoMapVINStorageRateService, AutoMapVINStorageRateService>();
+// Wave 14 Turbo-A Services (14 non-report business controllers):
+builder.Services.AddScoped<IAutoMapVINDistributionSumRateService, AutoMapVINDistributionSumRateService>();
+builder.Services.AddScoped<IDlrContractDtlHisService, DlrContractDtlHisService>();
+builder.Services.AddScoped<IRQBankingTransactionsService, RQBankingTransactionsService>();
+builder.Services.AddScoped<IRecCretaFLAwardMinutesService, RecCretaFLAwardMinutesService>();
+builder.Services.AddScoped<IRecDLConfirmTVBHAwardMinutesService, RecDLConfirmTVBHAwardMinutesService>();
+builder.Services.AddScoped<IRecHTVConfirmTVBHAwardMinutesService, RecHTVConfirmTVBHAwardMinutesService>();
+builder.Services.AddScoped<IRecSaleAwardMinutesService, RecSaleAwardMinutesService>();
+builder.Services.AddScoped<IPmtPaymentAVMService, PmtPaymentAVMService>();
+builder.Services.AddScoped<IPmtPaymentAVMSService, PmtPaymentAVMSService>();
+builder.Services.AddScoped<IPmtPaymentAVNService, PmtPaymentAVNService>();
+builder.Services.AddScoped<IPmtPaymentAVNSService, PmtPaymentAVNSService>();
+builder.Services.AddScoped<IPmtPaymentBDService, PmtPaymentBDService>();
+builder.Services.AddScoped<IPmtPaymentELBService, PmtPaymentELBService>();
+builder.Services.AddScoped<IPmtPaymentELBSService, PmtPaymentELBSService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

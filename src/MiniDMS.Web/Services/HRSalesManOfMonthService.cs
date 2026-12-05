@@ -22,18 +22,49 @@ public class HRSalesManOfMonthDtlInput
     public string? SMHyundaiCode { get; set; }
     public string SMName { get; set; } = "";
     public string? SMGender { get; set; }
+    public string? SMDateOfBirth { get; set; }
+    public string? IdentityCardNo { get; set; }
     public string? SMPhoneNo { get; set; }
     public string? SMEmail { get; set; }
+    public string? SMAddress { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
+    public string? QualificationCode { get; set; }
+    public string? QualificationName { get; set; }
+    public string? SMSpecialized { get; set; }
+    public string? SMYearExperence { get; set; }
+    public string? SMStartDate { get; set; }
+    public string? SMEndDate { get; set; }
     public string? DepartmentCode { get; set; }
     public string? DepartmentName { get; set; }
     public string? SMPosition { get; set; }
+    public string? SMPositionCode { get; set; }
     public string? SMType { get; set; }
     public string? SMTypeName { get; set; }
     public string? CertificateCode { get; set; }
+    public string? EffEndCertificate { get; set; }
     public string? SMFlagActive { get; set; } = "1";
+    public string? BDHStatus { get; set; }
+    public string? QualityRank { get; set; }
+    public int? ViolateNumber { get; set; }
     public int DaysOfService { get; set; }
     public string? DealerSaleCode { get; set; }
     public string? DealerSaleName { get; set; }
+    public string? WebsiteLink { get; set; }
+    public string? FacebookLink { get; set; }
+    public string? FanpageLink { get; set; }
+    public string? GroupLink { get; set; }
+    public string? ZaloLink { get; set; }
+    public string? ListDealerHyundai { get; set; }
+    public string? AccountHTA { get; set; }
+    public string? ChallengeStartDate { get; set; }
+    public string? ChallengeEndDate { get; set; }
+    public string? UpdateStatusBy { get; set; }
+    public DateTime? UpdateStatusDtime { get; set; }
+    public string? ViolateTypeId { get; set; }
+    public string? ViolateTypeName { get; set; }
+    public string? ViolateDateStart { get; set; }
+    public string? ViolateDateEnd { get; set; }
     public string? Remark { get; set; }
 }
 
@@ -176,22 +207,52 @@ public class HRSalesManOfMonthService(AppDbContext db) : IHRSalesManOfMonthServi
                     SMHyundaiCode = d.SMHyundaiCode?.Trim(),
                     SMName = string.IsNullOrWhiteSpace(d.SMName) ? d.SMCode.Trim() : d.SMName.Trim(),
                     SMGender = d.SMGender?.Trim(),
+                    SMDateOfBirth = d.SMDateOfBirth?.Trim(),
+                    IdentityCardNo = d.IdentityCardNo?.Trim(),
                     SMPhoneNo = d.SMPhoneNo?.Trim(),
                     SMEmail = d.SMEmail?.Trim(),
+                    SMAddress = d.SMAddress?.Trim(),
+                    ProvinceCode = d.ProvinceCode?.Trim(),
+                    ProvinceName = d.ProvinceName?.Trim(),
+                    QualificationCode = d.QualificationCode?.Trim(),
+                    QualificationName = d.QualificationName?.Trim(),
+                    SMSpecialized = d.SMSpecialized?.Trim(),
+                    SMYearExperence = d.SMYearExperence?.Trim(),
+                    SMStartDate = d.SMStartDate?.Trim(),
+                    SMEndDate = d.SMEndDate?.Trim(),
                     DepartmentCode = d.DepartmentCode?.Trim(),
                     DepartmentName = d.DepartmentName?.Trim(),
                     SMPosition = d.SMPosition?.Trim(),
-                    SMPositionCode = d.SMPosition?.Trim(),
+                    SMPositionCode = (d.SMPositionCode ?? d.SMPosition)?.Trim(),
                     SMType = d.SMType?.Trim(),
                     SMTypeName = d.SMTypeName?.Trim(),
                     CertificateCode = d.CertificateCode?.Trim(),
+                    EffEndCertificate = d.EffEndCertificate?.Trim(),
                     SMFlagActive = active,
                     SMStatus = active == "1" ? "ACTIVE" : "INACTIVE",
                     SMStatusName = active == "1" ? "Đang làm việc" : "Đã nghỉ",
+                    BDHStatus = d.BDHStatus?.Trim(),
+                    QualityRank = d.QualityRank?.Trim(),
+                    ViolateNumber = d.ViolateNumber ?? 0,
                     DaysOfService = d.DaysOfService,
                     YearsOfService = yrs,
                     DealerSaleCode = d.DealerSaleCode?.Trim(),
                     DealerSaleName = d.DealerSaleName?.Trim(),
+                    WebsiteLink = d.WebsiteLink?.Trim(),
+                    FacebookLink = d.FacebookLink?.Trim(),
+                    FanpageLink = d.FanpageLink?.Trim(),
+                    GroupLink = d.GroupLink?.Trim(),
+                    ZaloLink = d.ZaloLink?.Trim(),
+                    ListDealerHyundai = d.ListDealerHyundai?.Trim(),
+                    AccountHTA = d.AccountHTA?.Trim(),
+                    ChallengeStartDate = d.ChallengeStartDate?.Trim(),
+                    ChallengeEndDate = d.ChallengeEndDate?.Trim(),
+                    UpdateStatusBy = d.UpdateStatusBy?.Trim(),
+                    UpdateStatusDtime = d.UpdateStatusDtime,
+                    ViolateTypeId = d.ViolateTypeId?.Trim(),
+                    ViolateTypeName = d.ViolateTypeName?.Trim(),
+                    ViolateDateStart = d.ViolateDateStart?.Trim(),
+                    ViolateDateEnd = d.ViolateDateEnd?.Trim(),
                     Remark = d.Remark?.Trim(),
                     LogLUDateTime = now,
                     LogLUBy = user
@@ -240,30 +301,70 @@ public class HRSalesManOfMonthService(AppDbContext db) : IHRSalesManOfMonthServi
         {
             if (req.Details != null && req.Details.Count > 0)
             {
+                var prevBySm = header.Details.ToDictionary(x => x.SMCode, StringComparer.OrdinalIgnoreCase);
                 db.HRSalesManOfMonthDtls.RemoveRange(header.Details);
                 var newDetails = req.Details.Where(d => !string.IsNullOrWhiteSpace(d.SMCode)).Select(d =>
                 {
-                    var active = string.IsNullOrWhiteSpace(d.SMFlagActive) ? "1" : d.SMFlagActive.Trim();
+                    var smCode = d.SMCode.Trim();
+                    prevBySm.TryGetValue(smCode, out var prev);
+                    var active = string.IsNullOrWhiteSpace(d.SMFlagActive) ? (prev?.SMFlagActive ?? "1") : d.SMFlagActive.Trim();
+                    var pos = d.SMPosition?.Trim() ?? prev?.SMPosition;
                     return new HRSalesManOfMonthDtl
                     {
                         HRSalesManOfMonthId = header.Id,
                         DealerCode = dc,
                         HRMonth = m,
-                        SMCode = d.SMCode.Trim(),
-                        SMHyundaiCode = d.SMHyundaiCode?.Trim(),
-                        SMName = string.IsNullOrWhiteSpace(d.SMName) ? d.SMCode.Trim() : d.SMName.Trim(),
-                        SMGender = d.SMGender?.Trim(),
-                        SMPhoneNo = d.SMPhoneNo?.Trim(),
-                        SMEmail = d.SMEmail?.Trim(),
-                        DepartmentCode = d.DepartmentCode?.Trim(),
-                        SMPosition = d.SMPosition?.Trim(),
-                        SMType = d.SMType?.Trim(),
+                        SMCode = smCode,
+                        SMHyundaiCode = d.SMHyundaiCode?.Trim() ?? prev?.SMHyundaiCode,
+                        SMName = string.IsNullOrWhiteSpace(d.SMName) ? (prev?.SMName ?? smCode) : d.SMName.Trim(),
+                        SMGender = d.SMGender?.Trim() ?? prev?.SMGender,
+                        SMDateOfBirth = d.SMDateOfBirth?.Trim() ?? prev?.SMDateOfBirth,
+                        IdentityCardNo = d.IdentityCardNo?.Trim() ?? prev?.IdentityCardNo,
+                        SMPhoneNo = d.SMPhoneNo?.Trim() ?? prev?.SMPhoneNo,
+                        SMEmail = d.SMEmail?.Trim() ?? prev?.SMEmail,
+                        SMAddress = d.SMAddress?.Trim() ?? prev?.SMAddress,
+                        ProvinceCode = d.ProvinceCode?.Trim() ?? prev?.ProvinceCode,
+                        ProvinceName = d.ProvinceName?.Trim() ?? prev?.ProvinceName,
+                        QualificationCode = d.QualificationCode?.Trim() ?? prev?.QualificationCode,
+                        QualificationName = d.QualificationName?.Trim() ?? prev?.QualificationName,
+                        SMSpecialized = d.SMSpecialized?.Trim() ?? prev?.SMSpecialized,
+                        SMYearExperence = d.SMYearExperence?.Trim() ?? prev?.SMYearExperence,
+                        SMStartDate = d.SMStartDate?.Trim() ?? prev?.SMStartDate,
+                        SMEndDate = d.SMEndDate?.Trim() ?? prev?.SMEndDate,
+                        DepartmentCode = d.DepartmentCode?.Trim() ?? prev?.DepartmentCode,
+                        DepartmentName = d.DepartmentName?.Trim() ?? prev?.DepartmentName,
+                        SMPosition = pos,
+                        SMPositionCode = d.SMPositionCode?.Trim() ?? prev?.SMPositionCode ?? pos,
+                        SMType = d.SMType?.Trim() ?? prev?.SMType,
+                        SMTypeName = d.SMTypeName?.Trim() ?? prev?.SMTypeName,
+                        CertificateCode = d.CertificateCode?.Trim() ?? prev?.CertificateCode,
+                        EffEndCertificate = d.EffEndCertificate?.Trim() ?? prev?.EffEndCertificate,
                         SMFlagActive = active,
                         SMStatus = active == "1" ? "ACTIVE" : "INACTIVE",
                         SMStatusName = active == "1" ? "Đang làm việc" : "Đã nghỉ",
+                        BDHStatus = d.BDHStatus?.Trim() ?? prev?.BDHStatus,
+                        QualityRank = d.QualityRank?.Trim() ?? prev?.QualityRank,
+                        ViolateNumber = d.ViolateNumber ?? prev?.ViolateNumber ?? 0,
                         DaysOfService = d.DaysOfService,
                         YearsOfService = $"{d.DaysOfService / 365} năm {(d.DaysOfService % 365) / 30} tháng",
-                        Remark = d.Remark?.Trim(),
+                        DealerSaleCode = d.DealerSaleCode?.Trim() ?? prev?.DealerSaleCode,
+                        DealerSaleName = d.DealerSaleName?.Trim() ?? prev?.DealerSaleName,
+                        WebsiteLink = d.WebsiteLink?.Trim() ?? prev?.WebsiteLink,
+                        FacebookLink = d.FacebookLink?.Trim() ?? prev?.FacebookLink,
+                        FanpageLink = d.FanpageLink?.Trim() ?? prev?.FanpageLink,
+                        GroupLink = d.GroupLink?.Trim() ?? prev?.GroupLink,
+                        ZaloLink = d.ZaloLink?.Trim() ?? prev?.ZaloLink,
+                        ListDealerHyundai = d.ListDealerHyundai?.Trim() ?? prev?.ListDealerHyundai,
+                        AccountHTA = d.AccountHTA?.Trim() ?? prev?.AccountHTA,
+                        ChallengeStartDate = d.ChallengeStartDate?.Trim() ?? prev?.ChallengeStartDate,
+                        ChallengeEndDate = d.ChallengeEndDate?.Trim() ?? prev?.ChallengeEndDate,
+                        UpdateStatusBy = d.UpdateStatusBy?.Trim() ?? prev?.UpdateStatusBy,
+                        UpdateStatusDtime = d.UpdateStatusDtime ?? prev?.UpdateStatusDtime,
+                        ViolateTypeId = d.ViolateTypeId?.Trim() ?? prev?.ViolateTypeId,
+                        ViolateTypeName = d.ViolateTypeName?.Trim() ?? prev?.ViolateTypeName,
+                        ViolateDateStart = d.ViolateDateStart?.Trim() ?? prev?.ViolateDateStart,
+                        ViolateDateEnd = d.ViolateDateEnd?.Trim() ?? prev?.ViolateDateEnd,
+                        Remark = d.Remark?.Trim() ?? prev?.Remark,
                         LogLUDateTime = now,
                         LogLUBy = user
                     };

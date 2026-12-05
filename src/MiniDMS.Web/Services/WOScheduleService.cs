@@ -234,11 +234,23 @@ public class WOScheduleService(AppDbContext db) : IWOScheduleService
             if (req.Remark != null) header.Remark = req.Remark.Trim();
             if (req.Details != null && req.Details.Count > 0)
             {
+                var validDetails = req.Details.Where(x => !string.IsNullOrWhiteSpace(x.WorkOrderNo) && !string.IsNullOrWhiteSpace(x.SpecCode)).ToList();
+                var dupKeys = validDetails.GroupBy(d => $"{d.WorkOrderNo.Trim()}|{d.SpecCode.Trim()}|{(string.IsNullOrWhiteSpace(d.ColorCode) ? "STD" : d.ColorCode.Trim())}", StringComparer.OrdinalIgnoreCase)
+                    .FirstOrDefault(g => g.Count() > 1);
+                if (dupKeys != null)
+                    throw new CarDomainException("ErridNDMSSales.WO_Schedule_Add_InputDuplicateKeyDetail", $"Trùng khóa chi tiết '{dupKeys.Key}'.", 409);
+                foreach (var d in validDetails)
+                {
+                    if (d.QtyOrder < 0)
+                        throw new CarDomainException("ErridNDMSSales.WO_Schedule_Add_InvalidQtyOrder", $"QtyOrder không hợp lệ cho '{d.WorkOrderNo}'.");
+                }
+
+                var prevPlanDates = header.DetailDates.ToList();
                 db.WOScheduleDetails.RemoveRange(header.Details);
                 db.WOScheduleDetailDates.RemoveRange(header.DetailDates);
                 header.Details.Clear();
                 header.DetailDates.Clear();
-                foreach (var d in req.Details.Where(x => !string.IsNullOrWhiteSpace(x.WorkOrderNo) && !string.IsNullOrWhiteSpace(x.SpecCode)))
+                foreach (var d in validDetails)
                 {
                     var wo = d.WorkOrderNo.Trim();
                     var spec = d.SpecCode.Trim();
@@ -261,19 +273,40 @@ public class WOScheduleService(AppDbContext db) : IWOScheduleService
                         QtyCFOrder = d.QtyCFOrder,
                         QtyRemainOrder = d.QtyRemainOrder
                     });
-                    foreach (var pd in (d.PlanDates ?? []).Where(p => !string.IsNullOrWhiteSpace(p.PlanDate)))
+                    if (d.PlanDates != null && d.PlanDates.Count > 0)
                     {
-                        header.DetailDates.Add(new WOScheduleDetailDate
+                        foreach (var pd in d.PlanDates.Where(p => !string.IsNullOrWhiteSpace(p.PlanDate)))
                         {
-                            WOScheduleId = header.Id,
-                            CreatedDate = header.CreatedDate,
-                            WorkOrderNo = wo,
-                            SpecCode = spec,
-                            ModelCode = model,
-                            ColorCode = color,
-                            PlanDate = pd.PlanDate.Trim(),
-                            QtyPlan = pd.QtyPlan
-                        });
+                            header.DetailDates.Add(new WOScheduleDetailDate
+                            {
+                                WOScheduleId = header.Id,
+                                CreatedDate = header.CreatedDate,
+                                WorkOrderNo = wo,
+                                SpecCode = spec,
+                                ModelCode = model,
+                                ColorCode = color,
+                                PlanDate = pd.PlanDate.Trim(),
+                                QtyPlan = pd.QtyPlan
+                            });
+                        }
+                    }
+                    else
+                    {
+                        // Anti-wipe: giữ lại DetailDates cũ nếu caller không gửi PlanDates
+                        foreach (var oldPd in prevPlanDates.Where(p => p.WorkOrderNo == wo && p.SpecCode == spec && p.ColorCode == color))
+                        {
+                            header.DetailDates.Add(new WOScheduleDetailDate
+                            {
+                                WOScheduleId = header.Id,
+                                CreatedDate = header.CreatedDate,
+                                WorkOrderNo = oldPd.WorkOrderNo,
+                                SpecCode = oldPd.SpecCode,
+                                ModelCode = oldPd.ModelCode,
+                                ColorCode = oldPd.ColorCode,
+                                PlanDate = oldPd.PlanDate,
+                                QtyPlan = oldPd.QtyPlan
+                            });
+                        }
                     }
                 }
             }

@@ -1,0 +1,38 @@
+@using MiniDMS.Models.Entities
+@model MiniDMS.Services.RQBankingTransUpdateReq
+@{
+    var item = ViewBag.Item as RQBankingTransaction;
+    var dtls = Model.PmtDtls ?? [];
+    ViewData["Title"] = $"Sửa đề nghị NH {item?.RQ_BankingTransNo}";
+}
+<h1 class="h5 fw-bold mb-3">Sửa đề nghị NH <span class="font-monospace text-primary">@item?.RQ_BankingTransNo</span> <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RQBankingTransactionsController.cs — RQ_BankingTransactions</small></h1>
+<form asp-action="Edit" asp-route-id="@item?.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">Ngân hàng</label><input asp-for="BankCode" class="form-control font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label">Tên ngân hàng</label><input asp-for="MB_BankName" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Mã hồ sơ NH</label><input asp-for="RefBankCode" class="form-control font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label">Ghi chú</label><input asp-for="Remark" class="form-control" /></div>
+    </div></div>
+    @if (dtls.Count > 0)
+    {
+        <div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Chi tiết xe giải ngân (RQ_BankingTransPmtDtl)</div><div class="table-responsive"><table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>CarId *</th><th>VIN</th><th>Số PLHĐ</th><th>% TT</th><th>Giá trị TT</th><th>Giá thực</th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < dtls.Count; i++)
+                {
+                    <tr>
+                        <td><input name="PmtDtls[@i].CarId" value="@dtls[i].CarId" class="form-control form-control-sm font-monospace" required /></td>
+                        <td><input name="PmtDtls[@i].VIN" value="@dtls[i].VIN" class="form-control form-control-sm font-monospace" /></td>
+                        <td><input name="PmtDtls[@i].DlrCtrNo" value="@dtls[i].DlrCtrNo" class="form-control form-control-sm font-monospace" /></td>
+                        <td><input name="PmtDtls[@i].PMTPercent" value="@dtls[i].PMTPercent" type="number" step="0.01" class="form-control form-control-sm" /></td>
+                        <td><input name="PmtDtls[@i].PMTAmount" value="@dtls[i].PMTAmount" type="number" step="0.01" class="form-control form-control-sm" /></td>
+                        <td><input name="PmtDtls[@i].AmountActual" value="@dtls[i].AmountActual" type="number" step="0.01" class="form-control form-control-sm" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table></div></div>
+    }
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
+</form>

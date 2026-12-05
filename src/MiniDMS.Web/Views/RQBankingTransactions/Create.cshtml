@@ -1,0 +1,15 @@
+@model MiniDMS.Services.RQBankingTransCreateReq
+@{ ViewData["Title"] = "Tạo đề nghị giao dịch ngân hàng"; }
+<h1 class="h5 fw-bold mb-3">Tạo đề nghị giao dịch ngân hàng <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RQBankingTransactionsController.cs — RQ_BankingTransactions</small></h1>
+<form asp-action="Create" method="post" class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+        <div class="col-md-3"><label class="form-label">Số đề nghị</label><input asp-for="RQ_BankingTransNo" class="form-control font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label">Mã đại lý *</label><input asp-for="DealerCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label">Mã ngân hàng *</label><input asp-for="BankCode" class="form-control font-monospace" required /></div>
+        <div class="col-md-3"><label class="form-label">MST</label><input asp-for="BizResNumber" class="form-control" /></div>
+        <div class="col-md-12"><label class="form-label">Ghi chú</label><input asp-for="Remark" class="form-control" /></div>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Tạo đề nghị</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại</a></div>
+</form>

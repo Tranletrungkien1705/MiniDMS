@@ -70,13 +70,23 @@ public class HRSalesManOfMonthController(IHRSalesManOfMonthService service) : Co
                 SMHyundaiCode = d.SMHyundaiCode,
                 SMName = d.SMName,
                 SMGender = d.SMGender,
+                SMDateOfBirth = d.SMDateOfBirth,
+                IdentityCardNo = d.IdentityCardNo,
                 SMPhoneNo = d.SMPhoneNo,
                 SMEmail = d.SMEmail,
+                SMAddress = d.SMAddress,
                 DepartmentCode = d.DepartmentCode,
+                DepartmentName = d.DepartmentName,
                 SMPosition = d.SMPosition,
+                SMPositionCode = d.SMPositionCode,
                 SMType = d.SMType,
+                SMTypeName = d.SMTypeName,
+                CertificateCode = d.CertificateCode,
+                EffEndCertificate = d.EffEndCertificate,
                 SMFlagActive = d.SMFlagActive,
                 DaysOfService = d.DaysOfService,
+                DealerSaleCode = d.DealerSaleCode,
+                DealerSaleName = d.DealerSaleName,
                 Remark = d.Remark
             }).ToList()
         });

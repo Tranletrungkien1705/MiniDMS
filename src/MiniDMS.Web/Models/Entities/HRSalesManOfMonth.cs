@@ -204,6 +204,65 @@ public class HRSalesManOfMonthDtl : IOrgOwned
     [MaxLength(150)]
     public string? DealerSaleName { get; set; }
 
+    /// <summary>Website liên kết (WebsiteLink).</summary>
+    [MaxLength(300)]
+    public string? WebsiteLink { get; set; }
+
+    /// <summary>Facebook cá nhân (FacebookLink).</summary>
+    [MaxLength(300)]
+    public string? FacebookLink { get; set; }
+
+    /// <summary>Fanpage (FanpageLink).</summary>
+    [MaxLength(300)]
+    public string? FanpageLink { get; set; }
+
+    /// <summary>Nhóm cộng đồng (GroupLink).</summary>
+    [MaxLength(300)]
+    public string? GroupLink { get; set; }
+
+    /// <summary>Liên kết Zalo (ZaloLink).</summary>
+    [MaxLength(300)]
+    public string? ZaloLink { get; set; }
+
+    /// <summary>Danh sách đại lý Hyundai (ListDealerHyundai).</summary>
+    [MaxLength(500)]
+    public string? ListDealerHyundai { get; set; }
+
+    /// <summary>Tài khoản HTA (AccountHTA).</summary>
+    [MaxLength(150)]
+    public string? AccountHTA { get; set; }
+
+    /// <summary>Ngày bắt đầu thử thách (ChallengeStartDate).</summary>
+    [MaxLength(30)]
+    public string? ChallengeStartDate { get; set; }
+
+    /// <summary>Ngày kết thúc thử thách (ChallengeEndDate).</summary>
+    [MaxLength(30)]
+    public string? ChallengeEndDate { get; set; }
+
+    /// <summary>Người cập nhật trạng thái (UpdateStatusBy).</summary>
+    [MaxLength(100)]
+    public string? UpdateStatusBy { get; set; }
+
+    /// <summary>Thời điểm cập nhật trạng thái (UpdateStatusDtime).</summary>
+    public DateTime? UpdateStatusDtime { get; set; }
+
+    /// <summary>Mã loại vi phạm (ViolateTypeId).</summary>
+    [MaxLength(60)]
+    public string? ViolateTypeId { get; set; }
+
+    /// <summary>Tên loại vi phạm (ViolateTypeName).</summary>
+    [MaxLength(200)]
+    public string? ViolateTypeName { get; set; }
+
+    /// <summary>Ngày bắt đầu vi phạm (ViolateDateStart).</summary>
+    [MaxLength(30)]
+    public string? ViolateDateStart { get; set; }
+
+    /// <summary>Ngày kết thúc vi phạm (ViolateDateEnd).</summary>
+    [MaxLength(30)]
+    public string? ViolateDateEnd { get; set; }
+
     /// <summary>Ghi chú (Remark).</summary>
     [MaxLength(500)]
     public string? Remark { get; set; }

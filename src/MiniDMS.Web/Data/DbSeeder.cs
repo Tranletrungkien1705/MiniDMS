@@ -3445,6 +3445,466 @@ public class DbSeeder(
             });
             await db.SaveChangesAsync();
         }
+
+        // Wave 14 Turbo-A: 14 cụm nghiệp vụ phi-Rpt* (idempotent)
+        if (!await db.AutoMapVINDistributionSumRates.AnyAsync())
+        {
+            db.AutoMapVINDistributionSumRates.Add(new AutoMapVINDistributionSumRate
+            {
+                ModelCode = "BN7I-CKD",
+                ModelName = "Hyundai Accent",
+                SpecCode = "BN7I-STD-01",
+                SpecDescription = "Accent 1.5 AT Đặc biệt",
+                ColorExtCode = "PW6",
+                ColorExtNameVN = "Trắng",
+                MBVal = 50m,
+                MTVal = 20m,
+                MNVal = 30m,
+                FlagActive = "1",
+                LogLUDateTime = now,
+                LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DlrContractDtlHiss.AnyAsync())
+        {
+            db.DlrContractDtlHiss.Add(new DlrContractDtlHis
+            {
+                DealerCode = "VS058",
+                DlrContractNo = "HD-VS058-2026-001",
+                DlrContractNoUser = "HD-001/2026",
+                FullName = "Nguyễn Văn Khách",
+                VersionDTimeCurr = now.ToString("yyyy-MM-dd HH:mm:ss"),
+                UpdateBy = "seed",
+                UserName = "Admin Seed",
+                ModelCode = "BN7I-CKD",
+                ModelName = "Hyundai Accent",
+                SpecCode = "BN7I-STD-01",
+                SpecDescription = "Accent 1.5 AT Đặc biệt",
+                ColorCode = "PW6",
+                ColorPairVn = "Trắng/Đen",
+                ColorPairEn = "White/Black",
+                Qty = 1m,
+                ContractUpdateType = "CREATE",
+                DlvExpectedDate = DateTime.Today.AddDays(10).ToString("yyyy-MM-dd"),
+                CreatedDate = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RQBankingTransactions.AnyAsync())
+        {
+            db.RQBankingTransactions.Add(new RQBankingTransaction
+            {
+                RQ_BankingTransNo = "BKTR202606010001",
+                DealerCode = "VS058",
+                MD_DealerName = "Hyundai Phạm Văn Đồng",
+                MD_TaxCode = "0101234567",
+                BankCode = "VCB",
+                MB_BankName = "Vietcombank",
+                BizResNumber = "0101234567",
+                Remark = "Giải ngân thanh toán xe lô 1",
+                BkTransStatus = RQBankingTransConst.BkTransStatus.Pending,
+                BkTransBankStatus = RQBankingTransConst.BkTransBankStatus.Pending,
+                CreatedDate = now,
+                CreatedBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Pmts =
+                [
+                    new RQBankingTransPmt
+                    {
+                        RQ_BankingTransNo = "BKTR202606010001",
+                        BkTransType = "PMT",
+                        PaymentNo = "PMT-2606-001",
+                        PaymentType = "CK",
+                        DisbursementType = "THANG",
+                        TransferAmount = 500_000_000m,
+                        LoanPeriod = 6,
+                        InterestRate = 8.5m,
+                        ReceivingUnit = "Hyundai Thành Công"
+                    }
+                ],
+                PmtDtls =
+                [
+                    new RQBankingTransPmtDtl
+                    {
+                        RQ_BankingTransNo = "BKTR202606010001",
+                        CarId = "CAR-SEED-001",
+                        VIN = "RLH00000000000001",
+                        ModelCode = "BN7I-CKD",
+                        SpecDescription = "Accent 1.5 AT",
+                        PMTPercent = 100m,
+                        PMTAmount = 500_000_000m,
+                        AmountActual = 500_000_000m
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RecCretaFLAwardMinutess.AnyAsync())
+        {
+            db.RecCretaFLAwardMinutess.Add(new RecCretaFLAwardMinutes
+            {
+                CretaFLAwardMinutesNo = "CRFL202606010001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Phạm Văn Đồng",
+                CretaFLAwardMinutesStatus = CretaFLAwardMinutesConst.Status.Pending,
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new RecCretaFLAwardMinutesDetail
+                    {
+                        CretaFLAwardMinutesNo = "CRFL202606010001",
+                        DealerCode = "VS058",
+                        MemberCode = "MB-SEED-01",
+                        LicensePlate = "30A-99999",
+                        PointType = "CRETAFL",
+                        RefNo = "REF-CRFL-SEED-01",
+                        PointsBeforeVAT = 1000m,
+                        VAT = 10m,
+                        VATAmount = 100m,
+                        PointsWithVAT = 1100m,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RecDLConfirmTVBHAwardMinutess.AnyAsync())
+        {
+            db.RecDLConfirmTVBHAwardMinutess.Add(new RecDLConfirmTVBHAwardMinutes
+            {
+                DLConfirmTVBHAwardMinutesNo = "DLTV202606010001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Phạm Văn Đồng",
+                DLConfirmTVBHAwardMinutesStatus = DLConfirmTVBHAwardMinutesConst.Status.Pending,
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new RecDLConfirmTVBHAwardMinutesDetail
+                    {
+                        DLConfirmTVBHAwardMinutesNo = "DLTV202606010001",
+                        VIN = "RLH00000000000001",
+                        DealerCode = "VS058",
+                        OficialDisNumber = "CV-TVBH-2026-01",
+                        SMCode = "SM-SEED-01",
+                        SMName = "Nguyễn Văn Bán Hàng",
+                        SupportCosts = 2_000_000m,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RecHTVConfirmTVBHAwardMinutess.AnyAsync())
+        {
+            db.RecHTVConfirmTVBHAwardMinutess.Add(new RecHTVConfirmTVBHAwardMinutes
+            {
+                HTVConfirmTVBHAwardMinutesNo = "HTVTV202606010001",
+                HTVConfirmTVBHAwardMinutesStatus = HTVConfirmTVBHAwardMinutesConst.Status.Pending,
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new RecHTVConfirmTVBHAwardMinutesDetail
+                    {
+                        HTVConfirmTVBHAwardMinutesNo = "HTVTV202606010001",
+                        DealerCode = "VS058",
+                        DealerName = "Hyundai Phạm Văn Đồng",
+                        RefNo = "CV-HTV-TVBH-01",
+                        TotalAmount = 10_000_000m,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RecSaleAwardMinutess.AnyAsync())
+        {
+            db.RecSaleAwardMinutess.Add(new RecSaleAwardMinutes
+            {
+                SaleAwardMinutesNo = "SAM202606010001",
+                DealerCode = "VS058",
+                DealerName = "Hyundai Phạm Văn Đồng",
+                SaleAwardMinutesStatus = SaleAwardMinutesConst.Status.Pending,
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new RecSaleAwardMinutesDtl
+                    {
+                        SaleAwardMinutesNo = "SAM202606010001",
+                        VIN = "RLH00000000000001",
+                        DealerCode = "VS058",
+                        DealerName = "Hyundai Phạm Văn Đồng",
+                        DocumentNo = "CV-SALE-2026-01",
+                        AmountAward = 5_000_000m,
+                        ModelCode = "BN7I-CKD",
+                        ModelName = "Hyundai Accent",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentAVMs.AnyAsync())
+        {
+            db.PmtPaymentAVMs.Add(new PmtPaymentAVM
+            {
+                PaymentAVMNo = "PAVM202606010001",
+                AmountTotal = 6_500_000m,
+                VAT = 10m,
+                CreateDTime = now,
+                CreateBy = "seed",
+                HTVSignStatus = PaymentAVMConst.Status.Approved2,
+                TCMSSignStatus = "A",
+                PaymentAVMStatus = PaymentAVMConst.Status.Finished,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentAVMDetail
+                    {
+                        PaymentAVMNo = "PAVM202606010001",
+                        VIN = "RLH00000000000001",
+                        AVMCode = "AVM-360",
+                        AVMName = "Camera 360 AVM",
+                        UnitPrice = 6_500_000m,
+                        PaymentAVMDtlStatus = PaymentAVMConst.Status.Finished,
+                        ModelCode = "BN7I-CKD",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentAVMSs.AnyAsync())
+        {
+            db.PmtPaymentAVMSs.Add(new PmtPaymentAVMS
+            {
+                PaymentAVMSNo = "PAVMS202606010001",
+                AmountTotal = 6_500_000m,
+                VAT = 10m,
+                VATAmountTotal = 650_000m,
+                PmtPeriodStartDTime = new DateTime(now.Year, now.Month, 1),
+                PmtPeriodEndDTime = new DateTime(now.Year, now.Month, 15),
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentAVMSDetail
+                    {
+                        PaymentAVMSNo = "PAVMS202606010001",
+                        VIN = "RLH00000000000001",
+                        AVMCode = "AVM-360",
+                        AVMName = "Camera 360 AVM",
+                        UnitPrice = 6_500_000m,
+                        VAT = 10m,
+                        PaymentAVMNo = "PAVM202606010001",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentAVNs.AnyAsync())
+        {
+            db.PmtPaymentAVNs.Add(new PmtPaymentAVN
+            {
+                PaymentAVNNo = "PAVN202606010001",
+                AmountTotal = 8_000_000m,
+                VAT = 10m,
+                CreateDTime = now,
+                CreateBy = "seed",
+                HTVSignStatus = PaymentAVNConst.Status.Approved2,
+                TCMSSignStatus = "A",
+                PaymentAVNStatus = PaymentAVNConst.Status.Finished,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentAVNDetail
+                    {
+                        PaymentAVNNo = "PAVN202606010001",
+                        VIN = "RLH00000000000001",
+                        AVNCode = "AVN-10",
+                        AVNName = "Màn hình AVN 10 inch",
+                        AVNSerialNo = "SN-AVN-SEED-01",
+                        UnitPrice = 8_000_000m,
+                        PaymentAVNDtlStatus = PaymentAVNConst.Status.Finished,
+                        ModelCode = "BN7I-CKD",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentAVNSs.AnyAsync())
+        {
+            db.PmtPaymentAVNSs.Add(new PmtPaymentAVNS
+            {
+                PaymentAVNSNo = "PAVNS202606010001",
+                AmountTotal = 8_000_000m,
+                VAT = 10m,
+                VATAmountTotal = 800_000m,
+                PmtPeriodStartDTime = new DateTime(now.Year, now.Month, 1),
+                PmtPeriodEndDTime = new DateTime(now.Year, now.Month, 15),
+                CreateDTime = now,
+                CreateBy = "seed",
+                HTVSignStatus = PaymentAVNSConst.Status.Pending,
+                TCMSSignStatus = PaymentAVNSConst.Status.Pending,
+                PaymentAVNSStatus = PaymentAVNSConst.Status.Pending,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentAVNSDetail
+                    {
+                        PaymentAVNSNo = "PAVNS202606010001",
+                        VIN = "RLH00000000000001",
+                        AVNCode = "AVN-10",
+                        AVNName = "Màn hình AVN 10 inch",
+                        UnitPrice = 8_000_000m,
+                        VAT = 10m,
+                        PaymentAVNNo = "PAVN202606010001",
+                        PaymentAVNSDtlStatus = PaymentAVNSConst.Status.Pending,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentBDs.AnyAsync())
+        {
+            db.PmtPaymentBDs.Add(new PmtPaymentBD
+            {
+                PaymentBDNo = "PBD202606010001",
+                PmtMonth = new DateTime(now.Year, now.Month, 1).ToString("yyyy-MM-01"),
+                PmtPeriodStartDTime = new DateTime(now.Year, now.Month, 1),
+                PmtPeriodEndDTime = new DateTime(now.Year, now.Month, 15),
+                VAT = 10m,
+                AmountTotal = 1_200_000m,
+                CreateDTime = now,
+                CreateBy = "seed",
+                HTVSignStatus = PmtBDStatusConst.Status.Pending,
+                TCMSSignStatus = PmtBDStatusConst.Status.Pending,
+                PaymentBDStatus = PmtBDStatusConst.Status.Pending,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentBDDetail
+                    {
+                        PaymentBDNo = "PBD202606010001",
+                        VIN = "RLH00000000000001",
+                        RefNo = "STO-SEED-01",
+                        StorageCode = "KHO-NB",
+                        BDCount = 1,
+                        BDAmount = 1_200_000m,
+                        AmountTotal = 1_200_000m,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentELBs.AnyAsync())
+        {
+            db.PmtPaymentELBs.Add(new PmtPaymentELB
+            {
+                PaymentELBNo = "PELB202606010001",
+                AmountTotal = 250_000m,
+                VAT = 10m,
+                CreateDTime = now,
+                CreateBy = "seed",
+                HTVSignStatus = PaymentELBConst.Status.Approved2,
+                TCMSSignStatus = "A",
+                PaymentELBStatus = PaymentELBConst.Status.Finished,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentELBDetail
+                    {
+                        PaymentELBNo = "PELB202606010001",
+                        VIN = "RLH00000000000001",
+                        AVMCode = "ELB-01",
+                        AVMName = "Tem năng lượng",
+                        UnitPrice = 250_000m,
+                        PaymentELBDtlStatus = PaymentELBConst.Status.Finished,
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentELBSs.AnyAsync())
+        {
+            db.PmtPaymentELBSs.Add(new PmtPaymentELBS
+            {
+                PaymentELBSNo = "PELBS202606010001",
+                AmountTotal = 250_000m,
+                VAT = 10m,
+                VATAmountTotal = 25_000m,
+                PmtPeriodStartDTime = new DateTime(now.Year, now.Month, 1),
+                PmtPeriodEndDTime = new DateTime(now.Year, now.Month, 15),
+                CreateDTime = now,
+                CreateBy = "seed",
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new PmtPaymentELBSDetail
+                    {
+                        PaymentELBSNo = "PELBS202606010001",
+                        VIN = "RLH00000000000001",
+                        AVMCode = "ELB-01",
+                        AVMName = "Tem năng lượng",
+                        UnitPrice = 250_000m,
+                        VAT = 10m,
+                        PaymentELBNo = "PELB202606010001",
+                        LogLUDateTime = now,
+                        LogLUBy = "seed"
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task EnsureUser(string email, string password, string role)
@@ -3615,7 +4075,37 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(WOScheduleDetailDate)),
                 db.Model.FindEntityType(typeof(MapSGSO)),
                 db.Model.FindEntityType(typeof(MapSGSU)),
-                db.Model.FindEntityType(typeof(AutoMapVINStorageRate))
+                db.Model.FindEntityType(typeof(AutoMapVINStorageRate)),
+                db.Model.FindEntityType(typeof(AutoMapVINDistributionSumRate)),
+                db.Model.FindEntityType(typeof(DlrContractDtlHis)),
+                db.Model.FindEntityType(typeof(RQBankingTransaction)),
+                db.Model.FindEntityType(typeof(RQBankingTransPmt)),
+                db.Model.FindEntityType(typeof(RQBankingTransPmtDtl)),
+                db.Model.FindEntityType(typeof(RQBankingTransGrt)),
+                db.Model.FindEntityType(typeof(RQBankingTransGrtDtl)),
+                db.Model.FindEntityType(typeof(RQBankingTransAttachFile)),
+                db.Model.FindEntityType(typeof(RecCretaFLAwardMinutes)),
+                db.Model.FindEntityType(typeof(RecCretaFLAwardMinutesDetail)),
+                db.Model.FindEntityType(typeof(RecDLConfirmTVBHAwardMinutes)),
+                db.Model.FindEntityType(typeof(RecDLConfirmTVBHAwardMinutesDetail)),
+                db.Model.FindEntityType(typeof(RecHTVConfirmTVBHAwardMinutes)),
+                db.Model.FindEntityType(typeof(RecHTVConfirmTVBHAwardMinutesDetail)),
+                db.Model.FindEntityType(typeof(RecSaleAwardMinutes)),
+                db.Model.FindEntityType(typeof(RecSaleAwardMinutesDtl)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVM)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVMDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVMS)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVMSDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVN)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVNDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVNS)),
+                db.Model.FindEntityType(typeof(PmtPaymentAVNSDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentBD)),
+                db.Model.FindEntityType(typeof(PmtPaymentBDDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentELB)),
+                db.Model.FindEntityType(typeof(PmtPaymentELBDetail)),
+                db.Model.FindEntityType(typeof(PmtPaymentELBS)),
+                db.Model.FindEntityType(typeof(PmtPaymentELBSDetail))
             };
             foreach (var entityType in managedTypes)
             {
@@ -3727,7 +4217,16 @@ public class DbSeeder(
             "HRSalesManOfMonths", "HRSalesManOfMonthDtls", "MngReportDataMonths",
             "StMinInvBalances", "StMinInvBalanceSpecs", "StMinInvBalanceDealers",
             "StoStorageTransactions", "WOSchedules", "WOScheduleDetails", "WOScheduleDetailDates",
-            "MapSGSOs", "MapSGSUs", "AutoMapVINStorageRates"
+            "MapSGSOs", "MapSGSUs", "AutoMapVINStorageRates",
+            "AutoMapVINDistributionSumRates", "DlrContractDtlHiss",
+            "RQBankingTransactions", "RQBankingTransPmts", "RQBankingTransPmtDtls", "RQBankingTransGrts", "RQBankingTransGrtDtls", "RQBankingTransAttachFiles",
+            "RecCretaFLAwardMinutess", "RecCretaFLAwardMinutesDetails",
+            "RecDLConfirmTVBHAwardMinutess", "RecDLConfirmTVBHAwardMinutesDetails",
+            "RecHTVConfirmTVBHAwardMinutess", "RecHTVConfirmTVBHAwardMinutesDetails",
+            "RecSaleAwardMinutess", "RecSaleAwardMinutesDtls",
+            "PmtPaymentAVMs", "PmtPaymentAVMDetails", "PmtPaymentAVMSs", "PmtPaymentAVMSDetails",
+            "PmtPaymentAVNs", "PmtPaymentAVNDetails", "PmtPaymentAVNSs", "PmtPaymentAVNSDetails",
+            "PmtPaymentBDs", "PmtPaymentBDDetails", "PmtPaymentELBs", "PmtPaymentELBDetails", "PmtPaymentELBSs", "PmtPaymentELBSDetails"
         };
         var sql = new List<string>
         {
@@ -3765,6 +4264,21 @@ public class DbSeeder(
             "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"CancelDTime\" timestamp",
             "ALTER TABLE minidms.\"DlrContracts\" ADD COLUMN IF NOT EXISTS \"CancelBy\" varchar(100)",
             "ALTER TABLE minidms.\"OrdPerformanceInvoices\" ADD COLUMN IF NOT EXISTS \"ExpectedMonth\" varchar(20)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"WebsiteLink\" varchar(300)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"FacebookLink\" varchar(300)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"FanpageLink\" varchar(300)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"GroupLink\" varchar(300)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ZaloLink\" varchar(300)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ListDealerHyundai\" varchar(500)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"AccountHTA\" varchar(150)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ChallengeStartDate\" varchar(30)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ChallengeEndDate\" varchar(30)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"UpdateStatusBy\" varchar(100)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"UpdateStatusDtime\" timestamp",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateTypeId\" varchar(60)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateTypeName\" varchar(200)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateDateStart\" varchar(30)",
+            "ALTER TABLE minidms.\"HRSalesManOfMonthDtls\" ADD COLUMN IF NOT EXISTS \"ViolateDateEnd\" varchar(30)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

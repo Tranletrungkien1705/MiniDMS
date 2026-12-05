@@ -13,14 +13,18 @@
     <div class="card shadow-sm mb-3">
         <div class="card-header fw-semibold">Lưới chi tiết NVBH (HR_SalesManOfMonthDtl)</div>
         <div class="table-responsive"><table class="table table-sm mb-0">
-            <thead class="table-light"><tr><th>SMCode *</th><th>Họ tên</th><th>Chức vụ</th><th>SĐT</th><th>Trạng thái</th><th>Số ngày CT</th><th>Ghi chú</th></tr></thead>
+            <thead class="table-light"><tr><th>SMCode *</th><th>Họ tên</th><th>Phòng ban</th><th>Chức vụ</th><th>Loại NV</th><th>Chứng chỉ</th><th>Điểm bán</th><th>SĐT</th><th>Trạng thái</th><th>Số ngày CT</th><th>Ghi chú</th></tr></thead>
             <tbody>
                 @for (int i = 0; i < details.Count; i++)
                 {
                     <tr>
                         <td><input name="Details[@i].SMCode" value="@details[i].SMCode" class="form-control form-control-sm font-monospace" required /></td>
                         <td><input name="Details[@i].SMName" value="@details[i].SMName" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].DepartmentName" value="@details[i].DepartmentName" class="form-control form-control-sm" /></td>
                         <td><input name="Details[@i].SMPosition" value="@details[i].SMPosition" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].SMTypeName" value="@details[i].SMTypeName" class="form-control form-control-sm" /></td>
+                        <td><input name="Details[@i].CertificateCode" value="@details[i].CertificateCode" class="form-control form-control-sm font-monospace" /></td>
+                        <td><input name="Details[@i].DealerSaleCode" value="@details[i].DealerSaleCode" class="form-control form-control-sm font-monospace" /></td>
                         <td><input name="Details[@i].SMPhoneNo" value="@details[i].SMPhoneNo" class="form-control form-control-sm" /></td>
                         <td><select name="Details[@i].SMFlagActive" class="form-select form-select-sm"><option value="1" selected="@(details[i].SMFlagActive == "1")">Đang làm (1)</option><option value="0" selected="@(details[i].SMFlagActive == "0")">Nghỉ (0)</option></select></td>
                         <td><input name="Details[@i].DaysOfService" value="@details[i].DaysOfService" type="number" class="form-control form-control-sm" /></td>
