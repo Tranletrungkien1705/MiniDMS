@@ -76,7 +76,18 @@ public class TurboBWave1ReportTests
             AreaName = "Miền Bắc",
             HTCStaffInCharge = "Nguyễn Văn A",
             OrderMonth = today.ToString("yyyy-MM"),
-            ApprDTime = today.AddDays(-12)
+            ApprDTime = today.AddDays(-12),
+            Details =
+            [
+                new OrdSalesOrderRootDetail
+                {
+                    SORCode = "SO-RPT-001",
+                    ModelCode = "BN7I-CKD",
+                    SpecCode = "BN7I-STD-01",
+                    ColorCode = "R4G",
+                    RequestedQuantity = 2
+                }
+            ]
         });
 
         db.CarCars.AddRange(
@@ -166,7 +177,7 @@ public class TurboBWave1ReportTests
             SpecDescription = "Accent 1.5 AT",
             ColorCode = "PW6",
             ColorName = "Trắng",
-            InputInvoiceDate = today.AddDays(-4)
+            InputInvoiceDate = today.AddDays(-2)
         });
 
         db.CarDeliveryOrders.Add(new CarDeliveryOrder
@@ -196,35 +207,69 @@ public class TurboBWave1ReportTests
             ]
         });
 
-        db.PmtGuarantees.Add(new PmtGuarantee
-        {
-            GuaranteeNo = "BL-RPT-01",
-            BankGuaranteeNo = "VCB-BL-01",
-            DealerCode = "DL02",
-            BankCode = "VCB",
-            BankName = "Vietcombank",
-            DateOpen = today.AddDays(-20),
-            DateExpired = today.AddDays(-2),
-            DateEnd = today.AddDays(-2),
-            TotalAmount = 500_000_000m,
-            Details =
-            [
-                new PmtGuaranteeDetail
-                {
-                    GuaranteeNo = "BL-RPT-01",
-                    CarId = "CAR-RPT-02",
-                    VIN = "KMHRPT00000000002",
-                    UnitPriceActual = 850_000_000m,
-                    GuaranteeValue = 500_000_000m,
-                    GuaranteePercent = 58.82m,
-                    PMPDAmount_SumForGuarantee = 100_000_000m,
-                    PMPDGuaranteeRemain = 400_000_000m,
-                    DateStart = today.AddDays(-20),
-                    DateEnd = today.AddDays(-2),
-                    DateExpired = today.AddDays(-2)
-                }
-            ]
-        });
+        db.PmtGuarantees.AddRange(
+            new PmtGuarantee
+            {
+                GuaranteeNo = "BL-RPT-01",
+                BankGuaranteeNo = "VCB-BL-01",
+                DealerCode = "DL02",
+                BankCode = "VCB",
+                BankName = "Vietcombank",
+                GuaranteeStatus = CarCarConst.Stage.Approved,
+                DateOpen = today.AddDays(-20),
+                DateExpired = today.AddDays(-2),
+                DateEnd = today.AddDays(-2),
+                TotalAmount = 500_000_000m,
+                Details =
+                [
+                    new PmtGuaranteeDetail
+                    {
+                        GuaranteeNo = "BL-RPT-01",
+                        CarId = "CAR-RPT-02",
+                        VIN = "KMHRPT00000000002",
+                        UnitPriceActual = 850_000_000m,
+                        GuaranteeValue = 500_000_000m,
+                        GuaranteePercent = 58.82m,
+                        GuaranteeDetailStatus = CarCarConst.Stage.Approved,
+                        PMPDAmount_SumForGuarantee = 100_000_000m,
+                        PMPDGuaranteeRemain = 400_000_000m,
+                        DateStart = today.AddDays(-20),
+                        DateEnd = today.AddDays(-2),
+                        DateExpired = today.AddDays(-2)
+                    }
+                ]
+            },
+            new PmtGuarantee
+            {
+                GuaranteeNo = "BL-RPT-02",
+                BankGuaranteeNo = "VCB-BL-02",
+                DealerCode = "DL01",
+                BankCode = "VCB",
+                BankName = "Vietcombank",
+                GuaranteeStatus = CarCarConst.Stage.Approved,
+                DateOpen = today.AddDays(-20),
+                DateExpired = today.AddDays(-3),
+                DateEnd = today.AddDays(-3),
+                TotalAmount = 500_000_000m,
+                Details =
+                [
+                    new PmtGuaranteeDetail
+                    {
+                        GuaranteeNo = "BL-RPT-02",
+                        CarId = "CAR-RPT-01",
+                        VIN = "KMHRPT00000000001",
+                        UnitPriceActual = 500_000_000m,
+                        GuaranteeValue = 500_000_000m,
+                        GuaranteePercent = 100m,
+                        GuaranteeDetailStatus = CarCarConst.Stage.Approved,
+                        PMPDAmount_SumForGuarantee = 500_000_000m,
+                        PMPDGuaranteeRemain = 0m,
+                        DateStart = today.AddDays(-20),
+                        DateEnd = today.AddDays(-3),
+                        DateExpired = today.AddDays(-3)
+                    }
+                ]
+            });
 
         db.PmtPayments.Add(new PmtPayment
         {
@@ -283,7 +328,7 @@ public class TurboBWave1ReportTests
                     CarId = "CAR-RPT-01",
                     VIN = "KMHRPT00000000001",
                     PlateNo = "30A-99999",
-                    DeliveryDate = today.AddDays(-1),
+                    DeliveryDate = today,
                     DeliveryStatus = DlsDealConst.DeliveryStatus.Approved
                 }
             ]
@@ -325,7 +370,8 @@ public class TurboBWave1ReportTests
                     ModelName = "Accent",
                     YearPlan = "2026",
                     Rtl_QtyM1 = 15,
-                    Ord_QtyM1 = 20
+                    Ord_QtyM1 = 20,
+                    BO_QtyM1 = 8
                 }
             ]
         });
@@ -340,6 +386,8 @@ public class TurboBWave1ReportTests
             BankCode = "VCB",
             BankName = "Vietcombank",
             SalesTypeNameVN = "Bán lẻ thông thường",
+            DlrCtrStatus = DlrContractConst.Status.Approved,
+            ApproveDTime = today.AddDays(-4),
             CreatedDate = today.AddDays(-4),
             Details =
             [
@@ -355,6 +403,26 @@ public class TurboBWave1ReportTests
                     QtyCancel = 1,
                     UnitPrice = 500_000_000m,
                     TotalPrice = 2_500_000_000m
+                }
+            ]
+        });
+
+        db.DlrContractCancels.Add(new DlrContractCancel
+        {
+            ContractCNo = "HDH-RPT-01",
+            DealerCode = "DL01",
+            ContractCancelStatus = DlrContractCancelConst.Status.Approved,
+            CreatedDate = today.AddDays(-3),
+            Details =
+            [
+                new DlrContractCancelDtl
+                {
+                    ContractCNo = "HDH-RPT-01",
+                    DlrContractNo = "HDLR-RPT-01",
+                    ModelCode = "BN7I-CKD",
+                    SpecCode = "BN7I-STD-01",
+                    ColorCode = "PW6",
+                    Qty = 1
                 }
             ]
         });
@@ -397,12 +465,13 @@ public class TurboBWave1ReportTests
         SeedRichData(db);
         var svc = new RptBaoCaoMoiService(db);
 
-        var res = await svc.SearchAsync(new RptBaoCaoMoiSearchFilter { DealerCode = "DL01", ModelCode = "BN7I-CKD" });
+        var res = await svc.SearchAsync(new RptBaoCaoMoiSearchFilter { DealerCode = "DL02", ModelCode = "NX4E-CKD" });
         Assert.Equal(1, res.TotalCount);
-        Assert.Equal("CAR-RPT-01", res.Items[0].CARID);
+        Assert.Equal("CAR-RPT-02", res.Items[0].CARID);
+        Assert.Equal("BOChuaXuatKho", res.Items[0].STATUSCHUNG);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptBaoCaoMoiSearchFilter()));
-        Assert.Contains("CAR-RPT-01", csv);
+        Assert.DoesNotContain("CAR-RPT-01", csv); // đã bán lẻ -> loại
         Assert.Contains("CAR-RPT-02", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.ExportCsvAsync(new RptBaoCaoMoiSearchFilter
@@ -469,9 +538,9 @@ public class TurboBWave1ReportTests
         Assert.Equal(1, m0.TotalCount);
         Assert.Equal(400_000_000m, m0.Items[0].GuaranteeValueNoPayment);
 
-        var m1 = await svc.SearchAsync(new RptBLDenHanThanhToanSearchFilter { ReportType = 1, DealerCode = "DL02" });
+        var m1 = await svc.SearchAsync(new RptBLDenHanThanhToanSearchFilter { ReportType = 1, DealerCode = "DL01" });
         Assert.Equal(1, m1.TotalCount);
-        Assert.Equal(100_000_000m, m1.Items[0].SumAmountTotal_TTC);
+        Assert.Equal(500_000_000m, m1.Items[0].SumAmountTotal_TTC);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportDetailCsvAsync(new RptBLDenHanThanhToanSearchFilter()));
         Assert.Contains("BL-RPT-01", csv);
@@ -489,15 +558,20 @@ public class TurboBWave1ReportTests
         SeedRichData(db);
         var svc = new RptBusinessPlanSummaryService(db);
 
-        var res = await svc.SearchAsync(new RptBusinessPlanSummarySearchFilter { DealerCodeInput = "DL01", YearPlan = "2026" });
-        Assert.Equal(2, res.TotalCount); // 1 RETAIL + 1 ORDER for M1
+        var res = await svc.SearchAsync(new RptBusinessPlanSummarySearchFilter { DealerCodeInput = "DL01", YearPlan = "2026", BusinessPlanStatus = "A" });
+        Assert.Equal(3, res.TotalCount); // 1 RETAIL + 1 ORDER + 1 BO for M1
 
-        var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptBusinessPlanSummarySearchFilter { ModelCode = "BN7I-CKD" }));
+        var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptBusinessPlanSummarySearchFilter { ModelCode = "BN7I-CKD", YearPlan = "2026", BusinessPlanStatus = "A" }));
         Assert.Contains("RETAIL", csv);
         Assert.Contains("ORDER", csv);
+        Assert.Contains("BO", csv);
+
+        var exStatus = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptBusinessPlanSummarySearchFilter { YearPlan = "2026" }));
+        Assert.Equal(400, exStatus.StatusCode);
+        Assert.Equal(TurboBWave1Errors.RptBusinessPlanSummary_InvalidStatus, exStatus.ErrorCode);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptBusinessPlanSummarySearchFilter
-        { CreatedFrom = DateTime.Today, CreatedTo = DateTime.Today.AddDays(-1) }));
+        { YearPlan = "2026", BusinessPlanStatus = "A", CreatedFrom = DateTime.Today, CreatedTo = DateTime.Today.AddDays(-1) }));
         Assert.Equal(400, ex.StatusCode);
     }
 
@@ -547,9 +621,9 @@ public class TurboBWave1ReportTests
         SeedRichData(db);
         var svc = new RptCarDeliveryOrderExpectService(db);
 
-        var res = await svc.SearchAsync(new RptCarDeliveryOrderExpectSearchFilter { DealerCode = "DL01", FlagTTCoc = "1" });
+        var res = await svc.SearchAsync(new RptCarDeliveryOrderExpectSearchFilter { DealerCode = "DL02", FlagTTCoc = "0" });
         Assert.Equal(1, res.TotalCount);
-        Assert.Equal(100m, res.Items[0].DUTYCOMPLETED_PERCENT);
+        Assert.Equal("CAR-RPT-02", res.Items[0].CARID);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptCarDeliveryOrderExpectSearchFilter { VIN = "00002" }));
         Assert.Contains("CAR-RPT-02", csv);

@@ -11,7 +11,9 @@
         ["DeliveryDateTo"] = f.DeliveryDateTo?.ToString("yyyy-MM-dd"),
         ["DealerCode"] = f.DealerCode,
         ["ModelCode"] = f.ModelCode,
-        ["AreaCode"] = f.AreaCode
+        ["AreaCode"] = f.AreaCode,
+        ["ZoneCode"] = f.ZoneCode,
+        ["DateBegin"] = f.DateBegin?.ToString("yyyy-MM-dd")
     };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -24,11 +26,15 @@
 @if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
 <form method="get" class="card shadow-sm mb-3">
     <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Ngày gốc</label><input type="date" name="DateBegin" value="@(f.DateBegin?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input type="date" name="CreatedDateFrom" value="@(f.CreatedDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="date" name="CreatedDateTo" value="@(f.CreatedDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Giao từ ngày</label><input type="date" name="DeliveryDateFrom" value="@(f.DeliveryDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Giao đến ngày</label><input type="date" name="DeliveryDateTo" value="@(f.DeliveryDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đại lý (=)</label><input name="DealerCode" value="@f.DealerCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Model (=)</label><input name="ModelCode" value="@f.ModelCode" class="form-control form-control-sm font-monospace" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Khu vực (=)</label><input name="AreaCode" value="@f.AreaCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Zone (=)</label><input name="ZoneCode" value="@f.ZoneCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
     </div>
 </form>

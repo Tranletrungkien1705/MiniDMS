@@ -121,11 +121,19 @@ public class RptBusinessPlanSummaryController(IRptBusinessPlanSummaryService ser
 {
     [HttpGet]
     public Task<IActionResult> Index([FromQuery] RptBusinessPlanSummarySearchFilter filter)
-        => RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    {
+        filter.YearPlan ??= DateTime.Today.Year.ToString();
+        filter.BusinessPlanStatus ??= "A";
+        return RunViewAsync(() => service.SearchAsync(filter), filter, filter.PageSize);
+    }
 
     [HttpGet]
     public Task<IActionResult> ExportCsv([FromQuery] RptBusinessPlanSummarySearchFilter filter)
-        => RunCsvAsync(() => service.ExportCsvAsync(filter), "Rpt_BusinessPlan_Summary");
+    {
+        filter.YearPlan ??= DateTime.Today.Year.ToString();
+        filter.BusinessPlanStatus ??= "A";
+        return RunCsvAsync(() => service.ExportCsvAsync(filter), "Rpt_BusinessPlan_Summary");
+    }
 }
 
 /// <summary>7. Báo cáo phân bổ xe theo khu vực — port 1:1 RptCarAllocationByAreaController.cs — Rpt_CarAllocationByArea.</summary>
