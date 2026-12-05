@@ -3908,6 +3908,7 @@ public class DbSeeder(
 
         await SeedWave15Async();
         await SeedWave16Async();
+        await SeedWave17Async();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class
@@ -4319,6 +4320,179 @@ public class DbSeeder(
         ]);
     }
 
+    private async Task SeedWave17Async()
+    {
+        var now = DateTime.UtcNow;
+        var today = now.ToString("yyyy-MM-dd");
+        var endQuarter = now.AddMonths(3).ToString("yyyy-MM-dd");
+
+        await SeedIfEmptyAsync(db.MstCustomerBases, () =>
+        [
+            new MstCustomerBase { CustomerBaseCode = "CB-RETAIL", CustomerBaseName = "Khách hàng cá nhân bán lẻ", FlagActive = "1", LogLUDateTime = now, LogLuBy = "seed" },
+            new MstCustomerBase { CustomerBaseCode = "CB-FLEET", CustomerBaseName = "Khách hàng doanh nghiệp / Lô", FlagActive = "1", LogLUDateTime = now, LogLuBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstCustomerTypes, () =>
+        [
+            new MstCustomerType { CustomerType = "CN", CustomerTypeName = "Cá nhân", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstCustomerType { CustomerType = "DN", CustomerTypeName = "Doanh nghiệp", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealers, () =>
+        [
+            new MstDealer
+            {
+                DealerCode = "DL001", DealerType = "3S", ProvinceCode = "HN", AreaCode = "MB", AreaName = "Miền Bắc",
+                DealerName = "Hyundai Giải Phóng", FlagDirect = "0", FlagActive = "1", DealerScale = "3S",
+                DealerPhoneNo = "02436813988", CompanyName = "Công ty CP Ô tô Giải Phóng", CompanyAddress = "Số 5 Ngọc Hồi, Hoàng Mai, Hà Nội",
+                TaxCode = "0101234567", FlagTCG = "0", FlagAutoLXX = "1", FlagAutoMapVIN = "1", FlagAutoSOAppr = "0",
+                LogLUDateTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerInventoryThresholds, () =>
+        [
+            new MstDealerInventoryThreshold { DealerCode = "DL001", ModelCode = "BN7I-CKD", Qty = 10m, FlagActive = "1", MD_DealerName = "Hyundai Giải Phóng", MCM_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerSales, () =>
+        [
+            new MstDealerSale
+            {
+                DealerCode = "DL001", DealerName = "Hyundai Giải Phóng", DealerSaleCode = "DL001-SR1",
+                DealerSaleName = "Showroom Giải Phóng 3S", DealerSaleAddress = "Số 5 Ngọc Hồi, Hoàng Mai, Hà Nội",
+                ProvinceCode = "HN", ProvinceName = "Hà Nội", FlagActive = "1", CreateDTime = now, CreateBy = "seed", LogLUDTime = now, LogLUBy = "seed"
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerSalesGroupTypes, () =>
+        [
+            new MstDealerSalesGroupType { SalesGroupType = "RETAIL", SalesGroupTypeName = "Bán lẻ", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstDealerSalesGroupType { SalesGroupType = "FLEET", SalesGroupTypeName = "Bán lô doanh nghiệp", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerSalesTypes, () =>
+        [
+            new MstDealerSalesType { SalesType = "RT-STD", SalesGroupType = "RETAIL", SalesTypeName = "Retail Standard", SalesTypeNameVN = "Bán lẻ tiêu chuẩn", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerTypes, () =>
+        [
+            new MstDealerType { DealerType = "3S", DealerTypeName = "Đại lý tiêu chuẩn 3S", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstDealerType { DealerType = "1S", DealerTypeName = "Showroom 1S", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDealerZones, () =>
+        [
+            new MstDealerZone { DealerCode = "DL001", ZoneCode = "ZONE-MB", Remark = "Khu vực Miền Bắc", FlagActive = "1", MD_DealerName = "Hyundai Giải Phóng", MZ_ZoneName = "Miền Bắc", LogLUDTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDelayTransportss, () =>
+        [
+            new MstDelayTransports { StorageCode = "KHO-NB", StorageName = "Kho Ninh Bình", DealerCode = "DL001", DealerName = "Hyundai Giải Phóng", DelayTransport = 2, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDepartments, () =>
+        [
+            new MstDepartment { DepartmentCode = "DEPT-KD", DepartmentName = "Phòng Kinh doanh", DepartmentDesc = "Kinh doanh xe & đại lý", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDeviceTypes, () =>
+        [
+            new MstDeviceType { DeviceTypeCode = "GPS", DeviceTypeName = "Thiết bị định vị GPS", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
+            new MstDeviceType { DeviceTypeCode = "AVN", DeviceTypeName = "Màn hình giải trí AVN", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDeviceTypeSpecs, () =>
+        [
+            new MstDeviceTypeSpec { DeviceTypeCode = "GPS", SpecCode = "BN7I-STD-01", FlagActive = "1", DeviceTypeName = "Thiết bị định vị GPS", SpecDescription = "Accent 1.5 AT Tiêu chuẩn", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDevicePriceSpecs, () =>
+        [
+            new MstDevicePriceSpec { DeviceTypeCode = "GPS", SpecCode = "BN7I-STD-01", DeviceCode = "GPS-V2", EffectiveDate = today, DeviceName = "Bộ GPS V2 tiêu chuẩn", Price = 2500000m, VAT = 8m, PriceVAT = 2700000m, SpecDescription = "Accent 1.5 AT", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDiscounts, () =>
+        [
+            new MstDiscount { EffectiveDate = today, EffectiveDateEnd = endQuarter, DiscountPercent = 1.5m, PenaltyPercent = 0.05m, FnExpPercent = 0.8m, PmtDsTCGPercent = 1.0m, PenaltyPercentTCKT = 0.04m, LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDistricts, () =>
+        [
+            new MstDistrict { DistrictCode = "HM", ProvinceCode = "HN", DistrictName = "Quận Hoàng Mai", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstDistrict { DistrictCode = "Q1", ProvinceCode = "HCM", DistrictName = "Quận 1", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstDOATConditions, () =>
+        [
+            new MstDOATCondition
+            {
+                DOATConditionCode = "DOAT-SEED-001", EffDateStart = today, EffDateEnd = endQuarter,
+                FlagCQEndDate = "1", FlagTaxPaymentDate = "1", FlagPtmCoc = "1", FlagModel = "1",
+                ValFrom = 10m, ValTo = 100m, FlagDutyComplete = "0", DutyCompleteValFrom = 0m, DutyCompleteValTo = 0m,
+                CreateDTime = now, CreateBy = "seed", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed",
+                Details = [new MstDOATConditionDtl { DOATConditionCode = "DOAT-SEED-001", ModelCode = "BN7I-CKD" }]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstEmailStaffWarnings, () =>
+        [
+            new MstEmailStaffWarning { EmailSWCode = "WARN-GUARANTEE", EmailSWValue = "canhbao.baolanh@hyundai.vn", Remark = "Cảnh báo bảo lãnh sắp hết hạn", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstFormBusinessSupports, () =>
+        [
+            new MstFormBusinessSupport { FormBusinessSupportCode = "FBS-TRAGOP", FormBusinessSupportName = "Hỗ trợ lãi suất trả góp", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInsuranceCompanys, () =>
+        [
+            new MstInsuranceCompany { InsCompanyCode = "PVI", InsCompanyName = "Tổng công ty Bảo hiểm PVI", FlagActive = "1", BizUserType = "DN", CreatedDate = now, CreatedBy = "seed", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInsuranceFees, () =>
+        [
+            new MstInsuranceFee { InsuranceContractNo = "HD-BHVC-2026", InsurancePercent = 0.085m, EffStartDate = today, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInsuranceTypes, () =>
+        [
+            new MstInsuranceType { InsCompanyCode = "PVI", InsTypeCode = "BHVC-01", EffectiveDate = today, InsTypeName = "Bảo hiểm vật chất xe 1 năm", Rate = 1.45m, FlagActive = "1", CreatedDate = now, CreatedBy = "seed", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInventoryCosts, () =>
+        [
+            new MstInventoryCost
+            {
+                CostTypeCode = "COST-VC", CostTypeName = "Chi phí lưu kho", StorageCode = "KHO-NB", StorageName = "Kho Ninh Bình",
+                FlagActive = "1", ListModelCode = "BN7I-CKD", LogLUDTimeUTC = now, LogLUBy = "seed",
+                Models = [new MstInventoryCostModel { CostTypeCode = "COST-VC", StorageCode = "KHO-NB", StorageName = "Kho Ninh Bình", ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", UnitPrice = 150000m, MCM_IsActive = "1", FlagExist = "1", LogLUDateTime = now, LogLUBy = "seed" }]
+            }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInvoiceIDs, () =>
+        [
+            new MstInvoiceID { InvoiceIDCode = "1C26THT", InvoiceIDType = "HTC", CreatedDate = now, CreatedBy = "seed", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" },
+            new MstInvoiceID { InvoiceIDCode = "1C26TTC", InvoiceIDType = "TCG", CreatedDate = now, CreatedBy = "seed", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstInvoiceSetups, () =>
+        [
+            new MstInvoiceSetup { ModelCode = "BN7I-CKD", ModelName = "Hyundai Accent", FlagInvoiceHTMV = "1", FlagInvoiceTCG = "0", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstMaintainTasks, () =>
+        [
+            new MstMaintainTask { MtnTkCode = "PDI-NEW", MtnTkName = "Kiểm tra PDI trước giao xe", MtnTkType = "PDI", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed" }
+        ]);
+
+        await SeedIfEmptyAsync(db.MstMaintainTaskItems, () =>
+        [
+            new MstMaintainTaskItem { MtnTkCode = "PDI-NEW", MtnTkItemCode = "PDI-01", MtnTkItemName = "Kiểm tra ngoại thất & sơn", ViewIdx = 1, FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+        ]);
+    }
+
     private async Task EnsureUser(string email, string password, string role)
     {
         var user = await userMgr.FindByEmailAsync(email);
@@ -4559,7 +4733,36 @@ public class DbSeeder(
                 db.Model.FindEntityType(typeof(MstContractUpdateType)),
                 db.Model.FindEntityType(typeof(MstCostType)),
                 db.Model.FindEntityType(typeof(MstCtmRangeAge)),
-                db.Model.FindEntityType(typeof(MstCtrCancelTypeDtl))
+                db.Model.FindEntityType(typeof(MstCtrCancelTypeDtl)),
+                db.Model.FindEntityType(typeof(MstCustomerBase)),
+                db.Model.FindEntityType(typeof(MstCustomerType)),
+                db.Model.FindEntityType(typeof(MstDealer)),
+                db.Model.FindEntityType(typeof(MstDealerInventoryThreshold)),
+                db.Model.FindEntityType(typeof(MstDealerSale)),
+                db.Model.FindEntityType(typeof(MstDealerSalesGroupType)),
+                db.Model.FindEntityType(typeof(MstDealerSalesType)),
+                db.Model.FindEntityType(typeof(MstDealerType)),
+                db.Model.FindEntityType(typeof(MstDealerZone)),
+                db.Model.FindEntityType(typeof(MstDelayTransports)),
+                db.Model.FindEntityType(typeof(MstDepartment)),
+                db.Model.FindEntityType(typeof(MstDevicePriceSpec)),
+                db.Model.FindEntityType(typeof(MstDeviceType)),
+                db.Model.FindEntityType(typeof(MstDeviceTypeSpec)),
+                db.Model.FindEntityType(typeof(MstDiscount)),
+                db.Model.FindEntityType(typeof(MstDistrict)),
+                db.Model.FindEntityType(typeof(MstDOATCondition)),
+                db.Model.FindEntityType(typeof(MstDOATConditionDtl)),
+                db.Model.FindEntityType(typeof(MstEmailStaffWarning)),
+                db.Model.FindEntityType(typeof(MstFormBusinessSupport)),
+                db.Model.FindEntityType(typeof(MstInsuranceCompany)),
+                db.Model.FindEntityType(typeof(MstInsuranceFee)),
+                db.Model.FindEntityType(typeof(MstInsuranceType)),
+                db.Model.FindEntityType(typeof(MstInventoryCost)),
+                db.Model.FindEntityType(typeof(MstInventoryCostModel)),
+                db.Model.FindEntityType(typeof(MstInvoiceID)),
+                db.Model.FindEntityType(typeof(MstInvoiceSetup)),
+                db.Model.FindEntityType(typeof(MstMaintainTask)),
+                db.Model.FindEntityType(typeof(MstMaintainTaskItem))
             };
             foreach (var entityType in managedTypes)
             {
@@ -4694,7 +4897,16 @@ public class DbSeeder(
             "MstCardTypes", "MstCarInvoices", "MstCarModels",
             "MstCarOCNs", "MstCarPrices", "MstCarSpecs",
             "MstCarStdOpts", "MstContractUpdateTypes", "MstCostTypes",
-            "MstCtmRangeAges", "MstCtrCancelTypeDtls"
+            "MstCtmRangeAges", "MstCtrCancelTypeDtls",
+            "MstCustomerBases", "MstCustomerTypes", "MstDealers",
+            "MstDealerInventoryThresholds", "MstDealerSales", "MstDealerSalesGroupTypes",
+            "MstDealerSalesTypes", "MstDealerTypes", "MstDealerZones",
+            "MstDelayTransportss", "MstDepartments", "MstDevicePriceSpecs",
+            "MstDeviceTypes", "MstDeviceTypeSpecs", "MstDiscounts",
+            "MstDistricts", "MstDOATConditions", "MstDOATConditionDtls",
+            "MstEmailStaffWarnings", "MstFormBusinessSupports", "MstInsuranceCompanys",
+            "MstInsuranceFees", "MstInsuranceTypes", "MstInventoryCosts", "MstInventoryCostModels",
+            "MstInvoiceIDs", "MstInvoiceSetups", "MstMaintainTasks", "MstMaintainTaskItems"
         };
         var sql = new List<string>
         {

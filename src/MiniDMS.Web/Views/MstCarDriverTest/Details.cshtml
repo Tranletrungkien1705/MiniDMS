@@ -9,17 +9,47 @@
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách</a>
     </div>
 </div>
-<div class="card shadow-sm"><div class="card-body row g-2 small">
+<div class="card shadow-sm mb-3"><div class="card-body row g-2 small">
     <div class="col-md-4"><strong>Biển số:</strong> @Model.DrvTestPlateNo</div>
     <div class="col-md-4"><strong>VIN:</strong> @Model.DrvTestVIN</div>
+    <div class="col-md-4"><strong>Số máy:</strong> @Model.DrvTestEngineNo</div>
     <div class="col-md-4"><strong>Đại lý:</strong> @Model.DealerCode</div>
     <div class="col-md-4"><strong>Model:</strong> @Model.ModelCode</div>
     <div class="col-md-4"><strong>Spec:</strong> @Model.SpecCode</div>
     <div class="col-md-4"><strong>Màu:</strong> @Model.ColorCode</div>
+    <div class="col-md-4"><strong>GPS:</strong> @Model.CarDrvTestGPS</div>
     <div class="col-md-4"><strong>Đơn giá:</strong> @Model.Price</div>
     <div class="col-md-4"><strong>HT Đợt 1:</strong> @Model.AmountSupport1</div>
     <div class="col-md-4"><strong>Ngày HT1:</strong> @Model.DateSupport1</div>
     <div class="col-md-4"><strong>HT Đợt 2:</strong> @Model.AmountSupport2</div>
     <div class="col-md-4"><strong>Ngày HT2:</strong> @Model.DateSupport2</div>
+    <div class="col-md-4"><strong>Công văn HT:</strong> @Model.ClaimNoSupport</div>
     <div class="col-md-4"><strong>Active:</strong> @Model.FlagActive</div>
+    <div class="col-md-8"><strong>Ghi chú:</strong> @Model.Remark</div>
 </div></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <form asp-action="UpdateByAccountantHQ" asp-route-id="@Model.Id" method="post" class="card shadow-sm">
+            @Html.AntiForgeryToken()
+            <div class="card-header fw-semibold small">Kế toán HQ cập nhật ngày hỗ trợ</div>
+            <div class="card-body row g-2">
+                <div class="col-md-6"><label class="form-label small">Ngày HT1</label><input name="dateSupport1" value="@Model.DateSupport1" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small">Ngày HT2</label><input name="dateSupport2" value="@Model.DateSupport2" class="form-control form-control-sm" /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">Cập nhật Kế toán HQ</button></div>
+            </div>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <form asp-action="UpdateByMarketingHQ" asp-route-id="@Model.Id" method="post" class="card shadow-sm">
+            @Html.AntiForgeryToken()
+            <div class="card-header fw-semibold small">Marketing HQ cập nhật đơn giá &amp; hỗ trợ</div>
+            <div class="card-body row g-2">
+                <div class="col-md-4"><label class="form-label small">Đơn giá</label><input name="price" type="number" value="@Model.Price" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">HT Đợt 1</label><input name="amountSupport1" type="number" value="@Model.AmountSupport1" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">HT Đợt 2</label><input name="amountSupport2" type="number" value="@Model.AmountSupport2" class="form-control form-control-sm" /></div>
+                <div class="col-md-8"><label class="form-label small">Công văn HT</label><input name="claimNoSupport" value="@Model.ClaimNoSupport" class="form-control form-control-sm" /></div>
+                <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-outline-success btn-sm w-100">Cập nhật MKT HQ</button></div>
+            </div>
+        </form>
+    </div>
+</div>

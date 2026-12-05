@@ -7,14 +7,21 @@
     <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
     <div class="card shadow-sm mb-3"><div class="card-body row g-3">
         <div class="col-md-4"><label class="form-label">Mô tả Spec</label><input asp-for="SpecDescription" class="form-control" /></div>
-        <div class="col-md-3"><label class="form-label">Lắp ráp</label><select asp-for="AssemblyStatus" class="form-select"><option value="CKD">CKD</option><option value="CBU">CBU</option></select></div>
+        <div class="col-md-4"><label class="form-label">StdOptCode</label><input asp-for="StdOptCode" class="form-control font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label">GradeCode</label><input asp-for="GradeCode" class="form-control font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label">OCNCode</label><input asp-for="OCNCode" class="form-control font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label">Mô tả OCN</label><input asp-for="OCNDescription" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Lắp ráp</label><select asp-for="AssemblyStatus" class="form-select"><option value="CKD">CKD</option><option value="CBU">CBU</option></select></div>
         <div class="col-md-4"><label class="form-label">Mã xuất xứ (CBU)</label><input asp-for="OriginNo" class="form-control" /></div>
-        <div class="col-md-3"><label class="form-label">Số chỗ</label><input asp-for="NumberOfSeats" type="number" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Tên xuất xứ</label><input asp-for="OriginName" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Số chỗ</label><input asp-for="NumberOfSeats" type="number" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Quota ngày</label><input asp-for="QuotaDate" type="number" class="form-control" /></div>
         <div class="col-md-3"><label class="form-label">Đơn giá</label><input asp-for="UnitPrice" type="number" class="form-control" /></div>
         <div class="col-md-3"><label class="form-label">Cần HĐ NM</label><select asp-for="FlagInvoiceFactory" class="form-select"><option value="1">1</option><option value="0">0</option></select></div>
         <div class="col-md-3"><label class="form-label">Cứu thương</label><select asp-for="FlagAmbulance" class="form-select"><option value="0">0</option><option value="1">1</option></select></div>
         <div class="col-md-3"><label class="form-label">Tính TTC</label><select asp-for="FlagDepositPmt" class="form-select"><option value="0">0</option><option value="1">1</option></select></div>
         <div class="col-md-3"><label class="form-label">Active</label><select asp-for="FlagActive" class="form-select"><option value="1">1</option><option value="0">0</option></select></div>
+        <div class="col-md-6"><label class="form-label">Ghi chú</label><input asp-for="Remark" class="form-control" /></div>
     </div></div>
     <div class="d-flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button><a asp-action="Details" asp-route-id="@item?.Id" class="btn btn-outline-secondary btn-sm">Hủy</a></div>
 </form>

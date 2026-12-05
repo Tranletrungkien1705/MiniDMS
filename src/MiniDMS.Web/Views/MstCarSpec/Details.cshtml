@@ -11,15 +11,20 @@
 </div>
 <div class="card shadow-sm"><div class="card-body row g-2 small">
     <div class="col-md-4"><strong>SpecCode:</strong> @Model.SpecCode</div>
+    <div class="col-md-4"><strong>RootSpec:</strong> @Model.RootSpec</div>
     <div class="col-md-4"><strong>Model:</strong> @Model.ModelCode</div>
     <div class="col-md-4"><strong>Mô tả:</strong> @Model.SpecDescription</div>
     <div class="col-md-4"><strong>StdOpt:</strong> @Model.StdOptCode</div>
-    <div class="col-md-4"><strong>OCN:</strong> @Model.OCNCode</div>
+    <div class="col-md-4"><strong>OCN:</strong> @Model.OCNCode (@Model.OCNDescription)</div>
     <div class="col-md-4"><strong>Grade:</strong> @Model.GradeCode</div>
     <div class="col-md-4"><strong>Lắp ráp:</strong> @Model.AssemblyStatus</div>
-    <div class="col-md-4"><strong>Xuất xứ:</strong> @Model.OriginNo</div>
+    <div class="col-md-4"><strong>Xuất xứ:</strong> @Model.OriginNo (@Model.OriginName)</div>
     <div class="col-md-4"><strong>Số chỗ:</strong> @Model.NumberOfSeats</div>
+    <div class="col-md-4"><strong>Quota ngày:</strong> @Model.QuotaDate</div>
     <div class="col-md-4"><strong>Đơn giá:</strong> @Model.UnitPrice</div>
     <div class="col-md-4"><strong>HĐ NM:</strong> @Model.FlagInvoiceFactory</div>
+    <div class="col-md-4"><strong>Cứu thương:</strong> @Model.FlagAmbulance</div>
+    <div class="col-md-4"><strong>Tính TTC:</strong> @Model.FlagDepositPmt</div>
     <div class="col-md-4"><strong>Active:</strong> @Model.FlagActive</div>
+    <div class="col-md-8"><strong>Ghi chú:</strong> @Model.Remark</div>
 </div></div>

@@ -1369,10 +1369,28 @@ public class MstCarColorService(AppDbContext db) : IMstCarColorService
     public async Task<MstCarColor> CreateAsync(MstCarColorCreateReq req, string user)
     {
         var mc = (req.ModelCode ?? "").Trim(); var cc = (req.ColorCode ?? "").Trim();
+        var extType = (req.ColorExtType ?? "").Trim(); var extCode = (req.ColorExtCode ?? "").Trim();
+        var extName = (req.ColorExtName ?? "").Trim(); var extNameVn = (req.ColorExtNameVN ?? "").Trim();
+        var intCode = (req.ColorIntCode ?? "").Trim(); var intName = (req.ColorIntName ?? "").Trim();
+        var intNameVn = (req.ColorIntNameVN ?? "").Trim();
         if (string.IsNullOrEmpty(mc))
             throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ModelCodeNullOrEmpty", "ModelCode không được rỗng.");
         if (string.IsNullOrEmpty(cc))
             throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorCodeNullOrEmpty", "ColorCode không được rỗng.");
+        if (string.IsNullOrEmpty(extType))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorExtTypeNullOrEmpty", "ColorExtType không được rỗng.");
+        if (string.IsNullOrEmpty(extCode))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorExtCodeNullOrEmpty", "ColorExtCode không được rỗng.");
+        if (string.IsNullOrEmpty(extName))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorExtNameNullOrEmpty", "ColorExtName không được rỗng.");
+        if (string.IsNullOrEmpty(extNameVn))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorExtNameVNNullOrEmpty", "ColorExtNameVN không được rỗng.");
+        if (string.IsNullOrEmpty(intCode))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorIntCodeNullOrEmpty", "ColorIntCode không được rỗng.");
+        if (string.IsNullOrEmpty(intName))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorIntNameNullOrEmpty", "ColorIntName không được rỗng.");
+        if (string.IsNullOrEmpty(intNameVn))
+            throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorIntNameVNNullOrEmpty", "ColorIntNameVN không được rỗng.");
         if (req.ColorFee < 0)
             throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Create_ColorFeeLessThanZero", "ColorFee phải >= 0.");
         var fa = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
@@ -1381,15 +1399,15 @@ public class MstCarColorService(AppDbContext db) : IMstCarColorService
         if (await db.MstCarColors.AsNoTracking().AnyAsync(x => x.ModelCode == mc && x.ColorCode == cc))
             throw new CarDomainException("ErridNDMSSales.Mst_CarColor_CheckDB_CarColorExist", $"Màu '{mc}/{cc}' đã tồn tại.", 409);
 
-        var vn = CombineColor(req.ColorExtNameVN, req.ColorIntNameVN);
-        var en = CombineColor(req.ColorExtName, req.ColorIntName);
+        var vn = CombineColor(extNameVn, intNameVn);
+        var en = CombineColor(extName, intName);
         var e = new MstCarColor
         {
             ModelCode = mc, ColorCode = cc, SpecCode = req.SpecCode?.Trim(),
-            ColorExtType = req.ColorExtType?.Trim(), ColorExtCode = req.ColorExtCode?.Trim(),
-            ColorExtName = req.ColorExtName?.Trim(), ColorExtNameVN = req.ColorExtNameVN?.Trim(),
-            ColorIntCode = req.ColorIntCode?.Trim(), ColorIntName = req.ColorIntName?.Trim(),
-            ColorIntNameVN = req.ColorIntNameVN?.Trim(), ColorFee = req.ColorFee,
+            ColorExtType = extType, ColorExtCode = extCode,
+            ColorExtName = extName, ColorExtNameVN = extNameVn,
+            ColorIntCode = intCode, ColorIntName = intName,
+            ColorIntNameVN = intNameVn, ColorFee = req.ColorFee,
             FlagActive = fa, Remark = req.Remark?.Trim(), Color_Int_Ext_VN = vn, Color_Int_Ext_EN = en,
             LogLUDateTime = DateTime.UtcNow, LogLUBy = user
         };
@@ -1407,11 +1425,27 @@ public class MstCarColorService(AppDbContext db) : IMstCarColorService
         if (req.SpecCode is not null) e.SpecCode = req.SpecCode.Trim();
         if (req.ColorExtType is not null) e.ColorExtType = req.ColorExtType.Trim();
         if (req.ColorExtCode is not null) e.ColorExtCode = req.ColorExtCode.Trim();
-        if (req.ColorExtName is not null) e.ColorExtName = req.ColorExtName.Trim();
-        if (req.ColorExtNameVN is not null) e.ColorExtNameVN = req.ColorExtNameVN.Trim();
+        if (req.ColorExtName is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.ColorExtName)) throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Update_ColorExtNameNullOrEmpty", "ColorExtName không được rỗng.");
+            e.ColorExtName = req.ColorExtName.Trim();
+        }
+        if (req.ColorExtNameVN is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.ColorExtNameVN)) throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Update_ColorExtNameVNNullOrEmpty", "ColorExtNameVN không được rỗng.");
+            e.ColorExtNameVN = req.ColorExtNameVN.Trim();
+        }
         if (req.ColorIntCode is not null) e.ColorIntCode = req.ColorIntCode.Trim();
-        if (req.ColorIntName is not null) e.ColorIntName = req.ColorIntName.Trim();
-        if (req.ColorIntNameVN is not null) e.ColorIntNameVN = req.ColorIntNameVN.Trim();
+        if (req.ColorIntName is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.ColorIntName)) throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Update_ColorIntNameNullOrEmpty", "ColorIntName không được rỗng.");
+            e.ColorIntName = req.ColorIntName.Trim();
+        }
+        if (req.ColorIntNameVN is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.ColorIntNameVN)) throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Update_ColorIntNameVNNullOrEmpty", "ColorIntNameVN không được rỗng.");
+            e.ColorIntNameVN = req.ColorIntNameVN.Trim();
+        }
         if (req.ColorFee is not null)
         {
             if (req.ColorFee < 0) throw new CarDomainException("ErridNDMSSales.Mst_CarColor_Update_ColorFeeLessThanZero", "ColorFee phải >= 0.");
@@ -1580,7 +1614,7 @@ public class MstCarDriverTestService(AppDbContext db) : IMstCarDriverTestService
         {
             DrvTestPlateNo = plate, SpecCode = spec, ModelCode = model, ColorCode = color, DealerCode = dealer, DrvTestVIN = vin,
             Remark = req.Remark?.Trim(), DrvTestEngineNo = req.DrvTestEngineNo?.Trim(),
-            Price = req.Price, AmountSupport1 = req.AmountSupport1, DateSupport1 = req.DateSupport1?.Trim(),
+            Price = 0m, AmountSupport1 = req.AmountSupport1, DateSupport1 = req.DateSupport1?.Trim(),
             AmountSupport2 = req.AmountSupport2, DateSupport2 = req.DateSupport2?.Trim(),
             ClaimNoSupport = req.ClaimNoSupport?.Trim(), CarDrvTestGPS = req.CarDrvTestGPS?.Trim(),
             FlagActive = fa,
@@ -1668,6 +1702,12 @@ public class MstCarDriverTestService(AppDbContext db) : IMstCarDriverTestService
         var p = (plateNo ?? "").Trim();
         var e = await db.MstCarDriverTests.FirstOrDefaultAsync(x => x.DrvTestPlateNo == p);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Mst_CarDriverTest_Update_PlateNoNotFound", $"Không tìm thấy biển số '{p}'.", 404);
+        if (price is not null && price < 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_CarDriverTest_Update_InvalidPrice", "Price phải >= 0.");
+        if (amountSupport1 is not null && amountSupport1 < 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_CarDriverTest_Update_InvalidAmountSupport1", "AmountSupport1 phải >= 0.");
+        if (amountSupport2 is not null && amountSupport2 < 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_CarDriverTest_Update_InvalidAmountSupport2", "AmountSupport2 phải >= 0.");
         var np = price ?? e.Price; var na1 = amountSupport1 ?? e.AmountSupport1; var na2 = amountSupport2 ?? e.AmountSupport2;
         var nc = claimNoSupport is not null ? claimNoSupport.Trim() : (e.ClaimNoSupport ?? "");
         if (np == e.Price && na1 == e.AmountSupport1 && na2 == e.AmountSupport2 && nc == (e.ClaimNoSupport ?? ""))
@@ -2520,6 +2560,7 @@ public class MstCarSpecService(AppDbContext db) : IMstCarSpecService
         var fa = (req.FlagActive ?? "").Trim();
 
         if (string.IsNullOrEmpty(sc)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Create_InvalidSpecCode", "SpecCode không được rỗng.");
+        if (string.IsNullOrWhiteSpace(req.RootSpec)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Create_InvalidRootSpec", "RootSpec không được rỗng.");
         if (string.IsNullOrEmpty(mc)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Create_InvalidModelCode", "ModelCode không được rỗng.");
         if (string.IsNullOrEmpty(desc)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Create_InvalidSpecDescription", "SpecDescription không được rỗng.");
         if (string.IsNullOrEmpty(std)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Create_InvalidStdOptCode", "StdOptCode không được rỗng.");
@@ -2578,10 +2619,22 @@ public class MstCarSpecService(AppDbContext db) : IMstCarSpecService
                 throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Update_InvalidSpecDescription", "SpecDescription không được rỗng.");
             e.SpecDescription = req.SpecDescription.Trim();
         }
-        if (req.StdOptCode is not null) e.StdOptCode = req.StdOptCode.Trim();
-        if (req.OCNCode is not null) e.OCNCode = req.OCNCode.Trim();
+        if (req.StdOptCode is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.StdOptCode)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Update_InvalidStdOptCode", "StdOptCode không được rỗng.");
+            e.StdOptCode = req.StdOptCode.Trim();
+        }
+        if (req.OCNCode is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.OCNCode)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Update_InvalidOCNCode", "OCNCode không được rỗng.");
+            e.OCNCode = req.OCNCode.Trim();
+        }
         if (req.OCNDescription is not null) e.OCNDescription = req.OCNDescription.Trim();
-        if (req.GradeCode is not null) e.GradeCode = req.GradeCode.Trim();
+        if (req.GradeCode is not null)
+        {
+            if (string.IsNullOrWhiteSpace(req.GradeCode)) throw new CarDomainException("ErridNDMSSales.Mst_CarSpec_Update_InvalidGradeCode", "GradeCode không được rỗng.");
+            e.GradeCode = req.GradeCode.Trim();
+        }
         e.AssemblyStatus = asm;
         e.FlagInvoiceFactory = fInv;
         if (req.FlagAmbulance is not null) e.FlagAmbulance = req.FlagAmbulance.Trim();

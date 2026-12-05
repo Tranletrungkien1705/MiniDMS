@@ -205,25 +205,39 @@ public class Wave16Tests
         var crdSvc = new MstCardTypeService(db);
         var invSvc = new MstCarInvoiceService(db);
 
-        // CarColor
+        // CarColor (7 Create guards + 4 Update guards)
         await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "", ColorCode = "W" }, "u1"));
-        await colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtNameVN = "Trắng", ColorIntNameVN = "Đen", ColorFee = 5_000_000m }, "u1");
-        await colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "WX1", ColorExtNameVN = "Đỏ" }, "u1");
+        var exExtType = await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "" }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_CarColor_Create_ColorExtTypeNullOrEmpty", exExtType.ErrorCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "Trắng", ColorIntCode = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "Trắng", ColorIntCode = "BLK", ColorIntName = "" }, "u1"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "Trắng", ColorIntCode = "BLK", ColorIntName = "Black", ColorIntNameVN = "" }, "u1"));
+
+        await colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "Trắng", ColorIntCode = "BLK", ColorIntName = "Black", ColorIntNameVN = "Đen", ColorFee = 5_000_000m }, "u1");
+        await colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "WX1", ColorExtType = "SOLID", ColorExtCode = "R", ColorExtName = "Red", ColorExtNameVN = "Đỏ", ColorIntCode = "BLK", ColorIntName = "Black", ColorIntNameVN = "Đen" }, "u1");
         Assert.Single((await colSvc.SearchAsync(new MstCarColorFilter { ColorCode = "W%1" })).Items);
-        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1" }, "u1"))).StatusCode);
+        Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => colSvc.CreateAsync(new MstCarColorCreateReq { ModelCode = "MD1", ColorCode = "W%1", ColorExtType = "SOLID", ColorExtCode = "W", ColorExtName = "White", ColorExtNameVN = "Trắng", ColorIntCode = "BLK", ColorIntName = "Black", ColorIntNameVN = "Đen" }, "u1"))).StatusCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.UpdateAsync("MD1", "W%1", new MstCarColorUpdateReq { ColorExtName = "" }, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.UpdateAsync("MD1", "W%1", new MstCarColorUpdateReq { ColorExtNameVN = "" }, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.UpdateAsync("MD1", "W%1", new MstCarColorUpdateReq { ColorIntName = "" }, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => colSvc.UpdateAsync("MD1", "W%1", new MstCarColorUpdateReq { ColorIntNameVN = "" }, "u2"));
         var colUpd = await colSvc.UpdateAsync("MD1", "W%1", new MstCarColorUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal(5_000_000m, colUpd.ColorFee);
         Assert.Equal("Trắng", colUpd.ColorExtNameVN);
         await colSvc.DeleteAsync("MD1", "W%1");
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => colSvc.DeleteAsync("MD1", "W%1"))).StatusCode);
 
-        // CarDriverTest
+        // CarDriverTest (Price fixed 0 on Create + UpdateByMarketingHQ < 0 guards)
         await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.CreateHQAsync(new MstCarDriverTestCreateReq { DrvTestPlateNo = "" }, "u1"));
-        await drvSvc.CreateHQAsync(new MstCarDriverTestCreateReq
+        var drvCreated = await drvSvc.CreateHQAsync(new MstCarDriverTestCreateReq
         {
             DrvTestPlateNo = "30A%01", SpecCode = "S1", ModelCode = "M1", ColorCode = "C1", DealerCode = "DL1", DrvTestVIN = "VIN1",
             Price = 500_000_000m, AmountSupport1 = 10_000_000m, DateSupport1 = "2026-05-01", DateSupport2 = "2026-06-01"
         }, "u1");
+        Assert.Equal(0m, drvCreated.Price);
         await drvSvc.CreateHQAsync(new MstCarDriverTestCreateReq { DrvTestPlateNo = "30AX01", SpecCode = "S1", ModelCode = "M1", ColorCode = "C1", DealerCode = "DL1", DrvTestVIN = "VIN2" }, "u1");
         Assert.Single((await drvSvc.SearchAsync(new MstCarDriverTestFilter { KeyWord = "30A%01" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.CreateHQAsync(new MstCarDriverTestCreateReq { DrvTestPlateNo = "30A%01", SpecCode = "S1", ModelCode = "M1", ColorCode = "C1", DealerCode = "DL1", DrvTestVIN = "VIN1" }, "u1"))).StatusCode);
@@ -232,6 +246,11 @@ public class Wave16Tests
         Assert.Equal("ErridNDMSSales.MstCarDriverTest_UpdateByAccountantHQ_DateSupportNotChange", exAccSame.ErrorCode);
         var exAccInv = await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.UpdateByAccountantHQAsync("30A%01", "2026-07-01", "2026-06-01", "u2"));
         Assert.Equal("ErridNDMSSales.MstCarDriverTest_UpdateByAccountantHQ_DateSupportInvalid", exAccInv.ErrorCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.UpdateByMarketingHQAsync("30A%01", -1m, null, null, null, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.UpdateByMarketingHQAsync("30A%01", null, -1m, null, null, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => drvSvc.UpdateByMarketingHQAsync("30A%01", null, null, -1m, null, "u2"));
+        var drvMkt = await drvSvc.UpdateByMarketingHQAsync("30A%01", 500_000_000m, null, null, "CV-01", "u2");
+        Assert.Equal(500_000_000m, drvMkt.Price);
         var drvUpd = await drvSvc.UpdateHQAsync("30A%01", new MstCarDriverTestUpdateReq { Remark = "Updated" }, "u2");
         Assert.Equal(500_000_000m, drvUpd.Price);
         await drvSvc.DeleteAsync("30A%01");
@@ -312,31 +331,39 @@ public class Wave16Tests
         await prcSvc.DeleteByIdAsync(p1.Id);
         Assert.Equal(404, (await Assert.ThrowsAsync<CarDomainException>(() => prcSvc.DeleteByIdAsync(p1.Id))).StatusCode);
 
-        // CarSpec (CBU OriginNo & CKD FlagInvoiceFactory guards)
+        // CarSpec (RootSpec + CBU OriginNo + CKD FlagInvoiceFactory + Update empty guards)
+        var exRoot = await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.CreateAsync(new MstCarSpecCreateReq
+        {
+            SpecCode = "SP-ROOT", RootSpec = "", ModelCode = "M1", SpecDescription = "Palisade", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD"
+        }, "u1"));
+        Assert.Equal("ErridNDMSSales.Mst_CarSpec_Create_InvalidRootSpec", exRoot.ErrorCode);
         var exCbu = await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.CreateAsync(new MstCarSpecCreateReq
         {
-            SpecCode = "SP-CBU", ModelCode = "M1", SpecDescription = "Palisade", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CBU", OriginNo = ""
+            SpecCode = "SP-CBU", RootSpec = "SP-CBU", ModelCode = "M1", SpecDescription = "Palisade", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CBU", OriginNo = ""
         }, "u1"));
         Assert.Equal("ErridNDMSSales.Mst_CarSpec_Create_OriginNoIsNullOrEmptyWhileAssemblyStatusCBU", exCbu.ErrorCode);
         var exCkd = await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.CreateAsync(new MstCarSpecCreateReq
         {
-            SpecCode = "SP-CKD", ModelCode = "M1", SpecDescription = "Accent", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD", FlagInvoiceFactory = "0"
+            SpecCode = "SP-CKD", RootSpec = "SP-CKD", ModelCode = "M1", SpecDescription = "Accent", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD", FlagInvoiceFactory = "0"
         }, "u1"));
         Assert.Equal("ErridNDMSSales.Mst_CarSpec_Create_InvalidFlagInvoiceFactoryWhileAssemblyStatusCKD", exCkd.ErrorCode);
 
         await spcSvc.CreateAsync(new MstCarSpecCreateReq
         {
-            SpecCode = "SP%1", ModelCode = "M1", SpecDescription = "Accent AT", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD", UnitPrice = 500_000_000m
+            SpecCode = "SP%1", RootSpec = "SP%1", ModelCode = "M1", SpecDescription = "Accent AT", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD", UnitPrice = 500_000_000m
         }, "u1");
         await spcSvc.CreateAsync(new MstCarSpecCreateReq
         {
-            SpecCode = "SPX1", ModelCode = "M1", SpecDescription = "Accent MT", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD"
+            SpecCode = "SPX1", RootSpec = "SPX1", ModelCode = "M1", SpecDescription = "Accent MT", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD"
         }, "u1");
         Assert.Single((await spcSvc.SearchAsync(new MstCarSpecFilter { SpecCode = "SP%1" })).Items);
         Assert.Equal(409, (await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.CreateAsync(new MstCarSpecCreateReq
         {
-            SpecCode = "SP%1", ModelCode = "M1", SpecDescription = "Dup", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD"
+            SpecCode = "SP%1", RootSpec = "SP%1", ModelCode = "M1", SpecDescription = "Dup", StdOptCode = "S", OCNCode = "O", GradeCode = "G", AssemblyStatus = "CKD"
         }, "u1"))).StatusCode);
+        await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.UpdateAsync("SP%1", new MstCarSpecUpdateReq { StdOptCode = "" }, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.UpdateAsync("SP%1", new MstCarSpecUpdateReq { GradeCode = "" }, "u2"));
+        await Assert.ThrowsAsync<CarDomainException>(() => spcSvc.UpdateAsync("SP%1", new MstCarSpecUpdateReq { OCNCode = "" }, "u2"));
         var spUpd = await spcSvc.UpdateAsync("SP%1", new MstCarSpecUpdateReq { FlagActive = "0" }, "u2");
         Assert.Equal("Accent AT", spUpd.SpecDescription);
         Assert.Equal(500_000_000m, spUpd.UnitPrice);

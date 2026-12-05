@@ -647,6 +647,26 @@ public class MstCarDriverTestController(IMstCarDriverTestService service) : Cont
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateByAccountantHQ(int id, string? dateSupport1, string? dateSupport2)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        try { await service.UpdateByAccountantHQAsync(e.DrvTestPlateNo, dateSupport1, dateSupport2, CurrentUser); TempData["Success"] = "Kế toán HQ đã cập nhật ngày hỗ trợ."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateByMarketingHQ(int id, decimal? price, decimal? amountSupport1, decimal? amountSupport2, string? claimNoSupport)
+    {
+        var e = await service.GetByIdAsync(id);
+        if (e == null) return NotFound();
+        try { await service.UpdateByMarketingHQAsync(e.DrvTestPlateNo, price, amountSupport1, amountSupport2, claimNoSupport, CurrentUser); TempData["Success"] = "Marketing HQ đã cập nhật thông tin hỗ trợ."; }
+        catch (CarDomainException ex) { TempData["Error"] = $"[{ex.ErrorCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string plateNo)
     {
         try { await service.DeleteAsync(plateNo); TempData["Success"] = "Đã xóa xe lái thử."; }

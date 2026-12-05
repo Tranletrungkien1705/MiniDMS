@@ -237,6 +237,37 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<MstCtmRangeAge> MstCtmRangeAges => Set<MstCtmRangeAge>();
     public DbSet<MstCtrCancelTypeDtl> MstCtrCancelTypeDtls => Set<MstCtrCancelTypeDtl>();
 
+    // Wave 17 Turbo-A: 27 controller danh mục Mst* tiếp theo (29 thực thể EF mới)
+    public DbSet<MstCustomerBase> MstCustomerBases => Set<MstCustomerBase>();
+    public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
+    public DbSet<MstDealer> MstDealers => Set<MstDealer>();
+    public DbSet<MstDealerInventoryThreshold> MstDealerInventoryThresholds => Set<MstDealerInventoryThreshold>();
+    public DbSet<MstDealerSale> MstDealerSales => Set<MstDealerSale>();
+    public DbSet<MstDealerSalesGroupType> MstDealerSalesGroupTypes => Set<MstDealerSalesGroupType>();
+    public DbSet<MstDealerSalesType> MstDealerSalesTypes => Set<MstDealerSalesType>();
+    public DbSet<MstDealerType> MstDealerTypes => Set<MstDealerType>();
+    public DbSet<MstDealerZone> MstDealerZones => Set<MstDealerZone>();
+    public DbSet<MstDelayTransports> MstDelayTransportss => Set<MstDelayTransports>();
+    public DbSet<MstDepartment> MstDepartments => Set<MstDepartment>();
+    public DbSet<MstDevicePriceSpec> MstDevicePriceSpecs => Set<MstDevicePriceSpec>();
+    public DbSet<MstDeviceType> MstDeviceTypes => Set<MstDeviceType>();
+    public DbSet<MstDeviceTypeSpec> MstDeviceTypeSpecs => Set<MstDeviceTypeSpec>();
+    public DbSet<MstDiscount> MstDiscounts => Set<MstDiscount>();
+    public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
+    public DbSet<MstDOATCondition> MstDOATConditions => Set<MstDOATCondition>();
+    public DbSet<MstDOATConditionDtl> MstDOATConditionDtls => Set<MstDOATConditionDtl>();
+    public DbSet<MstEmailStaffWarning> MstEmailStaffWarnings => Set<MstEmailStaffWarning>();
+    public DbSet<MstFormBusinessSupport> MstFormBusinessSupports => Set<MstFormBusinessSupport>();
+    public DbSet<MstInsuranceCompany> MstInsuranceCompanys => Set<MstInsuranceCompany>();
+    public DbSet<MstInsuranceFee> MstInsuranceFees => Set<MstInsuranceFee>();
+    public DbSet<MstInsuranceType> MstInsuranceTypes => Set<MstInsuranceType>();
+    public DbSet<MstInventoryCost> MstInventoryCosts => Set<MstInventoryCost>();
+    public DbSet<MstInventoryCostModel> MstInventoryCostModels => Set<MstInventoryCostModel>();
+    public DbSet<MstInvoiceID> MstInvoiceIDs => Set<MstInvoiceID>();
+    public DbSet<MstInvoiceSetup> MstInvoiceSetups => Set<MstInvoiceSetup>();
+    public DbSet<MstMaintainTask> MstMaintainTasks => Set<MstMaintainTask>();
+    public DbSet<MstMaintainTaskItem> MstMaintainTaskItems => Set<MstMaintainTaskItem>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minidms");
@@ -2023,6 +2054,199 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<MstCtrCancelTypeDtl>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.CtrCTDNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        // Wave 17 Turbo-A: 27 controller Mst* (29 thực thể)
+        b.Entity<MstCustomerBase>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CustomerBaseCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstCustomerType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CustomerType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealer>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerInventoryThreshold>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.ModelCode }).IsUnique();
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerSale>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.DealerSaleCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerSalesGroupType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SalesGroupType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerSalesType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SalesType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDealerZone>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DealerCode, x.ZoneCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDelayTransports>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.StorageCode, x.DealerCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDepartment>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DepartmentCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDevicePriceSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeviceTypeCode, x.SpecCode, x.DeviceCode, x.EffectiveDate }).IsUnique();
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.VAT).HasPrecision(18, 2);
+            e.Property(x => x.PriceVAT).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDeviceType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeviceTypeCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDeviceTypeSpec>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DeviceTypeCode, x.SpecCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDiscount>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EffectiveDate }).IsUnique();
+            e.Property(x => x.DiscountPercent).HasPrecision(18, 4);
+            e.Property(x => x.PenaltyPercent).HasPrecision(18, 4);
+            e.Property(x => x.FnExpPercent).HasPrecision(18, 4);
+            e.Property(x => x.PmtDsTCGPercent).HasPrecision(18, 4);
+            e.Property(x => x.PenaltyPercentTCKT).HasPrecision(18, 4);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDistrict>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DistrictCode, x.ProvinceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDOATCondition>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DOATConditionCode }).IsUnique();
+            e.Property(x => x.ValFrom).HasPrecision(18, 2);
+            e.Property(x => x.ValTo).HasPrecision(18, 2);
+            e.Property(x => x.DutyCompleteValFrom).HasPrecision(18, 2);
+            e.Property(x => x.DutyCompleteValTo).HasPrecision(18, 2);
+            e.HasMany(x => x.Details).WithOne(d => d.Header).HasForeignKey(d => d.MstDOATConditionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstDOATConditionDtl>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DOATConditionCode, x.ModelCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstEmailStaffWarning>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EmailSWCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstFormBusinessSupport>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.FormBusinessSupportCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInsuranceCompany>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.InsCompanyCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInsuranceFee>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.InsuranceContractNo }).IsUnique();
+            e.Property(x => x.InsurancePercent).HasPrecision(18, 4);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInsuranceType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.InsCompanyCode, x.InsTypeCode, x.EffectiveDate }).IsUnique();
+            e.Property(x => x.Rate).HasPrecision(18, 4);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInventoryCost>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CostTypeCode, x.StorageCode }).IsUnique();
+            e.HasMany(x => x.Models).WithOne(m => m.Header).HasForeignKey(m => m.MstInventoryCostId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInventoryCostModel>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CostTypeCode, x.StorageCode, x.ModelCode }).IsUnique();
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInvoiceID>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.InvoiceIDCode, x.InvoiceIDType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstInvoiceSetup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ModelCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstMaintainTask>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.MtnTkCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+
+        b.Entity<MstMaintainTaskItem>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.MtnTkCode, x.MtnTkItemCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }
