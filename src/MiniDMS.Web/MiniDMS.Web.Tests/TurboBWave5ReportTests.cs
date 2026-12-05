@@ -250,7 +250,7 @@ public class TurboBWave5ReportTests
                 UnitPriceInit = 500_000_000m,
                 UnitPriceActual = 500_000_000m,
                 PaymentStatus = CarCarConst.Stage.Finished,
-                DeliveryStatus = CarCarConst.Stage.Null,
+                DeliveryStatus = CarCarConst.Stage.Pending,
                 DutyCompletePercent = 100m,
                 DepositDutyEndDate = today.AddDays(-10),
                 ApprovedDate = today.AddDays(-14),
@@ -452,6 +452,7 @@ public class TurboBWave5ReportTests
                     PlateNo = "30K-55555",
                     Price = 535_000_000m,
                     UnitPrice = 500_000_000m,
+                    DealNoPrevious = "DEAL-INIT-W5-01",
                     DeliveryDate = today,
                     DeliveryStatus = DlsDealConst.DeliveryStatus.Approved,
                     FlagCurrent = CarVinConst.Flag.Active
@@ -490,6 +491,7 @@ public class TurboBWave5ReportTests
             TransporterCode = "VT01",
             DlvStartDate = today.AddDays(-4),
             FDlvMnStatus = StoDlvMinutesConst.Status.Approved,
+            TDlvMnStatus = StoDlvMinutesConst.Status.Pending,
             FStorageCode = "KHO-NB",
             TStorageCode = "KHO-BN"
         });
@@ -534,7 +536,7 @@ public class TurboBWave5ReportTests
         {
             DRListCode = "DNGT-W5-01",
             VIN = "KMHW5000000000002",
-            DRListStatus = CarDocReqListConst.Status.Approved2,
+            DRListStatus = "A",
             CreatedDate = today.AddDays(-7),
             ApprovedDate1 = today.AddDays(-6),
             ApprovedDate2 = today.AddDays(-5),
@@ -546,7 +548,7 @@ public class TurboBWave5ReportTests
                     CarId = "CAR-W5-DLRSTK",
                     VIN = "KMHW5000000000002",
                     DealerCode = "VN009",
-                    DRDtlStatus = CarDocReqListConst.Status.Approved2,
+                    DRDtlStatus = "A",
                     BankGuaranteeNo = "VCB-BL-W5-01",
                     DutyCompleted_Percent = 100m,
                     MortageEndDate = today.AddDays(10)
@@ -581,9 +583,13 @@ public class TurboBWave5ReportTests
         }));
         Assert.Contains("CAR-W5-SOLD", csv);
 
-        var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptSellCustomerDealerForSaleMstSearchFilter()));
+        var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptSellCustomerDealerForSaleMstSearchFilter
+        {
+            DateFrom = DateTime.Today,
+            DateTo = DateTime.Today.AddDays(-1)
+        }));
         Assert.Equal(400, ex.StatusCode);
-        Assert.Equal(TurboBWave5Errors.RptSellCustomerDealer_ForSale_Mst_InvalidTDateFrom, ex.ErrorCode);
+        Assert.Equal(TurboBWave5Errors.RptStatistic_DealerStock_21_InvalidInput, ex.ErrorCode);
     }
 
     [Fact]
@@ -594,11 +600,12 @@ public class TurboBWave5ReportTests
         var svc = new RptShareHTCStock03Service(db);
 
         var res = await svc.SearchAsync(new RptShareHTCStock03SearchFilter { DealerCodeInput = "VN068" });
-        Assert.Equal(2, res.TotalCount);
-        Assert.Contains(res.Items, x => x.CARID == "CAR-W5-DMS40" && x.DUTYCOMPLETEDPERCENT == 100m);
+        Assert.Equal(1, res.TotalCount);
+        Assert.Equal("CAR-W5-DMS40", res.Items[0].CARID);
+        Assert.Equal(100m, res.Items[0].DUTYCOMPLETEDPERCENT);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptShareHTCStock03SearchFilter()));
-        Assert.Contains("CAR-W5-BACKORD", csv);
+        Assert.Contains("CAR-W5-DMS40", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptShareHTCStock03SearchFilter
         { DeliveryRangeType = "BAD_RANGE" }));
@@ -670,8 +677,8 @@ public class TurboBWave5ReportTests
             DealerCode = "VN009"
         });
         Assert.Equal(2, res.TotalCount);
-        Assert.Contains(res.Items, x => x.MyStatus == "SELLCUSTOMER");
-        Assert.Contains(res.Items, x => x.MyStatus == "DEALERSTOCK");
+        Assert.Contains(res.Items, x => x.MyStatus == "SELLCUSTOMER" && x.TT_CARID == 1);
+        Assert.Contains(res.Items, x => x.MyStatus == "INSTOCK" && x.TT_CARID == 1);
 
         var dtl = await svc.SearchDetailAsync(new RptStatisticDealerStock21SearchFilter
         {
@@ -681,13 +688,13 @@ public class TurboBWave5ReportTests
         });
         Assert.Contains(dtl.Items, x => x.PLATENO == "30K-55555");
 
-        var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptStatisticDealerStock21SearchFilter
+        var csv = Encoding.UTF8.GetString(await svc.ExportDetailCsvAsync(new RptStatisticDealerStock21SearchFilter
         { Date_From = DateTime.Today.AddDays(-30), Date_To = DateTime.Today }));
         Assert.Contains("CAR-W5-DLRSTK", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptStatisticDealerStock21SearchFilter()));
         Assert.Equal(400, ex.StatusCode);
-        Assert.Equal(TurboBWave5Errors.RptStatistic_DealerStock_21_InvalidInput, ex.ErrorCode);
+        Assert.Equal(TurboBWave5Errors.RptStatistic_DealerStock_21_MstX_InvalidInput, ex.ErrorCode);
     }
 
     [Fact]
@@ -703,7 +710,7 @@ public class TurboBWave5ReportTests
             DateTo = DateTime.Today,
             ZoneCode = "MB"
         });
-        Assert.Equal(4, res.TotalCount);
+        Assert.Equal(2, res.TotalCount);
         Assert.Contains(res.Items, x => x.CARID == "CAR-W5-SOLD" && x.PRICENEW == 535_000_000m);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptStatisticDealerStockForSaleMstSearchFilter
@@ -712,7 +719,7 @@ public class TurboBWave5ReportTests
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptStatisticDealerStockForSaleMstSearchFilter()));
         Assert.Equal(400, ex.StatusCode);
-        Assert.Equal(TurboBWave5Errors.RptStatistic_DealerStock_ForSale_Mst_InvalidTDateFrom, ex.ErrorCode);
+        Assert.Equal(TurboBWave5Errors.RptStatistic_DealerStock_ForSale_Mst_InvalidInput, ex.ErrorCode);
     }
 
     [Fact]
@@ -770,8 +777,8 @@ public class TurboBWave5ReportTests
             DateFrom = DateTime.Today.AddDays(-7),
             DateTo = DateTime.Today
         });
-        Assert.Equal(1, res.TotalCount);
-        Assert.Equal("CAR-W5-SOLD", res.Items[0].CARID);
+        Assert.Equal(6, res.TotalCount); // RIGHT JOIN 6 GrpDealers
+        Assert.Contains(res.Items, x => x.CARID == "CAR-W5-SOLD" && x.MDDEALERCODE == "VN009");
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptStatisticGrpDealer02SearchFilter()));
         Assert.Contains("DEAL-W5-01", csv);
@@ -788,6 +795,9 @@ public class TurboBWave5ReportTests
         var (conn, db, _) = NewEnv(); await using var _ = conn; await using var __ = db;
         SeedRichData(db);
         var svc = new RptStatisticGrpDealer03Service(db);
+
+        var resAll = await svc.SearchAsync(new RptStatisticGrpDealer03SearchFilter());
+        Assert.Equal(6, resAll.TotalCount); // RIGHT JOIN 6 GrpDealers
 
         var res = await svc.SearchAsync(new RptStatisticGrpDealer03SearchFilter { DealerCode = "VN009" });
         Assert.Equal(1, res.TotalCount);
@@ -809,12 +819,12 @@ public class TurboBWave5ReportTests
         SeedRichData(db);
         var svc = new RptStatisticGrpDealerInStock02Service(db);
 
-        var res = await svc.SearchAsync(new RptStatisticGrpDealerInStock02SearchFilter { StatusChung = "DEALERSTOCK" });
+        var res = await svc.SearchAsync(new RptStatisticGrpDealerInStock02SearchFilter { StatusChung = "INSTOCK" });
         Assert.Equal(1, res.TotalCount);
         Assert.Equal("CAR-W5-DLRSTK", res.Items[0].CarId);
 
         var csv = Encoding.UTF8.GetString(await svc.ExportCsvAsync(new RptStatisticGrpDealerInStock02SearchFilter()));
-        Assert.Contains("HTCSTOCK", csv);
+        Assert.Contains("BOChuaXuatKho", csv);
 
         var ex = await Assert.ThrowsAsync<CarDomainException>(() => svc.SearchAsync(new RptStatisticGrpDealerInStock02SearchFilter
         { StatusChung = "BAD_STATUS" }));

@@ -1,0 +1,61 @@
+@using MiniDMS.Services
+@model PagedResult<RptStatistic_HTCStockOut02Dto>
+@{
+    ViewData["Title"] = "Xuất kho HTC theo ngày (02)";
+    var f = ViewBag.Filter as RptStatisticHTCStockOut02SearchFilter ?? new RptStatisticHTCStockOut02SearchFilter();
+    var routeData = new Dictionary<string, string?>
+    {
+        ["ReportType"] = f.ReportType,
+        ["MonthReport"] = f.MonthReport,
+        ["LstDealerCode"] = f.LstDealerCode,
+        ["LstModelCode"] = f.LstModelCode,
+        ["FlagDataWH"] = f.FlagDataWH
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-bar-chart-line me-2"></i>Xuất kho HTC theo ngày (02) <small class="text-muted fw-normal ms-2" style="font-size:12px">port 1:1 RptStatisticHTCStockOut02Controller.cs — Car_DeliveryOrderDtl, Car_Car</small></h1>
+        <small class="text-muted">Tổng @Model.TotalCount dòng · Trang @(Model.PageIndex + 1)/@Math.Max(1, Model.PageCount)</small>
+    </div>
+    <a asp-action="ExportCsv" asp-all-route-data="routeData" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+</div>
+@if (ViewBag.Error != null) { <div class="alert alert-danger py-2 small">@ViewBag.Error</div> }
+<form method="get" class="card shadow-sm mb-3">
+    <div class="card-body row g-2">
+        <div class="col-md-2"><label class="form-label small mb-1">Nhóm theo</label><select name="ReportType" class="form-select form-select-sm"><option value="Dealer" selected="@(!string.Equals(f.ReportType, "Model", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Theo Đại lý (Dealer)</option><option value="Model" selected="@(string.Equals(f.ReportType, "Model", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Theo Model (Model)</option></select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng (yyyy-MM)</label><input name="MonthReport" value="@f.MonthReport" placeholder="yyyy-MM" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">DS Đại lý (phẩy)</label><input name="LstDealerCode" value="@f.LstDealerCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">DS Model (phẩy)</label><input name="LstModelCode" value="@f.LstModelCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">WH</label><select name="FlagDataWH" class="form-select form-select-sm"><option value="">--</option><option value="0" selected="@(f.FlagDataWH == "0" ? "selected" : null)">0</option><option value="1" selected="@(f.FlagDataWH == "1" ? "selected" : null)">1</option></select></div>
+        <div class="col-md-2 d-flex align-items-end gap-1"><button type="submit" class="btn btn-primary btn-sm flex-fill">Tìm</button><a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Hạng</th><th>Mã ĐL / Model</th><th>Tên ĐL</th><th class="text-end">Tổng</th><th class="text-end">N1..N5</th><th class="text-end">N6..N10</th><th class="text-end">N11..N15</th><th class="text-end">N16..N20</th><th class="text-end">N21..N25</th><th class="text-end">N26..N31</th></tr></thead>
+            <tbody>
+                @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có dữ liệu xuất kho HTC (02).</td></tr> }
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="small text-muted fw-semibold">@item.LEVEL</td>
+                        <td class="font-monospace small fw-semibold">@(item.DealerCode ?? item.CCModelCode)</td>
+                        <td class="small">@item.DealerName</td>
+                        <td class="small text-end fw-bold">@item.TOTAL</td>
+                        <td class="small text-end">@(item.Day01 + item.Day02 + item.Day03 + item.Day04 + item.Day05)</td>
+                        <td class="small text-end">@(item.Day06 + item.Day07 + item.Day08 + item.Day09 + item.Day10)</td>
+                        <td class="small text-end">@(item.Day11 + item.Day12 + item.Day13 + item.Day14 + item.Day15)</td>
+                        <td class="small text-end">@(item.Day16 + item.Day17 + item.Day18 + item.Day19 + item.Day20)</td>
+                        <td class="small text-end">@(item.Day21 + item.Day22 + item.Day23 + item.Day24 + item.Day25)</td>
+                        <td class="small text-end">@(item.Day26 + item.Day27 + item.Day28 + item.Day29 + item.Day30 + item.Day31)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center small"><span>Trang @(Model.PageIndex + 1)/@Model.PageCount</span><div class="btn-group btn-group-sm">@for (int p = 0; p < Model.PageCount; p++) { <a asp-action="Index" asp-all-route-data="routeData" asp-route-PageIndex="@p" class="btn @(p == Model.PageIndex ? "btn-primary" : "btn-outline-secondary")">@(p + 1)</a> }</div></div>
+    }
+</div>
