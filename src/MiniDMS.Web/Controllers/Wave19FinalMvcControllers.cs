@@ -949,10 +949,10 @@ public class SysGroupController(ISysGroupService service) : Controller
     public async Task<IActionResult> Edit(int id, SysGroupUpdateReq model, string? objectCodes = null, string? userCodes = null)
     {
         var e = await service.GetByIdAsync(id); if (e == null) return NotFound();
-        if (objectCodes is not null)
-            model.Accesses = ParseCodeList(objectCodes).Select(c => new SysGroupAccessInput { ObjectCode = c }).ToList();
-        if (userCodes is not null)
-            model.UsersInGroup = ParseCodeList(userCodes).Select(c => new SysGroupUserInput { UserCode = c }).ToList();
+        if (objectCodes is not null || (Request?.HasFormContentType == true && Request.Form.ContainsKey("ObjectCodes")))
+            model.Accesses = ParseCodeList(objectCodes ?? "").Select(c => new SysGroupAccessInput { ObjectCode = c }).ToList();
+        if (userCodes is not null || (Request?.HasFormContentType == true && Request.Form.ContainsKey("UserCodes")))
+            model.UsersInGroup = ParseCodeList(userCodes ?? "").Select(c => new SysGroupUserInput { UserCode = c }).ToList();
         try { await service.UpdateAsync(e.GroupCode, model, CurrentUser); TempData["Success"] = "Đã cập nhật."; return RedirectToAction(nameof(Details), new { id }); }
         catch (CarDomainException ex) { ModelState.AddModelError("", $"[{ex.ErrorCode}] {ex.Message}"); ViewBag.Item = e; ViewBag.ObjectCodes = objectCodes; ViewBag.UserCodes = userCodes; return View(model); }
     }
