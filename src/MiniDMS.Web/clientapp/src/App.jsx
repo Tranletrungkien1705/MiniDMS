@@ -1,10 +1,12 @@
 /**
- * App.jsx — Vỏ ứng dụng trung tâm Hyundai Thành Công · DMS Pro.
- * Cung cấp Sidebar phân cấp với SVG Icon, Topbar breadcrumb động, Command Palette (Ctrl+K)
- * tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo, và định tuyến SPA.
+ * App.jsx — Vỏ ứng dụng 2 cấp eCore+ cho Hyundai Thành Công · DMS Pro.
+ * - Solid Navy Top Navbar (.ecore-topbar, 56px) với 6 phân khu nghiệp vụ chính
+ * - Clean Light White Collapsible Left Sub-Sidebar (.ecore-sidebar, 236px) chỉ hiển thị
+ *   các mục con của phân khu đang chọn (kèm ô tìm nhanh cho Danh mục Mst_* / Báo cáo Rpt*)
+ * - Command Palette (Ctrl+K) tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo, định tuyến SPA đầy đủ
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -21,43 +23,188 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import PivotLxxExpectPage from './pages/PivotLxxExpectPage'
 import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
 
-const CORE_GROUPS = [
-  {
-    key: 'core',
-    title: 'Nghiệp vụ Cốt lõi',
-    items: [
-      { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
-      { to: '/sales-orders', label: 'Đơn đặt hàng đại lý (SOR)', icon: 'order' },
-      { to: '/dealer-contracts', label: 'Hợp đồng đại lý (DC)', icon: 'contract' },
-      { to: '/vehicles', label: 'Kho xe & Ghép VIN (Car/VIN)', icon: 'car' },
-      { to: '/delivery-orders', label: 'Lệnh xuất xe (DO)', icon: 'truck' },
-      { to: '/deals', label: 'Giao dịch bán lẻ (Deal)', icon: 'deal' },
-      { to: '/finance', label: 'Thanh toán · Bảo lãnh · VAT', icon: 'finance' },
-      { to: '/system-master', label: 'ĐKTT · Phí VC · Phân quyền', icon: 'settings' },
-      { to: '/pivot-du-kien-co-lxx', label: 'Pivot Dự kiến có LXX', icon: 'pivot' },
-      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán (TTC)', icon: 'alert' },
-      { to: '/reports', label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
-    ]
-  }
+const TOP_TABS = [
+  { key: 'overview', label: 'Tổng quan', icon: 'dashboard', defaultTo: '/' },
+  { key: 'sales', label: 'Bán hàng & Hợp đồng', icon: 'order', defaultTo: '/sales-orders' },
+  { key: 'inventory', label: 'Kho xe & Giao nhận', icon: 'car', defaultTo: '/vehicles' },
+  { key: 'finance', label: 'Tài chính & Thanh toán', icon: 'finance', defaultTo: '/finance' },
+  { key: 'system', label: 'Danh mục & Hệ thống', icon: 'settings', defaultTo: '/system-master' },
+  { key: 'reports', label: 'Báo cáo (89)', icon: 'chart', defaultTo: '/reports' },
 ]
 
-const GROUP_ICON_MAP = {
-  'Kho xe, XNK & Kế hoạch': 'warehouse',
-  'Danh mục hệ thống (Mst/MMS)': 'layers',
-  'Tài chính, Bảo lãnh & Thu chi': 'finance',
-  'Bán lẻ, Đại lý & Giao nhận': 'car',
+const CORE_BY_TAB = {
+  overview: [
+    { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
+    { to: '/pivot-du-kien-co-lxx', label: 'Pivot Dự kiến có LXX', icon: 'pivot' },
+    { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán (TTC)', icon: 'alert' },
+  ],
+  sales: [
+    { to: '/sales-orders', label: 'Đơn đặt hàng đại lý (SOR)', icon: 'order' },
+    { to: '/dealer-contracts', label: 'Hợp đồng đại lý (DC)', icon: 'contract' },
+    { to: '/deals', label: 'Giao dịch bán lẻ (Deal)', icon: 'deal' },
+  ],
+  inventory: [
+    { to: '/vehicles', label: 'Kho xe & Ghép VIN (Car/VIN)', icon: 'car' },
+    { to: '/delivery-orders', label: 'Lệnh xuất xe (DO)', icon: 'truck' },
+  ],
+  finance: [
+    { to: '/finance', label: 'Thanh toán · Bảo lãnh · VAT', icon: 'finance' },
+  ],
+  system: [
+    { to: '/system-master', label: 'ĐKTT · Phí VC · Phân quyền', icon: 'settings' },
+  ],
+  reports: [
+    { to: '/reports', label: 'Trung tâm 89/89 Báo cáo', icon: 'chart', end: true, count: REPORTS_CATALOG.length },
+  ],
+}
+
+// Ánh xạ tường minh các moduleId từ CATALOG_REGISTRY về đúng 1 trong 6 Top Tab
+const MODULE_TAB_OVERRIDES = {
+  // Tổng quan & Pivot
+  'pivot-khsx': 'overview',
+  'pivot-mnf-summary': 'overview',
+  'pivot-pdi': 'overview',
+  'report-pivot-retail-contracts': 'overview',
+  'report-pivot-revenue-by-spec': 'overview',
+  'mng-report-data-months': 'overview',
+
+  // Bán hàng & Hợp đồng
+  'business-plans': 'sales',
+  'contracts-oversea': 'sales',
+  'dlr-contracts': 'sales',
+  'dlr-ctr-cancel-bank-mds': 'sales',
+  'ord-performance-invoices': 'sales',
+  'ord-order-plan-htmvs': 'sales',
+  'dlr-contract-dtl-his': 'sales',
+  'rec-creta-fl-award-minutes': 'sales',
+  'rec-dl-confirm-tvbh-award-minutes': 'sales',
+  'rec-htv-confirm-tvbh-award-minutes': 'sales',
+  'rec-sale-award-minutes': 'sales',
+
+  // Kho xe & Giao nhận
+  'pdi-vins': 'inventory',
+  'sto-rearrange-cbs': 'inventory',
+  'sto-transp-req-dts': 'inventory',
+  'sto-transp-req-nbs': 'inventory',
+  'sto-transp-req-ths': 'inventory',
+  'sto-storage-transactions': 'inventory',
+  'st-min-inv-balances': 'inventory',
+  'auto-mapvin-storage-rates': 'inventory',
+  'auto-mapvin-distribution-sum-rates': 'inventory',
+  'wo-schedules': 'inventory',
+  'mms-qc-doc-reqs': 'inventory',
+  'dlr-storage-locals': 'inventory',
+
+  // Tài chính & Thanh toán
+  'lcs': 'finance',
+  'bank-bill-minutes': 'finance',
+  'calc-fn-exp-pm-dc': 'finance',
+  'pmt-grt-claims': 'finance',
+  'pmt-grt-claim-exts': 'finance',
+  'req-payment-discounts': 'finance',
+  'pmt-transport-ins': 'finance',
+  'rd-req-invoices': 'finance',
+  'rd-req-redeems': 'finance',
+  'vat-tcg-invoices': 'finance',
+  'rq-banking-transactions': 'finance',
+  'pmt-payment-avms': 'finance',
+  'pmt-payment-avmss': 'finance',
+  'pmt-payment-avns': 'finance',
+  'pmt-payment-avnss': 'finance',
+  'pmt-payment-bds': 'finance',
+  'pmt-payment-elbs': 'finance',
+  'pmt-payment-elbss': 'finance',
+  'pmt-payment-gps': 'finance',
+  'pmt-payment-premiums': 'finance',
+  'pmt-payment-premium-s': 'finance',
+  'pmt-payment-storages': 'finance',
+  'invoice-temp-invoices': 'finance',
+  'e-sign': 'finance',
+
+  // Danh mục & Hệ thống
+  'map-sg-sos': 'system',
+  'map-sg-sus': 'system',
+  'dlr-cas': 'system',
+}
+
+const GROUP_DEFAULT_TAB = {
+  'Kho xe, XNK & Kế hoạch': 'inventory',
+  'Hồ sơ xe, Giá & Vận chuyển': 'inventory',
+  'PDI, Bảo lãnh & Thu hồi xe': 'inventory',
+  'Đại lý, Bảo hiểm & CKS': 'sales',
+  'Hợp đồng, Hóa đơn TCG & Giải chấp': 'sales',
+  'Kế hoạch SX, Quota & Chính sách': 'sales',
+  'Vận hành Đại lý & MapVIN': 'sales',
+  'Thanh toán phụ kiện & Hoa hồng': 'finance',
+  'Ký số, Pivot & Danh mục lõi': 'finance',
+  'Danh mục hệ thống (Mst/MMS)': 'system',
+}
+
+const TAB_ICON_MAP = {
+  overview: 'pivot',
+  sales: 'contract',
+  inventory: 'warehouse',
+  finance: 'finance',
+  system: 'layers',
+  reports: 'chart',
+}
+
+// Thứ tự ưu tiên ghim các danh mục trọng tâm lên đầu tab Danh mục & Hệ thống
+const SYSTEM_PINNED_IDS = [
+  'map-sg-sos',
+  'map-sg-sus',
+  'mst-dealers',
+  'mst-car-models',
+  'mst-car-specs',
+  'mst-car-colors',
+  'mst-banks',
+  'mst-bank-accounts',
+  'mst-bank-dealers',
+  'mst-areas',
+  'mst-provinces',
+  'dlr-cas',
+]
+
+function resolveModuleTab(mod) {
+  if (!mod) return 'system'
+  if (MODULE_TAB_OVERRIDES[mod.id]) return MODULE_TAB_OVERRIDES[mod.id]
+  return GROUP_DEFAULT_TAB[mod.group] || 'system'
+}
+
+function resolveTabFromPath(pathname) {
+  for (const tab of TOP_TABS) {
+    const core = CORE_BY_TAB[tab.key] || []
+    if (core.some(it => it.to === pathname)) return tab.key
+  }
+  if (pathname.startsWith('/catalog/')) {
+    const id = pathname.replace('/catalog/', '')
+    const mod = CATALOG_REGISTRY.find(m => m.id === id)
+    return resolveModuleTab(mod)
+  }
+  if (pathname.startsWith('/reports')) return 'reports'
+  return 'overview'
 }
 
 /**
- * Khung điều hướng chính (Sidebar + Topbar + CommandPalette Ctrl+K + Nội dung).
+ * Khung điều hướng eCore+ 2 cấp (Solid Navy Topbar + Clean White Collapsible Sub-Sidebar + CommandPalette Ctrl+K).
  */
 function Shell() {
-  const [navQuery, setNavQuery] = useState('')
-  const [cmdOpen, setCmdOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({ core: true, 'Kho xe, XNK & Kế hoạch': true, 'Danh mục hệ thống (Mst/MMS)': false })
   const loc = useLocation()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
+  const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(loc.pathname))
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [subQuery, setSubQuery] = useState('')
+  const [cmdOpen, setCmdOpen] = useState(false)
+
+  // Đồng bộ Top Tab đang active theo route hiện tại (khi điều hướng qua link, KPI card hoặc Ctrl+K)
+  useEffect(() => {
+    const nextTab = resolveTabFromPath(loc.pathname)
+    setActiveTab(nextTab)
+  }, [loc.pathname])
+
+  // Phím tắt Ctrl+K / Cmd+K mở Command Palette
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -69,117 +216,288 @@ function Shell() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const dynamicGroups = useMemo(() => {
-    const map = new Map()
+  // Phân bổ toàn bộ 189+ phân hệ vào từng Top Tab tương ứng
+  const catalogByTab = useMemo(() => {
+    const buckets = { overview: [], sales: [], inventory: [], finance: [], system: [], reports: [] }
     for (const m of CATALOG_REGISTRY) {
-      if (!map.has(m.group)) map.set(m.group, [])
-      map.get(m.group).push(m)
-    }
-    return Array.from(map.entries()).map(([title, items]) => ({
-      key: title,
-      title,
-      items: items.map(m => ({
+      const tabKey = resolveModuleTab(m)
+      buckets[tabKey].push({
+        id: m.id,
         to: `/catalog/${m.id}`,
         label: m.title,
         sub: m.code,
-        icon: GROUP_ICON_MAP[title] || 'layers'
-      }))
-    }))
+        group: m.group,
+        icon: TAB_ICON_MAP[tabKey] || 'layers',
+      })
+    }
+    // Ghim nhóm danh mục trọng tâm lên đầu tab Danh mục & Hệ thống
+    const pinIdx = new Map(SYSTEM_PINNED_IDS.map((id, idx) => [id, idx]))
+    buckets.system.sort((a, b) => {
+      const pa = pinIdx.has(a.id) ? pinIdx.get(a.id) : 9999
+      const pb = pinIdx.has(b.id) ? pinIdx.get(b.id) : 9999
+      if (pa !== pb) return pa - pb
+      return a.label.localeCompare(b.label, 'vi')
+    })
+    return buckets
   }, [])
 
-  // Danh sách toàn bộ 189+ màn hình & 89 báo cáo cho Command Palette Ctrl+K
+  // Danh sách toàn bộ màn hình & 89 báo cáo cho Command Palette Ctrl+K
   const commandItems = useMemo(() => {
-    const core = CORE_GROUPS.flatMap(g => g.items.map(it => ({
+    const core = TOP_TABS.flatMap(t => (CORE_BY_TAB[t.key] || []).map(it => ({
       label: it.label,
-      group: g.title,
-      path: it.to
+      group: t.label,
+      path: it.to,
     })))
     const catalog = CATALOG_REGISTRY.map(m => ({
       label: m.title,
       code: m.code,
       group: m.group || 'Danh mục',
-      path: `/catalog/${m.id}`
+      path: `/catalog/${m.id}`,
     }))
     const rpts = REPORTS_CATALOG.map(r => ({
       label: `${r.title} (${r.code})`,
       code: r.code,
       group: 'Báo cáo quản trị',
-      path: `/reports?code=${encodeURIComponent(r.code)}`
+      path: `/reports?code=${encodeURIComponent(r.code)}`,
     }))
     return [...core, ...catalog, ...rpts]
   }, [])
 
+  const activeTabMeta = useMemo(
+    () => TOP_TABS.find(t => t.key === activeTab) || TOP_TABS[0],
+    [activeTab]
+  )
+
+  const currentCoreItems = CORE_BY_TAB[activeTab] || []
+  const currentCatalogItems = catalogByTab[activeTab] || []
+  const q = subQuery.trim().toLowerCase()
+
+  const filterList = (items) => {
+    if (!q) return items
+    return items.filter(it =>
+      it.label.toLowerCase().includes(q) ||
+      (it.sub || '').toLowerCase().includes(q) ||
+      (it.to || '').toLowerCase().includes(q)
+    )
+  }
+
+  const visibleCore = filterList(currentCoreItems)
+  const visibleCatalog = filterList(currentCatalogItems)
+
+  // Với tab Báo cáo (89), hiển thị danh sách lọc nhanh Rpt* ngay trong sub-sidebar
+  const visibleReports = useMemo(() => {
+    if (activeTab !== 'reports') return []
+    if (!q) return REPORTS_CATALOG
+    return REPORTS_CATALOG.filter(r =>
+      r.code.toLowerCase().includes(q) ||
+      r.title.toLowerCase().includes(q) ||
+      r.path.toLowerCase().includes(q)
+    )
+  }, [activeTab, q])
+
+  const activeRptCode = searchParams.get('code') || ''
+
   // Breadcrumb động theo tuyến đường hiện tại
   const breadcrumb = useMemo(() => {
     const path = loc.pathname
-    for (const g of CORE_GROUPS) {
-      const hit = g.items.find(it => it.to === path)
-      if (hit) return { group: g.title, title: hit.label }
+    for (const tab of TOP_TABS) {
+      const hit = (CORE_BY_TAB[tab.key] || []).find(it => it.to === path)
+      if (hit) {
+        if (path === '/reports' && activeRptCode) {
+          const rpt = REPORTS_CATALOG.find(r => r.code.toLowerCase() === activeRptCode.toLowerCase())
+          if (rpt) return { group: tab.label, title: `${rpt.code} — ${rpt.title}` }
+        }
+        return { group: tab.label, title: hit.label }
+      }
     }
     if (path.startsWith('/catalog/')) {
       const id = path.replace('/catalog/', '')
       const mod = CATALOG_REGISTRY.find(m => m.id === id)
-      if (mod) return { group: mod.group, title: mod.title }
+      if (mod) return { group: activeTabMeta.label, title: mod.title }
     }
-    return { group: 'Hyundai Thành Công', title: 'Hệ thống Quản trị DMS Pro' }
-  }, [loc.pathname])
+    return { group: activeTabMeta.label, title: 'Hệ thống Quản trị DMS Pro' }
+  }, [loc.pathname, activeRptCode, activeTabMeta.label])
 
-  const q = navQuery.trim().toLowerCase()
-  const filterItems = (items) => {
-    if (!q) return items
-    return items.filter(it => it.label.toLowerCase().includes(q) || (it.sub || '').toLowerCase().includes(q) || it.to.toLowerCase().includes(q))
+  const handleSelectTab = (tab) => {
+    setActiveTab(tab.key)
+    setSubQuery('')
+    navigate(tab.defaultTo)
   }
 
-  const toggleGroup = (k) => setOpenGroups(p => ({ ...p, [k]: !p[k] }))
+  const showSidebarSearch = activeTab === 'system' || activeTab === 'reports' || (currentCoreItems.length + currentCatalogItems.length) > 4
+  const searchPlaceholder = activeTab === 'system'
+    ? 'Tìm nhanh danh mục Mst_*...'
+    : activeTab === 'reports'
+      ? 'Tìm nhanh báo cáo Rpt*...'
+      : 'Lọc nhanh phân hệ...'
+
+  const totalTabItems = activeTab === 'reports'
+    ? REPORTS_CATALOG.length + 1
+    : currentCoreItems.length + currentCatalogItems.length
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-mark">HTC</div>
-          <div className="brand-info">
-            <div className="brand-title">Hyundai Thành Công · DMS Pro</div>
-            <div className="brand-sub">Quản trị Phân phối &amp; Đại lý</div>
+    <div className="ecore-shell">
+      {/* ── Solid Navy Top Navbar (56px) ── */}
+      <header className="ecore-topbar">
+        <NavLink to="/" className="ecore-brand" onClick={() => { setActiveTab('overview'); setSubQuery('') }}>
+          <div className="ecore-brand-mark">HTC</div>
+          <div>
+            <div className="ecore-brand-name">Hyundai DMS Pro</div>
+            <div className="ecore-brand-sub">Thành Công · eCore+</div>
           </div>
+        </NavLink>
+
+        <nav className="ecore-top-tabs" aria-label="Phân khu nghiệp vụ chính">
+          {TOP_TABS.map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`ecore-top-tab ${activeTab === tab.key ? 'active' : ''}`}
+              onClick={() => handleSelectTab(tab)}
+              data-tab={tab.key}
+            >
+              <Icon name={tab.icon} size={15} />
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="ecore-top-right">
+          <button
+            type="button"
+            className="ecore-top-btn"
+            onClick={() => setCmdOpen(true)}
+            title="Tìm nhanh toàn hệ thống (Ctrl+K)"
+          >
+            <Icon name="search" size={14} />
+            <span>Tìm nhanh</span>
+            <span className="ecore-kbd">Ctrl+K</span>
+          </button>
+          <a
+            href="https://minisso.onrender.com/customer"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ecore-top-btn"
+            title="Mở Cổng Khách hàng SSO"
+          >
+            <Icon name="users" size={14} />
+            <span>Cổng Khách hàng</span>
+          </a>
+          <a href="/Account/Logout" className="ecore-top-btn" title="Đăng xuất khỏi hệ thống">
+            <span>Đăng xuất</span>
+          </a>
         </div>
-        <div className="sidebar-search">
-          <input
-            placeholder="Tìm nhanh phân hệ (189+ màn)..."
-            value={navQuery}
-            onChange={e => setNavQuery(e.target.value)}
-          />
-        </div>
-        <nav className="sidebar-nav">
-          {[...CORE_GROUPS, ...dynamicGroups].map(g => {
-            const visible = filterItems(g.items)
-            if (visible.length === 0) return null
-            const isOpen = q ? true : Boolean(openGroups[g.key])
-            return (
-              <div key={g.key} className="nav-group">
-                <button type="button" className="nav-group-btn" onClick={() => toggleGroup(g.key)}>
-                  <span>{g.title}</span>
-                  <span>{isOpen ? '▾' : '▸'} {visible.length}</span>
-                </button>
-                {isOpen && visible.map(it => (
-                  <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+      </header>
+
+      {/* ── Body: Clean White Collapsible Sub-Sidebar + Main Workspace ── */}
+      <div className="ecore-body">
+        <aside className={`ecore-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+          <div className="ecore-sidebar-head">
+            <span className="ecore-sidebar-title">{activeTabMeta.label}</span>
+            <button
+              type="button"
+              className="ecore-collapse-btn"
+              onClick={() => setSidebarCollapsed(c => !c)}
+              title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+              aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            >
+              {sidebarCollapsed ? '»' : '«'}
+            </button>
+          </div>
+
+          {showSidebarSearch && (
+            <div className="ecore-sidebar-search">
+              <input
+                type="search"
+                placeholder={searchPlaceholder}
+                value={subQuery}
+                onChange={e => setSubQuery(e.target.value)}
+                aria-label={searchPlaceholder}
+              />
+            </div>
+          )}
+
+          <nav className="ecore-subnav">
+            {visibleCore.length > 0 && (
+              <>
+                <div className="ecore-subsec">
+                  <span>Nghiệp vụ chính</span>
+                  <span>{visibleCore.length}</span>
+                </div>
+                {visibleCore.map(it => (
+                  <NavLink
+                    key={it.to}
+                    to={it.to}
+                    end={it.end}
+                    title={it.label}
+                    className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                  >
                     <Icon name={it.icon || 'layers'} size={15} />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
-                    {it.count !== undefined && <span className="nav-badge">{it.count}</span>}
+                    <span className="ecore-sublink-label">{it.label}</span>
+                    {it.count !== undefined && <span className="ecore-sublink-badge">{it.count}</span>}
                   </NavLink>
                 ))}
-              </div>
-            )
-          })}
-        </nav>
-        <div className="sidebar-footer">
-          <a href="/Legacy">Bảng điều khiển nhanh</a>
-          <a href="/Account/Logout">Đăng xuất</a>
-        </div>
-      </aside>
+              </>
+            )}
 
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-left">
+            {visibleCatalog.length > 0 && (
+              <>
+                <div className="ecore-subsec">
+                  <span>{activeTab === 'system' ? 'Danh mục Mst_* & Phân quyền' : 'Phân hệ mở rộng'}</span>
+                  <span>{visibleCatalog.length}</span>
+                </div>
+                {visibleCatalog.map(it => (
+                  <NavLink
+                    key={it.to}
+                    to={it.to}
+                    title={`${it.label} (${it.sub})`}
+                    className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                  >
+                    <Icon name={it.icon || 'layers'} size={15} />
+                    <span className="ecore-sublink-label">{it.label}</span>
+                  </NavLink>
+                ))}
+              </>
+            )}
+
+            {activeTab === 'reports' && visibleReports.length > 0 && (
+              <>
+                <div className="ecore-subsec">
+                  <span>Danh sách Báo cáo Rpt*</span>
+                  <span>{visibleReports.length}</span>
+                </div>
+                {visibleReports.map(r => {
+                  const isActiveRpt = loc.pathname === '/reports' && activeRptCode.toLowerCase() === r.code.toLowerCase()
+                  return (
+                    <NavLink
+                      key={r.id}
+                      to={`/reports?code=${encodeURIComponent(r.code)}`}
+                      title={`${r.code} — ${r.title}`}
+                      className={`ecore-sublink ${isActiveRpt ? 'active' : ''}`}
+                    >
+                      <Icon name="chart" size={14} />
+                      <span className="ecore-sublink-label">{r.title === r.code ? r.code : `${r.title}`}</span>
+                    </NavLink>
+                  )
+                })}
+              </>
+            )}
+
+            {visibleCore.length === 0 && visibleCatalog.length === 0 && visibleReports.length === 0 && (
+              <div className="muted center" style={{ padding: '18px 10px' }}>
+                Không tìm thấy mục phù hợp.
+              </div>
+            )}
+          </nav>
+
+          <div className="ecore-sidebar-foot">
+            <a href="/Legacy">Giao diện cổ điển</a>
+            <span>{totalTabItems} mục</span>
+          </div>
+        </aside>
+
+        <div className="ecore-main">
+          <div className="ecore-subbar">
             <div className="breadcrumb">
               <span>Hyundai Thành Công</span>
               <span>›</span>
@@ -187,21 +505,17 @@ function Shell() {
               <span>›</span>
               <strong>{breadcrumb.title}</strong>
             </div>
+            <div className="row">
+              <NavLink to="/sales-orders" className="btn ghost sm">+ Đơn hàng</NavLink>
+              <NavLink to="/dealer-contracts" className="btn ghost sm">+ Hợp đồng</NavLink>
+              <NavLink to="/reports" className="btn sm">89 Báo cáo</NavLink>
+            </div>
           </div>
-          <div className="topbar-right">
-            <button type="button" className="cmd-trigger" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống">
-              <Icon name="search" size={14} />
-              <span>Tìm nhanh chức năng &amp; báo cáo</span>
-              <span className="kbd">Ctrl+K</span>
-            </button>
-            <NavLink to="/sales-orders" className="btn ghost sm">+ Đơn hàng</NavLink>
-            <NavLink to="/dealer-contracts" className="btn ghost sm">+ Hợp đồng</NavLink>
-            <NavLink to="/reports" className="btn sm">89 Báo cáo</NavLink>
-          </div>
-        </header>
-        <main className="content-body">
-          <Outlet />
-        </main>
+
+          <main className="content-body">
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       <CommandPalette
