@@ -1,4 +1,9 @@
+/**
+ * ReportsHubPage.jsx — Trung tâm 89/89 Báo cáo quản trị DMS Pro.
+ * Hỗ trợ lọc theo nhóm nghiệp vụ, tra cứu mã báo cáo, liên kết sâu qua ?code= và xuất CSV.
+ */
 import React, { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { Flash, PickerField } from '../components/UiKit'
@@ -15,6 +20,7 @@ function detectRptPicker(name = '') {
 }
 
 export default function ReportsHubPage() {
+  const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [wave, setWave] = useState('ALL')
   const [selectedId, setSelectedId] = useState(REPORTS_CATALOG[0]?.id || '')
@@ -22,6 +28,14 @@ export default function ReportsHubPage() {
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+
+  useEffect(() => {
+    const code = searchParams.get('code')
+    if (code) {
+      const hit = REPORTS_CATALOG.find(r => r.code.toLowerCase() === code.toLowerCase() || r.id === code)
+      if (hit) setSelectedId(hit.id)
+    }
+  }, [searchParams])
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -80,7 +94,7 @@ export default function ReportsHubPage() {
         <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
           {['ALL', '1', '2', '3', '4', '5', '6'].map(w => (
             <button key={w} className={`btn xs ${wave === w ? '' : 'gray'}`} onClick={() => setWave(w)}>
-              {w === 'ALL' ? 'Tất cả' : `W${w}`}
+              {w === 'ALL' ? 'Tất cả' : `Nhóm ${w}`}
             </button>
           ))}
         </div>

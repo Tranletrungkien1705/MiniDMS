@@ -5,7 +5,7 @@ using MiniDMS.Models.Entities;
 
 namespace MiniDMS.Data;
 
-public class DbSeeder(
+public partial class DbSeeder(
     UserManager<ApplicationUser> userMgr,
     RoleManager<IdentityRole> roleMgr,
     AppDbContext db)
@@ -3911,6 +3911,7 @@ public class DbSeeder(
         await SeedWave17Async();
         await SeedWave18Async();
         await SeedWave19Async();
+        await SeedRichEnterpriseDataAsync();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class

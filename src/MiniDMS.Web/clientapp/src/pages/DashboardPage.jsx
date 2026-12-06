@@ -1,19 +1,31 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * DashboardPage.jsx — Trung tâm Điều hành Quản trị Phân phối & Đại lý Hyundai Thành Công.
+ * port 1:1 Home/Index.cshtml — DashboardSummary
+ */
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtNum } from '../api'
+import { api, fmtDate, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
+import { StatusBadge } from '../components/UiKit'
+import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
+/**
+ * Trang Tổng quan Điều hành DMS Pro với KPI, Biểu đồ SVG tương tác & Hàng đợi phê duyệt nhanh.
+ */
 export default function DashboardPage() {
   const nav = useNavigate()
   const [stats, setStats] = useState(null)
+  const [carsList, setCarsList] = useState([])
+  const [ordersList, setOrdersList] = useState([])
+  const [contractsList, setContractsList] = useState([])
   const [err, setErr] = useState('')
 
   useEffect(() => {
     Promise.allSettled([
-      api.salesOrders({ Page: 1, PageSize: 5 }),
-      api.contracts({ Page: 1, PageSize: 5 }),
-      api.cars({ Page: 1, PageSize: 5 }),
+      api.salesOrders({ Page: 1, PageSize: 50 }),
+      api.contracts({ Page: 1, PageSize: 50 }),
+      api.cars({ Page: 1, PageSize: 50 }),
       api.vins({ Page: 1, PageSize: 5 }),
       api.deliveryOrders({ Page: 1, PageSize: 5 }),
       api.deals({ Page: 1, PageSize: 5 }),
@@ -23,6 +35,7 @@ export default function DashboardPage() {
       api.sysUsers({ Page: 1, PageSize: 5 }),
     ]).then(([so, ct, car, vin, dlv, deal, pmt, grt, vat, usr]) => {
       const val = r => r.status === 'fulfilled' ? r.value.total : 0
+      const items = r => r.status === 'fulfilled' ? (r.value.items || []) : []
       setStats({
         salesOrders: val(so),
         contracts: val(ct),
@@ -35,37 +48,104 @@ export default function DashboardPage() {
         vatHtcInvoices: val(vat),
         sysUsers: val(usr),
       })
+      setOrdersList(items(so))
+      setContractsList(items(ct))
+      setCarsList(items(car))
     }).catch(e => setErr(e.message))
   }, [])
 
+  // Phân bổ xe theo dòng xe Hyundai cho biểu đồ cột SVG
+  const modelBarData = useMemo(() => {
+    const counts = new Map()
+    for (const c of carsList) {
+      const code = (c.modelCode || 'Khác').replace('-CKD', '').replace('-CBU', '')
+      counts.set(code, (counts.get(code) || 0) + 1)
+    }
+    const palette = ['#002c5f', '#0369a1', '#0ea5e9', '#059669', '#d97706', '#4f46e5', '#64748b']
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 7)
+      .map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }))
+  }, [carsList])
+
+  // Phân bổ trạng thái Đơn đặt hàng cho biểu đồ Donut SVG
+  const orderDonutSlices = useMemo(() => {
+    let p = 0, a = 0, f = 0, other = 0
+    for (const o of ordersList) {
+      const st = String(o.sorStatus || '').toUpperCase()
+      if (st === 'P') p++
+      else if (st === 'A' || st === 'A1' || st === 'A2') a++
+      else if (st === 'F') f++
+      else other++
+    }
+    return [
+      { label: 'Chờ duyệt (P)', value: p, color: '#d97706' },
+      { label: 'Đã duyệt (A)', value: a, color: '#0ea5e9' },
+      { label: 'Hoàn tất (F)', value: f, color: '#059669' },
+      ...(other > 0 ? [{ label: 'Khác / Hủy', value: other, color: '#94a3b8' }] : [])
+    ]
+  }, [ordersList])
+
+  // Hàng đợi cần phê duyệt nhanh (Đơn hàng P + Hợp đồng chưa ký NS/P)
+  const pendingQueue = useMemo(() => {
+    const soPending = ordersList
+      .filter(o => String(o.sorStatus || '').toUpperCase() === 'P')
+      .slice(0, 4)
+      .map(o => ({
+        type: 'Đơn đặt hàng',
+        code: o.sorCode,
+        dealer: `${o.dealerCode}${o.dealerName ? ' · ' + o.dealerName : ''}`,
+        date: fmtDate(o.orderDate || o.createdDate),
+        status: o.sorStatus,
+        to: '/sales-orders'
+      }))
+    const ctPending = contractsList
+      .filter(c => ['P', 'NS', 'A', 'A1'].includes(String(c.dlrCtrStatus || '').toUpperCase()))
+      .slice(0, 4)
+      .map(c => ({
+        type: 'Hợp đồng ĐL',
+        code: c.dlrCtrNo,
+        dealer: c.dealerCode,
+        date: fmtDate(c.contractDate || c.createdDate),
+        status: c.dlrCtrStatus,
+        to: '/dealer-contracts'
+      }))
+    return [...soPending, ...ctPending].slice(0, 7)
+  }, [ordersList, contractsList])
+
   const cards = [
-    { label: 'Đơn đặt hàng đại lý (Ord_SalesOrderRoot)', val: stats?.salesOrders, to: '/sales-orders', hint: 'Đa dòng · Duyệt 2 cấp' },
-    { label: 'Hợp đồng đại lý (Ct_DealerContract)', val: stats?.contracts, to: '/dealer-contracts', hint: 'Đa dòng · Gán NH · Duyệt ĐL/HQ' },
-    { label: 'Kho xe đặt hàng (Car_Car)', val: stats?.cars, to: '/vehicles', hint: 'Ghép VIN · UpdateStatusHQ' },
-    { label: 'Kho số khung (Car_VIN)', val: stats?.vins, to: '/vehicles', hint: 'Quản lý VIN · Xuất nhập kho' },
-    { label: 'Lệnh xuất xe (Car_DeliveryOrder)', val: stats?.deliveryOrders, to: '/delivery-orders', hint: 'Chọn đa VIN · Xác nhận giao' },
-    { label: 'Giao dịch bán lẻ / Bán ngang (Dls_Deal)', val: stats?.deals, to: '/deals', hint: 'Chọn KH & VIN · Biển số' },
-    { label: 'Phiếu thanh toán (Pmt_Payment)', val: stats?.payments, to: '/finance', hint: 'Đa dòng · Duyệt / Hủy' },
-    { label: 'Bảo lãnh ngân hàng (Pmt_Guarantee)', val: stats?.guarantees, to: '/finance', hint: 'Đa dòng · Ngân hàng' },
-    { label: 'Hóa đơn VAT HTC (Vat_HTCInvoice)', val: stats?.vatHtcInvoices, to: '/finance', hint: 'Phát hành / Thu hồi' },
-    { label: 'Danh mục & Phân hệ nghiệp vụ', val: CATALOG_REGISTRY.length + 14, to: '/catalog/mst-dealers', hint: '189+ API Mst/MMS/Business' },
-    { label: 'Trung tâm Báo cáo (Rpt*)', val: REPORTS_CATALOG.length, to: '/reports', hint: '89/89 Báo cáo · Xuất CSV' },
-    { label: 'Người dùng hệ thống (Sys_User)', val: stats?.sysUsers, to: '/system-master', hint: 'Phân quyền · Đổi mật khẩu' },
+    { label: 'Đơn đặt hàng đại lý', val: stats?.salesOrders, to: '/sales-orders', icon: 'order', badge: 'Duyệt 2 cấp', hint: 'Ord_SalesOrderRoot' },
+    { label: 'Hợp đồng đại lý', val: stats?.contracts, to: '/dealer-contracts', icon: 'contract', badge: 'Ký ĐL/HQ', hint: 'Ct_DealerContract' },
+    { label: 'Kho xe phân phối', val: stats?.cars, to: '/vehicles', icon: 'car', badge: 'Ghép VIN', hint: 'Car_Car' },
+    { label: 'Kho số khung thực tế', val: stats?.vins, to: '/vehicles', icon: 'warehouse', badge: 'Xuất nhập', hint: 'Car_VIN' },
+    { label: 'Lệnh xuất xe (DO)', val: stats?.deliveryOrders, to: '/delivery-orders', icon: 'truck', badge: 'Điều vận', hint: 'Car_DeliveryOrder' },
+    { label: 'Giao dịch bán lẻ', val: stats?.deals, to: '/deals', icon: 'deal', badge: 'Biển số', hint: 'Dls_Deal' },
+    { label: 'Phiếu thanh toán', val: stats?.payments, to: '/finance', icon: 'finance', badge: 'Đối soát', hint: 'Pmt_Payment' },
+    { label: 'Bảo lãnh ngân hàng', val: stats?.guarantees, to: '/finance', icon: 'shield', badge: 'Hạn mức', hint: 'Pmt_Guarantee' },
+    { label: 'Hóa đơn VAT HTC', val: stats?.vatHtcInvoices, to: '/finance', icon: 'order', badge: 'HĐĐT', hint: 'Vat_HTCInvoice' },
+    { label: 'Danh mục & Phân hệ', val: CATALOG_REGISTRY.length + 14, to: '/catalog/mst-dealers', icon: 'layers', badge: 'Toàn hệ thống', hint: 'Mst / MMS / Nghiệp vụ' },
+    { label: 'Trung tâm Báo cáo', val: REPORTS_CATALOG.length, to: '/reports', icon: 'chart', badge: 'Xuất CSV', hint: '89 Báo cáo quản trị' },
+    { label: 'Nhân sự & Phân quyền', val: stats?.sysUsers, to: '/system-master', icon: 'users', badge: 'Sys_User', hint: 'Quản trị truy cập' },
   ]
 
   return (
     <div>
+      {/* port 1:1 Home/Index.cshtml — DashboardSummary */}
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Tổng quan Hệ thống MiniDMS (2023.3.DMS.Sales — React SPA)</h2>
+            <h1 className="card-title">
+              <Icon name="dashboard" size={19} />
+              <span>Trung tâm Điều hành Bán hàng &amp; Mạng lưới Đại lý</span>
+            </h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Kết nối trực tiếp 1,581 REST endpoints (/api/v1/*) · 295 bảng nghiệp vụ · 89/89 Báo cáo Rpt* · Form đa dòng & Popup chọn mã trực tiếp.
+              Hyundai Thành Công Việt Nam · Giám sát đơn hàng, tồn kho VIN, công nợ bảo lãnh và hệ thống 89 báo cáo quản trị theo thời gian thực.
             </div>
           </div>
           <div className="row">
             <button className="btn sm" onClick={() => nav('/sales-orders')}>+ Tạo Đơn hàng</button>
             <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>+ Tạo Hợp đồng</button>
+            <button className="btn ghost sm" onClick={() => nav('/pivot-du-kien-co-lxx')}>Pivot Dự kiến LXX</button>
             <button className="btn ghost sm" onClick={() => nav('/reports')}>Mở 89 Báo cáo</button>
           </div>
         </div>
@@ -75,33 +155,109 @@ export default function DashboardPage() {
       <div className="kpi-grid">
         {cards.map((c, i) => (
           <div className="kpi" key={i} onClick={() => nav(c.to)}>
-            <div className="l">{c.label}</div>
-            <div className="v">{stats ? fmtNum(c.val) : '…'}</div>
-            <div className="s">{c.hint} →</div>
+            <div className="kpi-top">
+              <span className="kpi-label">{c.label}</span>
+              <span className="kpi-icon"><Icon name={c.icon} size={16} /></span>
+            </div>
+            <div className="kpi-val">{stats ? fmtNum(c.val) : '…'}</div>
+            <div className="kpi-sub">
+              <span>{c.hint}</span>
+              <span className="delta-info">{c.badge} →</span>
+            </div>
           </div>
         ))}
       </div>
 
+      <div className="charts-grid">
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h3 className="card-title"><Icon name="car" size={17} /> Phân bổ Xe theo Dòng xe (Car_Car)</h3>
+              <div className="muted">Số lượng xe trong hệ thống theo từng Model Hyundai</div>
+            </div>
+            <button className="btn ghost xs" onClick={() => nav('/vehicles')}>Xem kho xe →</button>
+          </div>
+          {modelBarData.length > 0 ? (
+            <EnterpriseBarChart data={modelBarData} />
+          ) : (
+            <div className="muted center" style={{ padding: 36 }}>Đang tổng hợp dữ liệu dòng xe...</div>
+          )}
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h3 className="card-title"><Icon name="chart" size={17} /> Tỷ trọng Trạng thái Đơn hàng</h3>
+              <div className="muted">Theo dõi luồng Chờ duyệt → Đã duyệt → Hoàn tất</div>
+            </div>
+            <button className="btn ghost xs" onClick={() => nav('/sales-orders')}>Chi tiết →</button>
+          </div>
+          <EnterpriseDonutChart slices={orderDonutSlices} centerLabel="Đơn đặt hàng" />
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <div className="card-header">
+          <div>
+            <h3 className="card-title"><Icon name="alert" size={17} /> Hàng đợi Chờ phê duyệt &amp; Xử lý nhanh</h3>
+            <div className="muted">Các Đơn đặt hàng (P) và Hợp đồng đại lý (Chưa ký / Chờ HQ duyệt) cần xử lý</div>
+          </div>
+          <div className="row">
+            <button className="btn ghost sm" onClick={() => nav('/sales-orders')}>Duyệt Đơn hàng</button>
+            <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>Duyệt Hợp đồng</button>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Loại chứng từ</th>
+                <th>Số chứng từ</th>
+                <th>Đại lý</th>
+                <th>Ngày chứng từ</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pendingQueue.length === 0 && (
+                <tr><td colSpan={6} className="center muted" style={{ padding: 18 }}>Không có chứng từ tồn đọng cần phê duyệt.</td></tr>
+              )}
+              {pendingQueue.map((q, idx) => (
+                <tr key={idx} className="clickable" onClick={() => nav(q.to)}>
+                  <td><span className="pill">{q.type}</span></td>
+                  <td className="mono"><b>{q.code}</b></td>
+                  <td>{q.dealer}</td>
+                  <td className="mono">{q.date}</td>
+                  <td><StatusBadge value={q.status} /></td>
+                  <td><button className="btn ghost xs" onClick={(e) => { e.stopPropagation(); nav(q.to) }}>Mở xử lý →</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Quy trình nghiệp vụ chuẩn đầu-cuối (End-to-End DMS Flow)</h3>
+          <h3 className="card-title">Quy trình Nghiệp vụ Chuẩn Đầu-Cuối</h3>
         </div>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button className="btn ghost sm" onClick={() => nav('/catalog/mst-dealers')}>1. Danh mục Đại lý / Model / Spec / Màu</button>
+          <button className="btn ghost sm" onClick={() => nav('/catalog/mst-dealers')}>1. Danh mục Đại lý &amp; Dòng xe</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/sales-orders')}>2. Đơn đặt hàng ĐL (Ord_SalesOrderRoot)</button>
+          <button className="btn ghost sm" onClick={() => nav('/sales-orders')}>2. Đơn đặt hàng ĐL (SOR)</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/vehicles')}>3. Xe & Ghép VIN (Car_Car / Car_VIN)</button>
+          <button className="btn ghost sm" onClick={() => nav('/vehicles')}>3. Xe &amp; Ghép VIN</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>4. Hợp đồng ĐL (Ct_DealerContract)</button>
+          <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>4. Hợp đồng Đại lý</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/finance')}>5. Bảo lãnh / Thanh toán / HĐ VAT</button>
+          <button className="btn ghost sm" onClick={() => nav('/finance')}>5. Bảo lãnh &amp; Thanh toán</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/delivery-orders')}>6. Lệnh xuất xe (Car_DeliveryOrder)</button>
+          <button className="btn ghost sm" onClick={() => nav('/delivery-orders')}>6. Lệnh xuất xe (DO)</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/deals')}>7. Giao dịch bán lẻ (Dls_Deal)</button>
+          <button className="btn ghost sm" onClick={() => nav('/deals')}>7. Giao dịch Bán lẻ</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/reports')}>8. 89 Báo cáo quản trị (Rpt*)</button>
+          <button className="btn ghost sm" onClick={() => nav('/reports')}>8. Báo cáo Quản trị</button>
         </div>
       </div>
     </div>

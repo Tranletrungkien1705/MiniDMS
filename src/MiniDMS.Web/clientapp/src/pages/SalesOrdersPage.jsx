@@ -1,6 +1,11 @@
+/**
+ * SalesOrdersPage.jsx — Quản lý Đơn đặt hàng đại lý (Ord_SalesOrderRoot).
+ * Hỗ trợ tạo đơn đa dòng, Popup chọn Đại lý/Model/Spec/Màu, thanh tiến trình WorkflowStepper & in phiếu.
+ */
 import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, fmtDate, fmtMoney, monthIso, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
   modelCode: '', modelName: '', specCode: '', specDescription: '', colorCode: '', color_Int_Ext_VN: '',
@@ -402,12 +407,14 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
   }
 
   const st = (o?.sorStatus || '').toUpperCase()
+  const stepIdx = st === 'F' ? 2 : (st === 'A' || st === 'A1' || st === 'A2') ? 1 : 0
 
   return (
     <Modal title={`Chi tiết Đơn đặt hàng: ${sorCode}`} size="xl" onClose={onClose}>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!o ? <div className="muted">Đang tải chi tiết đơn hàng...</div> : (
         <>
+          <WorkflowStepper steps={['Chờ duyệt (P)', 'Đã duyệt (A)', 'Hoàn tất (F)']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Số đơn hàng</span><span className="v mono">{o.sorCode}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={o.sorStatus} /></span></div>
@@ -453,7 +460,10 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
             </table>
           </div>
 
-          <div className="row" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+          <div className="row no-print" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+            <button type="button" className="btn ghost sm" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In phiếu ĐH
+            </button>
             {st === 'P' && (
               <button className="btn success sm" disabled={busy}
                 onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>

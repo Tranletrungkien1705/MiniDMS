@@ -1,6 +1,11 @@
+/**
+ * DealerContractsPage.jsx — Quản lý Hợp đồng đại lý (Ct_DealerContract).
+ * Hỗ trợ chọn đa xe từ kho, gán ngân hàng bảo lãnh, WorkflowStepper phê duyệt & in hợp đồng.
+ */
 import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
   carId: '', originNo: 'CKD', productionYear: String(new Date().getFullYear()),
@@ -299,11 +304,17 @@ function ContractDetailModal({ dlrCtrNo, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const htcSt = (c?.htcSignStatus || '').toUpperCase()
+  const dlrSt = (c?.dlrSignStatus || '').toUpperCase()
+  const ctrSt = (c?.dlrCtrStatus || '').toUpperCase()
+  const stepIdx = (ctrSt === 'S' || htcSt === 'A2') ? 3 : htcSt === 'A1' ? 2 : dlrSt === 'A' ? 1 : 0
+
   return (
     <Modal title={`Chi tiết Hợp đồng đại lý: ${dlrCtrNo}`} size="xl" onClose={onClose}>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!c ? <div className="muted">Đang tải...</div> : (
         <>
+          <WorkflowStepper steps={['Chờ ký ĐL (P)', 'ĐL đã ký (A)', 'HTC Duyệt C1 (A1)', 'Hoàn tất (A2/S)']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Số HĐ</span><span className="v mono">{c.dlrCtrNo}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={c.dlrCtrStatus} /></span></div>
@@ -340,7 +351,10 @@ function ContractDetailModal({ dlrCtrNo, onClose, onChanged }) {
             </table>
           </div>
 
-          <div className="row" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+          <div className="row no-print" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+            <button type="button" className="btn ghost sm" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In hợp đồng
+            </button>
             <button className="btn success sm" disabled={busy}
               onClick={() => act(() => api.contractApproveDl(dlrCtrNo, { fileName: `${dlrCtrNo}_DL.pdf`, remark: 'Duyệt ĐL qua UI' }), 'Đã duyệt Đại lý!')}>
               Duyệt ĐL

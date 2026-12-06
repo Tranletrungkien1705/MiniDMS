@@ -96,7 +96,7 @@ export default function GenericModulePage() {
       <div className="card-header">
         <div>
           <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">API: <span className="mono">/api/v1{mod.path}</span> · Nhóm: {mod.group} ({mod.wave})</div>
+          <div className="muted">Phân hệ: {mod.group} · API: <span className="mono">/api/v1{mod.path}</span></div>
         </div>
         <div className="row">
           {mod.hasExport && <button className="btn ghost sm" onClick={() => downloadCsv(mod.path + '/export', filters)}>Xuất CSV</button>}

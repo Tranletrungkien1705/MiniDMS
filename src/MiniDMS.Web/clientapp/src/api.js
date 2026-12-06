@@ -247,4 +247,12 @@ export const api = {
   remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
   report: (path, f) => apiFetch(path + qs(f)),
+
+  // 9. Specialized Analytics & Pivot Reports (port 1:1 2023.3.DMS.Sales)
+  /** Truy vấn Pivot Dự kiến có Lệnh xuất xe (FrmPivotDuKienCoLXX). */
+  pivotLxxExpect: (f) => apiFetch('/pivot-du-kien-co-lxx' + qs(f)),
+  /** Truy vấn Báo cáo phạt chậm thanh toán — Master theo Đơn hàng (FrmRptPenaltyPmtDelay). */
+  penaltyPmtDelay: (f) => apiFetch('/penalty-pmt-delay' + qs(f)).then(extractList),
+  /** Truy vấn Chi tiết xe phát sinh phạt chậm thanh toán (Rpt_Car_Car_CalcDateTTC). */
+  penaltyPmtDelayDetail: (f) => apiFetch('/penalty-pmt-delay/detail' + qs(f)).then(extractList),
 }
