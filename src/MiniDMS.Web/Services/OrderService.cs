@@ -87,11 +87,16 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
 
     public async Task RecordPaymentAsync(int id, decimal amount, string user)
     {
+        if (amount <= 0) throw new ArgumentException("Số tiền thanh toán phải lớn hơn 0.");
         var o = await db.Orders.Include(o => o.Customer).FirstOrDefaultAsync(o => o.Id == id)
             ?? throw new KeyNotFoundException();
-        o.PaidAmount = Math.Min(o.TotalAmount, o.PaidAmount + amount);
+        var oldPaid = o.PaidAmount;
+        var newPaid = Math.Min(o.TotalAmount, oldPaid + amount);
+        var delta = Math.Max(0, newPaid - oldPaid);
+        o.PaidAmount = newPaid;
         o.PaymentStatus = o.PaidAmount >= o.TotalAmount ? PaymentStatus.Paid : PaymentStatus.PartialPaid;
-        o.Customer.DebtBalance = Math.Max(0, o.Customer.DebtBalance - amount);
+        if (o.Customer != null)
+            o.Customer.DebtBalance = Math.Max(0, o.Customer.DebtBalance - delta);
         await db.SaveChangesAsync();
     }
 
@@ -107,7 +112,12 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
     {
         var q = db.Customers.AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
-            q = q.Where(c => c.Name.Contains(search) || c.Code.Contains(search));
+        {
+            var pat = $"%{search.Trim()}%";
+            q = db.Database.IsNpgsql()
+                ? q.Where(c => EF.Functions.ILike(c.Name, pat) || EF.Functions.ILike(c.Code, pat))
+                : q.Where(c => EF.Functions.Like(c.Name, pat) || EF.Functions.Like(c.Code, pat));
+        }
         return await q.OrderBy(c => c.Name).ToListAsync();
     }
 

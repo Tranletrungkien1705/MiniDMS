@@ -120,4 +120,110 @@ public class DmsServiceTests
             Assert.Equal(PaymentStatus.Paid, (await orders.GetByIdAsync(id))!.PaymentStatus);
         }
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-50_000)]
+    public async Task RecordPayment_NonPositiveAmount_ThrowsArgumentException(decimal invalidAmount)
+    {
+        var (db, orders, stock, conn) = NewSvc(); using (conn)
+        {
+            var (pid, cid) = await Seed(db, stock);
+            var cust = await db.Customers.FindAsync(cid);
+            cust!.DebtBalance = 200_000;
+            await db.SaveChangesAsync();
+
+            var id = await orders.CreateAsync(new Order { CustomerId = cid }, new() { new OrderLine { ProductId = pid, Quantity = 2, UnitPrice = 100_000 } });
+            await orders.ConfirmAsync(id, "t");
+
+            await Assert.ThrowsAsync<ArgumentException>(() => orders.RecordPaymentAsync(id, invalidAmount, "t"));
+
+            var orderAfter = await orders.GetByIdAsync(id);
+            Assert.Equal(0m, orderAfter!.PaidAmount);
+            Assert.Equal(PaymentStatus.Unpaid, orderAfter.PaymentStatus);
+            Assert.Equal(200_000m, orderAfter.Customer.DebtBalance);
+        }
+    }
+
+    [Fact]
+    public async Task RecordPayment_OverCappedAmount_CapsPaidAndReducesDebtByAppliedDeltaOnly()
+    {
+        var (db, orders, stock, conn) = NewSvc(); using (conn)
+        {
+            var (pid, cid) = await Seed(db, stock);
+            var cust = await db.Customers.FindAsync(cid);
+            cust!.DebtBalance = 500_000m; // công nợ tổng gồm đơn khác
+            await db.SaveChangesAsync();
+
+            var id = await orders.CreateAsync(new Order { CustomerId = cid }, new() { new OrderLine { ProductId = pid, Quantity = 2, UnitPrice = 100_000 } });
+            await orders.ConfirmAsync(id, "t");
+
+            // Thanh toán lần 1: 50_000 -> delta = 50_000, DebtBalance còn 450_000
+            await orders.RecordPaymentAsync(id, 50_000m, "t");
+            var o1 = await orders.GetByIdAsync(id);
+            Assert.Equal(50_000m, o1!.PaidAmount);
+            Assert.Equal(PaymentStatus.PartialPaid, o1.PaymentStatus);
+            Assert.Equal(450_000m, o1.Customer.DebtBalance);
+
+            // Thanh toán lần 2 vượt trần: gửi 300_000 nhưng chỉ còn thiếu 150_000 -> delta = 150_000, DebtBalance còn 300_000
+            await orders.RecordPaymentAsync(id, 300_000m, "t");
+            var o2 = await orders.GetByIdAsync(id);
+            Assert.Equal(200_000m, o2!.PaidAmount);
+            Assert.Equal(PaymentStatus.Paid, o2.PaymentStatus);
+            Assert.Equal(300_000m, o2.Customer.DebtBalance);
+
+            // Thanh toán lần 3 khi đơn đã Paid -> delta = 0, DebtBalance không giảm thêm
+            await orders.RecordPaymentAsync(id, 100_000m, "t");
+            var o3 = await orders.GetByIdAsync(id);
+            Assert.Equal(200_000m, o3!.PaidAmount);
+            Assert.Equal(300_000m, o3.Customer.DebtBalance);
+        }
+    }
+
+    [Fact]
+    public async Task ApiV1_Payment_NonPositiveAmount_ReturnsBadRequest()
+    {
+        var (db, orders, stock, conn) = NewSvc(); using (conn)
+        {
+            var (pid, cid) = await Seed(db, stock);
+            var id = await orders.CreateAsync(new Order { CustomerId = cid }, new() { new OrderLine { ProductId = pid, Quantity = 1, UnitPrice = 100_000 } });
+            var api = new MiniDMS.Controllers.ApiV1Controller(
+                orders,
+                new ProductService(db),
+                stock,
+                new ReportService(db),
+                new MemoryCacheService(),
+                new TenantContext { OrgId = TenantContext.DefaultOrgId },
+                db);
+
+            var resZero = await api.Payment(id, new MiniDMS.Controllers.PaymentReq { Amount = 0 });
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(resZero);
+
+            var resNeg = await api.Payment(id, new MiniDMS.Controllers.PaymentReq { Amount = -100 });
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(resNeg);
+        }
+    }
+
+    private sealed class MemoryCacheService : ICache
+    {
+        public bool Enabled => false;
+        public Task<T?> GetAsync<T>(string key) => Task.FromResult<T?>(default);
+        public Task SetAsync<T>(string key, T value, TimeSpan ttl) => Task.CompletedTask;
+        public Task RemoveByPrefixAsync(string prefix) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Search_CustomersAndStock_IsCaseInsensitive()
+    {
+        var (db, orders, stock, conn) = NewSvc(); using (conn)
+        {
+            await Seed(db, stock);
+            var custs = await orders.GetCustomersAsync("kh1");
+            Assert.Single(custs);
+
+            var balances = await stock.GetBalancesAsync("sp1");
+            Assert.Single(balances);
+        }
+    }
 }

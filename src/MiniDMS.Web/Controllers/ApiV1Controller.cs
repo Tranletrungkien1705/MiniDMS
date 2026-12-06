@@ -76,7 +76,20 @@ public class ApiV1Controller(IOrderService orders, IProductService products, ISt
     public async Task<IActionResult> Deliver(int id) { try { await orders.MarkDeliveredAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
 
     [HttpPost("orders/{id:int}/payment")]
-    public async Task<IActionResult> Payment(int id, [FromBody] PaymentReq r) { try { await orders.RecordPaymentAsync(id, r.Amount, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
+    public async Task<IActionResult> Payment(int id, [FromBody] PaymentReq r)
+    {
+        if (r == null || r.Amount <= 0)
+            return BadRequest(new { error = "Số tiền thanh toán phải lớn hơn 0." });
+        try
+        {
+            await orders.RecordPaymentAsync(id, r.Amount, CurrentUser);
+            return Ok(new { ok = true });
+        }
+        catch (Exception e)
+        {
+            return BadRequest(new { error = e.Message });
+        }
+    }
 
     [HttpPost("orders/{id:int}/cancel")]
     public async Task<IActionResult> Cancel(int id) { try { await orders.CancelAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }

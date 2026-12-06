@@ -29,3 +29,8 @@ appsettings.*.json
 node_modules/
 clientapp/dist/
 src/MiniDMS.Web/clientapp/node_modules/
+
+## SQLite DB files
+*.db
+*.db-wal
+*.db-shm

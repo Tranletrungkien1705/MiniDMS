@@ -23,7 +23,12 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
             .Where(p => p.IsActive);
 
         if (!string.IsNullOrWhiteSpace(skuFilter))
-            q = q.Where(p => p.SKU.Contains(skuFilter) || p.Name.Contains(skuFilter));
+        {
+            var pat = $"%{skuFilter.Trim()}%";
+            q = db.Database.IsNpgsql()
+                ? q.Where(p => EF.Functions.ILike(p.SKU, pat) || EF.Functions.ILike(p.Name, pat))
+                : q.Where(p => EF.Functions.Like(p.SKU, pat) || EF.Functions.Like(p.Name, pat));
+        }
         if (categoryId.HasValue)
             q = q.Where(p => p.CategoryId == categoryId.Value);
 
@@ -78,6 +83,10 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
     public async Task<int> StockOutAsync(int productId, int qty, string? note, string? refNo, string user)
     {
         if (qty <= 0) throw new ArgumentException("Số lượng xuất phải > 0");
+        await using var dbTx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync()
+            : null;
+
         var balance = await GetBalanceAsync(productId);
         if (balance == null || balance.Balance < qty)
             throw new InvalidOperationException($"Tồn kho không đủ (hiện có: {balance?.Balance ?? 0})");
@@ -89,6 +98,7 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
         };
         db.StockTransactions.Add(tx);
         await db.SaveChangesAsync();
+        if (dbTx != null) await dbTx.CommitAsync();
         return tx.Id;
     }
 
