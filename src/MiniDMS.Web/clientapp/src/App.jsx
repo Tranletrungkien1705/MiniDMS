@@ -1,7 +1,7 @@
 /**
- * App.jsx — Vỏ ứng dụng 2 cấp eCore+ cho Hyundai Thành Công · DMS Pro.
- * - Solid Navy Top Navbar (.ecore-topbar, 56px) với 6 phân khu nghiệp vụ chính
- * - Clean Light White Collapsible Left Sub-Sidebar (.ecore-sidebar, 236px) chỉ hiển thị
+ * App.jsx — Vỏ ứng dụng 2 cấp MiniDMS cho Hyundai Thành Công · DMS Pro.
+ * - Solid Navy Top Navbar (.dms-topbar, 56px) với 6 phân khu nghiệp vụ chính
+ * - Clean Light White Collapsible Left Sub-Sidebar (.dms-sidebar, 236px) chỉ hiển thị
  *   các mục con của phân khu đang chọn (kèm ô tìm nhanh cho Danh mục Mst_* / Báo cáo Rpt*)
  * - Command Palette (Ctrl+K) tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo, định tuyến SPA đầy đủ
  */
@@ -172,6 +172,7 @@ function resolveModuleTab(mod) {
 }
 
 function resolveTabFromPath(pathname) {
+  if (pathname === '/payments') return 'finance'
   for (const tab of TOP_TABS) {
     const core = CORE_BY_TAB[tab.key] || []
     if (core.some(it => it.to === pathname)) return tab.key
@@ -186,7 +187,7 @@ function resolveTabFromPath(pathname) {
 }
 
 /**
- * Khung điều hướng eCore+ 2 cấp (Solid Navy Topbar + Clean White Collapsible Sub-Sidebar + CommandPalette Ctrl+K).
+ * Khung điều hướng DMS Pro 2 cấp (Solid Navy Topbar + Clean White Collapsible Sub-Sidebar + CommandPalette Ctrl+K).
  */
 function Shell() {
   const loc = useLocation()
@@ -300,6 +301,9 @@ function Shell() {
   // Breadcrumb động theo tuyến đường hiện tại
   const breadcrumb = useMemo(() => {
     const path = loc.pathname
+    if (path === '/payments') {
+      return { group: 'Tài chính & Thanh toán', title: 'Thanh toán · Bảo lãnh · VAT' }
+    }
     for (const tab of TOP_TABS) {
       const hit = (CORE_BY_TAB[tab.key] || []).find(it => it.to === path)
       if (hit) {
@@ -336,23 +340,23 @@ function Shell() {
     : currentCoreItems.length + currentCatalogItems.length
 
   return (
-    <div className="ecore-shell">
+    <div className="dms-shell">
       {/* ── Solid Navy Top Navbar (56px) ── */}
-      <header className="ecore-topbar">
-        <NavLink to="/" className="ecore-brand" onClick={() => { setActiveTab('overview'); setSubQuery('') }}>
-          <div className="ecore-brand-mark">HTC</div>
+      <header className="dms-topbar">
+        <NavLink to="/" className="dms-brand" onClick={() => { setActiveTab('overview'); setSubQuery('') }}>
+          <div className="dms-brand-mark">HTC</div>
           <div>
-            <div className="ecore-brand-name">Hyundai DMS Pro</div>
-            <div className="ecore-brand-sub">Thành Công · eCore+</div>
+            <div className="dms-brand-name">Hyundai DMS Pro</div>
+            <div className="dms-brand-sub">Thành Công · DMS Pro</div>
           </div>
         </NavLink>
 
-        <nav className="ecore-top-tabs" aria-label="Phân khu nghiệp vụ chính">
+        <nav className="dms-top-tabs" aria-label="Phân khu nghiệp vụ chính">
           {TOP_TABS.map(tab => (
             <button
               key={tab.key}
               type="button"
-              className={`ecore-top-tab ${activeTab === tab.key ? 'active' : ''}`}
+              className={`dms-top-tab ${activeTab === tab.key ? 'active' : ''}`}
               onClick={() => handleSelectTab(tab)}
               data-tab={tab.key}
             >
@@ -362,41 +366,41 @@ function Shell() {
           ))}
         </nav>
 
-        <div className="ecore-top-right">
+        <div className="dms-top-right">
           <button
             type="button"
-            className="ecore-top-btn"
+            className="dms-top-btn"
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh toàn hệ thống (Ctrl+K)"
           >
             <Icon name="search" size={14} />
             <span>Tìm nhanh</span>
-            <span className="ecore-kbd">Ctrl+K</span>
+            <span className="dms-kbd">Ctrl+K</span>
           </button>
           <a
             href="https://minisso.onrender.com/customer"
             target="_blank"
             rel="noopener noreferrer"
-            className="ecore-top-btn"
+            className="dms-top-btn"
             title="Mở Cổng Khách hàng SSO"
           >
             <Icon name="users" size={14} />
             <span>Cổng Khách hàng</span>
           </a>
-          <a href="/Account/Logout" className="ecore-top-btn" title="Đăng xuất khỏi hệ thống">
+          <a href="/Account/Logout" className="dms-top-btn" title="Đăng xuất khỏi hệ thống">
             <span>Đăng xuất</span>
           </a>
         </div>
       </header>
 
       {/* ── Body: Clean White Collapsible Sub-Sidebar + Main Workspace ── */}
-      <div className="ecore-body">
-        <aside className={`ecore-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
-          <div className="ecore-sidebar-head">
-            <span className="ecore-sidebar-title">{activeTabMeta.label}</span>
+      <div className="dms-body">
+        <aside className={`dms-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+          <div className="dms-sidebar-head">
+            <span className="dms-sidebar-title">{activeTabMeta.label}</span>
             <button
               type="button"
-              className="ecore-collapse-btn"
+              className="dms-collapse-btn"
               onClick={() => setSidebarCollapsed(c => !c)}
               title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
@@ -406,7 +410,7 @@ function Shell() {
           </div>
 
           {showSidebarSearch && (
-            <div className="ecore-sidebar-search">
+            <div className="dms-sidebar-search">
               <input
                 type="search"
                 placeholder={searchPlaceholder}
@@ -417,10 +421,10 @@ function Shell() {
             </div>
           )}
 
-          <nav className="ecore-subnav">
+          <nav className="dms-subnav">
             {visibleCore.length > 0 && (
               <>
-                <div className="ecore-subsec">
+                <div className="dms-subsec">
                   <span>Nghiệp vụ chính</span>
                   <span>{visibleCore.length}</span>
                 </div>
@@ -430,11 +434,11 @@ function Shell() {
                     to={it.to}
                     end={it.end}
                     title={it.label}
-                    className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                    className={({ isActive }) => `dms-sublink ${isActive || (it.to === '/finance' && loc.pathname === '/payments') ? 'active' : ''}`}
                   >
                     <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="ecore-sublink-label">{it.label}</span>
-                    {it.count !== undefined && <span className="ecore-sublink-badge">{it.count}</span>}
+                    <span className="dms-sublink-label">{it.label}</span>
+                    {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
                   </NavLink>
                 ))}
               </>
@@ -442,7 +446,7 @@ function Shell() {
 
             {visibleCatalog.length > 0 && (
               <>
-                <div className="ecore-subsec">
+                <div className="dms-subsec">
                   <span>{activeTab === 'system' ? 'Danh mục Mst_* & Phân quyền' : 'Phân hệ mở rộng'}</span>
                   <span>{visibleCatalog.length}</span>
                 </div>
@@ -451,10 +455,10 @@ function Shell() {
                     key={it.to}
                     to={it.to}
                     title={`${it.label} (${it.sub})`}
-                    className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                    className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
                   >
                     <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="ecore-sublink-label">{it.label}</span>
+                    <span className="dms-sublink-label">{it.label}</span>
                   </NavLink>
                 ))}
               </>
@@ -462,7 +466,7 @@ function Shell() {
 
             {activeTab === 'reports' && visibleReports.length > 0 && (
               <>
-                <div className="ecore-subsec">
+                <div className="dms-subsec">
                   <span>Danh sách Báo cáo Rpt*</span>
                   <span>{visibleReports.length}</span>
                 </div>
@@ -473,10 +477,10 @@ function Shell() {
                       key={r.id}
                       to={`/reports?code=${encodeURIComponent(r.code)}`}
                       title={`${r.code} — ${r.title}`}
-                      className={`ecore-sublink ${isActiveRpt ? 'active' : ''}`}
+                      className={`dms-sublink ${isActiveRpt ? 'active' : ''}`}
                     >
                       <Icon name="chart" size={14} />
-                      <span className="ecore-sublink-label">{r.title === r.code ? r.code : `${r.title}`}</span>
+                      <span className="dms-sublink-label">{r.title === r.code ? r.code : `${r.title}`}</span>
                     </NavLink>
                   )
                 })}
@@ -490,14 +494,14 @@ function Shell() {
             )}
           </nav>
 
-          <div className="ecore-sidebar-foot">
+          <div className="dms-sidebar-foot">
             <a href="/Legacy">Giao diện cổ điển</a>
             <span>{totalTabItems} mục</span>
           </div>
         </aside>
 
-        <div className="ecore-main">
-          <div className="ecore-subbar">
+        <div className="dms-main">
+          <div className="dms-subbar">
             <div className="breadcrumb">
               <span>Hyundai Thành Công</span>
               <span>›</span>
@@ -542,6 +546,7 @@ export default function App() {
         <Route path="/delivery-orders" element={<DeliveryOrdersPage />} />
         <Route path="/deals" element={<DealsPage />} />
         <Route path="/finance" element={<PaymentsFinancePage />} />
+        <Route path="/payments" element={<PaymentsFinancePage />} />
         <Route path="/system-master" element={<SystemMasterMultiLinePage />} />
         <Route path="/pivot-du-kien-co-lxx" element={<PivotLxxExpectPage />} />
         <Route path="/penalty-pmt-delay" element={<PenaltyPmtDelayPage />} />

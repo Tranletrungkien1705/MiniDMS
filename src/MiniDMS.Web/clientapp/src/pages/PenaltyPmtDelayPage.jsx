@@ -65,7 +65,7 @@ export default function PenaltyPmtDelayPage() {
               <span className="pill mono">Rpt_Ord_SalesOrder_CalcPmtDelayPenalty</span>
             </h1>
             <div className="muted">
-              port 1:1 FrmRptPenaltyPmtDelay.cs — Rpt_Ord_SalesOrder_CalcPmtDelayPenalty · Đối soát số ngày chậm cọc, chậm mở BL, chậm tất toán 100% &amp; chi tiết từng xe
+              Đối soát số ngày chậm cọc, chậm mở bảo lãnh, chậm tất toán 100% &amp; chi tiết từng xe
             </div>
           </div>
           <div className="row">

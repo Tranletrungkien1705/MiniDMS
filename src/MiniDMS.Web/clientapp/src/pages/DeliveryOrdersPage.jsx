@@ -185,9 +185,17 @@ function DoCreateModal({ onClose, onSaved }) {
 function DoDetailModal({ no, onClose, onChanged }) {
   const [d, setD] = useState(null)
   const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
   const load = () => api.deliveryOrderGet(no).then(setD).catch(e => setMsg({ ok: false, text: e.message }))
   useEffect(() => { load() }, [no])
-  const act = async (fn, t) => { try { await fn(); setMsg({ ok: true, text: t }); await load(); onChanged(t) } catch (e) { setMsg({ ok: false, text: e.message }) } }
+  const act = async (fn, t) => {
+    setBusy(true); setMsg(null)
+    try { await fn(); setMsg({ ok: true, text: t }); await load(); onChanged(t) }
+    catch (e) { setMsg({ ok: false, text: e.message }) }
+    finally { setBusy(false) }
+  }
+
+  const st = String(d?.deliveryOrderStatus || '').toUpperCase()
 
   return (
     <Modal title={`Lệnh xuất xe: ${no}`} size="wide" onClose={onClose}>
@@ -210,11 +218,12 @@ function DoDetailModal({ no, onClose, onChanged }) {
               </tbody>
             </table>
           </div>
-          <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn success sm" onClick={() => act(() => api.deliveryOrderApprove1(no), 'Đã duyệt cấp 1 LXX')}>Duyệt 1</button>
-            <button className="btn success sm" onClick={() => act(() => api.deliveryOrderApprove2(no), 'Đã duyệt cấp 2 LXX')}>Duyệt 2</button>
-            <button className="btn warning sm" onClick={() => act(() => api.deliveryOrderCancel(no), 'Đã hủy LXX')}>Hủy LXX</button>
-            <button className="btn danger sm" style={{ marginLeft: 'auto' }} onClick={async () => { await act(() => api.deliveryOrderDelete(no), `Đã xóa LXX ${no}`); onClose() }}>Xóa</button>
+          <div className="row no-print" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+            <button type="button" className="btn ghost sm" onClick={() => window.print()}>In LXX</button>
+            {st === 'P' && <button className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove1(no), 'Đã duyệt cấp 1 LXX')}>Duyệt 1</button>}
+            {st === 'A1' && <button className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove2(no), 'Đã duyệt cấp 2 LXX')}>Duyệt 2</button>}
+            {(st === 'P' || st === 'A1' || st === 'A2') && <button className="btn warning sm" disabled={busy} onClick={() => act(() => api.deliveryOrderCancel(no), 'Đã hủy LXX')}>Hủy LXX</button>}
+            {(st === 'P' || st === 'R' || st === 'C') && <button className="btn danger sm" disabled={busy} style={{ marginLeft: 'auto' }} onClick={async () => { await act(() => api.deliveryOrderDelete(no), `Đã xóa LXX ${no}`); onClose() }}>Xóa</button>}
           </div>
         </>
       )}

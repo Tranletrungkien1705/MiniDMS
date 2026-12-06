@@ -455,7 +455,7 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
                         from d in db.CarDeliveryOrderDetails.AsNoTracking()
                         join h in db.CarDeliveryOrders.AsNoTracking() on d.CarDeliveryOrderId equals h.Id
                         where (d.DeliveryVIN == vin || (car != null && d.CarId == car.CarId))
-                           && h.DeliveryOrderStatus == "A2"
+                           && (h.DeliveryOrderStatus == "A2" || h.DeliveryOrderStatus == "F")
                            && (d.ConfirmStatus == "A" || d.ConfirmStatus == "F")
                         select d.Id
                     ).AnyAsync();

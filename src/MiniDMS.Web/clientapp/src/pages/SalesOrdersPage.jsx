@@ -71,10 +71,10 @@ export default function SalesOrdersPage() {
             <select value={filter.SORStatus} onChange={e => setFilter({ ...filter, SORStatus: e.target.value })}>
               <option value="">Tất cả</option>
               <option value="P">Chờ duyệt (P)</option>
-              <option value="A1">Duyệt 1 (A1)</option>
-              <option value="A2">Duyệt 2 (A2)</option>
+              <option value="A">Đã duyệt (A)</option>
               <option value="F">Hoàn tất (F)</option>
               <option value="C">Đã hủy (C)</option>
+              <option value="R">Từ chối (R)</option>
             </select>
           </div>
           <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>

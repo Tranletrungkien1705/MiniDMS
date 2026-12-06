@@ -107,13 +107,28 @@ export const lookups = {
   transporters: (q = '') => apiFetch('/mst-transporters' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
   cars: (q = '') => apiFetch('/car-cars' + qs({ CarId: q, PageIndex: 0, PageSize: 100 })).then(extractList),
   deliverableCars: (q = '') => apiFetch('/car-cars' + qs({ CarId: q, DeliveryStatus: 'P', FlagCarDeliveryOrder: '0', PageIndex: 0, PageSize: 100 })).then(extractList),
-  vins: (q = '') => apiFetch('/car-vins' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
+  vins: (q = '') => apiFetch('/car-vins' + qs({ VIN: q, PageIndex: 0, PageSize: 100 })).then(extractList),
   availVins: (q = '') => apiFetch('/car-vins/search-avail-map-vin', { method: 'POST', body: { KeyWord: q, Page: 1, PageSize: 100 } }).then(extractList),
   dealerCustomers: (q = '') => apiFetch('/dls-dealer-customers' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
   sysUsers: (q = '') => apiFetch('/sys-users' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
   salesPolicies: (q = '') => apiFetch('/mst-sales-policies' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
   dealerContracts: (q = '') => apiFetch('/dealer-contracts' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
   guarantees: (q = '') => apiFetch('/pmt-guarantees' + qs({ KeyWord: q, Page: 1, PageSize: 100 })).then(extractList),
+  deals: (q = '') => apiFetch('/dls-deals' + qs({ DealNo: q, PageIndex: 0, PageSize: 100 })).then(extractList),
+}
+
+function normFilter(f = {}, kwKey) {
+  const p = { ...f }
+  if (p.KeyWord !== undefined) {
+    const kw = String(p.KeyWord || '').trim()
+    if (kw && kwKey && !p[kwKey]) p[kwKey] = kw
+    delete p.KeyWord
+  }
+  if (p.Page !== undefined && p.PageIndex === undefined) {
+    p.PageIndex = Math.max(0, Number(p.Page) - 1)
+    delete p.Page
+  }
+  return p
 }
 
 export const api = {
@@ -121,7 +136,7 @@ export const api = {
   dashboard: () => apiFetch('/dashboard'),
 
   // 1. Sales Orders (Ord_SalesOrderRoot)
-  salesOrders: (f) => apiFetch('/sales-orders' + qs(f)).then(extractList),
+  salesOrders: (f) => apiFetch('/sales-orders' + qs(normFilter(f, 'SORCode'))).then(extractList),
   salesOrderSeq: (soType = 'U') => apiFetch('/sales-orders/seq' + qs({ soType })),
   salesOrderGet: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`),
   salesOrderCreate: (b) => apiFetch('/sales-orders', { method: 'POST', body: b }),
@@ -134,7 +149,7 @@ export const api = {
   salesOrderCancel2: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel2`, { method: 'POST' }),
 
   // 2. Dealer Contracts (Ct_DealerContract)
-  contracts: (f) => apiFetch('/dealer-contracts' + qs(f)).then(extractList),
+  contracts: (f) => apiFetch('/dealer-contracts' + qs(normFilter(f, 'DlrCtrNo'))).then(extractList),
   contractSeq: () => apiFetch('/dealer-contracts/seq'),
   contractGet: (no) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}`),
   contractCreate: (b) => apiFetch('/dealer-contracts', { method: 'POST', body: b }),
@@ -147,23 +162,19 @@ export const api = {
   contractCancelDl: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/cancel-dl` + qs({ remark }), { method: 'POST' }),
 
   // 3. Cars & VINs
-  cars: (f = {}) => {
-    const p = { ...f }
-    if (p.KeyWord && !p.CarId) { p.CarId = p.KeyWord; delete p.KeyWord }
-    if (p.Page && p.PageIndex === undefined) { p.PageIndex = Math.max(0, Number(p.Page) - 1); delete p.Page }
-    return apiFetch('/car-cars' + qs(p)).then(extractList)
-  },
+  cars: (f = {}) => apiFetch('/car-cars' + qs(normFilter(f, 'CarId'))).then(extractList),
+  carGet: (carId) => apiFetch(`/car-cars/${encodeURIComponent(carId)}`),
   carCreate: (b) => apiFetch('/car-cars', { method: 'POST', body: b }),
   carUpdate: (carId, b) => apiFetch(`/car-cars/${encodeURIComponent(carId)}`, { method: 'PUT', body: b }),
   carMapVin: (pairs) => apiFetch('/car-cars/map-vin', { method: 'POST', body: pairs }),
   carUnmapVin: (carIds) => apiFetch('/car-cars/unmap-vin', { method: 'POST', body: carIds }),
   carUpdateStatusHq: (b) => apiFetch('/ord-sales-orders/update-status-hq', { method: 'POST', body: b }),
-  vins: (f) => apiFetch('/car-vins' + qs(f)).then(extractList),
+  vins: (f) => apiFetch('/car-vins' + qs(normFilter(f, 'VIN'))).then(extractList),
   vinCreate: (b) => apiFetch('/car-vins', { method: 'POST', body: b }),
   vinUpdate: (vin, b) => apiFetch(`/car-vins/${encodeURIComponent(vin)}`, { method: 'PUT', body: b }),
 
   // 4. Delivery Orders (Car_DeliveryOrder)
-  deliveryOrders: (f) => apiFetch('/delivery-orders' + qs(f)).then(extractList),
+  deliveryOrders: (f) => apiFetch('/delivery-orders' + qs(normFilter(f, 'DeliveryOrderNo'))).then(extractList),
   deliveryOrderSeq: () => apiFetch('/delivery-orders/seq'),
   deliveryOrderGet: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`),
   deliveryOrderCreate: (b) => apiFetch('/delivery-orders', { method: 'POST', body: b }),
@@ -173,7 +184,7 @@ export const api = {
   deliveryOrderDelete: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { method: 'DELETE' }),
 
   // 5. Deals (Dls_Deal)
-  deals: (f) => apiFetch('/dls-deals' + qs(f)).then(extractList),
+  deals: (f) => apiFetch('/dls-deals' + qs(normFilter(f, 'DealNo'))).then(extractList),
   dealSeq: () => apiFetch('/dls-deals/seq'),
   dealGet: (no) => apiFetch(`/dls-deals/${encodeURIComponent(no)}`),
   dealCreate: (b) => apiFetch('/dls-deals', { method: 'POST', body: b }),
@@ -183,21 +194,22 @@ export const api = {
   dealPlateNo: (no, b) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/plate-no`, { method: 'POST', body: b }),
 
   // 6. Payments, Guarantees, VAT HTC Invoices, DocReq
-  payments: (f) => apiFetch('/pmt-payments' + qs(f)).then(extractList),
+  payments: (f) => apiFetch('/pmt-payments' + qs(normFilter(f, 'PaymentNo'))).then(extractList),
   paymentSeq: () => apiFetch('/pmt-payments/seq'),
   paymentGet: (no) => apiFetch(`/pmt-payments/${encodeURIComponent(no)}`),
   paymentCreate: (b) => apiFetch('/pmt-payments', { method: 'POST', body: b }),
   paymentApprove: (no, b) => apiFetch(`/pmt-payments/${encodeURIComponent(no)}/approve`, { method: 'POST', body: b || {} }),
-  paymentCancel: (no, b) => apiFetch(`/pmt-payments/${encodeURIComponent(no)}/cancel`, { method: 'POST', body: b || { reason: 'Hủy qua UI' } }),
+  paymentReject: (no, b) => apiFetch(`/pmt-payments/${encodeURIComponent(no)}/reject`, { method: 'POST', body: b || { remarkReason: 'Từ chối qua UI' } }),
+  paymentCancel: (no, b) => apiFetch(`/pmt-payments/${encodeURIComponent(no)}/cancel`, { method: 'POST', body: b || { remarkReason: 'Hủy qua UI' } }),
 
-  guarantees: (f) => apiFetch('/pmt-guarantees' + qs(f)).then(extractList),
+  guarantees: (f) => apiFetch('/pmt-guarantees' + qs(normFilter(f, 'GuaranteeNo'))).then(extractList),
   guaranteeSeq: () => apiFetch('/pmt-guarantees/seq'),
   guaranteeGet: (no) => apiFetch(`/pmt-guarantees/${encodeURIComponent(no)}`),
   guaranteeCreate: (b) => apiFetch('/pmt-guarantees', { method: 'POST', body: b }),
-  guaranteeApprove: (no, b) => apiFetch(`/pmt-guarantees/${encodeURIComponent(no)}/approve`, { method: 'POST', body: b || {} }),
-  guaranteeReject: (no, b) => apiFetch(`/pmt-guarantees/${encodeURIComponent(no)}/reject`, { method: 'POST', body: b || { remark: 'Từ chối qua UI' } }),
+  guaranteeApprove: (no, b) => apiFetch(`/pmt-guarantees/${encodeURIComponent(no)}/approve`, { method: 'POST', body: b || { term: 30, termActual: 30 } }),
+  guaranteeReject: (no, b) => apiFetch(`/pmt-guarantees/${encodeURIComponent(no)}/reject`, { method: 'POST', body: b || { remarkReject: 'Từ chối qua UI' } }),
 
-  vatHtcInvoices: (f) => apiFetch('/vat-htc-invoices' + qs(f)).then(extractList),
+  vatHtcInvoices: (f) => apiFetch('/vat-htc-invoices' + qs(normFilter(f, 'HTCInvoiceCode'))).then(extractList),
   vatHtcSeq: () => apiFetch('/vat-htc-invoices/seq'),
   vatHtcGet: (code) => apiFetch(`/vat-htc-invoices/${encodeURIComponent(code)}`),
   vatHtcCreate: (b) => apiFetch('/vat-htc-invoices', { method: 'POST', body: b }),
@@ -205,7 +217,7 @@ export const api = {
   vatHtcRetrieve: (code, b) => apiFetch(`/vat-htc-invoices/${encodeURIComponent(code)}/retrieve`, { method: 'POST', body: b || { remark: 'Thu hồi qua UI' } }),
   vatHtcDelete: (code) => apiFetch(`/vat-htc-invoices/${encodeURIComponent(code)}`, { method: 'DELETE' }),
 
-  docReqs: (f) => apiFetch('/doc-req-lists' + qs(f)).then(extractList),
+  docReqs: (f) => apiFetch('/doc-req-lists' + qs(normFilter(f, 'DRListCode'))).then(extractList),
   docReqSeq: () => apiFetch('/doc-req-lists/seq'),
   docReqGet: (code) => apiFetch(`/doc-req-lists/${encodeURIComponent(code)}`),
   docReqCreate: (b) => apiFetch('/doc-req-lists', { method: 'POST', body: b }),

@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({ carId: '', ctrCarId: '', price: 650000000, plateNo: '', cusInvoiceNo: '' })
+const DEAL_STEPS = ['1. Tạo Deal', '2. Duyệt bán xe', '3. Thanh toán', '4. Xuất Hóa đơn VAT', '5. Bàn giao & Biển số']
 
 export default function DealsPage() {
   const [rows, setRows] = useState([])
@@ -24,33 +27,57 @@ export default function DealsPage() {
       <div className="card-header">
         <div>
           <h2 className="card-title">Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)</h2>
-          <div className="muted">Chọn Khách hàng đại lý · Chọn xe đa dòng · Duyệt giao xe · Cập nhật biển số</div>
+          <div className="muted">Chọn Khách hàng đại lý · Chọn xe đa dòng · Duyệt giao xe · Liên thông 1-click sang Thanh toán &amp; Hóa đơn VAT</div>
         </div>
         <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo giao dịch bán xe</button>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="filter-bar">
-        <div className="f-item"><label>Số Deal / KH / Biển số</label><input value={filter.KeyWord} onChange={e => setFilter({ ...filter, KeyWord: e.target.value })} /></div>
+        <div className="f-item"><label>Số Deal</label><input value={filter.KeyWord} onChange={e => setFilter({ ...filter, KeyWord: e.target.value })} placeholder="2606DEAL..." /></div>
         <div className="f-item" style={{ minWidth: 190 }}><PickerField label="Đại lý" type="dealer" value={filter.DealerCode} onChange={v => setFilter({ ...filter, DealerCode: v })} /></div>
         <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Số Deal</th><th>Đại lý</th><th>Loại bán</th><th>Khách hàng mua</th><th>SĐT</th><th>Ngày GD</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Số Deal</th>
+              <th>Đại lý</th>
+              <th>Loại bán</th>
+              <th>Khách hàng mua</th>
+              <th>Xe / VIN</th>
+              <th className="right">Giá bán</th>
+              <th>Ngày GD</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có giao dịch.</td></tr>}
-            {rows.map(r => (
-              <tr key={r.dealNo} className="clickable" onClick={() => setOpenNo(r.dealNo)}>
-                <td className="mono"><b>{r.dealNo}</b></td>
-                <td><b>{r.dealerCode}</b></td>
-                <td><span className="pill">{r.salesType}</span></td>
-                <td>{r.buyerName || r.customerCodeBuyer || '—'}</td>
-                <td>{r.buyerPhone || '—'}</td>
-                <td>{fmtDate(r.dealDate)}</td>
-                <td><StatusBadge value={r.dealStatus} /></td>
-                <td><button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenNo(r.dealNo) }}>Chi tiết</button></td>
-              </tr>
-            ))}
+            {rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có giao dịch.</td></tr>}
+            {rows.map(r => {
+              const d0 = r.details?.[0]
+              const status = r.dealStatus || d0?.deliveryStatus || 'P'
+              const sumPrice = (r.details || []).reduce((s, x) => s + (Number(x.price) || 0), 0)
+              return (
+                <tr key={r.dealNo} className="clickable" onClick={() => setOpenNo(r.dealNo)}>
+                  <td className="mono"><b>{r.dealNo}</b></td>
+                  <td><b>{r.dealerCode}</b></td>
+                  <td><span className="pill">{r.salesType}</span></td>
+                  <td>
+                    <div><b>{r.buyerName || r.customerCodeBuyer || '—'}</b></div>
+                    {r.buyerPhone && <div className="muted">{r.buyerPhone}</div>}
+                  </td>
+                  <td>
+                    <div className="mono">{d0?.vin || d0?.carId || '—'}</div>
+                    {d0?.modelCode && <div className="muted">{d0.modelCode}{d0.plateNo ? ` · ${d0.plateNo}` : ''}</div>}
+                  </td>
+                  <td className="right mono"><b>{sumPrice > 0 ? fmtMoney(sumPrice) : '—'}</b></td>
+                  <td>{fmtDate(r.dealDate)}</td>
+                  <td><StatusBadge value={status} /></td>
+                  <td><button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenNo(r.dealNo) }}>Chi tiết</button></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -171,45 +198,180 @@ function DealCreateModal({ onClose, onSaved }) {
 }
 
 function DealDetailModal({ dealNo, onClose, onChanged }) {
+  const navigate = useNavigate()
   const [d, setD] = useState(null)
+  const [carInfo, setCarInfo] = useState(null)
+  const [linkedPayments, setLinkedPayments] = useState([])
+  const [linkedVats, setLinkedVats] = useState([])
   const [plate, setPlate] = useState('')
   const [msg, setMsg] = useState(null)
-  const load = () => api.dealGet(dealNo).then(r => { setD(r); setPlate(r?.details?.[0]?.plateNo || '') }).catch(e => setMsg({ ok: false, text: e.message }))
+
+  const load = async () => {
+    try {
+      const r = await api.dealGet(dealNo)
+      setD(r)
+      setPlate(r?.details?.[0]?.plateNo || '')
+      const firstCarId = r?.details?.[0]?.carId
+      const firstVin = r?.details?.[0]?.vin
+      const [carRes, pmtRes, vatRes] = await Promise.allSettled([
+        firstCarId ? api.carGet(firstCarId) : Promise.resolve(null),
+        firstCarId ? api.payments({ CarId: firstCarId, PageIndex: 0, PageSize: 10 }) : Promise.resolve({ items: [] }),
+        firstVin ? api.vatHtcInvoices({ VIN: firstVin, PageIndex: 0, PageSize: 10 }) : Promise.resolve({ items: [] }),
+      ])
+      if (carRes.status === 'fulfilled' && carRes.value) {
+        const c = carRes.value.car || carRes.value
+        setCarInfo(c)
+      }
+      if (pmtRes.status === 'fulfilled') {
+        setLinkedPayments((pmtRes.value.items || []).filter(p => String(p.paymentStatus || '').toUpperCase() !== 'C'))
+      }
+      if (vatRes.status === 'fulfilled') {
+        setLinkedVats((vatRes.value.items || []).filter(v => String(v.vatHTCStatus || '').toUpperCase() !== 'C'))
+      }
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+    }
+  }
   useEffect(() => { load() }, [dealNo])
-  const act = async (fn, t) => { try { await fn(); setMsg({ ok: true, text: t }); await load(); onChanged(t) } catch (e) { setMsg({ ok: false, text: e.message }) } }
+
+  const act = async (fn, t) => {
+    try { await fn(); setMsg({ ok: true, text: t }); await load(); onChanged(t) }
+    catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
 
   const firstCar = d?.details?.[0]?.carId
+  const d0 = d?.details?.[0]
+  const dealStatus = d?.dealStatus || d0?.deliveryStatus || 'P'
+  const isCancelled = String(dealStatus).toUpperCase() === 'C'
+  const isApproved = (d?.details || []).some(x => x.deliveryStatus === 'A' || x.deliveryStatus === 'FINISH') || Boolean(d?.approveDTime)
+  const isPaid = linkedPayments.length > 0 || String(carInfo?.paymentStatus || '').toUpperCase() === 'F'
+  const hasVat = linkedVats.length > 0 || (d?.details || []).some(x => Boolean(x.cusInvoiceNo))
+  const hasPlate = isApproved && (d?.details || []).some(x => Boolean(x.plateNo))
+
+  let stepIdx = 1
+  if (isCancelled) stepIdx = 0
+  else if (!isApproved) stepIdx = 1
+  else if (!isPaid) stepIdx = 2
+  else if (!hasVat) stepIdx = 3
+  else if (!hasPlate) stepIdx = 4
+  else stepIdx = 5
+
+  const goToPayment = () => {
+    onClose()
+    navigate(`/payments?tab=payments&dealNo=${encodeURIComponent(dealNo)}`)
+  }
+  const goToVatInvoice = () => {
+    onClose()
+    navigate(`/payments?tab=vat&dealNo=${encodeURIComponent(dealNo)}`)
+  }
 
   return (
-    <Modal title={`Giao dịch: ${dealNo}`} size="wide" onClose={onClose}>
+    <Modal
+      title={`Giao dịch bán xe: ${dealNo}`}
+      size="xl"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost sm" onClick={goToPayment}>
+            <Icon name="finance" size={14} /> Tạo Phiếu thanh toán cho xe này →
+          </button>
+          <button type="button" className="btn sm" onClick={goToVatInvoice}>
+            <Icon name="order" size={14} /> Lập Hóa đơn VAT cho xe này →
+          </button>
+          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+        </>
+      }
+    >
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!d ? <div className="muted">Đang tải...</div> : (
         <>
+          {isCancelled ? (
+            <Flash msg={{ ok: false, text: `Giao dịch ${dealNo} đã bị hủy (Trạng thái: C).` }} />
+          ) : (
+            <WorkflowStepper steps={DEAL_STEPS} currentIdx={stepIdx} />
+          )}
+
           <div className="dl">
             <div className="dl-item"><span className="k">Số Deal</span><span className="v mono">{d.dealNo}</span></div>
-            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={d.dealStatus} /></span></div>
-            <div className="dl-item"><span className="k">Khách hàng</span><span className="v">{d.buyerName || d.customerCodeBuyer} · {d.buyerPhone}</span></div>
-            <div className="dl-item"><span className="k">Ngày GD</span><span className="v">{fmtDate(d.dealDate)}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={dealStatus} /></span></div>
+            <div className="dl-item"><span className="k">Đại lý</span><span className="v">{d.dealerCode}{d.dealerName ? ` · ${d.dealerName}` : ''}</span></div>
+            <div className="dl-item"><span className="k">Khách hàng mua</span><span className="v">{d.buyerName || d.customerCodeBuyer || '—'}{d.buyerPhone ? ` · ${d.buyerPhone}` : ''}</span></div>
+            <div className="dl-item"><span className="k">Địa chỉ</span><span className="v">{[d.buyerAddress, d.buyerProvince].filter(Boolean).join(', ') || '—'}</span></div>
+            <div className="dl-item"><span className="k">Ngày GD / HT Thanh toán</span><span className="v">{fmtDate(d.dealDate)} · {d.pmtType || d.salesType}</span></div>
           </div>
+
+          {(linkedPayments.length > 0 || linkedVats.length > 0) && (
+            <div className="row" style={{ marginBottom: 12, gap: 8 }}>
+              {linkedPayments.map(p => (
+                <button key={p.paymentNo} type="button" className="badge info" style={{ cursor: 'pointer' }} onClick={goToPayment}>
+                  Phiếu TT: <span className="mono">{p.paymentNo}</span> ({p.paymentStatus})
+                </button>
+              ))}
+              {linkedVats.map(v => (
+                <button key={v.htcInvoiceCode} type="button" className="badge success" style={{ cursor: 'pointer' }} onClick={goToVatInvoice}>
+                  HĐ VAT: <span className="mono">{v.htcInvoiceCode}</span> ({v.vatHTCStatus})
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="table-wrap">
             <table>
-              <thead><tr><th>CarId</th><th className="right">Giá bán</th><th>Biển số</th><th>Số HĐ KH</th><th>Trạng thái giao</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>CarId</th>
+                  <th>VIN</th>
+                  <th>Model / Spec</th>
+                  <th className="right">Giá bán</th>
+                  <th>Biển số</th>
+                  <th>Số HĐ KH</th>
+                  <th>Trạng thái giao</th>
+                </tr>
+              </thead>
               <tbody>
                 {(d.details || []).map((x, i) => (
-                  <tr key={i}><td className="mono">{x.carId}</td><td className="right mono">{fmtMoney(x.price)}</td><td>{x.plateNo || '—'}</td><td>{x.cusInvoiceNo || '—'}</td><td><StatusBadge value={x.deliveryStatus} /></td></tr>
+                  <tr key={i}>
+                    <td className="mono">{x.carId}</td>
+                    <td className="mono">{x.vin || carInfo?.vin || '—'}</td>
+                    <td>{x.modelCode || carInfo?.modelCode || '—'}{(x.specCode || carInfo?.specCode) ? ` · ${x.specCode || carInfo?.specCode}` : ''}</td>
+                    <td className="right mono"><b>{fmtMoney(x.price)}</b></td>
+                    <td>{x.plateNo || '—'}</td>
+                    <td>{x.cusInvoiceNo || '—'}</td>
+                    <td><StatusBadge value={x.deliveryStatus} /></td>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+
+          <div className="deal-next-bar no-print">
+            <div>
+              <div style={{ fontWeight: 700, color: 'var(--brand)', fontSize: 13 }}>Bước tiếp theo trong vòng đời bán xe</div>
+              <div className="muted">Chuyển thẳng thông tin Khách hàng, VIN, Model/Spec và Giá bán sang Thanh toán hoặc Hóa đơn VAT chỉ với 1 click.</div>
+            </div>
+            <div className="row">
+              <button type="button" className="btn ghost sm" onClick={goToPayment}>
+                Tạo Phiếu thanh toán cho xe này →
+              </button>
+              <button type="button" className="btn sm" onClick={goToVatInvoice}>
+                Lập Hóa đơn VAT cho xe này →
+              </button>
+            </div>
+          </div>
+
+          <div className="row no-print" style={{ marginTop: 12, flexWrap: 'wrap' }}>
             {firstCar && (
               <>
-                <button className="btn success sm" onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }), 'Đã duyệt giao xe!')}>Duyệt giao xe</button>
-                <input style={{ width: 140 }} placeholder="Biển số mới" value={plate} onChange={e => setPlate(e.target.value)} />
+                {dealStatus === 'P' && (
+                  <button className="btn success sm" onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }), 'Đã duyệt giao xe!')}>Duyệt giao xe</button>
+                )}
+                <input style={{ width: 150 }} placeholder="Biển số mới" value={plate} onChange={e => setPlate(e.target.value)} />
                 <button className="btn ghost sm" disabled={!plate} onClick={() => act(() => api.dealPlateNo(dealNo, { carId: firstCar, plateNo: plate }), `Đã cập nhật biển số ${plate}`)}>Cập nhật biển số</button>
               </>
             )}
-            <button className="btn warning sm" onClick={() => act(() => api.dealCancel(dealNo), 'Đã hủy giao dịch')}>Hủy</button>
+            {!isCancelled && (
+              <button className="btn warning sm" onClick={() => act(() => api.dealCancel(dealNo), 'Đã hủy giao dịch')}>Hủy giao dịch</button>
+            )}
             <button className="btn danger sm" style={{ marginLeft: 'auto' }} onClick={async () => { await act(() => api.dealDelete(dealNo), `Đã xóa ${dealNo}`); onClose() }}>Xóa</button>
           </div>
         </>

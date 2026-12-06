@@ -58,10 +58,9 @@ export default function DealerContractsPage() {
             <label>Trạng thái</label>
             <select value={filter.DlrCtrStatus} onChange={e => setFilter({ ...filter, DlrCtrStatus: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="P">Chờ duyệt (P)</option>
-              <option value="A1">Duyệt 1 (A1)</option>
-              <option value="A2">Duyệt 2 (A2)</option>
-              <option value="A">Đã duyệt (A)</option>
+              <option value="NS">Chưa ký (NS)</option>
+              <option value="S">Đã ký (S)</option>
+              <option value="AJ">Đã điều chỉnh (AJ)</option>
               <option value="C">Đã hủy (C)</option>
             </select>
           </div>
@@ -124,7 +123,7 @@ export default function DealerContractsPage() {
 }
 
 function ContractCreateModal({ onClose, onSaved }) {
-  const [form, setForm] = useState({ dlrCtrNo: '', dealerCode: '', dcpType: 'DEPOSIT_GUARANTEE', contractDate: todayIso(), remark: '' })
+  const [form, setForm] = useState({ dlrCtrNo: '', dealerCode: '', dcpType: 'TTBL', contractDate: todayIso(), remark: '' })
   const [lines, setLines] = useState([emptyLine()])
   const [picker, setPicker] = useState(null)
   const [err, setErr] = useState('')
@@ -187,10 +186,10 @@ function ContractCreateModal({ onClose, onSaved }) {
           <div>
             <label>Loại hình thanh toán (DCPType)</label>
             <select value={form.dcpType} onChange={e => setForm({ ...form, dcpType: e.target.value })}>
-              <option value="DEPOSIT_GUARANTEE">Đặt cọc & Bảo lãnh</option>
-              <option value="DEPOSIT">Đặt cọc</option>
-              <option value="GUARANTEE">Bảo lãnh</option>
-              <option value="CASH">Trả thẳng</option>
+              <option value="TTBL">TTBL — Đặt cọc + Bảo lãnh</option>
+              <option value="BL">BL — Bảo lãnh ngân hàng</option>
+              <option value="TTC">TTC — Thanh toán trực tiếp</option>
+              <option value="100">100 — Thanh toán 100% (không BL)</option>
             </select>
           </div>
           <div>

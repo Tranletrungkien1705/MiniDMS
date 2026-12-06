@@ -74,6 +74,8 @@ public interface ICarDeliveryOrderService
     Task<CarDeliveryOrder> Approve2ConfirmHQAsync(string deliveryOrderNo, string user);
     Task<CarDeliveryOrder> Approve2RejectHQAsync(string deliveryOrderNo, string user);
     Task<CarDeliveryOrder> ConfirmDeliveryEndAsync(string deliveryOrderNo, CarDeliveryOrderConfirmEndReq req, string user);
+    Task<CarDeliveryOrder> CancelHQAsync(string deliveryOrderNo, string user);
+    Task DeleteHQAsync(string deliveryOrderNo, string user);
     Task DeleteDetailHQAsync(string deliveryOrderNo, string carId, string user);
     Task<byte[]> ExportExcelAsync(CarDeliveryOrderSearchFilter filter);
     Task<byte[]> ExportForHcareExcelAsync(CarDeliveryOrderSearchFilter filter);
@@ -614,6 +616,90 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             car.LogLUBy = user;
         }
 
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<CarDeliveryOrder> CancelHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCancel_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus is not (CarDeliveryOrderConst.Status.Pending or CarDeliveryOrderConst.Status.Approved1 or CarDeliveryOrderConst.Status.Approved2))
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' đang ở trạng thái '{entity.DeliveryOrderStatus}', chỉ hủy được khi P/A1/A2.", 409);
+
+        var carIds = entity.Details.Select(d => d.CarId).ToList();
+        var hasTranspReq = await db.StoTranspReqDetails.AsNoTracking()
+            .AnyAsync(t => t.TranspReqType == StoTranspReqConst.TranspReqType.CarTransport
+                && t.RefOrdNo == key
+                && t.TranspReqDtlStatus != "R"
+                && t.TranspReqDtlStatus != "C");
+        if (hasTranspReq)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCancel_ExistTranspReqNo", $"LXX '{key}' đã có Yêu cầu Vận tải đang hiệu lực, không được hủy.", 409);
+
+        var now = DateTime.Now;
+        entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Cancel;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+
+        foreach (var d in entity.Details)
+        {
+            d.ConfirmStatus = CarDeliveryOrderConst.Status.Cancel;
+            d.LogLUDateTime = now;
+            d.LogLUBy = user;
+        }
+
+        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
+        foreach (var car in cars)
+        {
+            car.DeliveryStatus = CarCarConst.Stage.Pending;
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Active;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        await db.SaveChangesAsync();
+        return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task DeleteHQAsync(string deliveryOrderNo, string user)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDelete_DeliveryOrderNoEmpty", "Số lệnh xuất xe không được để trống.");
+
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        if (entity.DeliveryOrderStatus is not (CarDeliveryOrderConst.Status.Pending or CarDeliveryOrderConst.Status.Rejected or CarDeliveryOrderConst.Status.Cancel))
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' đang ở trạng thái '{entity.DeliveryOrderStatus}', chỉ xóa được khi P/R/C.", 409);
+
+        var hasTranspReq = await db.StoTranspReqDetails.AsNoTracking()
+            .AnyAsync(t => t.TranspReqType == StoTranspReqConst.TranspReqType.CarTransport
+                && t.RefOrdNo == key
+                && t.TranspReqDtlStatus != "R"
+                && t.TranspReqDtlStatus != "C");
+        if (hasTranspReq)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDelete_ExistTranspReqNo", $"LXX '{key}' đã có Yêu cầu Vận tải đang hiệu lực, không được xóa.", 409);
+
+        var now = DateTime.Now;
+        var carIds = entity.Details.Select(d => d.CarId).ToList();
+        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
+        foreach (var car in cars)
+        {
+            car.DeliveryStatus = CarCarConst.Stage.Pending;
+            car.FlagAllowChangeVIN = CarVinConst.Flag.Active;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
+        }
+
+        db.CarDeliveryOrderDetails.RemoveRange(entity.Details);
+        db.CarDeliveryOrders.Remove(entity);
         await db.SaveChangesAsync();
     }
 

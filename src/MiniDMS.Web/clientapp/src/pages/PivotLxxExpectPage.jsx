@@ -58,7 +58,7 @@ export default function PivotLxxExpectPage() {
               <span className="pill mono">Car_DeliveryOrderExpect</span>
             </h1>
             <div className="muted">
-              port 1:1 FrmPivotDuKienCoLXX.cs — Car_DeliveryOrderExpect · Tổng hợp theo Đại lý × Model × Ngày dự kiến &amp; Chi tiết tỷ lệ % cọc / bảo lãnh
+              Tổng hợp theo Đại lý × Model × Ngày dự kiến &amp; Chi tiết tỷ lệ % cọc / bảo lãnh
             </div>
           </div>
           <div className="row">

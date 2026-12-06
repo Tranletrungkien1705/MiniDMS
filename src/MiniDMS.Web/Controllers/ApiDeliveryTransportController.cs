@@ -73,6 +73,18 @@ public class ApiDeliveryTransportController(
     public async Task<IActionResult> ConfirmDeliveryEnd(string deliveryOrderNo, [FromBody] CarDeliveryOrderConfirmEndReq req)
         => await ExecAsync(async () => Ok(await deliveryService.ConfirmDeliveryEndAsync(deliveryOrderNo, req, CurrentUser)));
 
+    [HttpPost("delivery-orders/{deliveryOrderNo}/cancel")]
+    public async Task<IActionResult> CancelDeliveryOrderHQ(string deliveryOrderNo)
+        => await ExecAsync(async () => Ok(await deliveryService.CancelHQAsync(deliveryOrderNo, CurrentUser)));
+
+    [HttpDelete("delivery-orders/{deliveryOrderNo}")]
+    public async Task<IActionResult> DeleteDeliveryOrderHQ(string deliveryOrderNo)
+        => await ExecAsync(async () =>
+        {
+            await deliveryService.DeleteHQAsync(deliveryOrderNo, CurrentUser);
+            return Ok(new { deleted = deliveryOrderNo });
+        });
+
     [HttpDelete("delivery-orders/{deliveryOrderNo}/details/{carId}")]
     public async Task<IActionResult> DeleteDeliveryOrderDetailHQ(string deliveryOrderNo, string carId)
         => await ExecAsync(async () =>

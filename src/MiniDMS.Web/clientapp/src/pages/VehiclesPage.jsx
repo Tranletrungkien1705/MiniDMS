@@ -27,6 +27,7 @@ function CarCarTab() {
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [mapCar, setMapCar] = useState(null)
+  const [detailCarId, setDetailCarId] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
   const load = async (f = filter) => {
@@ -98,8 +99,8 @@ function CarCarTab() {
             {rows.map(r => {
               const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
               return (
-              <tr key={r.carId}>
-                <td className="center">
+              <tr key={r.carId} className="clickable" onClick={() => setDetailCarId(r.carId)}>
+                <td className="center" onClick={e => e.stopPropagation()}>
                   <input type="checkbox" checked={Boolean(selected[r.carId])}
                     onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
                 </td>
@@ -113,11 +114,12 @@ function CarCarTab() {
                 <td>
                   <div className="row">
                     {!vinStr ? (
-                      <button className="btn ghost xs" onClick={() => setMapCar(r)}>Ghép VIN</button>
+                      <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setMapCar(r) }}>Ghép VIN</button>
                     ) : (
-                      <button className="btn warning xs" onClick={async () => {
+                      <button className="btn warning xs" onClick={async e => {
+                        e.stopPropagation()
                         try { await api.carUnmapVin([r.carId]); flash(true, `Đã hủy ghép VIN xe ${r.carId}`); load(filter) }
-                        catch (e) { flash(false, e.message) }
+                        catch (err) { flash(false, err.message) }
                       }}>Hủy VIN</button>
                     )}
                   </div>
@@ -149,7 +151,62 @@ function CarCarTab() {
           }}
         />
       )}
+      {detailCarId && (
+        <CarDetailModal
+          carId={detailCarId}
+          onClose={() => setDetailCarId(null)}
+          onOpenMap={car => { setDetailCarId(null); setMapCar(car) }}
+          onChanged={t => { if (t) flash(true, t); load(filter) }}
+        />
+      )}
     </div>
+  )
+}
+
+function CarDetailModal({ carId, onClose, onOpenMap, onChanged }) {
+  const [data, setData] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const load = () => api.carGet(carId).then(setData).catch(e => setMsg({ ok: false, text: e.message }))
+  useEffect(() => { load() }, [carId])
+
+  const car = data?.car || data
+  const vinObj = data?.vin || null
+  const vinStr = (typeof car?.vin === 'string' && car.vin) ? car.vin : (vinObj?.vin || '')
+
+  return (
+    <Modal title={`Chi tiết Xe trong kho: ${carId}`} size="xl" onClose={onClose}
+      footer={
+        <>
+          {car && !vinStr && (
+            <button type="button" className="btn sm" onClick={() => onOpenMap(car)}>Ghép VIN</button>
+          )}
+          {car && vinStr && (
+            <button type="button" className="btn warning sm" onClick={async () => {
+              try { await api.carUnmapVin([car.carId]); const t = `Đã hủy ghép VIN xe ${car.carId}`; setMsg({ ok: true, text: t }); await load(); onChanged(t) }
+              catch (e) { setMsg({ ok: false, text: e.message }) }
+            }}>Hủy ghép VIN</button>
+          )}
+          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+        </>
+      }>
+      <Flash msg={msg} onClose={() => setMsg(null)} />
+      {!car ? <div className="muted">Đang tải thông tin xe...</div> : (
+        <div className="dl">
+          <div className="dl-item"><span className="k">CarId</span><span className="v mono">{car.carId}</span></div>
+          <div className="dl-item"><span className="k">Số khung VIN</span><span className="v mono">{vinStr || 'Chưa ghép'}</span></div>
+          <div className="dl-item"><span className="k">Đại lý</span><span className="v">{car.dealerCode}</span></div>
+          <div className="dl-item"><span className="k">Số đơn hàng (SO)</span><span className="v mono">{car.soCode || '—'}</span></div>
+          <div className="dl-item"><span className="k">Model / Spec</span><span className="v">{car.modelCode} · {car.specCode}</span></div>
+          <div className="dl-item"><span className="k">Mô tả Spec / Màu</span><span className="v">{car.specDescription || '—'} · {car.colorCode}</span></div>
+          <div className="dl-item"><span className="k">Đơn giá niêm yết</span><span className="v mono">{fmtMoney(car.unitPriceInit)}</span></div>
+          <div className="dl-item"><span className="k">Đơn giá thực tế</span><span className="v mono"><b>{fmtMoney(car.unitPriceActual)}</b></span></div>
+          <div className="dl-item"><span className="k">Thanh toán / Tỷ lệ %</span><span className="v"><StatusBadge value={car.paymentStatus} /> · {car.dutyCompletePercent ?? 0}%</span></div>
+          <div className="dl-item"><span className="k">Trạng thái giao xe / LXX</span><span className="v"><StatusBadge value={car.deliveryStatus} /> · LXX={car.flagCarDeliveryOrder || '0'}</span></div>
+          <div className="dl-item"><span className="k">PmtDelayDone / Trạng thái</span><span className="v"><StatusBadge value={car.flagPmtDelayDone || '0'} /> · <StatusBadge value={car.flagActive} /></span></div>
+          <div className="dl-item"><span className="k">Kho ghép VIN / Ngày ghép</span><span className="v">{car.mapVINStorage || vinObj?.storageCodeCurrent || '—'} · {fmtDate(car.mapVINDate)}</span></div>
+        </div>
+      )}
+    </Modal>
   )
 }
 
@@ -204,6 +261,7 @@ function CarVinTab() {
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', ModelCode: '', Page: 1, PageSize: 15 })
   const [showCreate, setShowCreate] = useState(false)
+  const [detailVin, setDetailVin] = useState(null)
   const [msg, setMsg] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
@@ -233,7 +291,7 @@ function CarVinTab() {
           <thead><tr><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.vin}>
+              <tr key={r.vin} className="clickable" onClick={() => setDetailVin(r.vin)}>
                 <td className="mono"><b>{r.vin}</b></td>
                 <td className="mono">{r.engineNo || '—'}</td>
                 <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>
@@ -248,7 +306,34 @@ function CarVinTab() {
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
       {showCreate && <VinCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã nhập số khung Car_VIN thành công!'); load(filter) }} />}
+      {detailVin && <VinDetailModal vin={detailVin} onClose={() => setDetailVin(null)} />}
     </div>
+  )
+}
+
+function VinDetailModal({ vin, onClose }) {
+  const [v, setV] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { api.get('/car-vins', vin).then(setV).catch(e => setErr(e.message)) }, [vin])
+
+  return (
+    <Modal title={`Chi tiết Số khung VIN: ${vin}`} size="xl" onClose={onClose}
+      footer={<button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>}>
+      {err && <Flash msg={{ ok: false, text: err }} />}
+      {!v ? <div className="muted">Đang tải thông tin VIN...</div> : (
+        <div className="dl">
+          <div className="dl-item"><span className="k">Số khung VIN</span><span className="v mono">{v.vin}</span></div>
+          <div className="dl-item"><span className="k">Số máy (EngineNo)</span><span className="v mono">{v.engineNo || '—'}</span></div>
+          <div className="dl-item"><span className="k">Model / Spec / Màu</span><span className="v">{v.modelCode} · {v.specCode} · {v.colorCode}</span></div>
+          <div className="dl-item"><span className="k">ActualSpec / Năm SX</span><span className="v">{v.actualSpec || '—'} · {v.productionYearActual || v.vinYear || '—'}</span></div>
+          <div className="dl-item"><span className="k">Kho nhập / Kho hiện tại</span><span className="v">{v.storageCodeInit || '—'} → <b>{v.storageCodeCurrent || '—'}</b></span></div>
+          <div className="dl-item"><span className="k">Ngày lưu kho / CQ / Thông quan</span><span className="v">{fmtDate(v.storeDate)} · {fmtDate(v.cqStartDate)} · {fmtDate(v.customsClearanceDate)}</span></div>
+          <div className="dl-item"><span className="k">Giá TCG / T-Invoice</span><span className="v mono">{fmtMoney(v.tcgUnitPrice)} / {fmtMoney(v.tInvoicePrice)}</span></div>
+          <div className="dl-item"><span className="k">Trạng thái hồ sơ / Cấm bán</span><span className="v">{v.documentsStatus || '—'} · {v.typeCB || '—'}</span></div>
+          <div className="dl-item"><span className="k">NH cầm cố / Trạng thái</span><span className="v">{v.mortageBankCode || '—'} · <StatusBadge value={v.flagActive} /></span></div>
+        </div>
+      )}
+    </Modal>
   )
 }
 
