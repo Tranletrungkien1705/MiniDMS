@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniDMS — Trang chủ &amp; Cổng API (port 1:1 Index.cshtml)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+  <style>
+    body { background: #f4f7fb; font-family: "Be Vietnam Pro", "Segoe UI", sans-serif; font-size: 14px; color: #0f172a; }
+    .topbar { background: #002c5f; color: #fff; padding: 12px 24px; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 1px 4px rgba(2, 6, 23, .08); }
+    .kpi-num { font-size: 26px; font-weight: 800; color: #002c5f; }
+  </style>
+</head>
+<body>
+<!-- port 1:1 Index.cshtml — 2023.3.DMS.Sales/11.BackEnd/V10/idn.DMSSales.Biz.Web/Views/Home/Index.cshtml -->
+<header class="topbar d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <div class="fw-bold fs-6">MiniDMS · Trung tâm Điều hành Phân phối &amp; Cổng WebAPI</div>
+    <div class="small text-white-50">port 1:1 Index.cshtml — 2023.3.DMS.Sales · Danh mục Master &amp; Báo cáo Pivot</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-sm btn-success" onclick="exportFile('xlsx')"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel (.xlsx)</button>
+    <button type="button" class="btn btn-sm btn-danger" onclick="exportFile('pdf')"><i class="bi bi-file-earmark-pdf me-1"></i>Xuất PDF (.pdf)</button>
+    <a href="/PivotDuKienCoLXX" class="btn btn-sm btn-outline-light">Pivot Dự kiến LXX</a>
+    <a href="/RptPenaltyPmtDelay" class="btn btn-sm btn-outline-light">Phạt chậm TT</a>
+    <a href="/" class="btn btn-sm btn-warning fw-semibold">Mở React SPA</a>
+  </div>
+</header>
+
+<main class="container-fluid py-4 px-4">
+  <div id="alert-box" class="alert alert-warning d-none"></div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Sản phẩm hoạt động</div><div class="kpi-num" id="k-prod">—</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tồn kho thấp</div><div class="kpi-num text-danger" id="k-low">—</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Doanh thu hôm nay</div><div class="kpi-num text-success" id="k-rev">—</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Đơn chờ xử lý</div><div class="kpi-num text-warning" id="k-pend">—</div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-5">
+      <div class="card p-3 h-100">
+        <h6 class="fw-bold mb-3">Danh mục Master &amp; Màn hình Trọng tâm</h6>
+        <div class="list-group list-group-flush small">
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstDealer"><span>Đại lý (Mst_Dealer)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstCarModel"><span>Dòng xe Model (Mst_CarModel)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstCarSpec"><span>Phiên bản Spec (Mst_CarSpec)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstCarColor"><span>Màu xe (Mst_CarColor)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstBank"><span>Ngân hàng (Mst_Bank)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/DlsDealerCustomer"><span>Khách hàng Đại lý (Dls_DealerCustomer)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/MstStorage"><span>Kho xe (Mst_Storage)</span><span class="badge bg-light text-dark">Master</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/screens/frmpivotdukiencolxx.html"><span>FrmPivotDuKienCoLXX — Pivot Dự kiến có LXX</span><span class="badge bg-primary">1:1</span></a>
+          <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/screens/frmrptpenaltypmtdelay.html"><span>FrmRptPenaltyPmtDelay — Phạt chậm thanh toán</span><span class="badge bg-danger">1:1</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Đơn đặt hàng gần nhất (Ord_SalesOrderRoot)</h6>
+          <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadAll()">Làm mới</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0" id="tbl-so">
+            <thead class="table-light"><tr><th>Số ĐH</th><th>Đại lý</th><th>Ngày đặt</th><th>Trạng thái</th><th class="text-end">Số lượng</th></tr></thead>
+            <tbody id="tbody-so"><tr><td colspan="5" class="text-center text-muted py-3">Đang tải dữ liệu...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let cachedRows = [];
+async function loadAll() {
+  const alertBox = document.getElementById('alert-box');
+  alertBox.classList.add('d-none');
+  try {
+    const [dRes, soRes] = await Promise.all([
+      fetch('/api/v1/dashboard', { credentials: 'same-origin' }),
+      fetch('/api/v1/sales-orders?PageIndex=0&PageSize=15', { credentials: 'same-origin' })
+    ]);
+    if (dRes.status === 401 || soRes.status === 401) {
+      alertBox.textContent = 'Phiên chưa đăng nhập. Vui lòng đăng nhập tại /Account/Login để xem dữ liệu live.';
+      alertBox.classList.remove('d-none');
+      return;
+    }
+    if (dRes.ok) {
+      const d = await dRes.json();
+      document.getElementById('k-prod').textContent = (d.totalProducts ?? 0).toLocaleString('vi-VN');
+      document.getElementById('k-low').textContent = (d.lowStockCount ?? 0).toLocaleString('vi-VN');
+      document.getElementById('k-rev').textContent = (d.todayRevenue ?? 0).toLocaleString('vi-VN') + ' ₫';
+      document.getElementById('k-pend').textContent = (d.pendingOrders ?? 0).toLocaleString('vi-VN');
+    }
+    if (soRes.ok) {
+      const s = await soRes.json();
+      const items = s.items || s.Items || [];
+      cachedRows = items;
+      document.getElementById('tbody-so').innerHTML = items.length ? items.map(r => `<tr>
+        <td class="font-monospace fw-semibold">${r.sorCode ?? r.SORCode ?? ''}</td>
+        <td>${r.dealerCode ?? ''} ${r.dealerName ? '· ' + r.dealerName : ''}</td>
+        <td>${(r.orderDate || r.createdDate || '').slice(0, 10) || '—'}</td>
+        <td><span class="badge bg-secondary">${r.sorStatus ?? ''}</span></td>
+        <td class="text-end">${r.totalQty ?? r.qty ?? '—'}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">Chưa có đơn hàng.</td></tr>';
+    }
+  } catch (e) {
+    alertBox.textContent = 'Lỗi tải dữ liệu: ' + e.message;
+    alertBox.classList.remove('d-none');
+  }
+}
+
+async function exportFile(fmt) {
+  const isPdf = fmt === 'pdf';
+  const url = isPdf ? '/api/v1/export/table.pdf' : '/api/v1/export/table.xlsx';
+  const cols = ['Số ĐH', 'Đại lý', 'Ngày đặt', 'Trạng thái', 'Số lượng'];
+  const rows = cachedRows.map(r => [
+    String(r.sorCode ?? r.SORCode ?? ''),
+    String((r.dealerCode ?? '') + (r.dealerName ? ' · ' + r.dealerName : '')),
+    String((r.orderDate || r.createdDate || '').slice(0, 10) || '—'),
+    String(r.sorStatus ?? ''),
+    String(r.totalQty ?? r.qty ?? '')
+  ]);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ title: 'MiniDMS Tổng quan Đơn đặt hàng', sheetName: 'DashboardSO', columns: cols, rows })
+  });
+  if (!res.ok) return alert('Xuất tệp thất bại: HTTP ' + res.status);
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = isPdf ? 'MiniDMS_Index.pdf' : 'MiniDMS_Index.xlsx';
+  a.click();
+}
+loadAll();
+</script>
+</body>
+</html>

@@ -62,6 +62,34 @@ export function downloadCsv(path, params = {}) {
   window.open(url, '_blank')
 }
 
+export async function exportTableFile(format, { title, sheetName, columns, rows, fileName }) {
+  const isPdf = format === 'pdf'
+  const url = isPdf ? '/api/v1/export/table.pdf' : '/api/v1/export/table.xlsx'
+  const payload = isPdf
+    ? { title, subtitle: `MiniDMS · ${rows.length} dòng`, columns, rows: rows.map(r => r.map(x => String(x ?? ''))) }
+    : { title, sheetName: sheetName || title, columns, rows: rows.map(r => r.map(x => String(x ?? ''))) }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(payload)
+  })
+  if (res.status === 401) {
+    window.location.href = '/Account/Login?returnUrl=/index.html'
+    throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.')
+  }
+  if (!res.ok) throw new Error(await res.text() || `Lỗi xuất tệp (${res.status})`)
+  const blob = await res.blob()
+  const objUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objUrl
+  a.download = fileName || `MiniDMS_Export.${isPdf ? 'pdf' : 'xlsx'}`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
+}
+
 export function fmtMoney(n) {
   if (n === null || n === undefined || n === '') return '—'
   const v = Number(n)

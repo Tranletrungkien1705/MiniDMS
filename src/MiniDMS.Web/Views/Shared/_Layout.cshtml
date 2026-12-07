@@ -43,6 +43,52 @@
                href="/">
                 <i class="bi bi-speedometer2"></i> Dashboard
             </a>
+            <a class="nav-link" href="/screens/index.html">
+                <i class="bi bi-house-check"></i> Cổng WebAPI (Index 1:1)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PivotDuKienCoLXX" ? "active" : "")"
+               href="/PivotDuKienCoLXX">
+                <i class="bi bi-grid-3x3-gap"></i> Pivot Dự kiến có LXX
+            </a>
+            <a class="nav-link" href="/screens/frmpivotdukiencolxx.html">
+                <i class="bi bi-table"></i> FrmPivotDuKienCoLXX (1:1)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "RptPenaltyPmtDelay" ? "active" : "")"
+               href="/RptPenaltyPmtDelay">
+                <i class="bi bi-cash-coin"></i> Phạt chậm thanh toán (TTC)
+            </a>
+            <a class="nav-link" href="/screens/frmrptpenaltypmtdelay.html">
+                <i class="bi bi-exclamation-diamond"></i> FrmRptPenaltyPmtDelay (1:1)
+            </a>
+
+            <div class="nav-section">Danh mục Master</div>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstDealer" ? "active" : "")" href="/MstDealer">
+                <i class="bi bi-shop"></i> Đại lý (Mst_Dealer)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCarModel" ? "active" : "")" href="/MstCarModel">
+                <i class="bi bi-truck"></i> Model xe (Mst_CarModel)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCarSpec" ? "active" : "")" href="/MstCarSpec">
+                <i class="bi bi-card-checklist"></i> Spec xe (Mst_CarSpec)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCarColor" ? "active" : "")" href="/MstCarColor">
+                <i class="bi bi-palette"></i> Màu xe (Mst_CarColor)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstBank" ? "active" : "")" href="/MstBank">
+                <i class="bi bi-bank"></i> Ngân hàng (Mst_Bank)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DlsDealerCustomer" ? "active" : "")" href="/DlsDealerCustomer">
+                <i class="bi bi-person-vcard"></i> Khách hàng ĐL (Dls_Customer)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Customers" ? "active" : "")" href="/Order/Customers">
+                <i class="bi bi-people"></i> Khách hàng (Order)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstStorage" ? "active" : "")" href="/MstStorage">
+                <i class="bi bi-warehouse"></i> Kho xe (Mst_Storage)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarCar" ? "active" : "")" href="/CarCar">
+                <i class="bi bi-car-front"></i> Kho xe phân phối (Car_Car)
+            </a>
 
             <div class="nav-section">Kho hàng</div>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Stock" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"

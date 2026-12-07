@@ -28,7 +28,7 @@ const TOP_TABS = [
   { key: 'sales', label: 'Bán hàng & Hợp đồng', icon: 'order', defaultTo: '/sales-orders' },
   { key: 'inventory', label: 'Kho xe & Giao nhận', icon: 'car', defaultTo: '/vehicles' },
   { key: 'finance', label: 'Tài chính & Thanh toán', icon: 'finance', defaultTo: '/finance' },
-  { key: 'system', label: 'Danh mục & Hệ thống', icon: 'settings', defaultTo: '/system-master' },
+  { key: 'system', label: 'Danh mục Master & Hệ thống', icon: 'settings', defaultTo: '/system-master' },
   { key: 'reports', label: 'Báo cáo (89)', icon: 'chart', defaultTo: '/reports' },
 ]
 
@@ -149,19 +149,21 @@ const TAB_ICON_MAP = {
   reports: 'chart',
 }
 
-// Thứ tự ưu tiên ghim các danh mục trọng tâm lên đầu tab Danh mục & Hệ thống
+// Thứ tự ưu tiên ghim các danh mục trọng tâm lên đầu tab Danh mục Master & Hệ thống
 const SYSTEM_PINNED_IDS = [
-  'map-sg-sos',
-  'map-sg-sus',
   'mst-dealers',
   'mst-car-models',
   'mst-car-specs',
   'mst-car-colors',
   'mst-banks',
+  'dls-dealer-customers',
+  'mst-storages',
   'mst-bank-accounts',
   'mst-bank-dealers',
   'mst-areas',
   'mst-provinces',
+  'map-sg-sos',
+  'map-sg-sus',
   'dlr-cas',
 ]
 

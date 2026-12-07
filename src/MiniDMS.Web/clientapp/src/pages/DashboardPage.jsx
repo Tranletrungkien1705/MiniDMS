@@ -1,6 +1,6 @@
 /**
  * DashboardPage.jsx — Trung tâm Điều hành Quản trị Phân phối & Đại lý Hyundai Thành Công.
- * port 1:1 Home/Index.cshtml — DashboardSummary
+ * port 1:1 Index.cshtml — Home/Index.cshtml — DashboardSummary
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -130,7 +130,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      {/* port 1:1 Home/Index.cshtml — DashboardSummary */}
+      {/* port 1:1 Index.cshtml — Home/Index.cshtml — DashboardSummary */}
       <div className="card">
         <div className="card-header">
           <div>

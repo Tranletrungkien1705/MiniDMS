@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrmPivotDuKienCoLXX — Pivot Dự kiến có Lệnh xuất xe (MiniDMS)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+  <style>
+    body { background: #f4f7fb; font-family: "Be Vietnam Pro", "Segoe UI", sans-serif; font-size: 13.5px; color: #0f172a; }
+    .topbar { background: #002c5f; color: #fff; padding: 12px 24px; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 1px 4px rgba(2, 6, 23, .08); }
+  </style>
+</head>
+<body>
+<!-- port 1:1 FrmPivotDuKienCoLXX.cs — 2023.3.DMS.Sales/_audit/_tmp_wf/FrmPivotDuKienCoLXX.cs — ApiPivotLxxExpectController -->
+<header class="topbar d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <div class="fw-bold fs-6">FrmPivotDuKienCoLXX — Pivot Dự kiến có Lệnh xuất xe (LXX)</div>
+    <div class="small text-white-50">port 1:1 FrmPivotDuKienCoLXX.cs · Tổng hợp theo Đại lý / Model / Tháng &amp; Chi tiết tỷ lệ %</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-sm btn-success" onclick="exportCurrent('xlsx')"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel (.xlsx)</button>
+    <button type="button" class="btn btn-sm btn-danger" onclick="exportCurrent('pdf')"><i class="bi bi-file-earmark-pdf me-1"></i>Xuất PDF (.pdf)</button>
+    <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadCsv('export')">CSV Pivot</button>
+    <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadCsv('export-detail')">CSV Chi tiết</button>
+    <a href="/PivotDuKienCoLXX" class="btn btn-sm btn-outline-light">Razor MVC</a>
+    <a href="/#/pivot-du-kien-co-lxx" class="btn btn-sm btn-warning fw-semibold">React SPA</a>
+  </div>
+</header>
+
+<main class="container-fluid py-4 px-4">
+  <div id="err-box" class="alert alert-danger d-none"></div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Xe dự kiến có LXX</div><div class="h4 fw-bold mb-0" id="k-cars">0</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng giá xe thực tế</div><div class="h5 fw-bold mb-0" id="k-price">0 ₫</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng tiền cọc</div><div class="h5 fw-bold mb-0 text-success" id="k-dep">0 ₫</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">% Hoàn thành NV TB</div><div class="h4 fw-bold mb-0 text-primary" id="k-pct">0%</div></div></div>
+  </div>
+
+  <div class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2"><label class="form-label small mb-1">Đại lý</label><input id="f-dealer" class="form-control form-control-sm font-monospace" placeholder="DL001..." /></div>
+      <div class="col-md-2"><label class="form-label small mb-1">Model</label><input id="f-model" class="form-control form-control-sm font-monospace" placeholder="NX4E-CKD..." /></div>
+      <div class="col-md-2"><label class="form-label small mb-1">VIN</label><input id="f-vin" class="form-control form-control-sm font-monospace" placeholder="RLU..." /></div>
+      <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input id="f-from" type="date" class="form-control form-control-sm" /></div>
+      <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input id="f-to" type="date" class="form-control form-control-sm" /></div>
+      <div class="col-md-2">
+        <div class="form-check small"><input id="f-pm" class="form-check-input" type="checkbox" /><label class="form-check-label" for="f-pm">Theo ngày TT cọc (chkTTCoc)</label></div>
+        <div class="form-check small"><input id="f-wh" class="form-check-input" type="checkbox" /><label class="form-check-label" for="f-wh">Kho lưu trữ (checkWH)</label></div>
+      </div>
+      <div class="col-12 mt-2"><button type="button" class="btn btn-primary btn-sm" onclick="loadPivot()">Truy vấn Pivot</button></div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><button class="nav-link active" onclick="switchTab('month', this)">Pivot Đại lý × Model × Tháng</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('matrix', this)">Pivot Ngày × Spec × Màu</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('detail', this)">Chi tiết từng xe</button></li>
+  </ul>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0 align-middle">
+        <thead class="table-light" id="thead-pivot"></thead>
+        <tbody id="tbody-pivot"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+let currentTab = 'month';
+let state = { monthRows: [], matrixRows: [], detailRows: [] };
+
+function buildQuery() {
+  const sp = new URLSearchParams();
+  const map = { DealerCode: 'f-dealer', ModelCode: 'f-model', VIN: 'f-vin', DateFrom: 'f-from', DateTo: 'f-to' };
+  for (const [k, id] of Object.entries(map)) {
+    const v = document.getElementById(id).value.trim();
+    if (v) sp.set(k, v);
+  }
+  sp.set('UseDepositDate', document.getElementById('f-pm').checked);
+  sp.set('FlagDataWH', document.getElementById('f-wh').checked);
+  sp.set('PageIndex', '0');
+  sp.set('PageSize', '100');
+  return sp.toString();
+}
+
+function groupByDealerModelMonth(matrixRows) {
+  const map = new Map();
+  for (const m of matrixRows) {
+    const month = m.expectedDate ? String(m.expectedDate).slice(0, 7) : 'Chưa xác định';
+    const key = `${month}|${m.dealerCode}|${m.modelCode}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        month, dealerCode: m.dealerCode, dealerName: m.dealerName, modelCode: m.modelCode,
+        totalCars: 0, totalUnitPriceActual: 0, totalDepositAmount: 0, totalGuaranteeAmount: 0, dutySum: 0, count: 0
+      });
+    }
+    const g = map.get(key);
+    g.totalCars += Number(m.totalCars || 0);
+    g.totalUnitPriceActual += Number(m.totalUnitPriceActual || 0);
+    g.totalDepositAmount += Number(m.totalDepositAmount || 0);
+    g.totalGuaranteeAmount += Number(m.totalGuaranteeAmount || 0);
+    g.dutySum += Number(m.avgDutyCompletedPercent || 0);
+    g.count += 1;
+  }
+  return Array.from(map.values()).map(g => ({
+    ...g,
+    avgDuty: g.count ? (g.dutySum / g.count).toFixed(2) : '0'
+  })).sort((a, b) => a.month.localeCompare(b.month) || a.dealerCode.localeCompare(b.dealerCode));
+}
+
+async function loadPivot() {
+  const errBox = document.getElementById('err-box');
+  errBox.classList.add('d-none');
+  try {
+    const res = await fetch('/api/v1/pivot-du-kien-co-lxx?' + buildQuery(), { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const s = data.summary || {};
+    document.getElementById('k-cars').textContent = Number(s.totalCars || 0).toLocaleString('vi-VN');
+    document.getElementById('k-price').textContent = Number(s.totalUnitPriceActual || 0).toLocaleString('vi-VN') + ' ₫';
+    document.getElementById('k-dep').textContent = Number(s.totalDepositPaid || 0).toLocaleString('vi-VN') + ' ₫';
+    document.getElementById('k-pct').textContent = (s.avgDutyCompletedPercent ?? 0) + '%';
+
+    state.matrixRows = data.matrixRows || [];
+    state.monthRows = groupByDealerModelMonth(state.matrixRows);
+    state.detailRows = data.details?.items || [];
+    renderTable();
+  } catch (e) {
+    errBox.textContent = 'Không thể tải dữ liệu Pivot: ' + e.message;
+    errBox.classList.remove('d-none');
+  }
+}
+
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function getCurrentTableData() {
+  if (currentTab === 'month') {
+    return {
+      columns: ['Tháng', 'Mã ĐL', 'Tên Đại lý', 'Model', 'Số lượng', 'Tổng giá xe', 'Tiền cọc', 'Bảo lãnh NH', '% NV TB'],
+      rows: state.monthRows.map(r => [r.month, r.dealerCode, r.dealerName, r.modelCode, r.totalCars, r.totalUnitPriceActual, r.totalDepositAmount, r.totalGuaranteeAmount, r.avgDuty + '%'])
+    };
+  }
+  if (currentTab === 'matrix') {
+    return {
+      columns: ['Đại lý', 'Model', 'Spec', 'Màu', 'Ngày DK LXX', 'Số lượng', 'Tổng giá xe', 'Tiền cọc', 'Bảo lãnh', '% NV'],
+      rows: state.matrixRows.map(r => [r.dealerCode + ' · ' + r.dealerName, r.modelCode, r.specDescription || r.specCode, r.colorNameVN || r.colorCode || '', (r.expectedDate || '').slice(0, 10), r.totalCars, r.totalUnitPriceActual, r.totalDepositAmount, r.totalGuaranteeAmount, r.avgDutyCompletedPercent + '%'])
+    };
+  }
+  return {
+    columns: ['CarId', 'VIN', 'Đại lý', 'Model', 'Spec', 'Màu', 'Ngày DK LXX', 'Giá xe', '% Cọc', '% BL', '% NV', 'BL còn lại'],
+    rows: state.detailRows.map(d => [d.carId, d.vin || '', d.dealerCode, d.modelCode, d.specCode, d.colorNameVN || d.colorCode || '', (d.lxxExpectedDate || '').slice(0, 10), d.unitPriceActual, d.paymentDepositPercent + '%', d.grtPercent + '%', d.dutyCompletedPercent + '%', d.grtPaymentLeft])
+  };
+}
+
+function renderTable() {
+  const { columns, rows } = getCurrentTableData();
+  document.getElementById('thead-pivot').innerHTML = '<tr>' + columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  document.getElementById('tbody-pivot').innerHTML = rows.length
+    ? rows.map(r => '<tr>' + r.map(v => `<td>${v ?? ''}</td>`).join('') + '</tr>').join('')
+    : `<tr><td colspan="${columns.length}" class="text-center text-muted py-4">Không có dữ liệu phù hợp.</td></tr>`;
+}
+
+function downloadCsv(endpoint) {
+  window.open('/api/v1/pivot-du-kien-co-lxx/' + endpoint + '?' + buildQuery(), '_blank');
+}
+
+async function exportCurrent(fmt) {
+  const isPdf = fmt === 'pdf';
+  const { columns, rows } = getCurrentTableData();
+  const res = await fetch(isPdf ? '/api/v1/export/table.pdf' : '/api/v1/export/table.xlsx', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({
+      title: 'Pivot Dự kiến có Lệnh xuất xe (FrmPivotDuKienCoLXX)',
+      sheetName: 'PivotDuKienCoLXX',
+      columns,
+      rows: rows.map(r => r.map(x => String(x ?? '')))
+    })
+  });
+  if (!res.ok) return alert('Lỗi xuất tệp: HTTP ' + res.status);
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = isPdf ? 'FrmPivotDuKienCoLXX.pdf' : 'FrmPivotDuKienCoLXX.xlsx';
+  a.click();
+}
+loadPivot();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
  * port 1:1 FrmRptPenaltyPmtDelay.cs — Rpt_Ord_SalesOrder_CalcPmtDelayPenalty
  */
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, fmtDate, fmtMoney } from '../api'
+import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney } from '../api'
 import { Flash, Pager, PickerField } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 
@@ -53,6 +53,47 @@ export default function PenaltyPmtDelayPage() {
 
   const totalPenalty = masterRows.reduce((s, r) => s + (Number(r.amountpenaltyttc ?? r.AMOUNTPENALTYTTC) || 0), 0)
 
+  const handleExport = async (fmt) => {
+    try {
+      if (tab === 'master') {
+        await exportTableFile(fmt, {
+          title: 'Báo cáo Phạt chậm thanh toán (Tổng hợp Đơn hàng)',
+          sheetName: 'PenaltyMaster',
+          fileName: `FrmRptPenaltyPmtDelay_Master.${fmt}`,
+          columns: ['Đại lý', 'Số đơn hàng', 'Ngày XN ĐH', 'SL duyệt', 'Tổng GT xe', 'Chậm cọc', 'Chậm mở BL', 'Chậm TT BL', 'Chậm 100%', 'Tổng ngày phạt', 'Lãi suất %', 'Tiền phạt TTC'],
+          rows: masterRows.map(r => [
+            `${r.dealercode || r.DEALERCODE || ''} · ${r.dealername || r.DEALERNAME || ''}`,
+            r.socode || r.SOCODE || '',
+            fmtDate(r.osO_APPROVEDDATE2 || r.OSO_APPROVEDDATE2),
+            r.totalapprovedquantity ?? r.TOTALAPPROVEDQUANTITY ?? 0,
+            r.totalunitpriceactual ?? r.TOTALUNITPRICEACTUAL ?? 0,
+            r.maX_QTYDATEDELAYPMTCOC ?? r.MAX_QTYDATEDELAYPMTCOC ?? 0,
+            r.maX_QTYDATEDELAYOPENGRM ?? r.MAX_QTYDATEDELAYOPENGRM ?? 0,
+            r.maX_QTYDATEDELAYPMTGRM ?? r.MAX_QTYDATEDELAYPMTGRM ?? 0,
+            r.maX_QTYDATEDELAY100PMT ?? r.MAX_QTYDATEDELAY100PMT ?? 0,
+            r.totaldatepenalty ?? r.TOTALDATEPENALTY ?? 0,
+            `${r.mdC_PENALTYPERCENT ?? r.MDC_PENALTYPERCENT ?? 0}%`,
+            r.amountpenaltyttc ?? r.AMOUNTPENALTYTTC ?? 0
+          ])
+        })
+      } else {
+        await exportTableFile(fmt, {
+          title: 'Báo cáo Phạt chậm thanh toán (Chi tiết từng xe)',
+          sheetName: 'PenaltyDetail',
+          fileName: `FrmRptPenaltyPmtDelay_Detail.${fmt}`,
+          columns: ['CarId', 'VIN', 'Đơn hàng', 'Đại lý', 'Hạn cọc', 'Ngày TT 100%', 'Giá xe thực', 'Chậm cọc', 'Chậm BL', 'Chậm 100%', 'Tổng ngày', '% Chậm cọc', 'Tiền phạt TTC'],
+          rows: detailRows.map(d => [
+            d.carId, d.vin || '—', d.soCode, d.dealerCode, fmtDate(d.osoD_DepositDutyEndDate), fmtDate(d.totalCompletedDate),
+            d.cC_UnitPriceActual, d.qtyDateDelayPmtCoc, (d.qtyDateDelayOpenGrm || 0) + (d.qtyDateDelayPmtGrm || 0),
+            d.qtyDateDelay100Pmt, d.totalDatePenalty, `${d.totalPercentDelayPmtCoc}%`, d.amountPenaltyTTC
+          ])
+        })
+      }
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+    }
+  }
+
   return (
     <div>
       {/* port 1:1 FrmRptPenaltyPmtDelay.cs — Rpt_Ord_SalesOrder_CalcPmtDelayPenalty */}
@@ -69,11 +110,17 @@ export default function PenaltyPmtDelayPage() {
             </div>
           </div>
           <div className="row">
+            <button className="btn sm" onClick={() => handleExport('xlsx')}>
+              Xuất Excel (.xlsx)
+            </button>
+            <button className="btn ghost sm" onClick={() => handleExport('pdf')}>
+              Xuất PDF (.pdf)
+            </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/penalty-pmt-delay/export', filter)}>
-              Xuất CSV Tổng hợp
+              CSV Tổng hợp
             </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/penalty-pmt-delay/export-detail', filter)}>
-              Xuất CSV Chi tiết xe
+              CSV Chi tiết xe
             </button>
           </div>
         </div>
