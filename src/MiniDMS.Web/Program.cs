@@ -333,6 +333,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.Redirect("/" + ctx.Request.QueryString.Value, permanent: true);
+        return;
+    }
+    await next();
+});
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -374,4 +384,5 @@ app.MapGet("/admin/backup/db", async (HttpContext ctx) =>
     return Results.File(await File.ReadAllBytesAsync(path), "application/octet-stream", Path.GetFileName(path));
 });
 
+app.MapFallbackToFile("index.html");
 app.Run();
