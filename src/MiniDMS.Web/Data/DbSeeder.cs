@@ -79,6 +79,65 @@ public partial class DbSeeder(
             await db.SaveChangesAsync();
         }
 
+        // Seed đơn hàng demo để Dashboard (/api/v1/dashboard) có số liệu doanh thu & đơn chờ xử lý ngay từ đầu
+        if (!await db.Orders.AnyAsync())
+        {
+            var custs = await db.Customers.OrderBy(c => c.Id).Take(3).ToListAsync();
+            var prods = await db.Products.OrderBy(p => p.Id).Take(3).ToListAsync();
+            if (custs.Count > 0 && prods.Count > 0)
+            {
+                var now = DateTime.Today;
+                var o1Total = prods[0].SalePrice * 4;
+                var o2Total = (prods.Count > 1 ? prods[1].SalePrice : prods[0].SalePrice) * 3;
+                var o3Total = (prods.Count > 2 ? prods[2].SalePrice : prods[0].SalePrice) * 5;
+                db.Orders.AddRange(
+                    new Order
+                    {
+                        OrgId = TenantContext.DefaultOrgId,
+                        OrderNo = "ORD-SEED-001",
+                        CustomerId = custs[0].Id,
+                        OrderDate = now.AddHours(9),
+                        Status = OrderStatus.Delivered,
+                        PaymentStatus = PaymentStatus.Paid,
+                        TotalAmount = o1Total,
+                        PaidAmount = o1Total,
+                        Note = "Đơn bán giao ngay mẫu",
+                        CreatedBy = "seed",
+                        Lines = [new OrderLine { OrgId = TenantContext.DefaultOrgId, ProductId = prods[0].Id, Quantity = 4, UnitPrice = prods[0].SalePrice }]
+                    },
+                    new Order
+                    {
+                        OrgId = TenantContext.DefaultOrgId,
+                        OrderNo = "ORD-SEED-002",
+                        CustomerId = custs[Math.Min(1, custs.Count - 1)].Id,
+                        OrderDate = now.AddHours(10),
+                        Status = OrderStatus.Confirmed,
+                        PaymentStatus = PaymentStatus.PartialPaid,
+                        TotalAmount = o2Total,
+                        PaidAmount = o2Total / 2m,
+                        Note = "Đơn xác nhận chờ giao mẫu",
+                        CreatedBy = "seed",
+                        Lines = [new OrderLine { OrgId = TenantContext.DefaultOrgId, ProductId = prods[Math.Min(1, prods.Count - 1)].Id, Quantity = 3, UnitPrice = prods[Math.Min(1, prods.Count - 1)].SalePrice }]
+                    },
+                    new Order
+                    {
+                        OrgId = TenantContext.DefaultOrgId,
+                        OrderNo = "ORD-SEED-003",
+                        CustomerId = custs[Math.Min(2, custs.Count - 1)].Id,
+                        OrderDate = now.AddMonths(-1),
+                        Status = OrderStatus.Delivered,
+                        PaymentStatus = PaymentStatus.Paid,
+                        TotalAmount = o3Total,
+                        PaidAmount = o3Total,
+                        Note = "Đơn tháng trước mẫu",
+                        CreatedBy = "seed",
+                        Lines = [new OrderLine { OrgId = TenantContext.DefaultOrgId, ProductId = prods[Math.Min(2, prods.Count - 1)].Id, Quantity = 5, UnitPrice = prods[Math.Min(2, prods.Count - 1)].SalePrice }]
+                    }
+                );
+                await db.SaveChangesAsync();
+            }
+        }
+
         // Seed mẫu Car_VIN (port 1:1 CarVINController.cs — Car_VIN)
         if (!await db.CarVins.AnyAsync())
         {

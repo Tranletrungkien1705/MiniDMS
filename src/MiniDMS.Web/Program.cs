@@ -14,10 +14,12 @@ builder.Host.UseSerilog();
 builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "8080"}");
 
 var conn = Environment.GetEnvironmentVariable("CONNECTION_STRING")
+    ?? Environment.GetEnvironmentVariable("DATABASE_URL")
     ?? builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=minidms.db";
+var usePostgres = MiniDMS.Data.DbUtil.IsPostgres(conn);
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
-    if (MiniDMS.Data.DbUtil.IsPostgres(conn)) o.UseNpgsql(MiniDMS.Data.DbUtil.ToNpgsql(conn));
+    if (usePostgres) o.UseNpgsql(MiniDMS.Data.DbUtil.ToNpgsql(conn));
     else o.UseSqlite(conn);
 });
 
@@ -321,10 +323,42 @@ var app = builder.Build();
 app.UseFleetObs();
 FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com", "minidms");
 
-// Seed roles + default users on startup
-using (var scope = app.Services.CreateScope())
+static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
 {
+    using var scope = services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+    logger.LogInformation("Khởi tạo cơ sở dữ liệu MiniDMS hoàn tất.");
+}
+
+// Trên Render Free + Neon PostgreSQL: seed bất đồng bộ sau khi mở cổng HTTP để tránh timeout port-scan; SQLite & Testing giữ đồng bộ.
+if (usePostgres && !app.Environment.IsEnvironment("Testing"))
+{
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        _ = Task.Run(async () =>
+        {
+            for (var attempt = 1; attempt <= 2; attempt++)
+            {
+                try
+                {
+                    await InitializeDatabaseAsync(app.Services, app.Logger);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    app.Logger.LogError(ex, "Lỗi khi seed dữ liệu PostgreSQL trên nền (lần {Attempt}/2).", attempt);
+                    if (attempt < 2)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(3));
+                    }
+                }
+            }
+        });
+    });
+}
+else
+{
+    await InitializeDatabaseAsync(app.Services, app.Logger);
 }
 
 if (!app.Environment.IsDevelopment())
