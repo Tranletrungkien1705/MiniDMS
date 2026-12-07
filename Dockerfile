@@ -11,6 +11,7 @@ COPY . .
 RUN dotnet publish src/MiniDMS.Web/MiniDMS.Web.csproj -c Release -o /app/publish /p:UseAppHost=false /p:UseSharedCompilation=false /p:BuildInParallel=false /p:DebugType=none /p:DebugSymbols=false /p:Optimize=false /p:RunAnalyzers=false /p:RunAnalyzersDuringBuild=false /p:ProduceReferenceAssembly=false -m:1 /nr:false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/publish ./
 # Tối ưu cho Render Free (512 MB RAM, inotify limit thấp): Workstation GC + giới hạn heap 352 MB

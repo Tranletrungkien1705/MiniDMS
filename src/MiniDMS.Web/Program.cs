@@ -6,6 +6,8 @@ using Serilog;
 
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+OfficeOpenXml.ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
 FleetObs.ConfigureLogger("minidms");
 
 var builder = WebApplication.CreateBuilder(args);
@@ -420,3 +422,5 @@ app.MapGet("/admin/backup/db", async (HttpContext ctx) =>
 
 app.MapFallbackToFile("index.html");
 app.Run();
+
+public partial class Program { }

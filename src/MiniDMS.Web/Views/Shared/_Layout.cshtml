@@ -627,8 +627,18 @@
 
     <!-- Main -->
     <div class="main-content">
-        <div class="topbar d-flex align-items-center justify-content-between">
+        <div class="topbar d-flex align-items-center justify-content-between gap-2 flex-wrap">
             <h6 class="mb-0 fw-600">@ViewData["Title"]</h6>
+            <div class="d-flex align-items-center gap-2" id="minidms-export-toolbar">
+                <button type="button" class="btn btn-sm btn-outline-success" id="btn-minidms-export-xlsx"
+                        onclick="window.miniDmsExport('xlsx')" title="Xuất bảng hiện tại hoặc tổng hợp DMS ra Excel (.xlsx)">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel (.xlsx)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-minidms-export-pdf"
+                        onclick="window.miniDmsExport('pdf')" title="Xuất hoặc in bảng hiện tại / báo cáo DMS ra PDF">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>In / Tải PDF
+                </button>
+            </div>
         </div>
         <div class="content-area">
             @if (TempData["Success"] != null)
@@ -654,6 +664,150 @@ document.addEventListener('submit', function (e) {
         if (btn) { btn.disabled = true; btn.textContent = loading; }
     }
 });
+
+window.miniDmsExport = async function (format) {
+    var isPdf = format === 'pdf';
+    var btn = document.getElementById(isPdf ? 'btn-minidms-export-pdf' : 'btn-minidms-export-xlsx');
+    var originalHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xuất...';
+    }
+
+    function cleanText(el) {
+        return ((el.innerText !== undefined ? el.innerText : el.textContent) || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function extractLargestTable() {
+        var tables = Array.prototype.slice.call(document.querySelectorAll('.content-area table'));
+        var best = null;
+        var bestScore = -1;
+
+        tables.forEach(function (tbl) {
+            var style = window.getComputedStyle(tbl);
+            if (style.display === 'none' || style.visibility === 'hidden' || tbl.offsetParent === null) return;
+            var headerRow = tbl.querySelector('thead tr:last-child') || tbl.querySelector('thead tr');
+            if (!headerRow) return;
+            var ths = Array.prototype.slice.call(headerRow.querySelectorAll('th'));
+            if (ths.length === 0) return;
+
+            var visibleRows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr')).filter(function (tr) {
+                var trStyle = window.getComputedStyle(tr);
+                return trStyle.display !== 'none' && tr.offsetParent !== null;
+            });
+            var score = visibleRows.length * 100 + ths.length;
+            if (score > bestScore) {
+                bestScore = score;
+                best = { table: tbl, ths: ths, visibleRows: visibleRows };
+            }
+        });
+
+        if (!best) return null;
+
+        var keepIndices = [];
+        var columns = [];
+        best.ths.forEach(function (th, idx) {
+            var text = cleanText(th);
+            var hasCheckboxOnly = !text && !!th.querySelector('input[type="checkbox"]');
+            var lower = text.toLowerCase();
+            var isActionCol = lower === 'thao tác' || lower === 'actions' || lower === 'chức năng';
+            if (hasCheckboxOnly || (isActionCol && best.ths.length > 1)) return;
+            keepIndices.push(idx);
+            columns.push(text || ('Cột ' + (idx + 1)));
+        });
+
+        if (columns.length === 0) {
+            keepIndices = best.ths.map(function (_, idx) { return idx; });
+            columns = best.ths.map(function (th, idx) { return cleanText(th) || ('Cột ' + (idx + 1)); });
+        }
+
+        var rows = [];
+        best.visibleRows.forEach(function (tr) {
+            var tds = Array.prototype.slice.call(tr.querySelectorAll('td'));
+            if (tds.length === 0) return;
+            if (tds.length === 1 && (tds[0].colSpan || 1) > 1) return;
+            var row = keepIndices.map(function (colIdx) {
+                return colIdx < tds.length ? cleanText(tds[colIdx]) : '';
+            });
+            rows.push(row);
+        });
+
+        return { columns: columns.slice(0, 50), rows: rows.slice(0, 5000) };
+    }
+
+    function parseFilename(disposition, fallback) {
+        if (!disposition) return fallback;
+        var utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+        if (utf8Match && utf8Match[1]) {
+            try { return decodeURIComponent(utf8Match[1].replace(/["']/g, '')); } catch (_) {}
+        }
+        var asciiMatch = /filename=([^;]+)/i.exec(disposition);
+        if (asciiMatch && asciiMatch[1]) return asciiMatch[1].replace(/["']/g, '').trim();
+        return fallback;
+    }
+
+    try {
+        var pageTitle = cleanText(document.querySelector('.topbar h6') || document.querySelector('h1') || document.body) || 'MiniDMS';
+        var tableData = extractLargestTable();
+        var response;
+
+        if (tableData) {
+            var url = isPdf ? '/api/v1/export/table.pdf' : '/api/v1/export/table.xlsx';
+            var payload = isPdf
+                ? {
+                    title: pageTitle,
+                    subtitle: 'MiniDMS · Dữ liệu trang hiện tại (' + tableData.rows.length + ' dòng)',
+                    columns: tableData.columns,
+                    rows: tableData.rows
+                }
+                : {
+                    title: pageTitle,
+                    sheetName: pageTitle,
+                    columns: tableData.columns,
+                    rows: tableData.rows
+                };
+            response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+            });
+        } else {
+            var summaryUrl = isPdf ? '/api/v1/export/dms-summary.pdf' : '/api/v1/export/dms-summary.xlsx';
+            response = await fetch(summaryUrl, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+        }
+
+        if (!response.ok) {
+            var errText = await response.text();
+            throw new Error(errText || ('HTTP ' + response.status));
+        }
+
+        var blob = await response.blob();
+        var fallbackName = (tableData ? 'MiniDMS_Export' : 'MiniDMS_TongHop') + (isPdf ? '.pdf' : '.xlsx');
+        var fileName = parseFilename(response.headers.get('Content-Disposition'), fallbackName);
+
+        var blobUrl = window.URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { window.URL.revokeObjectURL(blobUrl); }, 2000);
+    } catch (err) {
+        alert('Không thể xuất dữ liệu: ' + (err && err.message ? err.message : err));
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
+};
 </script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
