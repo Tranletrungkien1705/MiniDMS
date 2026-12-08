@@ -47,7 +47,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { height: 100%; margin: 0; max-width: 100%; overflow-x: clip; }
 body {
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 13.5px; line-height: 1.5; color: var(--text); background: var(--bg);
@@ -57,13 +57,28 @@ body {
 .tnum { font-variant-numeric: tabular-nums; }
 
 /* ── 2-Level DMS Pro App Shell ───────────────────────────────────────────── */
-.dms-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; background: var(--bg); }
+.dms-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; max-width: 100%; overflow-x: clip; background: var(--bg); }
 
 .dms-topbar {
   height: 56px; background: var(--brand); color: #fff;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 0 14px; position: sticky; top: 0; z-index: 40;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  max-width: 100%; min-width: 0;
+}
+.dms-topbar-brand-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0; }
+.dms-hamburger-btn {
+  display: none; align-items: center; justify-content: center;
+  width: 40px; height: 40px; flex: 0 0 40px;
+  border-radius: 9px; border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(255,255,255,0.14); color: #fff; font-size: 18px;
+  cursor: pointer;
+}
+.dms-sidebar-mobile-close {
+  display: none; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 7px;
+  border: 1px solid var(--border); background: #fff; color: var(--brand);
+  font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .dms-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; flex-shrink: 0; }
 .dms-brand-mark {
@@ -449,6 +464,70 @@ tbody tr.clickable { cursor: pointer; }
   height: 100%;
   border-radius: 999px;
   transition: width .25s ease;
+}
+
+.dms-reports-split { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; min-width: 0; }
+
+@media (max-width: 1024px) {
+  .dms-hamburger-btn { display: inline-flex; }
+  .dms-collapse-btn { display: none; }
+  .dms-sidebar-mobile-close { display: inline-flex; }
+
+  .dms-topbar {
+    height: auto; min-height: 56px; flex-wrap: wrap;
+    padding: 8px 12px; gap: 8px;
+  }
+  .dms-top-tabs {
+    order: 3; flex: 1 1 100%; width: 100%; height: auto;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    border-top: 1px solid rgba(255,255,255,0.14); padding: 4px 0 2px;
+  }
+  .dms-top-tabs::-webkit-scrollbar { display: none; }
+  .dms-top-tab { padding: 6px 10px; min-height: 36px; }
+  .dms-top-right { flex-wrap: wrap; max-width: 100%; }
+
+  .dms-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: min(290px, 84vw); min-width: 0; max-width: min(290px, 84vw);
+    height: 100dvh; z-index: 1200;
+    transform: translateX(-100%); transition: transform 0.22s ease;
+    box-shadow: var(--shadow-lg);
+  }
+  .dms-sidebar.collapsed { width: min(290px, 84vw); min-width: 0; }
+  .dms-sidebar.collapsed .dms-sublink span,
+  .dms-sidebar.collapsed .dms-subsec,
+  .dms-sidebar.collapsed .dms-sidebar-title,
+  .dms-sidebar.collapsed .dms-sidebar-search,
+  .dms-sidebar.collapsed .dms-sidebar-foot { display: flex; }
+  .dms-sidebar.collapsed .dms-sidebar-search { display: block; }
+  .dms-sidebar.collapsed .dms-sublink { justify-content: flex-start; padding: 8.5px 11px; }
+  .dms-sidebar.mobile-open { transform: translateX(0); }
+
+  .dms-reports-split { grid-template-columns: 1fr; }
+  .dms-reports-split > .card:first-child { position: static !important; max-height: 360px !important; }
+}
+
+@media (max-width: 768px) {
+  .dms-brand-sub { display: none; }
+  .dms-top-right { width: 100%; justify-content: flex-start; gap: 6px; }
+  .dms-top-btn { min-height: 36px; padding: 6px 9px; font-size: 11.5px; }
+  .dms-subbar { padding: 10px 12px; gap: 8px; }
+  .content-body, .content { padding: 12px 12px 76px; }
+  .card { padding: 14px 12px; min-width: 0; max-width: 100%; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid, .dl, .summary-bar { grid-template-columns: 1fr; }
+  .f-item { min-width: 0 !important; flex: 1 1 100%; }
+  .modal-bg { padding: 12px; }
+  .modal, .modal.wide, .modal.xl { width: calc(100vw - 24px); max-width: calc(100vw - 24px); max-height: 90dvh; }
+  .modal-body, .modal-head, .modal-foot { padding: 12px 14px; }
+  input, select, textarea { font-size: 16px; }
+  .btn { min-height: 38px; }
+  .login-shell { padding: 14px; }
+  .login-card { padding: 20px 16px; }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
 }
 
 @media print {

@@ -10,7 +10,7 @@ public partial class DbSeeder(
     RoleManager<IdentityRole> roleMgr,
     AppDbContext db)
 {
-    public static readonly string[] Roles = ["Admin", "Warehouse", "Sales", "Accounting"];
+    public static readonly string[] Roles = ["Admin", "Warehouse", "Sales", "Accounting", "Dealer", "Finance"];
 
     public async Task SeedAsync()
     {
@@ -32,10 +32,12 @@ public partial class DbSeeder(
                 await roleMgr.CreateAsync(new IdentityRole(role));
 
         // Demo users
-        await EnsureUser("admin@minidms.com",      "Admin@123",  "Admin");
-        await EnsureUser("warehouse@minidms.com",  "Kho@123",    "Warehouse");
-        await EnsureUser("sales@minidms.com",      "Sales@123",  "Sales");
-        await EnsureUser("accounting@minidms.com", "Acc@123",    "Accounting");
+        await EnsureUser("admin@minidms.com",      "Admin@123",   "Admin");
+        await EnsureUser("warehouse@minidms.com",  "Kho@123",     "Warehouse");
+        await EnsureUser("sales@minidms.com",      "Sales@123",   "Sales");
+        await EnsureUser("accounting@minidms.com", "Acc@123",     "Accounting");
+        await EnsureUser("dealer@minidms.com",     "Dealer@123",  "Dealer");
+        await EnsureUser("finance@minidms.com",    "Finance@123", "Finance");
 
         // Seed categories & products if empty
         if (!db.ProductCategories.Any())

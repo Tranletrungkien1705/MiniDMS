@@ -8,6 +8,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from './api'
+import './vinacore-ui/styles/vinacore-responsive.css'
+import { VinaCopilotDrawer } from './vinacore-ui'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -227,6 +229,7 @@ function Shell({ user, onLogout }) {
 
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(loc.pathname))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [subQuery, setSubQuery] = useState('')
   const [cmdOpen, setCmdOpen] = useState(false)
 
@@ -234,14 +237,18 @@ function Shell({ user, onLogout }) {
   useEffect(() => {
     const nextTab = resolveTabFromPath(loc.pathname)
     setActiveTab(nextTab)
-  }, [loc.pathname])
+    setMobileNavOpen(false)
+  }, [loc.pathname, loc.search])
 
-  // Phím tắt Ctrl+K / Cmd+K mở Command Palette
+  // Phím tắt Ctrl+K / Cmd+K mở Command Palette & Escape đóng mobile drawer
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCmdOpen(o => !o)
+      }
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -375,13 +382,24 @@ function Shell({ user, onLogout }) {
     <div className="dms-shell">
       {/* ── Solid Navy Top Navbar (56px) ── */}
       <header className="dms-topbar">
-        <NavLink to="/" className="dms-brand" onClick={() => { setActiveTab('overview'); setSubQuery('') }}>
-          <div className="dms-brand-mark">HTC</div>
-          <div>
-            <div className="dms-brand-name">Hyundai DMS Pro</div>
-            <div className="dms-brand-sub">Thành Công · DMS Pro</div>
-          </div>
-        </NavLink>
+        <div className="dms-topbar-brand-group">
+          <button
+            type="button"
+            className="dms-hamburger-btn"
+            onClick={() => setMobileNavOpen(o => !o)}
+            aria-label="Mở menu"
+            aria-expanded={mobileNavOpen}
+          >
+            ☰
+          </button>
+          <NavLink to="/" className="dms-brand" onClick={() => { setActiveTab('overview'); setSubQuery(''); setMobileNavOpen(false) }}>
+            <div className="dms-brand-mark">HTC</div>
+            <div>
+              <div className="dms-brand-name">Hyundai DMS Pro</div>
+              <div className="dms-brand-sub">Thành Công · DMS Pro</div>
+            </div>
+          </NavLink>
+        </div>
 
         <nav className="dms-top-tabs" aria-label="Phân khu nghiệp vụ chính">
           {TOP_TABS.map(tab => (
@@ -447,18 +465,35 @@ function Shell({ user, onLogout }) {
 
       {/* ── Body: Clean White Collapsible Sub-Sidebar + Main Workspace ── */}
       <div className="dms-body">
-        <aside className={`dms-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+        {mobileNavOpen && (
+          <div
+            className="mobile-nav-backdrop"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside className={`dms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ con">
           <div className="dms-sidebar-head">
             <span className="dms-sidebar-title">{activeTabMeta.label}</span>
-            <button
-              type="button"
-              className="dms-collapse-btn"
-              onClick={() => setSidebarCollapsed(c => !c)}
-              title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
-            >
-              {sidebarCollapsed ? '»' : '«'}
-            </button>
+            <div className="row" style={{ gap: 6 }}>
+              <button
+                type="button"
+                className="dms-collapse-btn"
+                onClick={() => setSidebarCollapsed(c => !c)}
+                title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+                aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+              >
+                {sidebarCollapsed ? '»' : '«'}
+              </button>
+              <button
+                type="button"
+                className="dms-sidebar-mobile-close"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Đóng menu"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           {showSidebarSearch && (
@@ -599,6 +634,22 @@ function Shell({ user, onLogout }) {
         onClose={() => setCmdOpen(false)}
         items={commandItems}
         onNavigate={(path) => navigate(path)}
+      />
+
+      <VinaCopilotDrawer
+        botName="DmsDealerCopilot"
+        roleLabel={(user?.roles || []).join(', ') || 'Dealer / Sales / Finance / Admin'}
+        welcomeMessage="Xin chào! Tôi là DmsDealerCopilot của Hyundai DMS Pro. Tôi có thể tra cứu hạn mức & bảo lãnh ngân hàng, tồn kho Car_VIN/Car_Car, trạng thái LXX, KPI BI FIS/ThiOnline và khởi tạo nháp đơn SOR (luôn xác nhận trước khi ghi DB)."
+        suggestedPrompts={[
+          'Kiểm tra hạn mức tín dụng và bảo lãnh DL001',
+          'Tìm số VIN và tồn kho xe Tucson',
+          'Tạo nháp đơn SOR 2 xe Tucson cho đại lý DL001',
+          'Kiểm tra trạng thái lệnh xuất xe LXX',
+          'Tổng hợp KPI BI FIS và ThiOnline'
+        ]}
+        onActionConfirmed={() => {
+          window.dispatchEvent(new CustomEvent('minidms:copilot-confirmed'))
+        }}
       />
     </div>
   )

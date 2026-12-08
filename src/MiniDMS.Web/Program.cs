@@ -1,12 +1,16 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Services;
 using Serilog;
+using VinaCore.Core;
+using VinaCore.Core.Copilot;
 
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+VinaCore.Core.Pdf.VinaUnicodeFontResolver.EnsureRegistered();
 DmsPdfRenderer.EnsureFontResolver();
 OfficeOpenXml.ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
 FleetObs.ConfigureLogger("minidms");
@@ -323,6 +327,78 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 builder.Services.AddFleetObs();
+builder.Services.AddSingleton<IVinaCopilotTool, CheckDealerCreditAndGuaranteeTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, SearchVinAndCarStockTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, CreateDealerSorDraftTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, CheckDeliveryOrderStatusTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, GetBiFisAndThiOnlineSummaryTool>();
+builder.Services.AddVinaCorePlatform(opts =>
+{
+    opts.ConnectionString = conn;
+    opts.SystemCode = "MiniDMS";
+    opts.Persona = new VinaCopilotPersona(
+        BotName: "DmsDealerCopilot",
+        SystemCode: "MiniDMS",
+        RoleTitle: "Trợ lý Điều phối Đại lý · Dealer, Sales, Finance & Admin",
+        WelcomeMessage: "Xin chào! Tôi là DmsDealerCopilot của MiniDMS. Tôi hỗ trợ tra cứu hạn mức tín dụng & bảo lãnh ngân hàng, tồn kho Car_VIN/Car_Car, lệnh xuất xe LXX, KPI BI FIS/ThiOnline và lập nháp đơn SOR (luôn xác nhận trước khi lưu DB).",
+        SuggestedPrompts:
+        [
+            "Kiểm tra hạn mức tín dụng và bảo lãnh DL001",
+            "Tìm số VIN và tồn kho xe Tucson",
+            "Tạo nháp đơn SOR 2 xe Tucson cho đại lý DL001",
+            "Kiểm tra trạng thái lệnh xuất xe LXX",
+            "Tổng hợp KPI BI FIS và ThiOnline"
+        ],
+        SystemInstruction: "Luôn kiểm tra phân quyền vai trò (Dealer, Sales, Finance, Admin), ưu tiên gọi tool tra cứu DB thật và bắt buộc xuất Thẻ Xác Nhận khi tạo nháp đơn SOR.");
+    opts.ResolveActor = http =>
+    {
+        var user = http.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var uid = user.FindFirstValue("sub")
+                ?? user.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? user.FindFirstValue("email")
+                ?? user.Identity.Name
+                ?? "authenticated-user";
+            var email = user.FindFirstValue("email")
+                ?? user.FindFirstValue(ClaimTypes.Email)
+                ?? (user.Identity.Name?.Contains('@') == true ? user.Identity.Name : null);
+            var fullName = user.FindFirstValue("name")
+                ?? user.FindFirstValue(ClaimTypes.Name)
+                ?? email;
+            var roles = user.FindAll(ClaimTypes.Role)
+                .Concat(user.FindAll("role"))
+                .Concat(user.FindAll("roles"))
+                .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (roles.Count == 0)
+            {
+                roles.Add("Dealer");
+            }
+            if (roles.Contains("Accounting", StringComparer.OrdinalIgnoreCase)
+                && !roles.Contains("Finance", StringComparer.OrdinalIgnoreCase))
+            {
+                roles.Add("Finance");
+            }
+
+            return new CopilotActorContext(
+                UserId: uid,
+                Email: email,
+                FullName: fullName,
+                Roles: roles,
+                TenantId: user.FindFirstValue(MiniDMS.Data.TenantContext.ClaimType) ?? user.FindFirstValue("tenant_id"),
+                IpAddress: http.Connection.RemoteIpAddress?.ToString());
+        }
+
+        return new CopilotActorContext(
+            UserId: "guest",
+            Email: null,
+            FullName: "Khách chưa đăng nhập",
+            Roles: ["Guest"],
+            IpAddress: http.Connection.RemoteIpAddress?.ToString());
+    };
+});
 builder.Services.AddControllers();
 
 var app = builder.Build();
@@ -405,6 +481,7 @@ app.Use(async (ctx, next) =>
 app.UseAuthorization();
 
 app.MapControllers();
+app.UseVinaCorePlatform();
 app.MapGet("/healthz", () => "ok");
 
 // Nightly backup (fleet-db-backups repo): app free-tier chạy SQLite (không có Postgres ngoài để pg_dump),

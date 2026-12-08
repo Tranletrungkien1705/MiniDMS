@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
+using VinaCore.Core.Consent;
 
 namespace MiniDMS.Controllers;
 
@@ -17,10 +18,20 @@ namespace MiniDMS.Controllers;
 public class ApiAuthController(
     SignInManager<ApplicationUser> signIn,
     UserManager<ApplicationUser> userMgr,
-    AppDbContext db) : ControllerBase
+    AppDbContext db,
+    VinaConsentStore consentStore) : ControllerBase
 {
     public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
-    public sealed record RegisterRequest(string CompanyName, string Email, string Password);
+    public sealed record RegisterRequest(
+        string CompanyName,
+        string Email,
+        string Password,
+        string? FullName = null,
+        string? Phone = null,
+        string? Role = null,
+        bool ConsentProfileAndLogin = false,
+        bool ConsentPreferencesAndAiHistory = false,
+        string? PolicyVersion = null);
 
     [HttpGet("me")]
     [AllowAnonymous]
@@ -98,6 +109,19 @@ public class ApiAuthController(
         if (req == null || string.IsNullOrWhiteSpace(req.CompanyName) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
             return BadRequest(new { error = "Cần nhập tên doanh nghiệp, email và mật khẩu." });
 
+        var consentCheck = VinaConsentValidator.ValidateRegistration(
+            req.ConsentProfileAndLogin,
+            req.Email,
+            string.IsNullOrWhiteSpace(req.FullName) ? req.CompanyName : req.FullName);
+        if (!consentCheck.IsValid)
+        {
+            return BadRequest(new
+            {
+                error = consentCheck.Message,
+                errorCode = consentCheck.ErrorCode
+            });
+        }
+
         var email = req.Email.Trim();
         if (await userMgr.FindByEmailAsync(email) is not null)
             return Conflict(new { error = "Email đã được đăng ký." });
@@ -115,13 +139,37 @@ public class ApiAuthController(
             return BadRequest(new { error = string.Join("; ", created.Errors.Select(e => e.Description)) });
         }
 
-        await userMgr.AddToRoleAsync(user, "Admin");
+        var assignedRole = "Admin";
+        await userMgr.AddToRoleAsync(user, assignedRole);
+
+        var forwarded = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        var clientIp = !string.IsNullOrWhiteSpace(forwarded)
+            ? forwarded.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim()
+            : HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        var consentRecord = await consentStore.AcceptAsync(
+            new AcceptConsentRequest(
+                UserId: user.Id,
+                Email: email,
+                FullName: string.IsNullOrWhiteSpace(req.FullName) ? org.Name : req.FullName.Trim(),
+                Phone: req.Phone,
+                Role: string.IsNullOrWhiteSpace(req.Role) ? assignedRole : req.Role.Trim(),
+                SystemCode: "MiniDMS",
+                ConsentProfileAndLogin: req.ConsentProfileAndLogin,
+                ConsentPreferencesAndAiHistory: req.ConsentPreferencesAndAiHistory,
+                PolicyVersion: req.PolicyVersion),
+            ipAddress: clientIp,
+            userAgent: Request.Headers.UserAgent.ToString(),
+            ct: HttpContext.RequestAborted);
+
         await signIn.SignInAsync(user, isPersistent: false);
 
         return Ok(new
         {
             ok = true,
             message = $"Đã tạo doanh nghiệp \"{org.Name}\".",
+            consentId = consentRecord.Id,
+            policyVersion = consentRecord.PolicyVersion,
             user = await BuildUserDtoAsync(user)
         });
     }

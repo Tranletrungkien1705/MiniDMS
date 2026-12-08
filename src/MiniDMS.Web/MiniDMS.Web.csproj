@@ -10,6 +10,13 @@
   <ItemGroup>
     <Compile Remove="MiniDMS.Web.Tests/**/*.cs" />
     <Content Remove="MiniDMS.Web.Tests/**/*" />
+    <Compile Remove="Platform/**/*.cs" />
+    <Content Remove="Platform/**/*" />
+    <None Remove="Platform/**/*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Platform\VinaCore.Core\VinaCore.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

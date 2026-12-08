@@ -330,7 +330,7 @@ export default function ReportsHubPage() {
           <Pager page={tplPage} pageSize={tplPageSize} total={filteredTemplates.length} onPage={setTplPage} onPageSize={sz => { setTplPageSize(sz); setTplPage(1) }} />
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 16, alignItems: 'start' }}>
+        <div className="dms-reports-split">
           <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column' }}>
             <h3 className="card-title" style={{ marginBottom: 8 }}>Báo cáo Rpt* ({filteredList.length})</h3>
             <input
