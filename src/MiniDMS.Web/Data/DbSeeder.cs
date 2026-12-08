@@ -38,6 +38,7 @@ public partial class DbSeeder(
         await EnsureUser("accounting@minidms.com", "Acc@123",     "Accounting");
         await EnsureUser("dealer@minidms.com",     "Dealer@123",  "Dealer");
         await EnsureUser("finance@minidms.com",    "Finance@123", "Finance");
+        await EnsureGlobalAdminIdentityUsersAsync();
 
         // Seed categories & products if empty
         if (!db.ProductCategories.Any())
@@ -4898,6 +4899,8 @@ public partial class DbSeeder(
             }
         ]);
 
+        await EnsureGlobalAdminSysUsersAsync(now);
+
         await SeedIfEmptyAsync(db.ZTempMstProvinces, () =>
         [
             new ZTempMstProvince { ProvinceCode = "HN", AreaCode = "MB", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
@@ -4921,6 +4924,139 @@ public partial class DbSeeder(
         }
         if (!await userMgr.IsInRoleAsync(user, role))
             await userMgr.AddToRoleAsync(user, role);
+    }
+
+    private async Task EnsureGlobalAdminIdentityUsersAsync()
+    {
+        var admins = new (string Email, string FullName, string IdentityHash)[]
+        {
+            ("kientlt59@mmail.com", "Kien Admin", "AQAAAAIAAYagAAAAEJzz5FdxvkJjjbflE/NNWBWOIheXwPDAjerw/7UuUshja8ndG5wf3OlNkShtgrW7Rw=="),
+            ("tltkien1705@gmail.com", "Kien TLT Admin", "AQAAAAIAAYagAAAAEBesM9XZOF4rCn6OKQO3qesFUuW2iMZB7kdq0eognaDg6ddLHychbMM/lcZQ/pbPPQ=="),
+            ("vun75584@gmail.com", "Vu Admin", "AQAAAAIAAYagAAAAEGqWFnWycfhEh+hQq7Q9ImUQU7Xl6hcRNqPU/GObnBZRPAHhqwpzZDzKao0qhUMXpQ==")
+        };
+
+        foreach (var (email, _, identityHash) in admins)
+        {
+            var user = await userMgr.FindByEmailAsync(email) ?? await userMgr.FindByNameAsync(email);
+            if (user is null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    OrgId = TenantContext.DefaultOrgId,
+                    PasswordHash = identityHash
+                };
+                var res = await userMgr.CreateAsync(user);
+                if (!res.Succeeded)
+                    throw new InvalidOperationException($"Failed to seed admin '{email}': {string.Join("; ", res.Errors.Select(e => e.Description))}");
+            }
+            else
+            {
+                var changed = false;
+                if (!user.EmailConfirmed) { user.EmailConfirmed = true; changed = true; }
+                if (user.OrgId == Guid.Empty) { user.OrgId = TenantContext.DefaultOrgId; changed = true; }
+                if (string.IsNullOrWhiteSpace(user.PasswordHash)) { user.PasswordHash = identityHash; changed = true; }
+                if (changed) await userMgr.UpdateAsync(user);
+                if (await userMgr.IsLockedOutAsync(user))
+                    await userMgr.SetLockoutEndDateAsync(user, null);
+            }
+
+            if (!await userMgr.IsInRoleAsync(user, "Admin"))
+                await userMgr.AddToRoleAsync(user, "Admin");
+        }
+    }
+
+    private async Task EnsureGlobalAdminSysUsersAsync(DateTime now)
+    {
+        const string sysUserSha256Hash = "E0CF32F7FF94CCBFE9F758A95766B98B79C4210A90479E95F9EBF46C082459C8";
+        var admins = new (string Email, string FullName)[]
+        {
+            ("kientlt59@mmail.com", "Kien Admin"),
+            ("tltkien1705@gmail.com", "Kien TLT Admin"),
+            ("vun75584@gmail.com", "Vu Admin")
+        };
+
+        var adminGroup = await db.SysGroups.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(g => g.OrgId == TenantContext.DefaultOrgId && g.GroupCode == "GRP_ADMIN_HQ");
+        if (adminGroup is null)
+        {
+            adminGroup = new SysGroup
+            {
+                OrgId = TenantContext.DefaultOrgId,
+                GroupCode = "GRP_ADMIN_HQ",
+                GroupName = "Nhóm Quản trị hệ thống HTV",
+                BizUserType = "MAIN.HQ",
+                PartnerCode = "WEBHTC",
+                MST = "0101234567",
+                FlagActive = "1",
+                LogLUDTimeUTC = now,
+                LogLUBy = "seed"
+            };
+            db.SysGroups.Add(adminGroup);
+            await db.SaveChangesAsync();
+        }
+
+        foreach (var (email, fullName) in admins)
+        {
+            var emailLow = email.ToLowerInvariant();
+            var sysUser = await db.SysUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.OrgId == TenantContext.DefaultOrgId &&
+                    (u.UserCode.ToLower() == emailLow || (u.Email != null && u.Email.ToLower() == emailLow)));
+            if (sysUser is null)
+            {
+                sysUser = new SysUser
+                {
+                    OrgId = TenantContext.DefaultOrgId,
+                    UserCode = email,
+                    UserName = fullName,
+                    UserPassword = sysUserSha256Hash,
+                    Email = email,
+                    BizUserType = "MAIN.HQ",
+                    Language = "vi",
+                    TimeZone = "7",
+                    FlagSysAdmin = "1",
+                    FlagSysViewer = "0",
+                    FlagHQ = "1",
+                    FlagActive = "1",
+                    LogLUDTimeUTC = now,
+                    LogLUBy = "seed"
+                };
+                db.SysUsers.Add(sysUser);
+            }
+            else
+            {
+                sysUser.FlagSysAdmin = "1";
+                sysUser.FlagHQ = "1";
+                sysUser.FlagActive = "1";
+                if (string.IsNullOrWhiteSpace(sysUser.UserName)) sysUser.UserName = fullName;
+                if (string.IsNullOrWhiteSpace(sysUser.Email)) sysUser.Email = email;
+                if (string.IsNullOrWhiteSpace(sysUser.UserPassword) || sysUser.UserPassword == "SEED_SHA256_LOCKED")
+                    sysUser.UserPassword = sysUserSha256Hash;
+            }
+
+            var inGroup = await db.SysUserInGroups.IgnoreQueryFilters()
+                .AnyAsync(x => x.OrgId == TenantContext.DefaultOrgId &&
+                               x.GroupCode == "GRP_ADMIN_HQ" &&
+                               x.UserCode.ToLower() == sysUser.UserCode.ToLower());
+            if (!inGroup)
+            {
+                db.SysUserInGroups.Add(new SysUserInGroup
+                {
+                    OrgId = TenantContext.DefaultOrgId,
+                    SysGroupId = adminGroup.Id,
+                    GroupCode = "GRP_ADMIN_HQ",
+                    UserCode = sysUser.UserCode,
+                    su_UserName = sysUser.UserName,
+                    MST = "0101234567",
+                    LogLUDTimeUTC = now,
+                    LogLUBy = "seed"
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

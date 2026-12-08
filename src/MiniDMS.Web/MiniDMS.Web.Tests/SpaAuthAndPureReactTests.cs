@@ -3,7 +3,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using MiniDMS.Data;
+using MiniDMS.Models.Entities;
 using Xunit;
 
 namespace MiniDMS.Web.Tests;
@@ -91,6 +96,39 @@ public class SpaAuthAndPureReactTests : IClassFixture<SpaAuthAndPureReactTests.S
 
         var dashAfter = await client.GetAsync("/api/v1/dashboard");
         Assert.Equal(HttpStatusCode.Unauthorized, dashAfter.StatusCode);
+    }
+
+    [Fact]
+    public async Task GlobalAdminAccounts_SeededIdempotently_WithAdminRoleAndIdentityHash()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userMgr = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+
+        var expectedAdmins = new[] { "kientlt59@mmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
+        foreach (var email in expectedAdmins)
+        {
+            var user = await userMgr.FindByEmailAsync(email);
+            Assert.NotNull(user);
+            Assert.True(user!.EmailConfirmed);
+            Assert.True(await userMgr.IsInRoleAsync(user, "Admin"));
+            Assert.StartsWith("AQAAAA", user.PasswordHash);
+
+            var sysUser = await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserCode == email);
+            Assert.NotNull(sysUser);
+            Assert.Equal("1", sysUser!.FlagSysAdmin);
+            Assert.Equal("1", sysUser.FlagActive);
+            Assert.Equal(64, sysUser.UserPassword.Length);
+        }
+
+        // Re-running SeedAsync is idempotent
+        await seeder.SeedAsync();
+        foreach (var email in expectedAdmins)
+        {
+            Assert.Equal(1, await db.Users.CountAsync(u => u.Email == email));
+            Assert.Equal(1, await db.SysUsers.CountAsync(u => u.UserCode == email));
+        }
     }
 
     public sealed class SpaWebFactory : WebApplicationFactory<Program>
