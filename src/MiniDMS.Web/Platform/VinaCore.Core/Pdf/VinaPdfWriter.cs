@@ -51,7 +51,14 @@ public sealed class VinaUnicodeFontResolver : IFontResolver
             if (_initialized) return;
             if (GlobalFontSettings.FontResolver is null)
             {
-                GlobalFontSettings.FontResolver = new VinaUnicodeFontResolver();
+                try
+                {
+                    GlobalFontSettings.FontResolver = new VinaUnicodeFontResolver();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Another PdfSharpCore font resolver was already locked by the host app.
+                }
             }
             _initialized = true;
         }

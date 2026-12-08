@@ -1,5 +1,5 @@
 # MiniDMS — build-from-source tối ưu cho Render Free (DOTNET_PROCESSOR_COUNT=1 chống Roslyn OOM 64-core)
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 ENV DOTNET_PROCESSOR_COUNT=1 \
     DOTNET_GCServer=0 \
