@@ -38,6 +38,62 @@ const TOP_TABS = [
   { key: 'reports', label: 'Báo cáo (89)', title: 'Trung tâm 89 Báo cáo', icon: 'chart', defaultTo: '/reports' },
 ]
 
+const OVERVIEW_PROCESS_TIERS = [
+  {
+    key: 'tier-1',
+    title: '1. Đầu vào & Kế hoạch (B1–B2)',
+    items: [
+      { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
+      { to: '/catalog/ord-order-plan-htmvs', label: 'Kế hoạch đặt hàng HTMV', icon: 'layers' },
+      { to: '/catalog/business-plans', label: 'Kế hoạch kinh doanh năm', icon: 'chart' },
+      { to: '/sales-orders', label: 'Đơn hàng Đại lý (SOR)', icon: 'order' },
+      { to: '/pivot-du-kien-co-lxx', label: 'Pivot Dự kiến có LXX', icon: 'pivot' },
+    ],
+  },
+  {
+    key: 'tier-2',
+    title: '2. Điều phối, VIN & Kho vận (B4–B5)',
+    items: [
+      { to: '/vehicles', label: 'Phân bổ & Ghép số VIN', icon: 'car' },
+      { to: '/delivery-orders', label: 'Lệnh xuất xe (LXX / DO)', icon: 'truck' },
+      { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe', icon: 'contract' },
+      { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển NB', icon: 'truck' },
+    ],
+  },
+  {
+    key: 'tier-3',
+    title: '3. Tài chính, Bảo lãnh & Bàn giao (B3, B6–B7)',
+    items: [
+      { to: '/finance?tab=guarantees', label: 'Phê duyệt & Bảo lãnh NH', icon: 'shield' },
+      { to: '/finance?tab=payments', label: 'Thanh toán (Pmt_Payment)', icon: 'finance' },
+      { to: '/dealer-contracts', label: 'Hợp đồng đại lý (DC)', icon: 'contract' },
+      { to: '/finance?tab=vat', label: 'Hóa đơn VAT HTC', icon: 'order' },
+      { to: '/deals', label: 'Bàn giao xe & Hồ sơ ĐK', icon: 'deal' },
+      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán (TTC)', icon: 'alert' },
+    ],
+  },
+  {
+    key: 'tier-4',
+    title: '4. Master Data, KPI & Báo cáo BI (B8)',
+    items: [
+      { to: '/reports', label: 'Trung tâm 89/89 Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
+      { to: '/bi-fis', label: 'Tích hợp BI FIS (4 phân hệ)', icon: 'chart' },
+      { to: '/thi-online', label: 'Thi Online CSKH & TVBH', icon: 'users' },
+      { to: '/system-master', label: 'ĐKTT · Phí VC · Phân quyền', icon: 'settings' },
+      { to: '/catalog/mst-dealers', label: 'Đại lý (Mst_Dealer)', icon: 'users' },
+      { to: '/catalog/mst-car-models', label: 'Dòng xe (Mst_CarModel)', icon: 'car' },
+      { to: '/catalog/mst-car-specs', label: 'Spec xe (Mst_CarSpec)', icon: 'layers' },
+      { to: '/catalog/mst-car-colors', label: 'Màu xe (Mst_CarColor)', icon: 'layers' },
+      { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành (Mst_Province)', icon: 'layers' },
+      { to: '/catalog/mst-districts', label: 'Quận / Huyện (Mst_District)', icon: 'layers' },
+      { to: '/catalog/dls-dealer-customers', label: 'Khách hàng (Dls_Customer)', icon: 'users' },
+      { to: '/catalog/mst-storages', label: 'Kho xe (Mst_Storage)', icon: 'warehouse' },
+      { to: '/catalog/mst-banks', label: 'Ngân hàng (Mst_Bank)', icon: 'finance' },
+      { to: '/catalog/mst-areas', label: 'Khu vực (Mst_Area)', icon: 'layers' },
+    ],
+  },
+]
+
 const CORE_BY_TAB = {
   overview: [
     { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
@@ -322,7 +378,36 @@ function Shell({ user, onLogout }) {
 
   const visibleCore = filterList(currentCoreItems)
   const visibleCatalog = filterList(currentCatalogItems)
-  const visibleMasterQuick = activeTab === 'overview' ? filterList(MASTER_SIDEBAR_LINKS) : []
+  const visibleOverviewTiers = useMemo(() => {
+    if (activeTab !== 'overview') return []
+    return OVERVIEW_PROCESS_TIERS
+      .map(tier => ({ ...tier, items: filterList(tier.items) }))
+      .filter(tier => tier.items.length > 0)
+  }, [activeTab, q])
+
+  const groupedVisibleCatalog = useMemo(() => {
+    if (activeTab === 'overview' || visibleCatalog.length === 0) return []
+    const buckets = new Map()
+    for (const it of visibleCatalog) {
+      const grp = it.group || (activeTab === 'system' ? 'Danh mục Master (Mst_*)' : 'Phân hệ mở rộng')
+      if (!buckets.has(grp)) buckets.set(grp, [])
+      buckets.get(grp).push(it)
+    }
+    return Array.from(buckets.entries()).map(([group, items]) => ({ group, items }))
+  }, [activeTab, visibleCatalog])
+
+  const isSidebarLinkActive = (to, routerActive) => {
+    if (!to.includes('?')) return routerActive
+    const [base, query] = to.split('?')
+    const curPath = loc.pathname === '/payments' ? '/finance' : loc.pathname
+    if (curPath !== base) return false
+    const want = new URLSearchParams(query)
+    const cur = new URLSearchParams(loc.search)
+    for (const [k, v] of want.entries()) {
+      if (cur.get(k) !== v) return false
+    }
+    return true
+  }
 
   // Với tab Báo cáo (89), hiển thị danh sách lọc nhanh Rpt* ngay trong sub-sidebar
   const visibleReports = useMemo(() => {
@@ -376,7 +461,9 @@ function Shell({ user, onLogout }) {
 
   const totalTabItems = activeTab === 'reports'
     ? REPORTS_CATALOG.length + 1
-    : currentCoreItems.length + currentCatalogItems.length
+    : activeTab === 'overview'
+      ? OVERVIEW_PROCESS_TIERS.reduce((sum, t) => sum + t.items.length, 0) + currentCatalogItems.length
+      : currentCoreItems.length + currentCatalogItems.length
 
   return (
     <div className="dms-shell">
@@ -509,64 +596,70 @@ function Shell({ user, onLogout }) {
           )}
 
           <nav className="dms-subnav">
-            {visibleCore.length > 0 && (
+            {activeTab === 'overview' ? (
+              visibleOverviewTiers.map(tier => (
+                <React.Fragment key={tier.key}>
+                  <div className="dms-subsec">
+                    <span>{tier.title}</span>
+                    <span>{tier.items.length}</span>
+                  </div>
+                  {tier.items.map(it => (
+                    <NavLink
+                      key={it.to}
+                      to={it.to}
+                      end={it.end}
+                      title={it.label}
+                      className={({ isActive }) => `dms-sublink ${isSidebarLinkActive(it.to, isActive) ? 'active' : ''}`}
+                    >
+                      <Icon name={it.icon || 'layers'} size={15} />
+                      <span className="dms-sublink-label">{it.label}</span>
+                      {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
+                    </NavLink>
+                  ))}
+                </React.Fragment>
+              ))
+            ) : (
               <>
-                <div className="dms-subsec">
-                  <span>Nghiệp vụ chính</span>
-                  <span>{visibleCore.length}</span>
-                </div>
-                {visibleCore.map(it => (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    end={it.end}
-                    title={it.label}
-                    className={({ isActive }) => `dms-sublink ${isActive || (it.to === '/finance' && loc.pathname === '/payments') ? 'active' : ''}`}
-                  >
-                    <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="dms-sublink-label">{it.label}</span>
-                    {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
-                  </NavLink>
-                ))}
-              </>
-            )}
+                {visibleCore.length > 0 && (
+                  <>
+                    <div className="dms-subsec">
+                      <span>Nghiệp vụ chính</span>
+                      <span>{visibleCore.length}</span>
+                    </div>
+                    {visibleCore.map(it => (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        end={it.end}
+                        title={it.label}
+                        className={({ isActive }) => `dms-sublink ${isSidebarLinkActive(it.to, isActive) || (it.to === '/finance' && loc.pathname === '/payments') ? 'active' : ''}`}
+                      >
+                        <Icon name={it.icon || 'layers'} size={15} />
+                        <span className="dms-sublink-label">{it.label}</span>
+                        {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
+                      </NavLink>
+                    ))}
+                  </>
+                )}
 
-            {visibleMasterQuick.length > 0 && (
-              <>
-                <div className="dms-subsec">
-                  <span>Danh mục Master</span>
-                  <span>{visibleMasterQuick.length}</span>
-                </div>
-                {visibleMasterQuick.map(it => (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    title={it.label}
-                    className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
-                  >
-                    <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="dms-sublink-label">{it.label}</span>
-                  </NavLink>
-                ))}
-              </>
-            )}
-
-            {visibleCatalog.length > 0 && (
-              <>
-                <div className="dms-subsec">
-                  <span>{activeTab === 'system' ? 'Danh mục Master (Mst_*)' : 'Phân hệ mở rộng'}</span>
-                  <span>{visibleCatalog.length}</span>
-                </div>
-                {visibleCatalog.map(it => (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    title={`${it.label} (${it.sub})`}
-                    className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
-                  >
-                    <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="dms-sublink-label">{it.label}</span>
-                  </NavLink>
+                {groupedVisibleCatalog.map(grp => (
+                  <React.Fragment key={grp.group}>
+                    <div className="dms-subsec">
+                      <span>{grp.group}</span>
+                      <span>{grp.items.length}</span>
+                    </div>
+                    {grp.items.map(it => (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        title={`${it.label} (${it.sub})`}
+                        className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
+                      >
+                        <Icon name={it.icon || 'layers'} size={15} />
+                        <span className="dms-sublink-label">{it.label}</span>
+                      </NavLink>
+                    ))}
+                  </React.Fragment>
                 ))}
               </>
             )}
@@ -594,7 +687,7 @@ function Shell({ user, onLogout }) {
               </>
             )}
 
-            {visibleCore.length === 0 && visibleCatalog.length === 0 && visibleReports.length === 0 && (
+            {(activeTab === 'overview' ? visibleOverviewTiers.length === 0 : (visibleCore.length === 0 && visibleCatalog.length === 0 && visibleReports.length === 0)) && (
               <div className="muted center" style={{ padding: '18px 10px' }}>
                 Không tìm thấy mục phù hợp.
               </div>
@@ -639,6 +732,7 @@ function Shell({ user, onLogout }) {
       <VinaCopilotDrawer
         botName="DmsDealerCopilot"
         roleLabel={(user?.roles || []).join(', ') || 'Dealer / Sales / Finance / Admin'}
+        providerLabel="Gemini 3.5 Flash AI"
         welcomeMessage="Xin chào! Tôi là DmsDealerCopilot của Hyundai DMS Pro. Tôi có thể tra cứu hạn mức & bảo lãnh ngân hàng, tồn kho Car_VIN/Car_Car, trạng thái LXX, KPI BI FIS/ThiOnline và khởi tạo nháp đơn SOR (luôn xác nhận trước khi ghi DB)."
         suggestedPrompts={[
           'Kiểm tra hạn mức tín dụng và bảo lãnh DL001',

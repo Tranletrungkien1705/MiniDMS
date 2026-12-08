@@ -8,6 +8,7 @@ import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { StatusBadge } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+import { VinaWorkflowMap } from '../vinacore-ui'
 
 export default function DashboardPage() {
   const nav = useNavigate()
@@ -17,6 +18,7 @@ export default function DashboardPage() {
   const [contractsList, setContractsList] = useState([])
   const [creditBi, setCreditBi] = useState(null)
   const [funnelBi, setFunnelBi] = useState(null)
+  const [planCount, setPlanCount] = useState(null)
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -33,7 +35,8 @@ export default function DashboardPage() {
       api.sysUsers({ Page: 1, PageSize: 5 }),
       api.biCreditUtilization(),
       api.biWorkflowFunnel(),
-    ]).then(([so, ct, car, vin, dlv, deal, pmt, grt, vat, usr, biCr, biFn]) => {
+      api.list('/ord-order-plan-htmvs', { Page: 1, PageSize: 5 }),
+    ]).then(([so, ct, car, vin, dlv, deal, pmt, grt, vat, usr, biCr, biFn, ordPlan]) => {
       const val = r => r.status === 'fulfilled' ? r.value.total : 0
       const items = r => r.status === 'fulfilled' ? (r.value.items || []) : []
       setStats({
@@ -53,6 +56,7 @@ export default function DashboardPage() {
       setCarsList(items(car))
       if (biCr.status === 'fulfilled') setCreditBi(biCr.value)
       if (biFn.status === 'fulfilled') setFunnelBi(biFn.value)
+      if (ordPlan.status === 'fulfilled') setPlanCount(ordPlan.value?.total ?? 0)
     }).catch(e => setErr(e.message))
   }, [])
 
@@ -112,6 +116,120 @@ export default function DashboardPage() {
     return [...soPending, ...ctPending].slice(0, 7)
   }, [ordersList, contractsList])
 
+  const workflowSteps = useMemo(() => {
+    const stageByKey = new Map((funnelBi?.stages || []).map(s => [s.key, s]))
+    const sorStage = stageByKey.get('SOR')
+    const carStage = stageByKey.get('CAR')
+    const ctrStage = stageByKey.get('CTR')
+    const grtStage = stageByKey.get('GRT')
+    const doStage = stageByKey.get('DO')
+    const dealStage = stageByKey.get('DEAL')
+
+    const sorPending = sorStage?.pending ?? ordersList.filter(o => String(o.sorStatus || '').toUpperCase() === 'P').length
+    const grtWarnCount = (creditBi?.overdueGuarantees ?? 0) + (creditBi?.expiringSoonGuarantees ?? 0)
+    const grtPending = grtWarnCount > 0 ? grtWarnCount : (grtStage?.pending ?? 0)
+
+    return [
+      {
+        id: 'dms-b1',
+        stepNo: 1,
+        phase: 'input',
+        title: 'Dự báo & Kế hoạch đặt hàng',
+        subtitle: 'Lập kế hoạch đặt hàng HTMV & chỉ tiêu tháng',
+        role: 'Kế hoạch',
+        count: planCount ?? '—',
+        countLabel: planCount !== null ? 'kế hoạch' : '',
+        to: '/catalog/ord-order-plan-htmvs',
+      },
+      {
+        id: 'dms-b2',
+        stepNo: 2,
+        phase: 'input',
+        title: 'Đơn hàng Đại lý (SOR)',
+        subtitle: 'Khởi tạo đơn đặt xe & duyệt 2 cấp A1/A2',
+        role: 'Bán hàng',
+        count: stats ? (stats.salesOrders ?? sorStage?.total ?? 0) : '…',
+        pendingCount: stats ? sorPending : undefined,
+        status: sorPending > 0 ? 'warn' : undefined,
+        countLabel: stats ? 'đơn' : '',
+        to: '/sales-orders',
+      },
+      {
+        id: 'dms-b3',
+        stepNo: 3,
+        phase: 'approve',
+        title: 'Phê duyệt & Bảo lãnh Ngân hàng',
+        subtitle: 'Đối soát hạn mức tín dụng Mst_BankDealer',
+        role: 'Tài chính',
+        count: stats ? (stats.guarantees ?? grtStage?.total ?? 0) : '…',
+        pendingCount: stats ? grtPending : undefined,
+        status: (creditBi?.overdueGuarantees ?? 0) > 0 ? 'danger' : grtPending > 0 ? 'warn' : undefined,
+        countLabel: stats ? 'BL' : '',
+        to: '/finance?tab=guarantees',
+      },
+      {
+        id: 'dms-b4',
+        stepNo: 4,
+        phase: 'process',
+        title: 'Phân bổ & Ghép số VIN',
+        subtitle: 'Quản lý kho Car_Car, Car_VIN & MapVIN',
+        role: 'Điều phối',
+        count: stats ? (stats.cars ?? carStage?.total ?? 0) : '…',
+        pendingCount: carStage?.pending,
+        status: (carStage?.pending ?? 0) > 0 ? 'warn' : undefined,
+        countLabel: stats ? 'xe' : '',
+        to: '/vehicles',
+      },
+      {
+        id: 'dms-b5',
+        stepNo: 5,
+        phase: 'process',
+        title: 'Lệnh xuất xe (LXX) & Vận tải',
+        subtitle: 'Phát hành DO xuất kho & điều vận đại lý',
+        role: 'Kho vận',
+        count: stats ? (stats.deliveryOrders ?? doStage?.total ?? 0) : '…',
+        pendingCount: doStage?.pending,
+        countLabel: stats ? 'LXX' : '',
+        to: '/delivery-orders',
+      },
+      {
+        id: 'dms-b6',
+        stepNo: 6,
+        phase: 'finance',
+        title: 'Hợp đồng & Hóa đơn VAT',
+        subtitle: 'Ký Hợp đồng ĐL (DC) & phát hành VAT HTC',
+        role: 'Kế toán',
+        count: stats ? ((stats.contracts ?? 0) + (stats.vatHtcInvoices ?? 0)) : '…',
+        pendingCount: ctrStage?.pending,
+        countLabel: stats ? 'CT' : '',
+        to: '/finance?tab=vat',
+      },
+      {
+        id: 'dms-b7',
+        stepNo: 7,
+        phase: 'process',
+        title: 'Bàn giao xe & Hồ sơ ĐK',
+        subtitle: 'Giao dịch bán lẻ (Deal), biển số & giấy tờ',
+        role: 'Showroom',
+        count: stats ? (stats.deals ?? dealStage?.total ?? 0) : '…',
+        pendingCount: dealStage?.pending,
+        countLabel: stats ? 'Deal' : '',
+        to: '/deals',
+      },
+      {
+        id: 'dms-b8',
+        stepNo: 8,
+        phase: 'done',
+        title: 'KPI Đại lý & Báo cáo BI',
+        subtitle: '89 Báo cáo quản trị, BI FIS & ThiOnline',
+        role: 'Quản lý',
+        count: REPORTS_CATALOG.length,
+        countLabel: 'báo cáo',
+        to: '/reports',
+      },
+    ]
+  }, [stats, funnelBi, creditBi, ordersList, planCount])
+
   const cards = [
     { label: 'Đơn đặt hàng đại lý', val: stats?.salesOrders, to: '/sales-orders', icon: 'order', badge: 'Duyệt 2 cấp', hint: 'Ord_SalesOrderRoot' },
     { label: 'Hợp đồng đại lý', val: stats?.contracts, to: '/dealer-contracts', icon: 'contract', badge: 'Ký ĐL/HQ', hint: 'Ct_DealerContract' },
@@ -165,6 +283,14 @@ export default function DashboardPage() {
         </div>
         {err && <div className="flash err">{err}</div>}
       </div>
+
+      <VinaWorkflowMap
+        title="Bản đồ Luồng Nghiệp vụ Phân phối Xe Hyundai Đầu – Cuối (8 Bước)"
+        subtitle="Theo dõi số lượng chứng từ thực tế theo từng công đoạn phân phối, lọc theo vai trò phụ trách và bấm để mở trực tiếp màn hình thao tác."
+        steps={workflowSteps}
+        activeStepId="dms-b1"
+        onSelectStep={(step) => step?.to && nav(step.to)}
+      />
 
       <div className="kpi-grid">
         {cards.map((c, i) => (
@@ -369,29 +495,6 @@ export default function DashboardPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Quy trình Nghiệp vụ Chuẩn Đầu-Cuối</h3>
-        </div>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button className="btn ghost sm" onClick={() => nav('/catalog/mst-dealers')}>1. Danh mục Đại lý &amp; Dòng xe</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/sales-orders')}>2. Đơn đặt hàng ĐL (SOR)</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/vehicles')}>3. Xe &amp; Ghép VIN</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>4. Hợp đồng Đại lý</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/finance')}>5. Bảo lãnh &amp; Thanh toán</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/delivery-orders')}>6. Lệnh xuất xe (DO)</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/deals')}>7. Giao dịch Bán lẻ</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/reports')}>8. Báo cáo Quản trị</button>
         </div>
       </div>
     </div>
