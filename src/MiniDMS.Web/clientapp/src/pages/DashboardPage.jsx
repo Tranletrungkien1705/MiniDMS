@@ -1,24 +1,22 @@
 /**
- * DashboardPage.jsx — Trung tâm Điều hành Quản trị Phân phối & Đại lý Hyundai Thành Công.
- * port 1:1 Index.cshtml — Home/Index.cshtml — DashboardSummary
+ * DashboardPage.jsx — Trung tâm Điều hành Quản trị Phân phối & BI Hạn mức Tín dụng · Bảo lãnh Ngân hàng.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtDate, fmtNum } from '../api'
+import { api, fmtDate, fmtMoney, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { StatusBadge } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
-/**
- * Trang Tổng quan Điều hành DMS Pro với KPI, Biểu đồ SVG tương tác & Hàng đợi phê duyệt nhanh.
- */
 export default function DashboardPage() {
   const nav = useNavigate()
   const [stats, setStats] = useState(null)
   const [carsList, setCarsList] = useState([])
   const [ordersList, setOrdersList] = useState([])
   const [contractsList, setContractsList] = useState([])
+  const [creditBi, setCreditBi] = useState(null)
+  const [funnelBi, setFunnelBi] = useState(null)
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -33,7 +31,9 @@ export default function DashboardPage() {
       api.guarantees({ Page: 1, PageSize: 5 }),
       api.vatHtcInvoices({ Page: 1, PageSize: 5 }),
       api.sysUsers({ Page: 1, PageSize: 5 }),
-    ]).then(([so, ct, car, vin, dlv, deal, pmt, grt, vat, usr]) => {
+      api.biCreditUtilization(),
+      api.biWorkflowFunnel(),
+    ]).then(([so, ct, car, vin, dlv, deal, pmt, grt, vat, usr, biCr, biFn]) => {
       const val = r => r.status === 'fulfilled' ? r.value.total : 0
       const items = r => r.status === 'fulfilled' ? (r.value.items || []) : []
       setStats({
@@ -51,10 +51,11 @@ export default function DashboardPage() {
       setOrdersList(items(so))
       setContractsList(items(ct))
       setCarsList(items(car))
+      if (biCr.status === 'fulfilled') setCreditBi(biCr.value)
+      if (biFn.status === 'fulfilled') setFunnelBi(biFn.value)
     }).catch(e => setErr(e.message))
   }, [])
 
-  // Phân bổ xe theo dòng xe Hyundai cho biểu đồ cột SVG
   const modelBarData = useMemo(() => {
     const counts = new Map()
     for (const c of carsList) {
@@ -68,7 +69,6 @@ export default function DashboardPage() {
       .map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }))
   }, [carsList])
 
-  // Phân bổ trạng thái Đơn đặt hàng cho biểu đồ Donut SVG
   const orderDonutSlices = useMemo(() => {
     let p = 0, a = 0, f = 0, other = 0
     for (const o of ordersList) {
@@ -86,7 +86,6 @@ export default function DashboardPage() {
     ]
   }, [ordersList])
 
-  // Hàng đợi cần phê duyệt nhanh (Đơn hàng P + Hợp đồng chưa ký NS/P)
   const pendingQueue = useMemo(() => {
     const soPending = ordersList
       .filter(o => String(o.sorStatus || '').toUpperCase() === 'P')
@@ -124,13 +123,12 @@ export default function DashboardPage() {
     { label: 'Bảo lãnh ngân hàng', val: stats?.guarantees, to: '/finance', icon: 'shield', badge: 'Hạn mức', hint: 'Pmt_Guarantee' },
     { label: 'Hóa đơn VAT HTC', val: stats?.vatHtcInvoices, to: '/finance', icon: 'order', badge: 'HĐĐT', hint: 'Vat_HTCInvoice' },
     { label: 'Danh mục & Phân hệ', val: CATALOG_REGISTRY.length + 14, to: '/catalog/mst-dealers', icon: 'layers', badge: 'Toàn hệ thống', hint: 'Mst / MMS / Nghiệp vụ' },
-    { label: 'Trung tâm Báo cáo', val: REPORTS_CATALOG.length, to: '/reports', icon: 'chart', badge: 'Xuất CSV', hint: '89 Báo cáo quản trị' },
+    { label: 'Trung tâm Báo cáo', val: REPORTS_CATALOG.length, to: '/reports', icon: 'chart', badge: 'Excel/PDF', hint: '89 Báo cáo quản trị' },
     { label: 'Nhân sự & Phân quyền', val: stats?.sysUsers, to: '/system-master', icon: 'users', badge: 'Sys_User', hint: 'Quản trị truy cập' },
   ]
 
   return (
     <div>
-      {/* port 1:1 Index.cshtml — Home/Index.cshtml — DashboardSummary */}
       <div className="card">
         <div className="card-header">
           <div>
@@ -139,7 +137,7 @@ export default function DashboardPage() {
               <span>Trung tâm Điều hành Bán hàng &amp; Mạng lưới Đại lý</span>
             </h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Hyundai Thành Công Việt Nam · Giám sát đơn hàng, tồn kho VIN, công nợ bảo lãnh và hệ thống 89 báo cáo quản trị theo thời gian thực.
+              Hyundai Thành Công Việt Nam · Giám sát đơn hàng, tồn kho VIN, hạn mức bảo lãnh ngân hàng và 89 báo cáo quản trị theo thời gian thực.
             </div>
           </div>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -183,6 +181,126 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+
+      {/* ── BI Hạn mức Tín dụng Đại lý & Sử dụng Bảo lãnh Ngân hàng ── */}
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title"><Icon name="shield" size={18} /> BI Hạn mức Tín dụng Đại lý &amp; Sử dụng Bảo lãnh Ngân hàng</h2>
+            <div className="muted">Đối soát trần tín dụng Mst_BankDealer với dư nợ bảo lãnh đang mở (Pmt_Guarantee) và phân tuổi rủi ro quá hạn</div>
+          </div>
+          <div className="row">
+            <a href="/api/v1/bi/credit-guarantee-utilization/export.xlsx" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }}>
+              Xuất BI Excel (.xlsx)
+            </a>
+            <a href="/api/v1/bi/credit-guarantee-utilization/export.pdf" target="_blank" rel="noopener noreferrer" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }}>
+              In BI PDF (.pdf)
+            </a>
+          </div>
+        </div>
+
+        {creditBi && (
+          <>
+            <div className="summary-bar" style={{ marginTop: 0, marginBottom: 14 }}>
+              <div className="summary-cell accent">
+                <div className="sk">Tổng hạn mức BL (Mst_BankDealer)</div>
+                <div className="sv">{fmtMoney(creditBi.totalCreditLimit)}</div>
+              </div>
+              <div className="summary-cell">
+                <div className="sk">Dư nợ bảo lãnh đang mở</div>
+                <div className="sv">{fmtMoney(creditBi.totalOpenExposure)}</div>
+              </div>
+              <div className="summary-cell">
+                <div className="sk">Hạn mức khả dụng còn lại</div>
+                <div className="sv" style={{ color: 'var(--ok)' }}>{fmtMoney(creditBi.totalAvailableLimit)}</div>
+              </div>
+              <div className="summary-cell">
+                <div className="sk">Tỷ lệ sử dụng toàn mạng lưới</div>
+                <div className="sv">{creditBi.overallUtilizationPercent}%</div>
+              </div>
+              <div className="summary-cell">
+                <div className="sk">Sắp hạn (≤5d) / Quá hạn</div>
+                <div className="sv" style={{ color: creditBi.overdueGuarantees > 0 ? 'var(--err)' : 'var(--warn)' }}>
+                  {creditBi.expiringSoonGuarantees} / {creditBi.overdueGuarantees}
+                </div>
+              </div>
+            </div>
+
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Đại lý</th>
+                    <th>Ngân hàng</th>
+                    <th>HĐ Tín dụng</th>
+                    <th className="right">Hạn mức BL</th>
+                    <th className="right">Đang mở</th>
+                    <th className="right">Còn khả dụng</th>
+                    <th style={{ minWidth: 140 }}>Mức độ sử dụng</th>
+                    <th className="center">SL BL</th>
+                    <th>Rủi ro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(creditBi.items || []).map((row, idx) => {
+                    const pct = Math.min(100, Number(row.utilizationPercent || 0))
+                    const barColor = row.riskLevel === 'HIGH' ? 'var(--err)' : row.riskLevel === 'MEDIUM' ? 'var(--warn)' : 'var(--ok)'
+                    const badgeCls = row.riskLevel === 'HIGH' ? 'danger' : row.riskLevel === 'MEDIUM' ? 'warning' : 'success'
+                    return (
+                      <tr key={`${row.dealerCode}_${row.bankCode}_${idx}`} className="clickable" onClick={() => nav('/finance?tab=guarantees')}>
+                        <td><b>{row.dealerCode}</b> · {row.dealerName}</td>
+                        <td><span className="pill">{row.bankCode}</span> {row.bankName}</td>
+                        <td className="mono">{row.creditContractNo}</td>
+                        <td className="right mono">{fmtMoney(row.creditLimit)}</td>
+                        <td className="right mono"><b>{fmtMoney(row.openExposure)}</b></td>
+                        <td className="right mono">{fmtMoney(row.availableLimit)}</td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div className="bi-progress-track">
+                              <div className="bi-progress-fill" style={{ width: `${pct}%`, background: barColor }} />
+                            </div>
+                            <span className="mono" style={{ fontSize: 12, minWidth: 42 }}>{row.utilizationPercent}%</span>
+                          </div>
+                        </td>
+                        <td className="center">{row.activeGuaranteeCount}</td>
+                        <td><span className={`badge ${badgeCls}`}>{row.riskLevel}</span></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ── Phễu Chuỗi Nghiệp vụ Khép kín End-to-End ── */}
+      {funnelBi?.stages && (
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h3 className="card-title"><Icon name="chart" size={17} /> Phễu Điều phối Chuỗi Giá trị End-to-End (SOR → MapVIN → DC → BL → LXX → Deal)</h3>
+              <div className="muted">Theo dõi số lượng chứng từ thực tế ở từng mắt xích liên thông trong DB</div>
+            </div>
+          </div>
+          <div className="kpi-grid" style={{ marginBottom: 0 }}>
+            {funnelBi.stages.map(st => (
+              <div className="kpi" key={st.key} style={{ cursor: 'default' }}>
+                <div className="kpi-top">
+                  <span className="kpi-label">{st.label}</span>
+                  <span className="delta-info">{fmtNum(st.total)}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, fontSize: 12, marginTop: 2 }}>
+                  <span>Chờ: <b>{st.pending}</b></span>
+                  <span>Duyệt: <b>{st.approved}</b></span>
+                  <span style={{ color: 'var(--ok)' }}>Xong: <b>{st.finished}</b></span>
+                </div>
+                <div className="muted" style={{ fontSize: 11 }}>{st.hint}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="charts-grid">
         <div className="card" style={{ marginBottom: 0 }}>

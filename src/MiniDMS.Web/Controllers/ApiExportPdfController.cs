@@ -4,16 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
+using MiniDMS.Services;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace MiniDMS.Controllers;
 
 /// <summary>
-/// API xuất dữ liệu bảng và báo cáo tổng hợp DMS ra PDF (QuestPDF) và Excel (.xlsx via EPPlus).
+/// API xuất dữ liệu bảng và báo cáo tổng hợp DMS ra PDF (PdfSharpCore thuần managed) và Excel (.xlsx via EPPlus).
 /// </summary>
 [ApiController]
 [Route("api/v1/export")]
@@ -22,20 +20,11 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
 {
     private const int MaxColumns = 50;
     private const int MaxRows = 5000;
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
-
-    private static readonly Color NavyColor = Color.FromHex("#002C5F");
-    private static readonly Color AccentColor = Color.FromHex("#E8620A");
-    private static readonly Color SlateDark = Color.FromHex("#0F172A");
-    private static readonly Color SlateMuted = Color.FromHex("#64748B");
-    private static readonly Color BorderLight = Color.FromHex("#CBD5E1");
-    private static readonly Color ZebraLight = Color.FromHex("#F8FAFC");
-    private static readonly Color CardBg = Color.FromHex("#F1F5F9");
 
     static ApiExportPdfController()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
         ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+        DmsPdfRenderer.EnsureFontResolver();
     }
 
     public sealed record TablePdfExportRequest(
@@ -70,103 +59,8 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
             ? $"Số cột: {columns.Count} · Số dòng: {rows.Count:N0}"
             : req.Subtitle.Trim();
         var exportedAt = DateTime.Now;
-        var landscape = columns.Count > 6;
-        var fontSize = columns.Count switch
-        {
-            > 16 => 6.5f,
-            > 10 => 7.5f,
-            _ => 8.5f
-        };
 
-        var bytes = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
-                page.Margin(1.2f, Unit.Centimetre);
-                page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(fontSize).FontColor(SlateDark));
-
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("MINIDMS · HỆ THỐNG QUẢN LÝ PHÂN PHỐI Ô TÔ")
-                                .FontSize(8).Bold().FontColor(AccentColor);
-                            left.Item().PaddingTop(2).Text(title)
-                                .FontSize(14).Bold().FontColor(NavyColor);
-                            left.Item().PaddingTop(1).Text(subtitle)
-                                .FontSize(8.5f).FontColor(SlateMuted);
-                        });
-                        row.ConstantItem(150).AlignRight().Column(right =>
-                        {
-                            right.Item().AlignRight().Text($"Ngày xuất: {exportedAt:dd/MM/yyyy HH:mm}")
-                                .FontSize(8).FontColor(SlateMuted);
-                            right.Item().AlignRight().Text($"Khổ giấy: A4 {(landscape ? "Ngang" : "Dọc")}")
-                                .FontSize(8).FontColor(SlateMuted);
-                        });
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(NavyColor);
-                });
-
-                page.Content().PaddingVertical(8).Column(content =>
-                {
-                    content.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(def =>
-                        {
-                            for (int i = 0; i < columns.Count; i++)
-                                def.RelativeColumn();
-                        });
-
-                        table.Header(header =>
-                        {
-                            foreach (var colName in columns)
-                            {
-                                header.Cell()
-                                    .Background(NavyColor)
-                                    .Border(0.5f).BorderColor(NavyColor)
-                                    .PaddingVertical(5).PaddingHorizontal(4)
-                                    .Text(colName)
-                                    .FontSize(fontSize).Bold().FontColor(Colors.White);
-                            }
-                        });
-
-                        if (rows.Count == 0)
-                        {
-                            table.Cell().ColumnSpan((uint)columns.Count)
-                                .Border(0.5f).BorderColor(BorderLight)
-                                .Padding(12).AlignCenter()
-                                .Text("Không có dữ liệu để hiển thị.")
-                                .Italic().FontColor(SlateMuted);
-                        }
-                        else
-                        {
-                            for (int r = 0; r < rows.Count; r++)
-                            {
-                                var bg = r % 2 == 1 ? ZebraLight : Colors.White;
-                                var rowCells = rows[r];
-                                for (int c = 0; c < columns.Count; c++)
-                                {
-                                    table.Cell()
-                                        .Background(bg)
-                                        .Border(0.5f).BorderColor(BorderLight)
-                                        .PaddingVertical(4).PaddingHorizontal(4)
-                                        .Text(rowCells[c]);
-                                }
-                            }
-                        }
-                    });
-
-                    content.Item().PaddingTop(16).ShowEntire().Element(c => ComposeSignatureFooter(c, exportedAt));
-                });
-
-                page.Footer().Element(ComposePageFooter);
-            });
-        }).GeneratePdf();
-
+        var bytes = DmsPdfRenderer.RenderTablePdf(title, subtitle, columns, rows, exportedAt);
         var fileName = $"{SanitizeFileName(title)}_{exportedAt:yyyyMMdd_HHmm}.pdf";
         return File(bytes, "application/pdf", fileName);
     }
@@ -208,116 +102,73 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
         var summary = await LoadDmsSummaryAsync(ct);
         var exportedAt = DateTime.Now;
 
-        var bytes = Document.Create(container =>
+        var kpis = new List<DmsPdfRenderer.PdfKpiCard>
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(1.2f, Unit.Centimetre);
-                page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor(SlateDark));
+            new("Đại lý hoạt động", $"{summary.ActiveDealerCount:N0} / {summary.TotalDealers:N0}", "Hệ thống đại lý 3S/2S"),
+            new("Số VIN quản lý", $"{summary.TotalVins:N0}", $"Xe phân phối: {summary.TotalCars:N0} (MapVIN: {summary.MappedCars:N0})"),
+            new("Giao dịch & HĐ", $"{summary.TotalDeals:N0} Deal", $"HĐ ĐL: {summary.TotalDealerContracts:N0} · HĐ BL: {summary.TotalRetailContracts:N0}"),
+            new("Tổng thanh toán", $"{summary.TotalPaymentValue:N0} ₫", $"{summary.TotalPayments:N0} phiếu thanh toán")
+        };
 
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("MINIDMS · HỆ THỐNG QUẢN LÝ PHÂN PHỐI Ô TÔ")
-                                .FontSize(8).Bold().FontColor(AccentColor);
-                            left.Item().PaddingTop(2).Text("BÁO CÁO TỔNG HỢP BÁN HÀNG & PHÂN PHỐI ĐẠI LÝ DMS")
-                                .FontSize(13.5f).Bold().FontColor(NavyColor);
-                            left.Item().PaddingTop(1).Text("Tổng hợp KPI mạng lưới đại lý, tồn kho VIN, xe phân phối, giao dịch bán lẻ và thanh toán")
-                                .FontSize(8.5f).FontColor(SlateMuted);
-                        });
-                        row.ConstantItem(130).AlignRight().Column(right =>
-                        {
-                            right.Item().AlignRight().Text($"Ngày lập: {exportedAt:dd/MM/yyyy HH:mm}")
-                                .FontSize(8).FontColor(SlateMuted);
-                            right.Item().AlignRight().Text("Đơn vị tiền: VNĐ")
-                                .FontSize(8).FontColor(SlateMuted);
-                        });
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(NavyColor);
-                });
+        var sections = new List<DmsPdfRenderer.PdfSectionTable>
+        {
+            new(
+                "2. DANH SÁCH ĐẠI LÝ PHÂN PHỐI TIÊU BIỂU",
+                ["Mã ĐL", "Tên đại lý", "Loại", "Khu vực", "Tỉnh/TP", "Trạng thái"],
+                summary.Dealers.Take(10).Select(d => (IReadOnlyList<string>)[
+                    d.DealerCode,
+                    d.DealerName,
+                    d.DealerType ?? "-",
+                    d.AreaName ?? d.AreaCode ?? "-",
+                    d.ProvinceCode ?? "-",
+                    d.FlagActive == "1" ? "Hoạt động" : "Ngừng"
+                ]).ToList(),
+                [1.1f, 2.6f, 0.7f, 1.3f, 0.9f, 1.0f]),
+            new(
+                "3. PHÂN PHỐI XE & GHÉP VIN (CAR_CAR) GẦN NHẤT",
+                ["Mã xe", "Đại lý", "Model / Spec", "Số VIN", "Giá thực tế (₫)", "TT / Giao xe"],
+                summary.Cars.Take(12).Select(c => (IReadOnlyList<string>)[
+                    c.CarId,
+                    c.DealerCode,
+                    $"{c.ModelCode} / {c.SpecCode}",
+                    string.IsNullOrWhiteSpace(c.VIN) ? "Chưa MapVIN" : c.VIN,
+                    c.UnitPriceActual.ToString("N0"),
+                    $"{c.PaymentStatus} / {c.DeliveryStatus}"
+                ]).ToList(),
+                [1.3f, 0.9f, 1.8f, 1.8f, 1.2f, 1.0f]),
+            new(
+                "4. GIAO DỊCH BÁN LẺ (DLS_DEAL) GẦN NHẤT",
+                ["Mã giao dịch", "Đại lý", "Loại BH", "Khách hàng", "HĐ bán lẻ", "Ngày GD"],
+                summary.Deals.Take(10).Select(d => (IReadOnlyList<string>)[
+                    d.DealNo,
+                    d.DealerCode,
+                    d.SalesType,
+                    d.BuyerName ?? "-",
+                    d.DlrContractNo ?? d.DealNoUser ?? "-",
+                    d.DealDate.ToString("dd/MM/yyyy")
+                ]).ToList(),
+                [1.3f, 0.9f, 0.7f, 2.0f, 1.3f, 1.0f]),
+            new(
+                "5. PHIẾU THANH TOÁN XE (PMT_PAYMENT) GẦN NHẤT",
+                ["Số phiếu", "Đại lý", "Loại", "Giá trị TT (₫)", "Trạng thái", "Ngày tạo"],
+                summary.Payments.Take(10).Select(p => (IReadOnlyList<string>)[
+                    p.PaymentNo,
+                    p.DealerCode,
+                    p.PaymentType,
+                    p.PaymentValue.ToString("N0"),
+                    PmtPaymentConst.StatusLabels.Get(p.PaymentStatus),
+                    p.CreatedDate.ToString("dd/MM/yyyy")
+                ]).ToList(),
+                [1.3f, 0.9f, 0.7f, 1.4f, 1.5f, 1.0f])
+        };
 
-                page.Content().PaddingVertical(10).Column(col =>
-                {
-                    col.Spacing(10);
-
-                    // KPI Grid
-                    col.Item().Text("1. CHỈ SỐ VẬN HÀNH CHỦ CHỐT (KPI)").FontSize(10).Bold().FontColor(NavyColor);
-                    col.Item().Row(r =>
-                    {
-                        r.Spacing(6);
-                        KpiCard(r.RelativeItem(), "Đại lý hoạt động", $"{summary.ActiveDealerCount:N0} / {summary.TotalDealers:N0}", "Hệ thống đại lý 3S/2S");
-                        KpiCard(r.RelativeItem(), "Số VIN quản lý", $"{summary.TotalVins:N0}", $"Xe phân phối: {summary.TotalCars:N0} (MapVIN: {summary.MappedCars:N0})");
-                        KpiCard(r.RelativeItem(), "Giao dịch & HĐ", $"{summary.TotalDeals:N0} Deal", $"HĐ ĐL: {summary.TotalDealerContracts:N0} · HĐ BL: {summary.TotalRetailContracts:N0}");
-                        KpiCard(r.RelativeItem(), "Tổng thanh toán", $"{summary.TotalPaymentValue:N0} ₫", $"{summary.TotalPayments:N0} phiếu thanh toán");
-                    });
-
-                    // Top Dealers
-                    col.Item().Text("2. DANH SÁCH ĐẠI LÝ PHÂN PHỐI TIÊU BIỂU").FontSize(10).Bold().FontColor(NavyColor);
-                    ComposeSimpleTable(col.Item(),
-                        ["Mã ĐL", "Tên đại lý", "Loại", "Khu vực", "Tỉnh/TP", "Trạng thái"],
-                        summary.Dealers.Take(10).Select(d => (IReadOnlyList<string>)[
-                            d.DealerCode,
-                            d.DealerName,
-                            d.DealerType ?? "-",
-                            d.AreaName ?? d.AreaCode ?? "-",
-                            d.ProvinceCode ?? "-",
-                            d.FlagActive == "1" ? "Hoạt động" : "Ngừng"
-                        ]).ToList(),
-                        [1.1f, 2.6f, 0.7f, 1.3f, 0.9f, 1.0f]);
-
-                    // Top Cars
-                    col.Item().Text("3. PHÂN PHỐI XE & GHÉP VIN (CAR_CAR) GẦN NHẤT").FontSize(10).Bold().FontColor(NavyColor);
-                    ComposeSimpleTable(col.Item(),
-                        ["Mã xe", "Đại lý", "Model / Spec", "Số VIN", "Giá thực tế (₫)", "TT / Giao xe"],
-                        summary.Cars.Take(12).Select(c => (IReadOnlyList<string>)[
-                            c.CarId,
-                            c.DealerCode,
-                            $"{c.ModelCode} / {c.SpecCode}",
-                            string.IsNullOrWhiteSpace(c.VIN) ? "Chưa MapVIN" : c.VIN,
-                            c.UnitPriceActual.ToString("N0"),
-                            $"{c.PaymentStatus} / {c.DeliveryStatus}"
-                        ]).ToList(),
-                        [1.3f, 0.9f, 1.8f, 1.8f, 1.2f, 1.0f]);
-
-                    // Top Deals
-                    col.Item().Text("4. GIAO DỊCH BÁN LẺ (DLS_DEAL) GẦN NHẤT").FontSize(10).Bold().FontColor(NavyColor);
-                    ComposeSimpleTable(col.Item(),
-                        ["Mã giao dịch", "Đại lý", "Loại BH", "Khách hàng", "HĐ bán lẻ", "Ngày GD"],
-                        summary.Deals.Take(10).Select(d => (IReadOnlyList<string>)[
-                            d.DealNo,
-                            d.DealerCode,
-                            d.SalesType,
-                            d.BuyerName ?? "-",
-                            d.DlrContractNo ?? d.DealNoUser ?? "-",
-                            d.DealDate.ToString("dd/MM/yyyy")
-                        ]).ToList(),
-                        [1.3f, 0.9f, 0.7f, 2.0f, 1.3f, 1.0f]);
-
-                    // Top Payments
-                    col.Item().Text("5. PHIẾU THANH TOÁN XE (PMT_PAYMENT) GẦN NHẤT").FontSize(10).Bold().FontColor(NavyColor);
-                    ComposeSimpleTable(col.Item(),
-                        ["Số phiếu", "Đại lý", "Loại", "Giá trị TT (₫)", "Trạng thái", "Ngày tạo"],
-                        summary.Payments.Take(10).Select(p => (IReadOnlyList<string>)[
-                            p.PaymentNo,
-                            p.DealerCode,
-                            p.PaymentType,
-                            p.PaymentValue.ToString("N0"),
-                            PmtPaymentConst.StatusLabels.Get(p.PaymentStatus),
-                            p.CreatedDate.ToString("dd/MM/yyyy")
-                        ]).ToList(),
-                        [1.3f, 0.9f, 0.7f, 1.4f, 1.5f, 1.0f]);
-
-                    col.Item().PaddingTop(10).ShowEntire().Element(c => ComposeSignatureFooter(c, exportedAt));
-                });
-
-                page.Footer().Element(ComposePageFooter);
-            });
-        }).GeneratePdf();
+        var bytes = DmsPdfRenderer.RenderSummaryPdf(
+            "BÁO CÁO TỔNG HỢP BÁN HÀNG & PHÂN PHỐI ĐẠI LÝ DMS",
+            "Tổng hợp KPI mạng lưới đại lý, tồn kho VIN, xe phân phối, giao dịch bán lẻ và thanh toán · Đơn vị: VNĐ",
+            kpis,
+            sections,
+            landscape: false,
+            exportedAtInput: exportedAt);
 
         return File(bytes, "application/pdf", $"MiniDMS_BaoCaoTongHop_{exportedAt:yyyyMMdd_HHmm}.pdf");
     }
@@ -334,7 +185,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
 
         using var pkg = new ExcelPackage();
 
-        // Sheet 1: Dealers
         var wsDealers = pkg.Workbook.Worksheets.Add("Dealers");
         WriteStyledTableSheet(
             wsDealers,
@@ -351,7 +201,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
                 d.FlagActive == "1" ? "Hoạt động" : "Ngừng"
             ]).ToList());
 
-        // Sheet 2: Cars & VINs
         var wsCarsVins = pkg.Workbook.Worksheets.Add("Cars_VIN");
         var carVinRows = new List<IReadOnlyList<string>>();
         var mappedVins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -400,7 +249,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
             ["Nguồn", "Mã xe (CarId)", "Số VIN", "Đại lý", "Model", "Spec", "Màu", "Kho hiện tại", "Đơn giá (₫)", "TT Thanh toán / HS", "TT Giao xe / TQ"],
             carVinRows);
 
-        // Sheet 3: Deals & Contracts
         var wsDealsContracts = pkg.Workbook.Worksheets.Add("Deals_Contracts");
         var dealContractRows = new List<IReadOnlyList<string>>();
         foreach (var d in summary.Deals)
@@ -449,7 +297,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
             ["Phân loại", "Số chứng từ", "Mã đại lý", "Khách hàng / Ngân hàng", "Loại / PTTT", "Tham chiếu / Giá trị", "Ngày chứng từ", "Trạng thái"],
             dealContractRows);
 
-        // Sheet 4: Payments
         var wsPayments = pkg.Workbook.Worksheets.Add("Payments");
         WriteStyledTableSheet(
             wsPayments,
@@ -563,7 +410,7 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
         return result;
     }
 
-    private static void WriteStyledTableSheet(
+    public static void WriteStyledTableSheet(
         ExcelWorksheet ws,
         string title,
         string subtitle,
@@ -573,7 +420,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
         var colCount = Math.Max(1, columns.Count);
         var widths = new int[colCount];
 
-        // Row 1: Title banner
         ws.Cells[1, 1].Value = title;
         ws.Cells[1, 1, 1, colCount].Merge = true;
         ws.Cells[1, 1].Style.Font.Bold = true;
@@ -581,14 +427,12 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
         ws.Cells[1, 1].Style.Font.Color.SetColor(System.Drawing.Color.FromArgb(0, 44, 95));
         ws.Row(1).Height = 24;
 
-        // Row 2: Subtitle
         ws.Cells[2, 1].Value = subtitle;
         ws.Cells[2, 1, 2, colCount].Merge = true;
         ws.Cells[2, 1].Style.Font.Size = 9.5f;
         ws.Cells[2, 1].Style.Font.Color.SetColor(System.Drawing.Color.FromArgb(100, 116, 139));
         ws.Row(2).Height = 18;
 
-        // Row 3: Header
         const int headerRow = 3;
         ws.Row(headerRow).Height = 22;
         var navy = System.Drawing.Color.FromArgb(0, 44, 95);
@@ -617,7 +461,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
             cell.Style.Border.Right.Color.SetColor(navy);
         }
 
-        // Data rows
         for (int r = 0; r < rows.Count; r++)
         {
             var excelRow = headerRow + 1 + r;
@@ -651,115 +494,6 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
 
         ws.Cells[headerRow, 1, headerRow, colCount].AutoFilter = true;
         ws.View.FreezePanes(headerRow + 1, 1);
-    }
-
-    private static void KpiCard(IContainer container, string label, string value, string hint)
-    {
-        container
-            .Background(CardBg)
-            .Border(0.75f).BorderColor(BorderLight)
-            .Padding(8)
-            .Column(col =>
-            {
-                col.Item().Text(label).FontSize(7.5f).Bold().FontColor(SlateMuted);
-                col.Item().PaddingTop(2).Text(value).FontSize(11).Bold().FontColor(NavyColor);
-                col.Item().PaddingTop(1).Text(hint).FontSize(7).FontColor(SlateMuted);
-            });
-    }
-
-    private static void ComposeSimpleTable(
-        IContainer container,
-        IReadOnlyList<string> headers,
-        IReadOnlyList<IReadOnlyList<string>> rows,
-        float[] relativeWidths)
-    {
-        container.Table(table =>
-        {
-            table.ColumnsDefinition(def =>
-            {
-                for (int i = 0; i < headers.Count; i++)
-                    def.RelativeColumn(i < relativeWidths.Length ? relativeWidths[i] : 1f);
-            });
-
-            table.Header(h =>
-            {
-                foreach (var title in headers)
-                {
-                    h.Cell()
-                        .Background(NavyColor)
-                        .Border(0.5f).BorderColor(NavyColor)
-                        .PaddingVertical(4).PaddingHorizontal(4)
-                        .Text(title).FontSize(8).Bold().FontColor(Colors.White);
-                }
-            });
-
-            if (rows.Count == 0)
-            {
-                table.Cell().ColumnSpan((uint)headers.Count)
-                    .Border(0.5f).BorderColor(BorderLight)
-                    .Padding(8).AlignCenter()
-                    .Text("Chưa có dữ liệu.").Italic().FontColor(SlateMuted);
-                return;
-            }
-
-            for (int r = 0; r < rows.Count; r++)
-            {
-                var bg = r % 2 == 1 ? ZebraLight : Colors.White;
-                var row = rows[r];
-                for (int c = 0; c < headers.Count; c++)
-                {
-                    table.Cell()
-                        .Background(bg)
-                        .Border(0.5f).BorderColor(BorderLight)
-                        .PaddingVertical(3.5f).PaddingHorizontal(4)
-                        .Text(c < row.Count ? row[c] : "").FontSize(8);
-                }
-            }
-        });
-    }
-
-    private static void ComposeSignatureFooter(IContainer container, DateTime exportedAt)
-    {
-        container.Column(col =>
-        {
-            col.Item().AlignRight().Text($"Ngày {exportedAt:dd} tháng {exportedAt:MM} năm {exportedAt:yyyy}")
-                .FontSize(8.5f).Italic().FontColor(SlateMuted);
-            col.Item().PaddingTop(6).Row(row =>
-            {
-                row.RelativeItem().AlignCenter().Column(c =>
-                {
-                    c.Item().AlignCenter().Text("NGƯỜI LẬP BIỂU").FontSize(8.5f).Bold().FontColor(NavyColor);
-                    c.Item().AlignCenter().Text("(Ký, ghi rõ họ tên)").FontSize(7.5f).Italic().FontColor(SlateMuted);
-                });
-                row.RelativeItem().AlignCenter().Column(c =>
-                {
-                    c.Item().AlignCenter().Text("KIỂM SOÁT / KẾ TOÁN").FontSize(8.5f).Bold().FontColor(NavyColor);
-                    c.Item().AlignCenter().Text("(Ký, ghi rõ họ tên)").FontSize(7.5f).Italic().FontColor(SlateMuted);
-                });
-                row.RelativeItem().AlignCenter().Column(c =>
-                {
-                    c.Item().AlignCenter().Text("GIÁM ĐỐC / PHÊ DUYỆT").FontSize(8.5f).Bold().FontColor(NavyColor);
-                    c.Item().AlignCenter().Text("(Ký, đóng dấu)").FontSize(7.5f).Italic().FontColor(SlateMuted);
-                });
-            });
-        });
-    }
-
-    private static void ComposePageFooter(IContainer container)
-    {
-        container.BorderTop(0.5f).BorderColor(BorderLight).PaddingTop(4).Row(row =>
-        {
-            row.RelativeItem().Text("MiniDMS · Báo cáo xuất tự động")
-                .FontSize(7.5f).FontColor(SlateMuted);
-            row.ConstantItem(120).AlignRight().Text(text =>
-            {
-                text.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(7.5f).FontColor(SlateMuted));
-                text.Span("Trang ");
-                text.CurrentPageNumber();
-                text.Span(" / ");
-                text.TotalPages();
-            });
-        });
     }
 
     private static string SanitizeSheetName(string? input, string fallback)

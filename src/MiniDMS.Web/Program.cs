@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
@@ -6,7 +7,7 @@ using Serilog;
 
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
-QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+DmsPdfRenderer.EnsureFontResolver();
 OfficeOpenXml.ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
 FleetObs.ConfigureLogger("minidms");
 
@@ -40,11 +41,8 @@ builder.Services.AddIdentity<MiniDMS.Models.Entities.ApplicationUser, IdentityRo
 
 builder.Services.ConfigureApplicationCookie(o =>
 {
-    o.LoginPath = "/Account/Login";
-    o.AccessDeniedPath = "/Account/AccessDenied";
-    // SPA React gọi /api/v1/* bằng fetch: cookie auth mặc định redirect 302 sang trang Login (HTML),
-    // fetch follow redirect rồi parse HTML as JSON => lỗi câm, SPA hiển thị rỗng thay vì báo chưa đăng nhập.
-    var redirectToLogin = o.Events.OnRedirectToLogin;
+    o.LoginPath = "/";
+    o.AccessDeniedPath = "/";
     o.Events.OnRedirectToLogin = ctx =>
     {
         if (ctx.Request.Path.StartsWithSegments("/api"))
@@ -52,17 +50,13 @@ builder.Services.ConfigureApplicationCookie(o =>
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         }
-        return redirectToLogin(ctx);
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
     };
-    var redirectToAccessDenied = o.Events.OnRedirectToAccessDenied;
     o.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
-        {
-            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        }
-        return redirectToAccessDenied(ctx);
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
     };
 });
 
@@ -306,6 +300,7 @@ builder.Services.AddTurboBWave5Reports();
 builder.Services.AddTurboBWave6Reports();
 builder.Services.AddScoped<IPivotLxxExpectService, PivotLxxExpectService>();
 builder.Services.AddScoped<IPenaltyPmtDelayDetailService, PenaltyPmtDelayDetailService>();
+builder.Services.AddScoped<IBiAnalyticsService, BiAnalyticsService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.
@@ -317,11 +312,18 @@ builder.Services.AddHttpClient<IWmsClient, WmsClient>(c => c.Timeout = TimeSpan.
 // Client đối soát (MiniReconcile) — đẩy công nợ khi xác nhận đơn.
 builder.Services.AddHttpClient<IReconcileClient, ReconcileClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddFleetObs();
-builder.Services.AddControllersWithViews();
-builder.Services.AddRazorPages();
+builder.Services.AddControllers();
 
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com", "minidms");
 
@@ -365,7 +367,12 @@ else
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler(errApp => errApp.Run(async ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        ctx.Response.ContentType = "application/json; charset=utf-8";
+        await ctx.Response.WriteAsJsonAsync(new { error = "Đã xảy ra lỗi hệ thống nội bộ." });
+    }));
     app.UseHsts();
 }
 
@@ -394,7 +401,7 @@ app.Use(async (ctx, next) =>
 
 app.UseAuthorization();
 
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 app.MapGet("/healthz", () => "ok");
 
 // Nightly backup (fleet-db-backups repo): app free-tier chạy SQLite (không có Postgres ngoài để pg_dump),

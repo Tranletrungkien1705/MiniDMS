@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, fmtDate, todayIso } from '../api'
+import { api, downloadCsv, exportTableFile, fmtDate, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyLine = () => ({ carId: '', storageCode: '', deliveryOutDate: todayIso(), deliveryExpectedDate: todayIso(), deliveryRemark: '' })
@@ -17,7 +17,19 @@ export default function DeliveryOrdersPage() {
     try { const r = await api.deliveryOrders(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportList = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh sách Lệnh xuất xe (Car_DeliveryOrder)',
+        sheetName: 'DeliveryOrders',
+        fileName: `MiniDMS_DeliveryOrders.${fmt}`,
+        columns: ['Số lệnh xuất', 'Mã ĐL', 'Tên Đại lý', 'Địa chỉ giao', 'ĐV vận chuyển', 'Ngày tạo', 'Trạng thái'],
+        rows: rows.map(r => [r.deliveryOrderNo, r.dealerCode, r.md_DealerName || '', r.deliveryAddress || '', r.transportCompanyName || '', fmtDate(r.createdDate), r.deliveryOrderStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
@@ -27,6 +39,8 @@ export default function DeliveryOrdersPage() {
           <div className="muted">Tạo lệnh xuất xe đa dòng · Chọn nhiều xe từ kho Car_Car · Duyệt cấp 1/2 · Xuất CSV</div>
         </div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/delivery-orders/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo lệnh xuất xe</button>
         </div>
@@ -65,7 +79,7 @@ export default function DeliveryOrdersPage() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
 
       {showCreate && <DoCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo LXX ${res?.deliveryOrderNo || ''}`); load({ ...filter, Page: 1 }) }} />}
       {openNo && <DoDetailModal no={openNo} onClose={() => setOpenNo(null)} onChanged={t => { if (t) flash(true, t); load(filter) }} />}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, downloadCsv } from '../api'
+import { api, downloadCsv, exportTableFile } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 
@@ -20,6 +20,8 @@ function detectPickerType(fieldName = '') {
   return null
 }
 
+const HIDDEN_SYSTEM_KEYS = new Set(['orgId', 'logLUDateTime', 'logLUBy', 'networkID', 'id'])
+
 export default function GenericModulePage() {
   const { moduleId } = useParams()
   const mod = useMemo(() => CATALOG_REGISTRY.find(x => x.id === moduleId) || CATALOG_REGISTRY[0], [moduleId])
@@ -27,8 +29,10 @@ export default function GenericModulePage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [filters, setFilters] = useState({})
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null) // { mode: 'create'|'edit', row: {} }
 
@@ -38,32 +42,58 @@ export default function GenericModulePage() {
     setPage(1); setFilters({}); setMsg(null); setEditModal(null)
   }, [mod?.id])
 
-  const load = async (p = page, f = filters) => {
+  const load = async (p = page, f = filters, sz = pageSize) => {
     if (!mod) return
     setLoading(true)
     try {
-      const r = await api.list(mod.path, { ...f, Page: p, PageSize: 15 })
+      const r = await api.list(mod.path, { ...f, Page: p, PageSize: sz })
       setRows(r.items); setTotal(r.total)
     } catch (e) { flash(false, e.message); setRows([]); setTotal(0) }
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(page, filters) }, [mod?.id, page])
+  useEffect(() => { load(page, filters, pageSize) }, [mod?.id, page, pageSize])
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
 
-  // Pick display columns dynamically from returned rows or DTO fields
+  // Hiển thị đầy đủ 100% cột nghiệp vụ 1:1 (không cắt slice(0, 8)) với cuộn ngang trong .table-wrap
   const cols = useMemo(() => {
     if (rows.length > 0) {
-      const keys = Object.keys(rows[0]).filter(k => {
+      const flatKeys = Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !['orgId', 'logLUDateTime', 'logLUBy', 'networkID', 'id'].includes(k)
+        return !HIDDEN_SYSTEM_KEYS.has(k)
       })
-      return keys.slice(0, 8)
+      const preferred = (mod.fields || []).map(f => f.name).filter(fn => flatKeys.some(k => k.toLowerCase() === fn.toLowerCase()))
+      const ordered = []
+      const seen = new Set()
+      for (const p of preferred) {
+        const match = flatKeys.find(k => k.toLowerCase() === p.toLowerCase())
+        if (match && !seen.has(match)) {
+          ordered.push(match)
+          seen.add(match)
+        }
+      }
+      for (const k of flatKeys) {
+        if (!seen.has(k)) {
+          ordered.push(k)
+          seen.add(k)
+        }
+      }
+      return ordered
     }
-    return mod.fields.slice(0, 7).map(f => f.name)
+    return (mod.fields || []).map(f => f.name)
   }, [rows, mod])
+
+  const fieldLabelMap = useMemo(() => {
+    const m = new Map()
+    for (const f of mod.fields || []) {
+      m.set(f.name.toLowerCase(), f.label || f.name)
+    }
+    return m
+  }, [mod])
+
+  const getColLabel = (col) => fieldLabelMap.get(col.toLowerCase()) || col
 
   const getRowKey = (row) => {
     const val = getPropCI(row, mod.keyParam)
@@ -78,7 +108,7 @@ export default function GenericModulePage() {
     try {
       await api.remove(mod.path, k)
       flash(true, `Đã xóa bản ghi ${k}!`)
-      load(page, filters)
+      load(page, filters, pageSize)
     } catch (e) { flash(false, e.message) }
   }
 
@@ -87,21 +117,72 @@ export default function GenericModulePage() {
     try {
       await api.action(mod.path, k, act, {})
       flash(true, `Đã thực hiện ${act} cho ${k}!`)
-      load(page, filters)
+      load(page, filters, pageSize)
     } catch (e) { flash(false, e.message) }
+  }
+
+  const handleExportTable = async (fmt) => {
+    setExporting(true)
+    try {
+      let exportRows = rows
+      if (total > rows.length) {
+        try {
+          const allRes = await api.list(mod.path, { ...filters, Page: 1, PageSize: Math.min(500, Math.max(total, pageSize)) })
+          if (allRes.items?.length > 0) exportRows = allRes.items
+        } catch { /* fallback to current page rows */ }
+      }
+      const headers = cols.map(c => getColLabel(c))
+      const matrix = exportRows.map(r => cols.map(c => {
+        const v = r[c]
+        return v === null || v === undefined ? '' : String(v)
+      }))
+      await exportTableFile(fmt, {
+        title: `${mod.title} (${mod.code})`,
+        sheetName: mod.code,
+        fileName: `MiniDMS_${mod.code}.${fmt}`,
+        columns: headers.length > 0 ? headers : ['Dữ liệu'],
+        rows: matrix
+      })
+    } catch (e) {
+      flash(false, e.message)
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
+          <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span> <span className="pill">{cols.length} cột</span></h2>
           <div className="muted">Phân hệ: {mod.group} · API: <span className="mono">/api/v1{mod.path}</span></div>
         </div>
         <div className="row">
-          {mod.hasExport && <button className="btn ghost sm" onClick={() => downloadCsv(mod.path + '/export', filters)}>Xuất CSV</button>}
+          <button
+            type="button"
+            className="btn sm"
+            disabled={exporting || cols.length === 0}
+            style={{ background: '#059669', borderColor: '#059669' }}
+            onClick={() => handleExportTable('xlsx')}
+          >
+            Xuất Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            className="btn sm"
+            disabled={exporting || cols.length === 0}
+            style={{ background: '#dc2626', borderColor: '#dc2626' }}
+            onClick={() => handleExportTable('pdf')}
+          >
+            In / Tải PDF
+          </button>
+          {mod.hasExport && (
+            <button type="button" className="btn ghost sm" onClick={() => downloadCsv(mod.path + '/export', filters)}>
+              Xuất CSV
+            </button>
+          )}
           {mod.canCreate && (
-            <button className="btn sm" onClick={() => {
+            <button type="button" className="btn sm" onClick={() => {
               const init = {}
               mod.fields.forEach(f => { init[f.name] = f.defaultVal || (f.name.toLowerCase() === 'flagactive' ? '1' : '') })
               setEditModal({ mode: 'create', row: init })
@@ -130,26 +211,26 @@ export default function GenericModulePage() {
                 type={fl.type === 'date' ? 'date' : fl.type === 'number' ? 'number' : 'text'}
                 value={filters[fl.name] || ''}
                 onChange={e => setFilters(prev => ({ ...prev, [fl.name]: e.target.value }))}
-                onKeyDown={e => e.key === 'Enter' && (setPage(1), load(1, filters))}
+                onKeyDown={e => e.key === 'Enter' && (setPage(1), load(1, filters, pageSize))}
               />
             </div>
           )
         })}
-        <button className="btn sm" onClick={() => { setPage(1); load(1, filters) }}>Tìm kiếm</button>
-        <button className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}) }}>Làm mới</button>
+        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1, filters, pageSize) }}>Tìm kiếm</button>
+        <button type="button" className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}, pageSize) }}>Làm mới</button>
       </div>
 
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              {cols.map(c => <th key={c}>{c}</th>)}
+              {cols.map(c => <th key={c} title={c}>{getColLabel(c)}</th>)}
               {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
+            {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
               <tr key={getRowKey(row) + '_' + idx}>
                 {cols.map(c => {
@@ -163,13 +244,13 @@ export default function GenericModulePage() {
                   <td>
                     <div className="row">
                       {mod.canEdit && (
-                        <button className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
+                        <button type="button" className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
                       )}
                       {mod.actions.map(act => (
-                        <button key={act} className="btn success xs" onClick={() => doAction(row, act)}>{act}</button>
+                        <button type="button" key={act} className="btn success xs" onClick={() => doAction(row, act)}>{act}</button>
                       ))}
                       {mod.canDelete && (
-                        <button className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
+                        <button type="button" className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
                       )}
                     </div>
                   </td>
@@ -179,7 +260,13 @@ export default function GenericModulePage() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+      <Pager
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={sz => { setPageSize(sz); setPage(1) }}
+      />
 
       {editModal && (
         <GenericEditModal
@@ -188,7 +275,7 @@ export default function GenericModulePage() {
           initialRow={editModal.row}
           editKey={editModal.key}
           onClose={() => setEditModal(null)}
-          onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters) }}
+          onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters, pageSize) }}
         />
       )}
     </div>

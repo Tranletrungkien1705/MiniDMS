@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtDate, fmtMoney, todayIso } from '../api'
+import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -20,7 +20,23 @@ export default function DealsPage() {
     try { const r = await api.deals(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportList = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)',
+        sheetName: 'Dls_Deal',
+        fileName: `MiniDMS_Deals.${fmt}`,
+        columns: ['Số Deal', 'Đại lý', 'Loại bán', 'Khách hàng mua', 'SĐT', 'Xe / VIN', 'Model', 'Giá bán', 'Ngày GD', 'Trạng thái'],
+        rows: rows.map(r => {
+          const d0 = r.details?.[0]
+          const sumPrice = (r.details || []).reduce((s, x) => s + (Number(x.price) || 0), 0)
+          return [r.dealNo, r.dealerCode, r.salesType, r.buyerName || r.customerCodeBuyer || '', r.buyerPhone || '', d0?.vin || d0?.carId || '', d0?.modelCode || '', sumPrice, fmtDate(r.dealDate), r.dealStatus || d0?.deliveryStatus || 'P']
+        })
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
@@ -29,7 +45,11 @@ export default function DealsPage() {
           <h2 className="card-title">Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)</h2>
           <div className="muted">Chọn Khách hàng đại lý · Chọn xe đa dòng · Duyệt giao xe · Liên thông 1-click sang Thanh toán &amp; Hóa đơn VAT</div>
         </div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo giao dịch bán xe</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo giao dịch bán xe</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="filter-bar">
@@ -81,7 +101,7 @@ export default function DealsPage() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
 
       {showCreate && <DealCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo giao dịch ${res?.dealNo || ''}`); load({ ...filter, Page: 1 }) }} />}
       {openNo && <DealDetailModal dealNo={openNo} onClose={() => setOpenNo(null)} onChanged={t => { if (t) flash(true, t); load(filter) }} />}

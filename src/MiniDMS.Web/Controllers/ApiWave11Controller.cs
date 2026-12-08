@@ -113,6 +113,14 @@ public class ApiWave11Controller(
             return CreatedAtAction(nameof(GetCancelBankMD), new { cancelBankMDNo = created.CancelBankMDNo }, created);
         });
 
+    [HttpPost("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}/bank-approve")]
+    public async Task<IActionResult> BankApproveCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
+        => await ExecAsync(async () => Ok(await cancelBankMDService.BankApproveAsync(cancelBankMDNo, req?.Remark, CurrentUser)));
+
+    [HttpPost("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}/bank-reject")]
+    public async Task<IActionResult> BankRejectCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
+        => await ExecAsync(async () => Ok(await cancelBankMDService.BankRejectAsync(cancelBankMDNo, req?.Remark, CurrentUser)));
+
     [HttpPost("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}/approve")]
     public async Task<IActionResult> ApproveCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
         => await ExecAsync(async () => Ok(await cancelBankMDService.ApproveHQAsync(cancelBankMDNo, req?.Remark, CurrentUser)));

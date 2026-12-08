@@ -503,6 +503,40 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             car.FlagAllowChangeVIN = CarVinConst.Flag.Inactive;
             car.LogLUDateTime = now;
             car.LogLUBy = user;
+
+            // Side-effect kho: ghi nhận giao dịch xuất kho Sto_StorageTransaction & cập nhật vị trí VIN
+            if (!string.IsNullOrWhiteSpace(car.VIN))
+            {
+                var vinEntity = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == car.VIN);
+                var fromStorage = !string.IsNullOrWhiteSpace(d.StorageCode) ? d.StorageCode : (vinEntity?.StorageCodeCurrent ?? "KHO-NB");
+                var toStorage = $"DL-{entity.DealerCode}";
+                var hasTx = await db.StoStorageTransactions.AsNoTracking()
+                    .AnyAsync(t => t.VIN == car.VIN && t.RefNo == key && t.RefType == StoStorageTransactionConst.RefTypeConst.Out);
+                if (!hasTx)
+                {
+                    db.StoStorageTransactions.Add(new StoStorageTransaction
+                    {
+                        VIN = car.VIN,
+                        RefNo = key,
+                        RefType = StoStorageTransactionConst.RefTypeConst.Out,
+                        StorageCode = fromStorage,
+                        StorageCodeTo = toStorage,
+                        DTimeFrom = now,
+                        CreatedDTime = now,
+                        CreatedBy = user,
+                        Remark = $"Xuất kho theo Lệnh xuất xe {key} tới đại lý {entity.DealerCode}",
+                        FlagInDay = "0",
+                        LogLUDateTime = now,
+                        LogLUBy = user
+                    });
+                }
+                if (vinEntity != null)
+                {
+                    vinEntity.StorageCodeCurrent = toStorage;
+                    vinEntity.LogLUDateTime = now;
+                    vinEntity.LogLUBy = user;
+                }
+            }
         }
 
         await db.SaveChangesAsync();
@@ -564,6 +598,26 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             car.DeliveryStatus = CarCarConst.Stage.Finished;
             car.LogLUDateTime = now;
             car.LogLUBy = user;
+
+            if (!string.IsNullOrWhiteSpace(car.VIN))
+            {
+                var vinEntity = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == car.VIN);
+                if (vinEntity != null)
+                {
+                    vinEntity.DocumentsStatus = "F";
+                    vinEntity.LogLUDateTime = now;
+                    vinEntity.LogLUBy = user;
+                }
+                var stoTx = await db.StoStorageTransactions
+                    .FirstOrDefaultAsync(t => t.VIN == car.VIN && t.RefNo == key && t.RefType == StoStorageTransactionConst.RefTypeConst.Out && t.DTimeTo == null);
+                if (stoTx != null)
+                {
+                    stoTx.DTimeTo = req.DeliveryEndDate;
+                    stoTx.RefNoTo = key;
+                    stoTx.LogLUDateTime = now;
+                    stoTx.LogLUBy = user;
+                }
+            }
         }
 
         if (entity.Details.All(d => d.ConfirmStatus == CarDeliveryOrderConst.Status.Finished))
@@ -601,6 +655,18 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDetailDelete_ExistTranspReqNo", $"Xe '{cId}' trong LXX '{key}' đã có Yêu cầu Vận tải đang hiệu lực, không được xóa.", 409);
 
         var now = DateTime.Now;
+        if (dtl.ConfirmStatus == CarDeliveryOrderConst.Status.Approved
+            && !string.IsNullOrWhiteSpace(dtl.DeliveryVIN)
+            && !string.IsNullOrWhiteSpace(dtl.StorageCode))
+        {
+            var vinEntity = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == dtl.DeliveryVIN);
+            if (vinEntity != null)
+            {
+                vinEntity.StorageCodeCurrent = dtl.StorageCode;
+                vinEntity.LogLUDateTime = now;
+                vinEntity.LogLUBy = user;
+            }
+        }
         db.CarDeliveryOrderDetails.Remove(dtl);
         entity.Details.Remove(dtl);
         if (entity.Details.Count == 0)
@@ -648,6 +714,16 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
 
         foreach (var d in entity.Details)
         {
+            if (d.ConfirmStatus == CarDeliveryOrderConst.Status.Approved && !string.IsNullOrWhiteSpace(d.DeliveryVIN))
+            {
+                var vinEntity = await db.CarVins.FirstOrDefaultAsync(v => v.VIN == d.DeliveryVIN);
+                if (vinEntity != null && !string.IsNullOrWhiteSpace(d.StorageCode))
+                {
+                    vinEntity.StorageCodeCurrent = d.StorageCode;
+                    vinEntity.LogLUDateTime = now;
+                    vinEntity.LogLUBy = user;
+                }
+            }
             d.ConfirmStatus = CarDeliveryOrderConst.Status.Cancel;
             d.LogLUDateTime = now;
             d.LogLUBy = user;

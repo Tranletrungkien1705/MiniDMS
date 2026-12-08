@@ -39,7 +39,7 @@ export default function PivotLxxExpectPage() {
     }
   }
 
-  useEffect(() => { load(filter) }, [filter.PageIndex, filter.UseDepositDate, filter.FlagDataWH])
+  useEffect(() => { load(filter) }, [filter.PageIndex, filter.PageSize, filter.UseDepositDate, filter.FlagDataWH])
 
   const summary = data?.summary || {}
   const matrixRows = data?.matrixRows || []
@@ -126,11 +126,11 @@ export default function PivotLxxExpectPage() {
             </div>
           </div>
           <div className="row">
-            <button className="btn sm" onClick={() => handleExport('xlsx')}>
+            <button className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => handleExport('xlsx')}>
               Xuất Excel (.xlsx)
             </button>
-            <button className="btn ghost sm" onClick={() => handleExport('pdf')}>
-              Xuất PDF (.pdf)
+            <button className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => handleExport('pdf')}>
+              In / Tải PDF
             </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/pivot-du-kien-co-lxx/export', filter)}>
               CSV Pivot
@@ -345,7 +345,8 @@ export default function PivotLxxExpectPage() {
               </table>
             </div>
             <Pager page={filter.PageIndex + 1} pageSize={filter.PageSize} total={totalDetails}
-              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })} />
+              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })}
+              onPageSize={ps => setFilter({ ...filter, PageIndex: 0, PageSize: ps })} />
           </>
         )}
       </div>

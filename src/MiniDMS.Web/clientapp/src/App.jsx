@@ -7,9 +7,11 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { api } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
+import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SalesOrdersPage from './pages/SalesOrdersPage'
 import DealerContractsPage from './pages/DealerContractsPage'
@@ -24,12 +26,12 @@ import PivotLxxExpectPage from './pages/PivotLxxExpectPage'
 import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
 
 const TOP_TABS = [
-  { key: 'overview', label: 'Tổng quan', icon: 'dashboard', defaultTo: '/' },
-  { key: 'sales', label: 'Bán hàng & Hợp đồng', icon: 'order', defaultTo: '/sales-orders' },
-  { key: 'inventory', label: 'Kho xe & Giao nhận', icon: 'car', defaultTo: '/vehicles' },
-  { key: 'finance', label: 'Tài chính & Thanh toán', icon: 'finance', defaultTo: '/finance' },
-  { key: 'system', label: 'Danh mục Master & Hệ thống', icon: 'settings', defaultTo: '/system-master' },
-  { key: 'reports', label: 'Báo cáo (89)', icon: 'chart', defaultTo: '/reports' },
+  { key: 'overview', label: 'Tổng quan', title: 'Tổng quan Điều hành', icon: 'dashboard', defaultTo: '/' },
+  { key: 'sales', label: 'Bán hàng', title: 'Bán hàng & Hợp đồng', icon: 'order', defaultTo: '/sales-orders' },
+  { key: 'inventory', label: 'Kho xe', title: 'Kho xe & Giao nhận', icon: 'car', defaultTo: '/vehicles' },
+  { key: 'finance', label: 'Tài chính', title: 'Tài chính & Thanh toán', icon: 'finance', defaultTo: '/finance' },
+  { key: 'system', label: 'Master', title: 'Danh mục Master & Hệ thống', icon: 'settings', defaultTo: '/system-master' },
+  { key: 'reports', label: 'Báo cáo (89)', title: 'Trung tâm 89 Báo cáo', icon: 'chart', defaultTo: '/reports' },
 ]
 
 const CORE_BY_TAB = {
@@ -209,7 +211,7 @@ function resolveTabFromPath(pathname) {
 /**
  * Khung điều hướng DMS Pro 2 cấp (Solid Navy Topbar + Clean White Collapsible Sub-Sidebar + CommandPalette Ctrl+K).
  */
-function Shell() {
+function Shell({ user, onLogout }) {
   const loc = useLocation()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -379,9 +381,10 @@ function Shell() {
               type="button"
               className={`dms-top-tab ${activeTab === tab.key ? 'active' : ''}`}
               onClick={() => handleSelectTab(tab)}
+              title={tab.title}
               data-tab={tab.key}
             >
-              <Icon name={tab.icon} size={15} />
+              <Icon name={tab.icon} size={14} />
               <span>{tab.label}</span>
             </button>
           ))}
@@ -391,10 +394,10 @@ function Shell() {
           <a
             href="/api/v1/export/dms-summary.xlsx"
             className="dms-top-btn"
-            style={{ background: 'rgba(16,185,129,0.26)', borderColor: 'rgba(167,243,208,0.45)' }}
+            style={{ background: 'rgba(16,185,129,0.28)', borderColor: 'rgba(167,243,208,0.45)' }}
             title="Xuất báo cáo tổng hợp DMS ra Excel (.xlsx)"
           >
-            <Icon name="order" size={14} />
+            <Icon name="order" size={13} />
             <span>Xuất Excel (.xlsx)</span>
           </a>
           <a
@@ -402,10 +405,10 @@ function Shell() {
             target="_blank"
             rel="noopener noreferrer"
             className="dms-top-btn"
-            style={{ background: 'rgba(239,68,68,0.26)', borderColor: 'rgba(254,202,202,0.45)' }}
+            style={{ background: 'rgba(239,68,68,0.28)', borderColor: 'rgba(254,202,202,0.45)' }}
             title="In hoặc tải báo cáo tổng hợp DMS dạng PDF"
           >
-            <Icon name="printer" size={14} />
+            <Icon name="printer" size={13} />
             <span>In / Tải PDF</span>
           </a>
           <button
@@ -414,8 +417,7 @@ function Shell() {
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh toàn hệ thống (Ctrl+K)"
           >
-            <Icon name="search" size={14} />
-            <span>Tìm nhanh</span>
+            <Icon name="search" size={13} />
             <span className="dms-kbd">Ctrl+K</span>
           </button>
           <a
@@ -425,12 +427,12 @@ function Shell() {
             className="dms-top-btn"
             title="Mở Cổng Khách hàng SSO"
           >
-            <Icon name="users" size={14} />
-            <span>Cổng Khách hàng</span>
+            <Icon name="users" size={13} />
+            <span>Cổng KH</span>
           </a>
-          <a href="/Account/Logout" className="dms-top-btn" title="Đăng xuất khỏi hệ thống">
+          <button type="button" onClick={onLogout} className="dms-top-btn" title={`Đăng xuất (${user?.email || ''})`}>
             <span>Đăng xuất</span>
-          </a>
+          </button>
         </div>
       </header>
 
@@ -556,7 +558,7 @@ function Shell() {
           </nav>
 
           <div className="dms-sidebar-foot">
-            <a href="/Legacy">Giao diện cổ điển</a>
+            <span title={user?.email || ''}>{user?.email || 'DMS Pro SPA'}</span>
             <span>{totalTabItems} mục</span>
           </div>
         </aside>
@@ -594,12 +596,57 @@ function Shell() {
 }
 
 /**
- * Thành phần gốc định tuyến toàn bộ ứng dụng Hyundai Thành Công DMS Pro.
+ * Thành phần gốc định tuyến toàn bộ ứng dụng Hyundai Thành Công DMS Pro (100% React SPA).
  */
 export default function App() {
+  const [authChecked, setAuthChecked] = useState(false)
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    api.authMe()
+      .then(res => {
+        if (!active) return
+        setUser(res?.authenticated ? (res.user || { email: 'user' }) : null)
+      })
+      .catch(() => {
+        if (active) setUser(null)
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true)
+      })
+
+    const onUnauthorized = () => setUser(null)
+    window.addEventListener('minidms:unauthorized', onUnauthorized)
+    return () => {
+      active = false
+      window.removeEventListener('minidms:unauthorized', onUnauthorized)
+    }
+  }, [])
+
+  const handleLogout = async () => {
+    try { await api.authLogout() } catch { /* ignore */ }
+    setUser(null)
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="login-shell">
+        <div className="login-card" style={{ textAlign: 'center' }}>
+          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
+          <div style={{ fontWeight: 700, color: 'var(--brand)' }}>Đang khởi tạo phiên làm việc DMS Pro...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <LoginPage onSuccess={u => setUser(u)} />
+  }
+
   return (
     <Routes>
-      <Route element={<Shell />}>
+      <Route element={<Shell user={user} onLogout={handleLogout} />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/sales-orders" element={<SalesOrdersPage />} />
         <Route path="/dealer-contracts" element={<DealerContractsPage />} />

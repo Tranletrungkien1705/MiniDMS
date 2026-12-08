@@ -434,6 +434,8 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
             throw new CarDomainException("ErridNDMSSales.Pmt_Guarantee_Create_CheckSumAmountFailed",
                 $"Tổng giá trị bảo lãnh ({req.TotalAmount:N0}) không khớp tổng chi tiết xe ({sumValue:N0}).");
 
+        await EnsureWithinBankCreditLimitAsync(dealerCode, bankCode, sumValue, guaranteeNo);
+
         var entity = new PmtGuarantee
         {
             GuaranteeNo = guaranteeNo,
@@ -586,6 +588,8 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         if (!isInternalBank && string.IsNullOrWhiteSpace(monitor))
             throw new CarDomainException("ErridNDMSSales.PmtGuarantee_ApproveHQ_BankCodeMonitorRequiredForNonTCGDealer",
                 $"Phải chọn Ngân hàng giám sát (BankCodeMonitor) khi BankCode='{entity.BankCode}' khác TCGBANK/DEALER.");
+
+        await EnsureWithinBankCreditLimitAsync(entity.DealerCode, entity.BankCode, entity.TotalAmount, entity.GuaranteeNo);
 
         var now = DateTime.Now;
         var today = DateTime.Today;
@@ -1178,6 +1182,32 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         {
             throw new CarDomainException("ErridNDMSSales.Pmt_Guarantee_Create_InvalidTypeFee",
                 $"Loại phí phát hành '{tf}' không hợp lệ (chỉ nhận PERCENT hoặc AMOUNT).");
+        }
+    }
+
+    private async Task EnsureWithinBankCreditLimitAsync(string dealerCode, string bankCode, decimal amountToLock, string currentGuaranteeNo)
+    {
+        var bankDealer = await db.MstBankDealers.AsNoTracking()
+            .FirstOrDefaultAsync(b => EF.Functions.Like(b.DealerCode, dealerCode)
+                                   && EF.Functions.Like(b.BankCode, bankCode)
+                                   && b.FlagActive == "1");
+        if (bankDealer is not { CreditAmount: > 0m }) return;
+
+        var openGuarantees = await db.PmtGuarantees.AsNoTracking()
+            .Where(g => EF.Functions.Like(g.DealerCode, dealerCode)
+                     && EF.Functions.Like(g.BankCode, bankCode)
+                     && (g.GuaranteeStatus == "A" || g.GuaranteeStatus == "P")
+                     && g.DateEnd == null
+                     && !EF.Functions.Like(g.GuaranteeNo, currentGuaranteeNo))
+            .Select(g => g.AvailableGuarantee)
+            .ToListAsync();
+        var openExposure = openGuarantees.Sum();
+        if (openExposure + amountToLock > bankDealer.CreditAmount)
+        {
+            throw new CarDomainException(
+                "ErridNDMSSales.Pmt_Guarantee_OverBankCreditLimit",
+                $"Hạn mức bảo lãnh của ĐL '{dealerCode}' tại NH '{bankCode}' bị vượt: đang mở {openExposure:N0} + mới {amountToLock:N0} > hạn mức {bankDealer.CreditAmount:N0} ₫.",
+                409);
         }
     }
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, fmtDate, fmtMoney, todayIso } from '../api'
+import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 export default function VehiclesPage() {
@@ -34,7 +34,22 @@ function CarCarTab() {
     try { const r = await api.cars(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportCars = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh sách xe phân phối (Car_Car)',
+        sheetName: 'Car_Car',
+        fileName: `MiniDMS_CarCar.${fmt}`,
+        columns: ['CarId', 'VIN', 'Đại lý', 'Model', 'Spec', 'Màu', 'Đơn giá thực', 'PmtDelayDone', 'Trạng thái'],
+        rows: rows.map(r => {
+          const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
+          return [r.carId, vinStr, r.dealerCode, r.modelCode, r.specCode, r.colorCode, r.unitPriceActual ?? r.unitPriceInit ?? 0, r.flagPmtDelayDone || '0', r.carStatus || r.flagActive]
+        })
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   const selectedIds = Object.keys(selected).filter(k => selected[k])
 
@@ -56,6 +71,8 @@ function CarCarTab() {
           <div className="muted">Quản lý CarId · Ghép / Hủy ghép số khung VIN · Batch UpdateStatusHQ (FlagPmtDelayDone)</div>
         </div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportCars('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportCars('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
             Đánh dấu PmtDelayDone=1 ({selectedIds.length})
           </button>
@@ -130,7 +147,7 @@ function CarCarTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
 
       {showCreate && (
         <CarCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm xe Car_Car thành công!'); load(filter) }} />
@@ -269,7 +286,19 @@ function CarVinTab() {
     try { const r = await api.vins(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportVins = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Kho số khung thực tế (Car_VIN)',
+        sheetName: 'Car_VIN',
+        fileName: `MiniDMS_CarVIN.${fmt}`,
+        columns: ['VIN', 'Số máy', 'Model', 'Spec', 'Màu', 'Kho hiện tại', 'Ngày lưu kho', 'Ngày CQ', 'Trạng thái'],
+        rows: rows.map(r => [r.vin, r.engineNo || '', r.modelCode, r.specCode, r.colorCode, r.storageCodeCurrent || r.storageCodeInit || '', fmtDate(r.storeDate), fmtDate(r.cqStartDate), r.flagActive])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
@@ -278,7 +307,11 @@ function CarVinTab() {
           <h2 className="card-title">Kho số khung thực tế (Car_VIN)</h2>
           <div className="muted">Quản lý số khung, số máy, ngày CQ, ngày lưu kho, kho hiện tại</div>
         </div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Nhập VIN mới</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportVins('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportVins('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Nhập VIN mới</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="filter-bar">
@@ -304,7 +337,7 @@ function CarVinTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <VinCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã nhập số khung Car_VIN thành công!'); load(filter) }} />}
       {detailVin && <VinDetailModal vin={detailVin} onClose={() => setDetailVin(null)} />}
     </div>

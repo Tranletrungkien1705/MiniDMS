@@ -36,6 +36,8 @@ public interface IDlrCtrCancelBankMDService
     Task<Dms40DlrCtrCancelBankMD?> GetByNoAsync(string cancelBankMDNo);
     Task<string> GetSeqAsync();
     Task<Dms40DlrCtrCancelBankMD> CreateDLAsync(DlrCtrCancelBankMDCreateReq req, string user);
+    Task<Dms40DlrCtrCancelBankMD> BankApproveAsync(string cancelBankMDNo, string? remarkBank, string user);
+    Task<Dms40DlrCtrCancelBankMD> BankRejectAsync(string cancelBankMDNo, string? remarkBank, string user);
     Task<Dms40DlrCtrCancelBankMD> ApproveHQAsync(string cancelBankMDNo, string? remarkBank, string user);
     Task<Dms40DlrCtrCancelBankMD> RejectHQAsync(string cancelBankMDNo, string? remarkBank, string user);
     Task DeleteDLAsync(string cancelBankMDNo, string user);
@@ -191,6 +193,32 @@ public class DlrCtrCancelBankMDService(AppDbContext db) : IDlrCtrCancelBankMDSer
             throw;
         }
     }
+
+    public async Task<Dms40DlrCtrCancelBankMD> BankApproveAsync(string cancelBankMDNo, string? remarkBank, string user)
+    {
+        var k = (cancelBankMDNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(k))
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_ApproveHQ_Input_CancelBankMDNoIsEmpty", "Mã hủy NHBL không được trống.");
+        var entity = await db.Dms40DlrCtrCancelBankMDs.FirstOrDefaultAsync(x => x.CancelBankMDNo == k)
+            ?? throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_CheckDB_DlrCtr_CancelBankMDNotFound", $"Không tìm thấy yêu cầu hủy NHBL '{k}'.", 404);
+        if (entity.CancelBankMDStatus != DlrCtrCancelBankMDConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.DMS40_DlrCtr_CancelBankMD_CheckDB_StatusNotMatched", $"Trạng thái '{entity.CancelBankMDStatus}' không hợp lệ để Ngân hàng duyệt giải chấp (yêu cầu P).", 409);
+
+        var now = DateTime.UtcNow;
+        entity.CancelBankMDStatus = DlrCtrCancelBankMDConst.Status.Approved;
+        if (!string.IsNullOrWhiteSpace(remarkBank)) entity.RemarkBank = remarkBank.Trim();
+        entity.ApprovedDTime = now;
+        entity.ApprovedBy = user;
+        entity.LUDTime = now;
+        entity.LUBy = user;
+        entity.LogLUDateTime = now;
+        entity.LogLUBy = user;
+        await db.SaveChangesAsync();
+        return entity;
+    }
+
+    public Task<Dms40DlrCtrCancelBankMD> BankRejectAsync(string cancelBankMDNo, string? remarkBank, string user)
+        => RejectHQAsync(cancelBankMDNo, remarkBank, user);
 
     public async Task<Dms40DlrCtrCancelBankMD> ApproveHQAsync(string cancelBankMDNo, string? remarkBank, string user)
     {

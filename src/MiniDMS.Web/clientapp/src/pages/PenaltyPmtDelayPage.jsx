@@ -21,7 +21,7 @@ export default function PenaltyPmtDelayPage() {
     FlagisHTC: '',
     FlagDataWH: '0',
     PageIndex: 0,
-    PageSize: 20
+    PageSize: 15
   })
   const [tab, setTab] = useState('master')
   const [masterRows, setMasterRows] = useState([])
@@ -49,7 +49,7 @@ export default function PenaltyPmtDelayPage() {
     }
   }
 
-  useEffect(() => { load(filter) }, [filter.PageIndex])
+  useEffect(() => { load(filter) }, [filter.PageIndex, filter.PageSize])
 
   const totalPenalty = masterRows.reduce((s, r) => s + (Number(r.amountpenaltyttc ?? r.AMOUNTPENALTYTTC) || 0), 0)
 
@@ -110,11 +110,11 @@ export default function PenaltyPmtDelayPage() {
             </div>
           </div>
           <div className="row">
-            <button className="btn sm" onClick={() => handleExport('xlsx')}>
+            <button className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => handleExport('xlsx')}>
               Xuất Excel (.xlsx)
             </button>
-            <button className="btn ghost sm" onClick={() => handleExport('pdf')}>
-              Xuất PDF (.pdf)
+            <button className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => handleExport('pdf')}>
+              In / Tải PDF
             </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/penalty-pmt-delay/export', filter)}>
               CSV Tổng hợp
@@ -227,7 +227,8 @@ export default function PenaltyPmtDelayPage() {
               </table>
             </div>
             <Pager page={filter.PageIndex + 1} pageSize={filter.PageSize} total={masterTotal}
-              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })} />
+              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })}
+              onPageSize={ps => setFilter({ ...filter, PageIndex: 0, PageSize: ps })} />
           </>
         ) : (
           <>
@@ -276,7 +277,8 @@ export default function PenaltyPmtDelayPage() {
               </table>
             </div>
             <Pager page={filter.PageIndex + 1} pageSize={filter.PageSize} total={detailTotal}
-              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })} />
+              onPage={p => setFilter({ ...filter, PageIndex: Math.max(0, p - 1) })}
+              onPageSize={ps => setFilter({ ...filter, PageIndex: 0, PageSize: ps })} />
           </>
         )}
       </div>

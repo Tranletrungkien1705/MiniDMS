@@ -17,7 +17,7 @@ using Xunit;
 namespace MiniDMS.Web.Tests;
 
 /// <summary>
-/// Integration tests for PDF (QuestPDF) and Excel (EPPlus) export endpoints in ApiExportPdfController.
+/// Integration tests for PDF (PdfSharpCore) and Excel (EPPlus) export endpoints in ApiExportPdfController.
 /// </summary>
 public class ExportPdfAndExcelTests : IClassFixture<ExportPdfAndExcelTests.ExportWebFactory>
 {

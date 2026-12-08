@@ -1,0 +1,159 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MiniDMS.Data;
+using MiniDMS.Models.Entities;
+
+namespace MiniDMS.Controllers;
+
+/// <summary>
+/// API xác thực JSON cho React SPA (dùng ASP.NET Identity cookie auth chuẩn).
+/// Không trả 401 ở GET /api/v1/auth/me khi chưa đăng nhập để SPA tải sạch không xả lỗi console.
+/// </summary>
+[ApiController]
+[Route("api/v1/auth")]
+[Produces("application/json")]
+public class ApiAuthController(
+    SignInManager<ApplicationUser> signIn,
+    UserManager<ApplicationUser> userMgr,
+    AppDbContext db) : ControllerBase
+{
+    public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
+    public sealed record RegisterRequest(string CompanyName, string Email, string Password);
+
+    [HttpGet("me")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Me()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return Ok(new { authenticated = false, user = (object?)null });
+
+        var user = await userMgr.GetUserAsync(User);
+        if (user == null)
+        {
+            var name = User.Identity?.Name;
+            if (!string.IsNullOrWhiteSpace(name))
+                user = await userMgr.FindByEmailAsync(name) ?? await userMgr.FindByNameAsync(name);
+        }
+
+        if (user == null)
+        {
+            var fallbackRoles = User.Claims
+                .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                .Select(c => c.Value)
+                .ToList();
+            return Ok(new
+            {
+                authenticated = true,
+                user = new
+                {
+                    id = "",
+                    email = User.Identity?.Name ?? "user",
+                    userName = User.Identity?.Name ?? "user",
+                    orgId = User.FindFirst(TenantContext.ClaimType)?.Value ?? TenantContext.DefaultOrgId.ToString(),
+                    roles = fallbackRoles,
+                    dealerCode = (string?)null,
+                    bankCode = (string?)null,
+                    flagHQ = "1",
+                    bizUserType = "MAIN.HQ"
+                }
+            });
+        }
+
+        return Ok(new
+        {
+            authenticated = true,
+            user = await BuildUserDtoAsync(user)
+        });
+    }
+
+    [HttpPost("login")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Login([FromBody] LoginRequest? req)
+    {
+        if (req == null || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
+            return BadRequest(new { error = "Vui lòng nhập đầy đủ Email và Mật khẩu." });
+
+        var identifier = req.Email.Trim();
+        var user = await userMgr.FindByEmailAsync(identifier) ?? await userMgr.FindByNameAsync(identifier);
+        if (user == null)
+            return Unauthorized(new { error = "Email hoặc mật khẩu không đúng." });
+
+        var res = await signIn.PasswordSignInAsync(user, req.Password, isPersistent: req.RememberMe, lockoutOnFailure: false);
+        if (!res.Succeeded)
+            return Unauthorized(new { error = "Email hoặc mật khẩu không đúng." });
+
+        return Ok(new
+        {
+            ok = true,
+            user = await BuildUserDtoAsync(user)
+        });
+    }
+
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest? req)
+    {
+        if (req == null || string.IsNullOrWhiteSpace(req.CompanyName) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
+            return BadRequest(new { error = "Cần nhập tên doanh nghiệp, email và mật khẩu." });
+
+        var email = req.Email.Trim();
+        if (await userMgr.FindByEmailAsync(email) is not null)
+            return Conflict(new { error = "Email đã được đăng ký." });
+
+        var org = new Org { Name = req.CompanyName.Trim(), ApiKey = "dms_" + Guid.NewGuid().ToString("N") };
+        db.Orgs.Add(org);
+        await db.SaveChangesAsync();
+
+        var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, OrgId = org.Id };
+        var created = await userMgr.CreateAsync(user, req.Password);
+        if (!created.Succeeded)
+        {
+            db.Orgs.Remove(org);
+            await db.SaveChangesAsync();
+            return BadRequest(new { error = string.Join("; ", created.Errors.Select(e => e.Description)) });
+        }
+
+        await userMgr.AddToRoleAsync(user, "Admin");
+        await signIn.SignInAsync(user, isPersistent: false);
+
+        return Ok(new
+        {
+            ok = true,
+            message = $"Đã tạo doanh nghiệp \"{org.Name}\".",
+            user = await BuildUserDtoAsync(user)
+        });
+    }
+
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout()
+    {
+        await signIn.SignOutAsync();
+        return Ok(new { ok = true });
+    }
+
+    private async Task<object> BuildUserDtoAsync(ApplicationUser user)
+    {
+        var roles = await userMgr.GetRolesAsync(user);
+        var emailLower = (user.Email ?? user.UserName ?? "").Trim().ToLowerInvariant();
+        var sysUser = await db.SysUsers.AsNoTracking()
+            .FirstOrDefaultAsync(u =>
+                (u.Email != null && u.Email.ToLower() == emailLower)
+                || u.UserCode.ToLower() == emailLower);
+
+        return new
+        {
+            id = user.Id,
+            email = user.Email ?? user.UserName ?? "",
+            userName = sysUser?.UserName ?? user.UserName ?? user.Email ?? "",
+            orgId = user.OrgId,
+            roles,
+            dealerCode = sysUser?.DealerCode,
+            bankCode = sysUser?.BankCode,
+            flagHQ = sysUser?.FlagHQ ?? (roles.Contains("Admin") ? "1" : "0"),
+            bizUserType = sysUser?.BizUserType ?? (roles.Contains("Admin") ? "MAIN.HQ" : "DEALER")
+        };
+    }
+}

@@ -2994,6 +2994,8 @@ export const CATALOG_REGISTRY = [
     "canDelete": true,
     "hasExport": true,
     "actions": [
+      "bank-approve",
+      "bank-reject",
       "approve",
       "reject"
     ],

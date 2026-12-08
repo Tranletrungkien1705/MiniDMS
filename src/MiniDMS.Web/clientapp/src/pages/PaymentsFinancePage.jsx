@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { addDaysIso, api, downloadCsv, fmtDate, fmtMoney, lookups, todayIso } from '../api'
+import { addDaysIso, api, downloadCsv, exportTableFile, fmtDate, fmtMoney, lookups, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
 
@@ -84,7 +84,19 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
     try { const r = await api.payments(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportPayments = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh sách Phiếu thanh toán (Pmt_Payment)',
+        sheetName: 'Pmt_Payment',
+        fileName: `MiniDMS_Payments.${fmt}`,
+        columns: ['Số phiếu TT', 'Đại lý', 'Loại TT', 'TK nhận', 'Tổng tiền', 'Trạng thái'],
+        rows: rows.map(r => [r.paymentNo, r.dealerCode, r.paymentType, r.bankAccountReceive || '', r.totalAmount || 0, r.paymentStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   useEffect(() => {
     if (initialDealNo) {
@@ -104,6 +116,8 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
       <div className="card-header">
         <div><h2 className="card-title">Phiếu thanh toán (Pmt_Payment)</h2><div className="muted">Thanh toán đa dòng theo CarId · Nguồn vốn tự có / Vay NH · Duyệt / Hủy</div></div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportPayments('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportPayments('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-payments/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Tạo phiếu thanh toán</button>
         </div>
@@ -139,7 +153,7 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && (
         <PaymentCreateModal
           initialDealNo={activeDealNo}
@@ -390,13 +404,27 @@ function GuaranteesTab() {
     try { const r = await api.guarantees(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportGuarantees = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Thư Bảo lãnh Ngân hàng (Pmt_Guarantee)',
+        sheetName: 'Pmt_Guarantee',
+        fileName: `MiniDMS_Guarantees.${fmt}`,
+        columns: ['Số BL', 'Số BL Ngân hàng', 'Đại lý', 'Ngân hàng', 'Ngày mở', 'Hết hạn', 'Giá trị', 'Trạng thái'],
+        rows: rows.map(r => [r.guaranteeNo, r.bankGuaranteeNo, r.dealerCode, r.bankCode, fmtDate(r.dateOpen), fmtDate(r.dateExpired), r.totalAmount || 0, r.guaranteeStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Bảo lãnh ngân hàng (Pmt_Guarantee)</h2><div className="muted">Quản lý thư bảo lãnh đa dòng theo CarId · Kỳ hạn & ngày hết hạn · Duyệt / Từ chối</div></div>
+        <div><h2 className="card-title">Bảo lãnh ngân hàng (Pmt_Guarantee)</h2><div className="muted">Quản lý thư bảo lãnh đa dòng theo CarId · Kỳ hạn &amp; ngày hết hạn · Đối soát hạn mức Mst_BankDealer · Duyệt / Từ chối</div></div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportGuarantees('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportGuarantees('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-guarantees/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo bảo lãnh NH</button>
         </div>
@@ -433,7 +461,7 @@ function GuaranteesTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <GuaranteeCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo bảo lãnh ${res?.guaranteeNo || ''}`); load({ ...filter, Page: 1 }) }} />}
       {detailNo && <GuaranteeDetailModal guaranteeNo={detailNo} onClose={() => setDetailNo(null)} onChanged={t => { if (t) flash(true, t); load(filter) }} />}
     </div>
@@ -599,7 +627,19 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
     try { const r = await api.vatHtcInvoices(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportVats = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Hóa đơn VAT HTC (Vat_HTCInvoice)',
+        sheetName: 'Vat_HTCInvoice',
+        fileName: `MiniDMS_VatHtcInvoices.${fmt}`,
+        columns: ['Mã HĐ HTC', 'Đại lý', 'Đơn vị mua', 'MST', 'VIN đầu', 'Tổng tiền TT', 'Ngày HĐ', 'Trạng thái'],
+        rows: rows.map(r => [r.htcInvoiceCode, r.dealerCode, r.buyer_Company || r.buyer_Name || '', r.buyer_Tax || '', r.details?.[0]?.vin || '', r.congTien_TT || 0, fmtDate(r.htcInvoiceDate || r.createdDate), r.vatHTCStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   useEffect(() => {
     if (initialDealNo) {
@@ -619,6 +659,8 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
       <div className="card-header">
         <div><h2 className="card-title">Hóa đơn VAT HTC (Vat_HTCInvoice)</h2><div className="muted">Xuất hóa đơn đa dòng theo VIN · Điền nhanh từ Dls_Deal · Phát hành / Thu hồi / In hóa đơn</div></div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportVats('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportVats('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/vat-htc-invoices/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Lập hóa đơn VAT</button>
         </div>
@@ -663,7 +705,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && (
         <VatHtcCreateModal
           initialDealNo={activeDealNo}
@@ -1124,13 +1166,27 @@ function DocReqTab() {
     try { const r = await api.docReqs(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportDocReqs = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Đề nghị giấy tờ xe (Car_DocReqList)',
+        sheetName: 'Car_DocReqList',
+        fileName: `MiniDMS_DocReqs.${fmt}`,
+        columns: ['Mã ĐNGT', 'Loại', 'Số công văn', 'Ngày tạo', 'Trạng thái'],
+        rows: rows.map(r => [r.drListCode, r.typeCRR, r.letterRepresentationNo || '', fmtDate(r.createdDate), r.drListStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Đề nghị giấy tờ xe (Car_DocReqList)</h2><div className="muted">Tạo đề nghị đa dòng theo CarId/VIN · Duyệt cấp 1 / Hủy / Xuất CSV</div></div>
+        <div><h2 className="card-title">Đề nghị giấy tờ xe (Car_DocReqList)</h2><div className="muted">Tạo đề nghị đa dòng theo CarId/VIN · Duyệt cấp 1 / Hủy / Xuất Excel/PDF/CSV</div></div>
         <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportDocReqs('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportDocReqs('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/doc-req-lists/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo ĐNGT</button>
         </div>
@@ -1159,7 +1215,7 @@ function DocReqTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && (
         <DocReqCreateModal
           onClose={() => setShowCreate(false)}

@@ -65,6 +65,10 @@ public class ApiWave5Controller(
             return Ok(new { deleted = sorCode });
         });
 
+    [HttpPost("sales-orders/{sorCode}/check-quota")]
+    public async Task<IActionResult> CheckSalesOrderLimits(string sorCode)
+        => await ExecAsync(async () => Ok(await salesOrderService.CheckLimitsAsync(sorCode)));
+
     [HttpPost("sales-orders/{sorCode}/approve1")]
     public async Task<IActionResult> Approve1SalesOrderHQ(string sorCode, [FromBody] OrdSalesOrderRootApproveReq req)
         => await ExecAsync(async () => Ok(await salesOrderService.Approve1HQAsync(sorCode, req, CurrentUser)));

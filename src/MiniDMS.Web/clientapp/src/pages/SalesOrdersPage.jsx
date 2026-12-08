@@ -3,7 +3,7 @@
  * Hỗ trợ tạo đơn đa dòng, Popup chọn Đại lý/Model/Spec/Màu, thanh tiến trình WorkflowStepper & in phiếu.
  */
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, fmtDate, fmtMoney, monthIso, todayIso } from '../api'
+import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney, monthIso, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -32,7 +32,29 @@ export default function SalesOrdersPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportList = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh sách Đơn đặt hàng Đại lý (Ord_SalesOrderRoot)',
+        sheetName: 'SalesOrders',
+        fileName: `MiniDMS_SalesOrders.${fmt}`,
+        columns: ['Số đơn hàng', 'Loại', 'Mã ĐL', 'Tên Đại lý', 'Tháng đặt', 'Chính sách', 'Ngày đặt', 'SL yêu cầu', 'Trạng thái'],
+        rows: rows.map(r => [
+          r.sorCode,
+          r.soType,
+          r.dealerCode,
+          r.dealerName || '',
+          r.monthOrder || '',
+          r.spCode || '',
+          fmtDate(r.orderDate || r.createdDate),
+          r.totalRequestedQuantity ?? r.details?.reduce((s, d) => s + (d.requestedQuantity || 0), 0) ?? 0,
+          r.sorStatus
+        ])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div>
@@ -40,11 +62,13 @@ export default function SalesOrdersPage() {
         <div className="card-header">
           <div>
             <h2 className="card-title">Đơn đặt hàng đại lý (Ord_SalesOrderRoot)</h2>
-            <div className="muted">Nghiệp vụ đặt hàng đa dòng · Popup chọn Đại lý / Model / Spec / Màu · Duyệt cấp 1 → Cấp 2 → Hoàn tất</div>
+            <div className="muted">Nghiệp vụ đặt hàng đa dòng · Kiểm tra Quota/Tồn ĐL/Giá · Duyệt C1 → C2 → Sinh Car_Car</div>
           </div>
           <div className="row">
-            <button className="btn ghost sm" onClick={() => downloadCsv('/sales-orders/export', filter)}>Xuất CSV</button>
-            <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo đơn đặt hàng</button>
+            <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
+            <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
+            <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/sales-orders/export', filter)}>Xuất CSV</button>
+            <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo đơn đặt hàng</button>
           </div>
         </div>
 
@@ -116,7 +140,13 @@ export default function SalesOrdersPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={sz => setFilter({ ...filter, PageSize: sz, Page: 1 })}
+        />
       </div>
 
       {showCreate && (
@@ -156,7 +186,9 @@ function SalesOrderCreateModal({ onClose, onSaved }) {
     try {
       const r = await api.salesOrderSeq(soType)
       if (r?.sorCode) setForm(f => ({ ...f, sorCode: r.sorCode }))
-    } catch {}
+    } catch (e) {
+      setErr(e?.message || 'Không lấy được số đơn hàng tự động.')
+    }
   }
   useEffect(() => { genSeq('U') }, [])
 
@@ -365,6 +397,7 @@ function SalesOrderCreateModal({ onClose, onSaved }) {
 function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
   const [o, setO] = useState(null)
   const [apprLines, setApprLines] = useState([])
+  const [quotaInfo, setQuotaInfo] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -393,6 +426,15 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
     catch (e) { setMsg({ ok: false, text: e.message }) }
   }
   useEffect(() => { load() }, [sorCode])
+
+  const checkQuota = async () => {
+    setBusy(true); setMsg(null)
+    try {
+      const qRes = await api.salesOrderCheckQuota(sorCode)
+      setQuotaInfo(qRes)
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+    finally { setBusy(false) }
+  }
 
   const act = async (fn, okText) => {
     setBusy(true); setMsg(null)
@@ -460,7 +502,24 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
             </table>
           </div>
 
+          {quotaInfo && (
+            <div className={`flash ${quotaInfo.allWithinLimits ? 'ok' : 'err'}`} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <div>
+                <b>Kiểm tra Quota · Tồn ĐL · Bảng giá ({quotaInfo.orderMonth})</b>:{' '}
+                {quotaInfo.allWithinLimits ? 'Đạt toàn bộ điều kiện duyệt' : 'Có dòng vượt hạn mức Quota / Trần tồn kho'}
+              </div>
+              {(quotaInfo.lines || []).map((ln, idx) => (
+                <div key={idx} className="muted" style={{ color: 'inherit', fontSize: 12 }}>
+                  <span className="mono">{ln.modelCode} / {ln.specCode}</span>: {ln.note}
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="row no-print" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+            <button type="button" className="btn ghost sm" disabled={busy} onClick={checkQuota}>
+              Kiểm tra Quota &amp; Giá
+            </button>
             <button type="button" className="btn ghost sm" onClick={() => window.print()}>
               <Icon name="printer" size={14} /> In phiếu ĐH
             </button>

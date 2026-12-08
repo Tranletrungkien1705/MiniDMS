@@ -3,7 +3,7 @@
  * Hỗ trợ chọn đa xe từ kho, gán ngân hàng bảo lãnh, WorkflowStepper phê duyệt & in hợp đồng.
  */
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, fmtDate, fmtMoney, todayIso } from '../api'
+import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -28,7 +28,19 @@ export default function DealerContractsPage() {
     catch (e) { flash(false, e.message) }
     finally { setLoading(false) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportList = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh sách Hợp đồng Đại lý (Ct_DealerContract)',
+        sheetName: 'DealerContracts',
+        fileName: `MiniDMS_DealerContracts.${fmt}`,
+        columns: ['Số HĐ', 'Đại lý', 'Loại TT', 'Ngân hàng MD', 'Ngày HĐ', 'Trạng thái'],
+        rows: rows.map(r => [r.dlrCtrNo, r.dealerCode, r.dcpType || '', r.bankCodeMD || '', fmtDate(r.contractDate || r.createdDate), r.dlrCtrStatus])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div>
@@ -39,8 +51,10 @@ export default function DealerContractsPage() {
             <div className="muted">Đa dòng xe (chọn từ Kho xe / Model-Spec-Màu) · Gán ngân hàng MD · Duyệt ĐL → Duyệt HQ1 → Duyệt HQ2</div>
           </div>
           <div className="row">
-            <button className="btn ghost sm" onClick={() => downloadCsv('/dealer-contracts/export', filter)}>Xuất CSV</button>
-            <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo hợp đồng ĐL</button>
+            <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
+            <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
+            <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/dealer-contracts/export', filter)}>Xuất CSV</button>
+            <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo hợp đồng ĐL</button>
           </div>
         </div>
 
@@ -97,7 +111,13 @@ export default function DealerContractsPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={sz => setFilter({ ...filter, PageSize: sz, Page: 1 })}
+        />
       </div>
 
       {showCreate && (

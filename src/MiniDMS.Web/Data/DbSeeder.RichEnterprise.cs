@@ -614,5 +614,90 @@ public partial class DbSeeder
             });
         }
         if (dealList.Count > 0) { db.DlsDeals.AddRange(dealList); await db.SaveChangesAsync(); }
+
+        // 8. Seed Hạn mức Ngân hàng × Đại lý (Mst_BankDealer), Bảng giá xe (Mst_CarPrice), Quota & Biên độ, Điều khoản TT
+        if (!await db.MstBankDealers.AnyAsync())
+        {
+            db.MstBankDealers.AddRange(
+                new MstBankDealer { DealerCode = "DL001", DealerName = "Hyundai Giải Phóng", BankCode = "VCB", BankName = "Vietcombank", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-VCB-DL001", CreditContractDate = "2026-01-15", CreditAmount = 25_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstBankDealer { DealerCode = "DL001", DealerName = "Hyundai Giải Phóng", BankCode = "TCB", BankName = "Techcombank", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-TCB-DL001", CreditContractDate = "2026-01-20", CreditAmount = 20_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstBankDealer { DealerCode = "VS058", DealerName = "Hyundai Bình Dương", BankCode = "MBB", BankName = "MBBank", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-MBB-VS058", CreditContractDate = "2026-02-01", CreditAmount = 30_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstBankDealer { DealerCode = "DL003", DealerName = "Hyundai Phạm Hùng", BankCode = "BIDV", BankName = "BIDV", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-BIDV-DL003", CreditContractDate = "2026-02-10", CreditAmount = 22_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstBankDealer { DealerCode = "DL005", DealerName = "Hyundai Trường Chinh", BankCode = "CTG", BankName = "VietinBank", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-CTG-DL005", CreditContractDate = "2026-02-15", CreditAmount = 28_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstBankDealer { DealerCode = "DL002", DealerName = "Hyundai Miền Trung (Đà Nẵng)", BankCode = "ACB", BankName = "ACB", FlagBankGrt = "1", FlagBankPmt = "1", FlagActive = "1", CreditContractNo = "HDTD-ACB-DL002", CreditContractDate = "2026-03-01", CreditAmount = 18_000_000_000m, LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstCarPrices.AnyAsync())
+        {
+            db.MstCarPrices.AddRange(
+                new MstCarPrice { SOType = "ALL", ModelCode = "BN7I-CKD", SpecCode = "BN7I-PRE-01", SpecDescription = "Accent 1.5 AT Cao cấp", ColorCode = "ALL", WSPriceGroupCode = "ALL", EffectiveDate = "2026-01-01", UnitPrice = 569_000_000m, ProductionYear = 2026, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstCarPrice { SOType = "ALL", ModelCode = "SU2I-CKD", SpecCode = "SU2I-SPE-01", SpecDescription = "Creta 1.5 Đặc biệt", ColorCode = "ALL", WSPriceGroupCode = "ALL", EffectiveDate = "2026-01-01", UnitPrice = 650_000_000m, ProductionYear = 2026, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstCarPrice { SOType = "ALL", ModelCode = "NX4E-CKD", SpecCode = "NX4E-PRE-01", SpecDescription = "Tucson 2.0 Xăng Đặc biệt", ColorCode = "ALL", WSPriceGroupCode = "ALL", EffectiveDate = "2026-01-01", UnitPrice = 859_000_000m, ProductionYear = 2026, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstCarPrice { SOType = "ALL", ModelCode = "NX4E-CKD", SpecCode = "NX4E-TUR-01", SpecDescription = "Tucson 1.6 Turbo HTRAC", ColorCode = "ALL", WSPriceGroupCode = "ALL", EffectiveDate = "2026-01-01", UnitPrice = 979_000_000m, ProductionYear = 2026, LogLUDateTime = now, LogLUBy = "seed" },
+                new MstCarPrice { SOType = "ALL", ModelCode = "MX5-CKD", SpecCode = "MX5-EXC-01", SpecDescription = "Santa Fe Exclusive 2.5", ColorCode = "ALL", WSPriceGroupCode = "ALL", EffectiveDate = "2026-01-01", UnitPrice = 1_069_000_000m, ProductionYear = 2026, LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MngQuotas.AnyAsync())
+        {
+            db.MngQuotas.AddRange(
+                new MngQuota { DealerCode = "DL001", SpecCode = "NX4E-PRE-01", QtyQuota = 25m, FlagActive = "1", md_DealerName = "Hyundai Giải Phóng", mcm_ModelCode = "NX4E-CKD", mcm_ModelName = "Hyundai Tucson", mcs_SpecDescription = "Tucson 2.0 Xăng Đặc biệt", UpdateBy = "seed", UpdateDTime = now, LogLUDateTime = now, LogLUBy = "seed" },
+                new MngQuota { DealerCode = "VS058", SpecCode = "BN7I-PRE-01", QtyQuota = 40m, FlagActive = "1", md_DealerName = "Hyundai Bình Dương", mcm_ModelCode = "BN7I-CKD", mcm_ModelName = "Hyundai Accent", mcs_SpecDescription = "Accent 1.5 AT Cao cấp", UpdateBy = "seed", UpdateDTime = now, LogLUDateTime = now, LogLUBy = "seed" },
+                new MngQuota { DealerCode = "DL003", SpecCode = "MX5-EXC-01", QtyQuota = 18m, FlagActive = "1", md_DealerName = "Hyundai Phạm Hùng", mcm_ModelCode = "MX5-CKD", mcm_ModelName = "Hyundai Santa Fe", mcs_SpecDescription = "Santa Fe Exclusive 2.5", UpdateBy = "seed", UpdateDTime = now, LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstAmplitudeApprOrds.AnyAsync())
+        {
+            db.MstAmplitudeApprOrds.AddRange(
+                new MstAmplitudeApprOrd { DealerCode = "DL001", ModelCode = "NX4E-CKD", AmplitudeOrdMax = 15m, AmplitudePlanMax = 20m, md_DealerName = "Hyundai Giải Phóng", mcm_ModelName = "Hyundai Tucson", LogLUDateTime = now, LogLUBy = "seed" },
+                new MstAmplitudeApprOrd { DealerCode = "VS058", ModelCode = "BN7I-CKD", AmplitudeOrdMax = 10m, AmplitudePlanMax = 15m, md_DealerName = "Hyundai Bình Dương", mcm_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstDealerInventoryThresholds.AnyAsync())
+        {
+            db.MstDealerInventoryThresholds.AddRange(
+                new MstDealerInventoryThreshold { DealerCode = "DL001", ModelCode = "NX4E-CKD", Qty = 35m, FlagActive = "1", MD_DealerName = "Hyundai Giải Phóng", MCM_ModelName = "Hyundai Tucson", LogLUDateTime = now, LogLUBy = "seed" },
+                new MstDealerInventoryThreshold { DealerCode = "VS058", ModelCode = "BN7I-CKD", Qty = 50m, FlagActive = "1", MD_DealerName = "Hyundai Bình Dương", MCM_ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstPaymentTerms.AnyAsync())
+        {
+            var pt = new MstPaymentTerm
+            {
+                PMTermNo = "PT-2026-STD",
+                EffectiveDateFrom = "2026-01-01",
+                EffectiveDateTo = "2026-12-31",
+                DepositPercent = 15m,
+                GuaranteePercent = 85m,
+                GuaranteeDays = 30,
+                DepositDutyEndDays = 7,
+                GuaranteeEndDays = 30,
+                DepositDealDateDays = 5,
+                DutyCompletePercent = 100m,
+                LogLUDateTime = now,
+                LogLUBy = "seed",
+                Details =
+                [
+                    new MstPaymentTermDetail { PMTermNo = "PT-2026-STD", ModelCode = "NX4E-CKD", SpecCode = "NX4E-PRE-01", FlagDepositPmt = "1", MCM_ModelName = "Hyundai Tucson", MCS_SpecDescription = "Tucson 2.0 Xăng Đặc biệt", LogLUDateTime = now, LogLUBy = "seed" },
+                    new MstPaymentTermDetail { PMTermNo = "PT-2026-STD", ModelCode = "BN7I-CKD", SpecCode = "BN7I-PRE-01", FlagDepositPmt = "1", MCM_ModelName = "Hyundai Accent", MCS_SpecDescription = "Accent 1.5 AT Cao cấp", LogLUDateTime = now, LogLUBy = "seed" }
+                ],
+                Dealers =
+                [
+                    new MstPaymentTermDealer { PMTermNo = "PT-2026-STD", DealerCode = "DL001", MD_DealerName = "Hyundai Giải Phóng", LogLUDateTime = now, LogLUBy = "seed" },
+                    new MstPaymentTermDealer { PMTermNo = "PT-2026-STD", DealerCode = "VS058", MD_DealerName = "Hyundai Bình Dương", LogLUDateTime = now, LogLUBy = "seed" }
+                ]
+            };
+            db.MstPaymentTerms.Add(pt);
+            await db.SaveChangesAsync();
+        }
     }
 }

@@ -98,12 +98,34 @@ public class OrdSalesOrderRootApproveReq
     public List<OrdSalesOrderRootApproveItem> Details { get; set; } = [];
 }
 
+public sealed record OrdSalesOrderLineLimitCheck(
+    string ModelCode,
+    string SpecCode,
+    string ColorCode,
+    int RequestedQuantity,
+    decimal? QuotaLimit,
+    decimal ExistingApprovedInMonth,
+    decimal AmplitudeMaxPercent,
+    decimal? InventoryThreshold,
+    int CurrentDealerStock,
+    decimal? CatalogUnitPrice,
+    bool WithinLimits,
+    string Note);
+
+public sealed record OrdSalesOrderQuotaCheckResult(
+    string SORCode,
+    string DealerCode,
+    string OrderMonth,
+    bool AllWithinLimits,
+    List<OrdSalesOrderLineLimitCheck> Lines);
+
 public interface IOrdSalesOrderRootService
 {
     Task<string> GetSeqForOrdSalesOrderRootAsync(string soType);
     Task<PagedResult<OrdSalesOrderRoot>> SearchAsync(OrdSalesOrderRootSearchFilter filter);
     Task<OrdSalesOrderRoot?> GetByIdAsync(int id);
     Task<OrdSalesOrderRoot?> GetBySORCodeAsync(string sorCode);
+    Task<OrdSalesOrderQuotaCheckResult> CheckLimitsAsync(string sorCode);
     Task<OrdSalesOrderRoot> CreateDLAsync(OrdSalesOrderRootCreateReq req, string user);
     Task<OrdSalesOrderRoot> UpdateDLAsync(string sorCode, OrdSalesOrderRootUpdateReq req, string user);
     Task DeleteDLAsync(string sorCode, string user);
@@ -232,6 +254,127 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
             throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_GetBySORCode_SORCodeRequired", "Số đơn hàng SORCode không được để trống.");
         var key = sorCode.Trim();
         return db.OrdSalesOrderRoots.AsNoTracking().Include(x => x.Details).FirstOrDefaultAsync(x => x.SORCode == key);
+    }
+
+    public async Task<OrdSalesOrderQuotaCheckResult> CheckLimitsAsync(string sorCode)
+    {
+        var entity = await GetBySORCodeAsync(sorCode)
+            ?? throw new CarDomainException("ErridNDMSSales.DMS40_Ord_SalesOrderRoot_CheckDB_SalesOrderRootNotFound", $"Không tìm thấy đơn hàng '{sorCode}'.", 404);
+
+        var orderMonth = entity.OrderMonth ?? entity.MonthOrder ?? DateTime.Today.ToString("yyyy-MM");
+        var dealerCode = entity.DealerCode;
+        var results = new List<OrdSalesOrderLineLimitCheck>();
+
+        foreach (var d in entity.Details)
+        {
+            var quota = await db.MngQuotas.AsNoTracking()
+                .FirstOrDefaultAsync(q => q.DealerCode == dealerCode && q.SpecCode == d.SpecCode && q.FlagActive == "1");
+            var amp = await db.MstAmplitudeApprOrds.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.DealerCode == dealerCode && a.ModelCode == d.ModelCode);
+            var thresh = await db.MstDealerInventoryThresholds.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.DealerCode == dealerCode && t.ModelCode == d.ModelCode && t.FlagActive == "1");
+
+            var existingApproved = await db.OrdSalesOrderRootDetails.AsNoTracking()
+                .Where(x => x.SORCode != entity.SORCode
+                         && x.SpecCode == d.SpecCode
+                         && x.SalesOrderRoot != null
+                         && x.SalesOrderRoot.DealerCode == dealerCode
+                         && (x.SalesOrderRoot.OrderMonth == orderMonth || x.SalesOrderRoot.MonthOrder == orderMonth)
+                         && (x.SalesOrderRoot.SORStatus == "A" || x.SalesOrderRoot.SORStatus == "F"))
+                .Select(x => x.Approved1QuantityTotal)
+                .ToListAsync();
+            var usedQty = existingApproved.Sum();
+
+            var stockCount = await db.CarCars.AsNoTracking()
+                .CountAsync(c => c.DealerCode == dealerCode
+                              && c.ModelCode == d.ModelCode
+                              && c.FlagActive == "1"
+                              && c.DeliveryStatus != "F");
+
+            var priceRow = await LookupCarPriceAsync(entity.SOType, d.ModelCode, d.SpecCode, d.ColorCode, dealerCode);
+            var ampPct = amp?.AmplitudeOrdMax ?? 0m;
+            var ok = true;
+            var notes = new List<string>();
+
+            if (quota is { QtyQuota: > 0m })
+            {
+                var maxAllowed = quota.QtyQuota * (1m + ampPct / 100m);
+                if (usedQty + d.RequestedQuantity > maxAllowed)
+                {
+                    ok = false;
+                    notes.Add($"Vượt Quota ({usedQty + d.RequestedQuantity} > {maxAllowed:0.##})");
+                }
+                else
+                {
+                    notes.Add($"Quota OK ({usedQty + d.RequestedQuantity}/{maxAllowed:0.##})");
+                }
+            }
+            else
+            {
+                notes.Add("Chưa khóa Quota");
+            }
+
+            if (thresh is { Qty: > 0m })
+            {
+                if (stockCount + d.RequestedQuantity > thresh.Qty)
+                {
+                    ok = false;
+                    notes.Add($"Vượt trần tồn ĐL ({stockCount + d.RequestedQuantity} > {thresh.Qty:0.##})");
+                }
+                else
+                {
+                    notes.Add($"Tồn ĐL OK ({stockCount}/{thresh.Qty:0.##})");
+                }
+            }
+
+            if (priceRow != null)
+                notes.Add($"Giá NY: {priceRow.UnitPrice:N0} đ");
+
+            results.Add(new OrdSalesOrderLineLimitCheck(
+                d.ModelCode,
+                d.SpecCode,
+                d.ColorCode,
+                d.RequestedQuantity,
+                quota?.QtyQuota,
+                usedQty,
+                ampPct,
+                thresh?.Qty,
+                stockCount,
+                priceRow?.UnitPrice,
+                ok,
+                string.Join(" · ", notes)));
+        }
+
+        return new OrdSalesOrderQuotaCheckResult(
+            entity.SORCode,
+            dealerCode,
+            orderMonth,
+            results.All(r => r.WithinLimits),
+            results);
+    }
+
+    private async Task<MstCarPrice?> LookupCarPriceAsync(string soType, string modelCode, string specCode, string colorCode, string dealerCode)
+    {
+        var dealer = await db.MstDealers.AsNoTracking().FirstOrDefaultAsync(d => d.DealerCode == dealerCode);
+        string? wsGroup = null;
+        if (!string.IsNullOrWhiteSpace(dealer?.ProvinceCode))
+        {
+            wsGroup = await db.MstWSPriceGroupProvinces.AsNoTracking()
+                .Where(p => p.ProvinceCode == dealer.ProvinceCode)
+                .Select(p => p.WSPriceGroupCode)
+                .FirstOrDefaultAsync();
+        }
+
+        var prices = await db.MstCarPrices.AsNoTracking()
+            .Where(p => p.ModelCode == modelCode && p.SpecCode == specCode)
+            .OrderByDescending(p => p.EffectiveDate)
+            .ToListAsync();
+
+        return prices.FirstOrDefault(p =>
+                   (p.SOType == soType || p.SOType == "ALL")
+                   && (p.ColorCode == colorCode || p.ColorCode == "ALL")
+                   && (!string.IsNullOrEmpty(wsGroup) ? (p.WSPriceGroupCode == wsGroup || p.WSPriceGroupCode == "ALL") : p.WSPriceGroupCode == "ALL"))
+               ?? prices.FirstOrDefault();
     }
 
     public async Task<OrdSalesOrderRoot> CreateDLAsync(OrdSalesOrderRootCreateReq req, string user)
@@ -425,6 +568,41 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
                 d.UnitPrice = inp.UnitPriceInit.Value;
                 d.TotalAmount = d.UnitPriceInit * d.RequestedQuantity;
             }
+            else if (d.UnitPriceInit <= 0)
+            {
+                var priceRow = await LookupCarPriceAsync(entity.SOType, d.ModelCode, d.SpecCode, d.ColorCode, entity.DealerCode);
+                if (priceRow != null && priceRow.UnitPrice > 0)
+                {
+                    d.UnitPriceInit = priceRow.UnitPrice;
+                    d.UnitPrice = priceRow.UnitPrice;
+                    d.TotalAmount = priceRow.UnitPrice * d.RequestedQuantity;
+                }
+            }
+
+            // Kiểm tra hạn mức Quota (Mng_Quota) + Biên độ duyệt (Mst_AmplitudeApprOrd) nếu có cấu hình
+            var quota = await db.MngQuotas.AsNoTracking()
+                .FirstOrDefaultAsync(q => q.DealerCode == entity.DealerCode && q.SpecCode == d.SpecCode && q.FlagActive == "1");
+            if (quota is { QtyQuota: > 0m } && inp.ApprovedQuantity > 0)
+            {
+                var amp = await db.MstAmplitudeApprOrds.AsNoTracking()
+                    .FirstOrDefaultAsync(a => a.DealerCode == entity.DealerCode && a.ModelCode == d.ModelCode);
+                var ampFactor = 1m + ((amp?.AmplitudeOrdMax ?? 0m) / 100m);
+                var orderMonth = entity.OrderMonth ?? entity.MonthOrder ?? DateTime.Today.ToString("yyyy-MM");
+                var existingUsed = (await db.OrdSalesOrderRootDetails.AsNoTracking()
+                    .Where(x => x.SORCode != entity.SORCode
+                             && x.SpecCode == d.SpecCode
+                             && x.SalesOrderRoot != null
+                             && x.SalesOrderRoot.DealerCode == entity.DealerCode
+                             && (x.SalesOrderRoot.OrderMonth == orderMonth || x.SalesOrderRoot.MonthOrder == orderMonth)
+                             && (x.SalesOrderRoot.SORStatus == "A" || x.SalesOrderRoot.SORStatus == "F"))
+                    .Select(x => x.Approved1QuantityTotal)
+                    .ToListAsync()).Sum();
+                var maxQuota = quota.QtyQuota * ampFactor;
+                if (existingUsed + inp.ApprovedQuantity > maxQuota)
+                    throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_Approve1_OverQuota",
+                        $"SL duyệt ({existingUsed + inp.ApprovedQuantity}) vượt hạn mức Quota + biên độ ({maxQuota:0.##}) cho đại lý '{entity.DealerCode}' / Spec '{d.SpecCode}'.", 409);
+            }
+
             if (!string.IsNullOrWhiteSpace(inp.Remark))
                 d.Remark = inp.Remark.Trim();
             d.LogLUDateTime = now;
@@ -519,6 +697,79 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         entity.LUBy = user;
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
+
+        // Side-effect End-to-End: tự động sinh các xe đặt hàng Car_Car tương ứng số lượng đã duyệt nếu chưa sinh
+        var alreadyGenerated = await db.CarCars.AsNoTracking().AnyAsync(c => c.SOCode == entity.SORCode);
+        if (!alreadyGenerated)
+        {
+            var specCache = new Dictionary<string, MstCarSpec?>(StringComparer.OrdinalIgnoreCase);
+            var pmTerms = await db.MstPaymentTerms.AsNoTracking()
+                .Include(pt => pt.Details)
+                .Include(pt => pt.Dealers)
+                .ToListAsync();
+
+            var carIdx = 0;
+            foreach (var d in entity.Details)
+            {
+                var qty = d.Approved2Quantity > 0 ? d.Approved2Quantity : d.Approved1Quantity;
+                if (qty <= 0) continue;
+
+                if (!specCache.TryGetValue(d.SpecCode, out var specObj))
+                {
+                    specObj = await db.MstCarSpecs.AsNoTracking().FirstOrDefaultAsync(s => s.SpecCode == d.SpecCode);
+                    specCache[d.SpecCode] = specObj;
+                }
+
+                var price = d.UnitPriceInit > 0
+                    ? d.UnitPriceInit
+                    : (await LookupCarPriceAsync(entity.SOType, d.ModelCode, d.SpecCode, d.ColorCode, entity.DealerCode))?.UnitPrice
+                      ?? specObj?.UnitPrice
+                      ?? 550_000_000m;
+
+                var pmTerm = pmTerms.FirstOrDefault(pt =>
+                    pt.Dealers.Any(dl => string.Equals(dl.DealerCode, entity.DealerCode, StringComparison.OrdinalIgnoreCase))
+                    && pt.Details.Any(pd => string.Equals(pd.SpecCode, d.SpecCode, StringComparison.OrdinalIgnoreCase)));
+                var depEndDays = pmTerm?.DepositDutyEndDays > 0 ? pmTerm.DepositDutyEndDays : 7;
+                var grtEndDays = pmTerm?.GuaranteeEndDays > 0 ? pmTerm.GuaranteeEndDays : 30;
+
+                for (int q = 0; q < qty; q++)
+                {
+                    carIdx++;
+                    var carId = $"CAR-{entity.SORCode}-{carIdx:D3}";
+                    if (await db.CarCars.AsNoTracking().AnyAsync(c => c.CarId == carId)) continue;
+
+                    db.CarCars.Add(new CarCar
+                    {
+                        CarId = carId,
+                        DealerCode = entity.DealerCode,
+                        SOCode = entity.SORCode,
+                        SPCode = entity.SPCode,
+                        OrderMonth = entity.OrderMonth ?? entity.MonthOrder ?? now.ToString("yyyy-MM"),
+                        ModelCode = d.ModelCode,
+                        RootSpec = specObj?.RootSpec ?? d.SpecCode,
+                        SpecCode = d.SpecCode,
+                        SpecDescription = d.SpecDescription ?? specObj?.SpecDescription,
+                        ColorCode = d.ColorCode,
+                        AssemblyStatus = specObj?.AssemblyStatus ?? (d.ModelCode.Contains("CBU", StringComparison.OrdinalIgnoreCase) ? "CBU" : "CKD"),
+                        UnitPriceInit = price,
+                        UnitPriceActual = price,
+                        ApprovedDate = d.Approved2Date ?? d.Approved1Date ?? now.Date,
+                        DepositDutyEndDate = now.Date.AddDays(depEndDays),
+                        GrtEndDate = now.Date.AddDays(grtEndDays),
+                        PaymentStatus = CarCarConst.Stage.Pending,
+                        DeliveryStatus = CarCarConst.Stage.Null,
+                        FlagMapVIN = CarVinConst.Flag.Active,
+                        FlagAllowChangeVIN = CarVinConst.Flag.Active,
+                        FlagActive = CarVinConst.Flag.Active,
+                        CreatedDate = now,
+                        CreatedBy = user,
+                        LogLUDateTime = now,
+                        LogLUBy = user
+                    });
+                }
+            }
+        }
+
         await db.SaveChangesAsync();
         return entity;
     }

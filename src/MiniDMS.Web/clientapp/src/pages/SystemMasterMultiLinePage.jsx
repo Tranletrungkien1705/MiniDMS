@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { addDaysIso, api, fmtMoney, todayIso } from '../api'
+import { addDaysIso, api, exportTableFile, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 export default function SystemMasterMultiLinePage() {
@@ -31,13 +31,29 @@ function PaymentTermTab() {
     try { const r = await api.paymentTerms(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportPt = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Điều khoản thanh toán (Mst_PaymentTerm)',
+        sheetName: 'Mst_PaymentTerm',
+        fileName: `MiniDMS_PaymentTerm.${fmt}`,
+        columns: ['Mã ĐKTT', 'Hiệu lực từ', 'Hiệu lực đến', '% Đặt cọc', '% Bảo lãnh', 'Ngày BL'],
+        rows: rows.map(r => [r.pmTermNo, r.effectiveDateFrom || '', r.effectiveDateTo || '', `${r.depositPercent ?? 0}%`, `${r.guaranteePercent ?? 0}%`, r.guaranteeDays ?? 0])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Điều khoản thanh toán (Mst_PaymentTerm — Header + Model/Spec + Đại lý)</h2></div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo điều khoản TT</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportPt('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportPt('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo điều khoản TT</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="table-wrap">
@@ -56,7 +72,7 @@ function PaymentTermTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <PaymentTermCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo ĐKTT ${res?.pmTermNo || ''}`); load(filter) }} />}
     </div>
   )
@@ -181,13 +197,29 @@ function TranspFeeTab() {
     try { const r = await api.transpFees(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportTf = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Biểu phí vận chuyển đa tuyến (Mst_TranspFee)',
+        sheetName: 'Mst_TranspFee',
+        fileName: `MiniDMS_TranspFee.${fmt}`,
+        columns: ['Mã phiên bản (TFVCode)', 'Ngày tạo', 'Số tuyến', 'Trạng thái'],
+        rows: rows.map(r => [r.tfvCode, r.createdDate || '', (r.details || []).length, r.flagActive])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Biểu phí vận chuyển đa tuyến (Mst_TranspFee)</h2><div className="muted">Guard chống trùng điểm đi-đến · Đa tuyến theo Tỉnh/Huyện/ĐVVC/Model</div></div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo biểu phí VC</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportTf('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportTf('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo biểu phí VC</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="table-wrap">
@@ -207,7 +239,7 @@ function TranspFeeTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <TranspFeeCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo biểu phí ${res?.tfvCode || ''}`); load(filter) }} />}
     </div>
   )
@@ -279,13 +311,29 @@ function SysGroupTab() {
     try { const r = await api.sysGroups(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportGrp = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Nhóm phân quyền (Sys_Group)',
+        sheetName: 'Sys_Group',
+        fileName: `MiniDMS_SysGroup.${fmt}`,
+        columns: ['Mã nhóm', 'Tên nhóm', 'Loại user', 'Trạng thái'],
+        rows: rows.map(r => [r.groupCode, r.groupName, r.bizUserType || '', r.flagActive])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Nhóm phân quyền (Sys_Group · Accesses + UsersInGroup)</h2></div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo nhóm quyền</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportGrp('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportGrp('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo nhóm quyền</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="table-wrap">
@@ -304,7 +352,7 @@ function SysGroupTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <SysGroupCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo nhóm ${res?.groupCode || ''}`); load(filter) }} />}
     </div>
   )
@@ -375,13 +423,29 @@ function SysUserTab() {
     try { const r = await api.sysUsers(f); setRows(r.items); setTotal(r.total) }
     catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
+
+  const exportUsr = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Quản lý Người dùng (Sys_User)',
+        sheetName: 'Sys_User',
+        fileName: `MiniDMS_SysUser.${fmt}`,
+        columns: ['UserCode', 'Họ tên', 'Email', 'Đại lý', 'Zone', 'Partner', 'HQ', 'Trạng thái'],
+        rows: rows.map(r => [r.userCode, r.userName, r.email || '', r.dealerCode || '', r.zoneCode || '', r.partnerCode || '', r.flagHQ || '0', r.flagActive])
+      })
+    } catch (e) { flash(false, e.message) }
+  }
 
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Quản lý Người dùng (Sys_User · 0 leak password)</h2></div>
-        <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo người dùng</button>
+        <div className="row">
+          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportUsr('xlsx')}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportUsr('pdf')}>In / Tải PDF</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo người dùng</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="table-wrap">
@@ -408,7 +472,7 @@ function SysUserTab() {
           </tbody>
         </table>
       </div>
-      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+      <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <SysUserCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo user ${res?.userCode || ''}`); load(filter) }} />}
       {pwdUser && <ChangePwdModal userCode={pwdUser} onClose={() => setPwdUser(null)} onDone={() => { setPwdUser(null); flash(true, `Đã đổi mật khẩu cho ${pwdUser}`) }} />}
     </div>

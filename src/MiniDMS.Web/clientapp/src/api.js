@@ -11,6 +11,10 @@ export function qs(params = {}) {
   return s ? `?${s}` : ''
 }
 
+function notifyUnauthorized() {
+  window.dispatchEvent(new CustomEvent('minidms:unauthorized'))
+}
+
 export async function apiFetch(path, opts = {}) {
   const url = path.startsWith('/api/') ? path : BASE + path
   const res = await fetch(url, {
@@ -20,8 +24,13 @@ export async function apiFetch(path, opts = {}) {
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
   })
   if (res.status === 401) {
-    window.location.href = '/Account/Login?returnUrl=/index.html'
-    throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.')
+    if (!opts.skipAuthEvent) notifyUnauthorized()
+    let errText = 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.'
+    try {
+      const errBody = await res.json()
+      if (errBody?.error) errText = errBody.error
+    } catch { /* ignore */ }
+    throw new Error(errText)
   }
   const text = await res.text()
   let data = null
@@ -75,7 +84,7 @@ export async function exportTableFile(format, { title, sheetName, columns, rows,
     body: JSON.stringify(payload)
   })
   if (res.status === 401) {
-    window.location.href = '/Account/Login?returnUrl=/index.html'
+    notifyUnauthorized()
     throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.')
   }
   if (!res.ok) throw new Error(await res.text() || `Lỗi xuất tệp (${res.status})`)
@@ -160,13 +169,22 @@ function normFilter(f = {}, kwKey) {
 }
 
 export const api = {
-  // Dashboard & Legacy basic
+  // Auth (React SPA JSON Identity)
+  authMe: () => apiFetch('/auth/me', { skipAuthEvent: true }),
+  authLogin: (b) => apiFetch('/auth/login', { method: 'POST', body: b, skipAuthEvent: true }),
+  authRegister: (b) => apiFetch('/auth/register', { method: 'POST', body: b, skipAuthEvent: true }),
+  authLogout: () => apiFetch('/auth/logout', { method: 'POST', skipAuthEvent: true }),
+
+  // Dashboard & BI Analytics
   dashboard: () => apiFetch('/dashboard'),
+  biCreditUtilization: (f = {}) => apiFetch('/bi/credit-guarantee-utilization' + qs(f)),
+  biWorkflowFunnel: () => apiFetch('/bi/workflow-funnel'),
 
   // 1. Sales Orders (Ord_SalesOrderRoot)
   salesOrders: (f) => apiFetch('/sales-orders' + qs(normFilter(f, 'SORCode'))).then(extractList),
   salesOrderSeq: (soType = 'U') => apiFetch('/sales-orders/seq' + qs({ soType })),
   salesOrderGet: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`),
+  salesOrderCheckQuota: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/check-quota`, { method: 'POST' }),
   salesOrderCreate: (b) => apiFetch('/sales-orders', { method: 'POST', body: b }),
   salesOrderUpdate: (code, b) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
   salesOrderDelete: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`, { method: 'DELETE' }),
@@ -176,7 +194,7 @@ export const api = {
   salesOrderCancel1: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel1`, { method: 'POST' }),
   salesOrderCancel2: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel2`, { method: 'POST' }),
 
-  // 2. Dealer Contracts (Ct_DealerContract)
+  // 2. Dealer Contracts (Ct_DealerContract) & 3-Party Bank Guarantee Cancellation
   contracts: (f) => apiFetch('/dealer-contracts' + qs(normFilter(f, 'DlrCtrNo'))).then(extractList),
   contractSeq: () => apiFetch('/dealer-contracts/seq'),
   contractGet: (no) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}`),
@@ -188,6 +206,8 @@ export const api = {
   contractApprove2Hq: (no, b) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve2-hq`, { method: 'POST', body: b }),
   contractRejectHq: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/reject-hq` + qs({ remark }), { method: 'POST' }),
   contractCancelDl: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/cancel-dl` + qs({ remark }), { method: 'POST' }),
+  cancelBankMdBankApprove: (no, remark) => apiFetch(`/dlr-ctr-cancel-bank-mds/${encodeURIComponent(no)}/bank-approve`, { method: 'POST', body: { remark } }),
+  cancelBankMdBankReject: (no, remark) => apiFetch(`/dlr-ctr-cancel-bank-mds/${encodeURIComponent(no)}/bank-reject`, { method: 'POST', body: { remark } }),
 
   // 3. Cars & VINs
   cars: (f = {}) => apiFetch('/car-cars' + qs(normFilter(f, 'CarId'))).then(extractList),
@@ -288,11 +308,8 @@ export const api = {
   action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
   report: (path, f) => apiFetch(path + qs(f)),
 
-  // 9. Specialized Analytics & Pivot Reports (port 1:1 2023.3.DMS.Sales)
-  /** Truy vấn Pivot Dự kiến có Lệnh xuất xe (FrmPivotDuKienCoLXX). */
+  // 9. Specialized Analytics & Pivot Reports
   pivotLxxExpect: (f) => apiFetch('/pivot-du-kien-co-lxx' + qs(f)),
-  /** Truy vấn Báo cáo phạt chậm thanh toán — Master theo Đơn hàng (FrmRptPenaltyPmtDelay). */
   penaltyPmtDelay: (f) => apiFetch('/penalty-pmt-delay' + qs(f)).then(extractList),
-  /** Truy vấn Chi tiết xe phát sinh phạt chậm thanh toán (Rpt_Car_Car_CalcDateTTC). */
   penaltyPmtDelayDetail: (f) => apiFetch('/penalty-pmt-delay/detail' + qs(f)).then(extractList),
 }

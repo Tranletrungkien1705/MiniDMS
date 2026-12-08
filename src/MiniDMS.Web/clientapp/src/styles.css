@@ -61,40 +61,39 @@ body {
 
 .dms-topbar {
   height: 56px; background: var(--brand); color: #fff;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 0 20px; position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 14px; position: sticky; top: 0; z-index: 40;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
-.dms-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; flex-shrink: 0; }
+.dms-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; flex-shrink: 0; }
 .dms-brand-mark {
-  width: 34px; height: 34px; border-radius: 9px;
+  width: 32px; height: 32px; border-radius: 8px;
   background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(14,165,233,0.45));
   border: 1px solid rgba(255,255,255,0.28); display: grid; place-items: center;
-  font-weight: 800; font-size: 14px; color: #fff; letter-spacing: -0.02em;
+  font-weight: 800; font-size: 13px; color: #fff; letter-spacing: -0.02em;
 }
-.dms-brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
-.dms-brand-sub { font-size: 10.5px; color: rgba(255,255,255,0.78); font-weight: 500; }
+.dms-brand-name { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; }
+.dms-brand-sub { font-size: 10px; color: rgba(255,255,255,0.78); font-weight: 500; white-space: nowrap; }
 
-.dms-top-tabs { display: flex; align-items: stretch; gap: 2px; height: 100%; overflow-x: auto; flex: 1; padding: 0 6px; scrollbar-width: none; }
-.dms-top-tabs::-webkit-scrollbar { display: none; }
+.dms-top-tabs { display: flex; align-items: stretch; gap: 2px; height: 100%; overflow: visible; flex: 1; min-width: 0; padding: 0 4px; }
 .dms-top-tab {
-  border: none; background: transparent; color: rgba(255,255,255,0.84);
-  padding: 0 13px; font-family: inherit; font-size: 13px; font-weight: 600;
-  cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  position: relative; transition: color .14s, background .14s;
+  border: none; background: transparent; color: rgba(255,255,255,0.86);
+  padding: 0 10px; font-family: inherit; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  position: relative; transition: color .14s, background .14s; flex-shrink: 0;
 }
 .dms-top-tab:hover { color: #fff; background: rgba(255,255,255,0.1); }
 .dms-top-tab.active { color: #fff; font-weight: 700; background: rgba(255,255,255,0.08); }
 .dms-top-tab.active::after {
-  content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px;
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px;
   background: var(--accent); border-radius: 3px 3px 0 0;
 }
 
-.dms-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.dms-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .dms-top-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
-  border-radius: 8px; border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.12);
-  color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px;
+  border-radius: 7px; border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.12);
+  color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
   text-decoration: none; transition: background .14s; white-space: nowrap;
 }
 .dms-top-btn:hover { background: rgba(255,255,255,0.22); }
@@ -372,6 +371,84 @@ tbody tr.clickable { cursor: pointer; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, tr.clickable:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* Login SPA & BI Progress */
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(145deg, #001c3d 0%, #002c5f 48%, #0f4c81 100%);
+}
+.login-card {
+  width: min(440px, 100%);
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px 30px;
+  box-shadow: 0 24px 60px rgba(0, 12, 32, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.login-brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.login-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand);
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.login-submit {
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.login-foot {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.bi-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bi-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .25s ease;
 }
 
 @media print {
