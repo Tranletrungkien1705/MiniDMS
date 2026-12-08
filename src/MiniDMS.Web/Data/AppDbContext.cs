@@ -330,6 +330,16 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ZTempMstProvince> ZTempMstProvinces => Set<ZTempMstProvince>();
     public DbSet<MstLoaiThung> MstLoaiThungs => Set<MstLoaiThung>();
 
+    // API.BI.FIS & API.ThiOnline (P0)
+    public DbSet<BiFisIndicator> BiFisIndicators => Set<BiFisIndicator>();
+    public DbSet<BiFisSyncLog> BiFisSyncLogs => Set<BiFisSyncLog>();
+    public DbSet<ThiOnlineSubject> ThiOnlineSubjects => Set<ThiOnlineSubject>();
+    public DbSet<ThiOnlineQuestion> ThiOnlineQuestions => Set<ThiOnlineQuestion>();
+    public DbSet<ThiOnlineCandidate> ThiOnlineCandidates => Set<ThiOnlineCandidate>();
+    public DbSet<ThiOnlineExamSession> ThiOnlineExamSessions => Set<ThiOnlineExamSession>();
+    public DbSet<ThiOnlineAttempt> ThiOnlineAttempts => Set<ThiOnlineAttempt>();
+    public DbSet<ThiOnlineSyncLog> ThiOnlineSyncLogs => Set<ThiOnlineSyncLog>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minidms");
@@ -2658,6 +2668,58 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<MstLoaiThung>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.LoaiThung }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<BiFisIndicator>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.IndicatorCode, x.PeriodCode, x.DealerCode }).IsUnique();
+            e.Property(x => x.TargetValue).HasPrecision(18, 2);
+            e.Property(x => x.ActualValue).HasPrecision(18, 2);
+            e.Property(x => x.PreviousValue).HasPrecision(18, 2);
+            e.Property(x => x.VariancePercent).HasPrecision(10, 2);
+            e.Property(x => x.FulfillmentPercent).HasPrecision(10, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<BiFisSyncLog>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SyncedAt });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineSubject>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SubjectCode }).IsUnique();
+            e.Property(x => x.PassScore).HasPrecision(6, 2);
+            e.Property(x => x.MaxScore).HasPrecision(6, 2);
+            e.HasMany(x => x.Questions).WithOne(q => q.Subject).HasForeignKey(q => q.ThiOnlineSubjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineQuestion>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.QuestionCode }).IsUnique();
+            e.Property(x => x.Points).HasPrecision(6, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineCandidate>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SMCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.IdentityCardNo });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineExamSession>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TestGid }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineAttempt>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TestId }).IsUnique();
+            e.Property(x => x.NumericScore).HasPrecision(6, 2);
+            e.Property(x => x.MaxScore).HasPrecision(6, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ThiOnlineSyncLog>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SyncedAt });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }

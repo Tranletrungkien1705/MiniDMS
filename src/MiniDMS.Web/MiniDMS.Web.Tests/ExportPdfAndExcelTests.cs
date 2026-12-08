@@ -19,6 +19,7 @@ namespace MiniDMS.Web.Tests;
 /// <summary>
 /// Integration tests for PDF (PdfSharpCore) and Excel (EPPlus) export endpoints in ApiExportPdfController.
 /// </summary>
+[Collection("WebHostEnv")]
 public class ExportPdfAndExcelTests : IClassFixture<ExportPdfAndExcelTests.ExportWebFactory>
 {
     private readonly ExportWebFactory _factory;

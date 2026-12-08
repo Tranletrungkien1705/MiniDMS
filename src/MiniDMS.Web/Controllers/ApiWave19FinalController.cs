@@ -462,10 +462,17 @@ public class ApiWave19FinalController(
     public async Task<IActionResult> SearchSysGroup([FromQuery] SysGroupFilter f) => await ExecAsync(async () => Ok(await sysGroupSvc.SearchAsync(f)));
     [HttpGet("sys-groups/active")]
     public async Task<IActionResult> ActiveSysGroup() => await ExecAsync(async () => Ok(await sysGroupSvc.GetAllActiveAsync()));
+    [HttpGet("sys-groups/export")]
+    public async Task<IActionResult> ExportSysGroup([FromQuery] SysGroupFilter f)
+        => File(await sysGroupSvc.ExportAsync(f), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Sys_Group_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     [HttpGet("sys-groups/{groupCode}/objects")]
     public async Task<IActionResult> GetSysGroupObjects(string groupCode) => await ExecAsync(async () => Ok(await sysGroupSvc.GetMapSysObjectAsync(groupCode)));
+    [HttpPost("sys-groups/{groupCode}/objects")]
+    public async Task<IActionResult> SetSysGroupObjects(string groupCode, [FromBody] List<SysGroupAccessInput> accesses) => await ExecAsync(async () => Ok(await sysGroupSvc.SetGroupObjectsAsync(groupCode, accesses, CurrentUser)));
     [HttpGet("sys-groups/{groupCode}/users")]
     public async Task<IActionResult> GetSysGroupUsers(string groupCode) => await ExecAsync(async () => Ok(await sysGroupSvc.GetMapSysUserAsync(groupCode)));
+    [HttpPost("sys-groups/{groupCode}/users")]
+    public async Task<IActionResult> SetSysGroupUsers(string groupCode, [FromBody] List<SysGroupUserInput> users) => await ExecAsync(async () => Ok(await sysGroupSvc.SetGroupUsersAsync(groupCode, users, CurrentUser)));
     [HttpGet("sys-groups/{groupCode}")]
     public async Task<IActionResult> GetSysGroup(string groupCode) => await ExecAsync(async () =>
     {
@@ -484,8 +491,13 @@ public class ApiWave19FinalController(
     public async Task<IActionResult> SearchSysUser([FromQuery] SysUserFilter f) => await ExecAsync(async () => Ok(await sysUserSvc.SearchAsync(f)));
     [HttpGet("sys-users/active")]
     public async Task<IActionResult> ActiveSysUser() => await ExecAsync(async () => Ok(await sysUserSvc.GetAllActiveAsync()));
+    [HttpGet("sys-users/export")]
+    public async Task<IActionResult> ExportSysUser([FromQuery] SysUserFilter f)
+        => File(await sysUserSvc.ExportAsync(f), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Sys_User_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     [HttpGet("sys-users/{userCode}/groups")]
     public async Task<IActionResult> GetSysUserGroups(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetGroupsByUserCodeAsync(userCode)));
+    [HttpPut("sys-users/{userCode}/groups")]
+    public async Task<IActionResult> SetSysUserGroups(string userCode, [FromBody] List<string> groupCodes) => await ExecAsync(async () => Ok(await sysUserSvc.SetUserGroupsAsync(userCode, groupCodes, CurrentUser)));
     [HttpGet("sys-users/{userCode}/objects")]
     public async Task<IActionResult> GetSysUserObjects(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetObjectsByUserCodeAsync(userCode)));
     [HttpGet("sys-users/{userCode}")]
@@ -498,6 +510,8 @@ public class ApiWave19FinalController(
     public async Task<IActionResult> CreateSysUser([FromBody] SysUserCreateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.CreateAsync(req, CurrentUser)));
     [HttpPut("sys-users/{userCode}")]
     public async Task<IActionResult> UpdateSysUser(string userCode, [FromBody] SysUserUpdateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.UpdateAsync(userCode, req, CurrentUser)));
+    [HttpPost("sys-users/{userCode}/activate")]
+    public async Task<IActionResult> ActivateSysUser(string userCode, [FromBody] SysUserActivateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.ActivateAsync(userCode, req?.FlagActive ?? "1", CurrentUser)));
     [HttpPost("sys-users/{userCode}/change-password")]
     public async Task<IActionResult> ChangePasswordSysUser(string userCode, [FromBody] SysUserChangePasswordReq req) => await ExecAsync(async () => { await sysUserSvc.UpdateUserPasswordAsync(userCode, req, CurrentUser); return Ok(new { updated = userCode }); });
     [HttpDelete("sys-users/{userCode}")]
@@ -552,3 +566,5 @@ public class ApiWave19FinalController(
         }
     }
 }
+
+public record SysUserActivateReq(string? FlagActive);

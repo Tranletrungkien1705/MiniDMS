@@ -45,7 +45,62 @@ export const CATALOG_REGISTRY = [
         "type": "date"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "atmvNo",
+        "label": "Số lệnh MapVIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "atmvType",
+        "label": "Loại MapVIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "myIdxSeq",
+        "label": "Số thứ tự lượt",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Thời điểm tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "processDTime",
+        "label": "Thời điểm xử lý",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã hệ thống",
+        "type": "number",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "business-plans",
@@ -185,10 +240,61 @@ export const CATALOG_REGISTRY = [
       {
         "name": "contractNo",
         "csName": "ContractNo",
-        "label": "ContractNo",
+        "label": "Số hợp đồng ngoại",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo HĐ",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "contractType",
+        "label": "Loại hợp đồng",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "CBU / CKD Nhập khẩu"
+      },
+      {
+        "name": "tradeTerm",
+        "label": "Điều kiện Incoterms",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "CIF Hải Phòng / Cái Mép"
+      },
+      {
+        "name": "currencyCode",
+        "label": "Tiền tệ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "USD"
+      },
+      {
+        "name": "id",
+        "label": "ID bản ghi",
+        "type": "number",
+        "readOnly": true
       }
     ]
   },
@@ -241,7 +347,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "lcNo",
         "csName": "LCNo",
-        "label": "LCNo",
+        "label": "Số L/C",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -249,7 +355,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "contractNo",
         "csName": "ContractNo",
-        "label": "ContractNo",
+        "label": "Số hợp đồng ngoại",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -257,10 +363,54 @@ export const CATALOG_REGISTRY = [
       {
         "name": "bankName",
         "csName": "BankName",
-        "label": "BankName",
+        "label": "Tên ngân hàng",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày mở L/C",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "lcStatus",
+        "label": "Trạng thái L/C",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hiệu lực"
+      },
+      {
+        "name": "currencyCode",
+        "label": "Loại tiền",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "USD"
+      },
+      {
+        "name": "id",
+        "label": "ID L/C",
+        "type": "number",
+        "readOnly": true
       }
     ]
   },
@@ -409,7 +559,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "declarationNo",
         "csName": "DeclarationNo",
-        "label": "DeclarationNo",
+        "label": "Số tờ khai hải quan",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -417,7 +567,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "portCode",
         "csName": "PortCode",
-        "label": "PortCode",
+        "label": "Mã cảng",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -425,7 +575,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "openDate",
         "csName": "OpenDate",
-        "label": "OpenDate",
+        "label": "Ngày mở tờ khai",
         "type": "date",
         "required": false,
         "defaultVal": ""
@@ -433,10 +583,47 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "taxPaymentDate",
+        "label": "Ngày nộp thuế NK",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo TKHQ",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "customsChannel",
+        "label": "Luồng phân loại",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Luồng Xanh / Vàng"
       }
     ]
   },
@@ -577,7 +764,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "carId",
         "csName": "CarId",
-        "label": "CarId",
+        "label": "Mã xe CarID",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -585,7 +772,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "carCancelType",
         "csName": "CarCancelType",
-        "label": "CarCancelType",
+        "label": "Loại hủy xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -593,10 +780,70 @@ export const CATALOG_REGISTRY = [
       {
         "name": "carCancelRemark",
         "csName": "CarCancelRemark",
-        "label": "CarCancelRemark",
+        "label": "Lý do hủy xe",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "dealerCode",
+        "label": "Mã Đại lý",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "soCode",
+        "label": "Số đơn hàng SOR",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelCode",
+        "label": "Mã dòng xe",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "specCode",
+        "label": "Mã Spec",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "colorCode",
+        "label": "Mã màu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "vin",
+        "label": "Số VIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "carCancelDate",
+        "label": "Ngày hủy xe",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "carCancelBy",
+        "label": "Người hủy xe",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "flagEarlyCancel",
+        "label": "Hủy xe sớm",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "flagActive",
+        "label": "Cờ hiệu lực",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -785,7 +1032,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "drtcgListCode",
         "csName": "DRTCGListCode",
-        "label": "DRTCGListCode",
+        "label": "Mã bảng kê giấy tờ TCG",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -793,10 +1040,64 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "drtcgListStatus",
+        "label": "Trạng thái đề nghị",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "typeCRR",
+        "label": "Loại đề nghị CRR",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate1",
+        "label": "Ngày duyệt Cấp 1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy1",
+        "label": "Người duyệt Cấp 1",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate2",
+        "label": "Ngày duyệt Cấp 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy2",
+        "label": "Người duyệt Cấp 2",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -849,10 +1150,54 @@ export const CATALOG_REGISTRY = [
       {
         "name": "invoiceListCode",
         "csName": "InvoiceListCode",
-        "label": "InvoiceListCode",
+        "label": "Mã bảng kê hóa đơn",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày lập bảng kê",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người lập",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "invoiceScope",
+        "label": "Phạm vi hóa đơn",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hóa đơn VAT Xe phân phối"
+      },
+      {
+        "name": "dataSource",
+        "label": "Nguồn dữ liệu",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "DMS + Hóa đơn HTC"
+      },
+      {
+        "name": "id",
+        "label": "Mã hệ thống",
+        "type": "number",
+        "readOnly": true
       }
     ]
   },
@@ -907,7 +1252,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "testCarCode",
         "csName": "TestCarCode",
-        "label": "TestCarCode",
+        "label": "Mã phiếu xe lái thử",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -915,7 +1260,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -923,7 +1268,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "md_DealerName",
         "csName": "MD_DealerName",
-        "label": "MD_DealerName",
+        "label": "Tên Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -931,10 +1276,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "testCarStatus",
+        "label": "Trạng thái phiếu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày đề nghị",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "finishedDate",
+        "label": "Ngày hoàn tất",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -987,7 +1374,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "transportMinutesNo",
         "csName": "TransportMinutesNo",
-        "label": "TransportMinutesNo",
+        "label": "Số biên bản bàn giao (BBBG)",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -995,7 +1382,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -1003,10 +1390,64 @@ export const CATALOG_REGISTRY = [
       {
         "name": "transportMinutesDate",
         "csName": "TransportMinutesDate",
-        "label": "TransportMinutesDate",
+        "label": "Ngày lập BBBG",
         "type": "date",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "transportMinutesStatus",
+        "label": "Trạng thái BBBG",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dlTransportMinutesStatus",
+        "label": "TT ĐL Xác nhận",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htcTransportMinutesStatus",
+        "label": "TT HTV Xác nhận",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dlCreatedBy",
+        "label": "ĐL tạo phiếu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dlCreatedDateTime",
+        "label": "Ngày ĐL tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "dlApprBy",
+        "label": "ĐL duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htcAppr1By",
+        "label": "HTV duyệt 1",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htcAppr2By",
+        "label": "HTV duyệt 2",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp biên bản ký",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -1059,7 +1500,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "carId",
         "csName": "CarId",
-        "label": "CarId",
+        "label": "Mã xe CarID",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -1067,7 +1508,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "unitPriceActualNew",
         "csName": "UnitPriceActualNew",
-        "label": "UnitPriceActualNew",
+        "label": "Đơn giá thực tế mới (VNĐ)",
         "type": "number",
         "required": false,
         "defaultVal": ""
@@ -1075,10 +1516,64 @@ export const CATALOG_REGISTRY = [
       {
         "name": "checkTestCar",
         "csName": "CheckTestCar",
-        "label": "CheckTestCar",
+        "label": "Kiểm tra xe lái thử",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "dealerCode",
+        "label": "Mã Đại lý",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "soCode",
+        "label": "Số đơn hàng SOR",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelCode",
+        "label": "Mã dòng xe",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "specCode",
+        "label": "Mã Spec",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "vin",
+        "label": "Số VIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "unitPriceInit",
+        "label": "Đơn giá ban đầu",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "unitPriceActual",
+        "label": "Đơn giá thực tế HT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt ĐH",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -1127,7 +1622,86 @@ export const CATALOG_REGISTRY = [
         "type": "date"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "vin",
+        "label": "Số khung VIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "ccCarId",
+        "label": "Mã xe CarID",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelCode",
+        "label": "Mã Model",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "ccDealerCode",
+        "label": "Mã Đại lý",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "ccUnitPriceActual",
+        "label": "Giá bán thực tế",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "ctplDeclarationNo",
+        "label": "Số TKHQ",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "cqNo",
+        "label": "Số giấy CNCL (CQ)",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "coNo",
+        "label": "Số C/O",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "mortageBankCode",
+        "label": "Ngân hàng thế chấp",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "mortageStartDate",
+        "label": "Ngày nhận cầm cố",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "mortageEndDate",
+        "label": "Ngày hết hạn thế chấp",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "invoiceNoFactory",
+        "label": "Số HĐ Nhà máy",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "flagDocReq",
+        "label": "Đã Y/C giấy tờ",
+        "type": "text",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "config-mapvin-car-input",
@@ -1163,7 +1737,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "cfgATMVIpCode",
         "csName": "CfgATMVIpCode",
-        "label": "CfgATMVIpCode",
+        "label": "Mã cấu hình MapVIN",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1171,7 +1745,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "modelCode",
         "csName": "ModelCode",
-        "label": "ModelCode",
+        "label": "Mã dòng xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -1179,10 +1753,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "effDateStart",
         "csName": "EffDateStart",
-        "label": "EffDateStart",
+        "label": "Ngày bắt đầu hiệu lực",
         "type": "date",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "effDateEnd",
+        "label": "Ngày hết hiệu lực",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo cấu hình",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -1548,7 +2158,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "retrieveOrderNo",
         "csName": "RetrieveOrderNo",
-        "label": "RetrieveOrderNo",
+        "label": "Số lệnh thu hồi xe",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1556,7 +2166,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1564,7 +2174,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "md_DealerName",
         "csName": "md_DealerName",
-        "label": "md_DealerName",
+        "label": "Tên Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1572,10 +2182,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "retrieveStatus",
+        "label": "Trạng thái thu hồi",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày lập lệnh",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người lập",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -1630,7 +2276,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "cbReqNo",
         "csName": "CBReqNo",
-        "label": "CBReqNo",
+        "label": "Số YC đóng thùng",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1638,10 +2284,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "cbReqStatus",
+        "label": "Trạng thái YC đóng thùng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày yêu cầu",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -1697,7 +2385,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "storageRearrangeNo",
         "csName": "StorageRearrangeNo",
-        "label": "StorageRearrangeNo",
+        "label": "Số phiếu điều chuyển kho",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1705,10 +2393,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "rearrangeStatus",
+        "label": "Trạng thái điều chuyển",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo phiếu",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate1",
+        "label": "Ngày duyệt 1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy1",
+        "label": "Người duyệt 1",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate2",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy2",
+        "label": "Người duyệt 2",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -1957,7 +2693,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dlrPDIReqNo",
         "csName": "DlrPDIReqNo",
-        "label": "DlrPDIReqNo",
+        "label": "Số phiếu YC PDI",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -1965,7 +2701,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -1973,7 +2709,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagAccessory",
         "csName": "FlagAccessory",
-        "label": "FlagAccessory",
+        "label": "Có lắp phụ kiện (1/0)",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -1981,10 +2717,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "dlrPDIReqStatus",
+        "label": "Trạng thái PDI",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày yêu cầu PDI",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày hoàn tất / duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -2141,7 +2913,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "cancelMinutesNo",
         "csName": "CancelMinutesNo",
-        "label": "CancelMinutesNo",
+        "label": "Số biên bản hủy HĐĐL",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -2149,7 +2921,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dlrCtrNo",
         "csName": "DlrCtrNo",
-        "label": "DlrCtrNo",
+        "label": "Số Hợp đồng ĐL",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -2157,7 +2929,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -2165,10 +2937,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "cancelMinutesStatus",
+        "label": "Trạng thái biên bản",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dlrSignCcMnStatus",
+        "label": "ĐL ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htcSignCcMnStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo biên bản",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dlrApprDTime",
+        "label": "Ngày ĐL duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "htcAppr2DTime",
+        "label": "Ngày HTV duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp thỏa thuận ký",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -2572,7 +3392,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "stoRearCBNo",
         "csName": "StoRearCBNo",
-        "label": "StoRearCBNo",
+        "label": "Số phiếu ĐC kho thùng",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -2580,10 +3400,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "rearCBStatus",
+        "label": "Trạng thái ĐC thùng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3214,7 +4076,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "orderPlanNo",
         "csName": "OrderPlanNo",
-        "label": "OrderPlanNo",
+        "label": "Số KH đặt hàng HTMV",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -3222,7 +4084,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "periodDate",
         "csName": "PeriodDate",
-        "label": "PeriodDate",
+        "label": "Kỳ đặt hàng",
         "type": "date",
         "required": true,
         "defaultVal": ""
@@ -3230,10 +4092,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagIsMonth",
         "csName": "FlagIsMonth",
-        "label": "FlagIsMonth",
+        "label": "Kế hoạch tháng (1/0)",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo KH",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "updateDTime",
+        "label": "Ngày cập nhật KH",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "updateBy",
+        "label": "Người sửa KH",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3480,7 +4378,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "reqIVNo",
         "csName": "ReqIVNo",
-        "label": "ReqIVNo",
+        "label": "Số ĐN giao HS VAT RD",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -3488,10 +4386,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "reqIVStatus",
+        "label": "Trạng thái YC hồ sơ",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dmReqStatus",
+        "label": "TT Giải chấp liên kết",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo đề nghị",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -3546,7 +4486,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "reqDMNo",
         "csName": "ReqDMNo",
-        "label": "ReqDMNo",
+        "label": "Số ĐN giải chấp RD",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -3554,10 +4494,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "dmReqStatus",
+        "label": "Trạng thái giải chấp",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày đề nghị",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "approvedDate",
+        "label": "Ngày duyệt giải chấp",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "approvedBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3996,7 +4978,74 @@ export const CATALOG_REGISTRY = [
         "type": "date"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "dealerCode",
+        "label": "Mã Đại lý",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "spsrCode",
+        "label": "Mã chương trình HTBL",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "vin",
+        "label": "Số VIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelCode",
+        "label": "Mã Model",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "specCode",
+        "label": "Mã Spec",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "spNo",
+        "label": "Số phiếu chính sách",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "prDiscountNo",
+        "label": "Số ĐN chiết khấu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "amountSupport",
+        "label": "Số tiền hỗ trợ",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "amountHTCAppr",
+        "label": "HTV phê duyệt (VNĐ)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "htcInvoiceNo",
+        "label": "Số HĐ HTC",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "dateSupport",
+        "label": "Ngày hỗ trợ",
+        "type": "date",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "hr-salesman-violates",
@@ -4471,7 +5520,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "docReqNo",
         "csName": "DocReqNo",
-        "label": "DocReqNo",
+        "label": "Số YC giao HS QC MMS",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -4479,10 +5528,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "docReqStatus",
+        "label": "Trạng thái YC HS QC",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "apprDTime",
+        "label": "Ngày duyệt",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "apprBy",
+        "label": "Người duyệt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "luDTime",
+        "label": "Ngày cập nhật MMS",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "luBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -4621,7 +5712,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dcpType",
         "csName": "DCPType",
-        "label": "DCPType",
+        "label": "Mã phương thức TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -4629,7 +5720,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dcpTypeName",
         "csName": "DCPTypeName",
-        "label": "DCPTypeName",
+        "label": "Tên phương thức thanh toán",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -4637,7 +5728,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
@@ -4645,10 +5736,42 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "paymentCategory",
+        "label": "Nhóm thanh toán",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hợp đồng đại lý B2B"
+      },
+      {
+        "name": "settlementMode",
+        "label": "Cơ chế tất toán",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Chuyển khoản / BLNH"
+      },
+      {
+        "name": "id",
+        "label": "Mã hệ thống",
+        "type": "number",
+        "readOnly": true
       }
     ]
   },
@@ -4886,7 +6009,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -4894,10 +6017,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "hrMonth",
         "csName": "HRMonth",
-        "label": "HRMonth",
+        "label": "Tháng chốt nhân sự (YYYY-MM)",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "qtySMWorking",
+        "label": "Số NV đang làm việc",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "qtySMNoWorking",
+        "label": "Số NV nghỉ việc",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createdDateTime",
+        "label": "Thời điểm chốt kỳ",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người chốt",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -4940,7 +6099,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "rptMonth",
         "csName": "RptMonth",
-        "label": "RptMonth",
+        "label": "Tháng báo cáo",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -4948,7 +6107,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "rptName",
         "csName": "RptName",
-        "label": "RptName",
+        "label": "Tên báo cáo tổng hợp",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -4956,7 +6115,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "filePath",
         "csName": "FilePath",
-        "label": "FilePath",
+        "label": "Đường dẫn tệp",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -4964,10 +6123,42 @@ export const CATALOG_REGISTRY = [
       {
         "name": "filePathDtl",
         "csName": "FilePathDtl",
-        "label": "FilePathDtl",
+        "label": "Đường dẫn tệp chi tiết",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "autoID",
+        "label": "Mã tự tăng",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "reportScope",
+        "label": "Kỳ tổng hợp BI/DMS",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Báo cáo quản trị tháng"
+      },
+      {
+        "name": "storageBucket",
+        "label": "Kho lưu trữ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "DMS Archive"
       }
     ]
   },
@@ -5010,7 +6201,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "stMinInvNo",
         "csName": "StMinInvNo",
-        "label": "StMinInvNo",
+        "label": "Số QĐ định mức tồn",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -5018,7 +6209,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "totalQty",
         "csName": "TotalQty",
-        "label": "TotalQty",
+        "label": "Tổng định mức tồn",
         "type": "number",
         "required": true,
         "defaultVal": ""
@@ -5026,7 +6217,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagAllDealer",
         "csName": "FlagAllDealer",
-        "label": "FlagAllDealer",
+        "label": "Áp dụng toàn đại lý",
         "type": "text",
         "required": false,
         "defaultVal": "0"
@@ -5034,10 +6225,46 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo định mức",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "inactiveDTime",
+        "label": "Ngày ngưng hiệu lực",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -5210,7 +6437,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "createdDate",
         "csName": "CreatedDate",
-        "label": "CreatedDate",
+        "label": "Ngày kế hoạch",
         "type": "date",
         "required": true,
         "defaultVal": ""
@@ -5218,7 +6445,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "filePath",
         "csName": "FilePath",
-        "label": "FilePath",
+        "label": "Đường dẫn tệp",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -5226,10 +6453,48 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo lịch WO",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "plantScope",
+        "label": "Nhà máy áp dụng",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTMV Ninh Bình"
+      },
+      {
+        "name": "scheduleHorizon",
+        "label": "Chu kỳ kế hoạch",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tuần / Tháng"
+      },
+      {
+        "name": "id",
+        "label": "Mã lịch SX",
+        "type": "number",
+        "readOnly": true
       }
     ]
   },
@@ -5278,7 +6543,68 @@ export const CATALOG_REGISTRY = [
         "type": "number"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "groupCode",
+        "label": "Mã nhóm quyền",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "sg_GroupName",
+        "label": "Tên nhóm quyền",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "objectCode",
+        "label": "Mã chức năng/màn hình",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "so_ObjectName",
+        "label": "Tên chức năng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "so_ObjectType",
+        "label": "Loại đối tượng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "so_ServiceCode",
+        "label": "Dịch vụ / Module",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "so_FlagExecModal",
+        "label": "Mở dạng Modal",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "so_FlagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "bizUserType",
+        "label": "Loại User (HTV/ĐL)",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "map-sg-sus",
@@ -5325,7 +6651,56 @@ export const CATALOG_REGISTRY = [
         "type": "number"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "groupCode",
+        "label": "Mã nhóm quyền",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "sg_GroupName",
+        "label": "Tên nhóm quyền",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "userCode",
+        "label": "Tên đăng nhập (UserCode)",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "su_UserName",
+        "label": "Họ tên người dùng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "partnerCode",
+        "label": "Mã Đại lý / Đối tác",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "sg_FlagActive",
+        "label": "Nhóm hoạt động",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "auto-mapvin-storage-rates",
@@ -5946,7 +7321,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "cretaFLAwardMinutesNo",
         "csName": "CretaFLAwardMinutesNo",
-        "label": "CretaFLAwardMinutesNo",
+        "label": "Số BB Creta FL",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -5954,7 +7329,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -5962,10 +7337,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerName",
         "csName": "DealerName",
-        "label": "DealerName",
+        "label": "Tên Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "cretaFLAwardMinutesStatus",
+        "label": "Trạng thái BB",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày lập BB",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người lập",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "app1DTime",
+        "label": "Ngày duyệt 1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "dlSignDTime",
+        "label": "Ngày ĐL ký CKS",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp biên bản",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6023,7 +7446,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dlConfirmTVBHAwardMinutesNo",
         "csName": "DLConfirmTVBHAwardMinutesNo",
-        "label": "DLConfirmTVBHAwardMinutesNo",
+        "label": "Số BB ĐL XN TVBH",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6031,7 +7454,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6039,10 +7462,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerName",
         "csName": "DealerName",
-        "label": "DealerName",
+        "label": "Tên Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "dlConfirmTVBHAwardMinutesStatus",
+        "label": "Trạng thái BB ĐL",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "app1DTime",
+        "label": "Ngày duyệt 1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "finishDTime",
+        "label": "Ngày hoàn tất",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp biên bản ĐL",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6100,10 +7571,64 @@ export const CATALOG_REGISTRY = [
       {
         "name": "htvConfirmTVBHAwardMinutesNo",
         "csName": "HTVConfirmTVBHAwardMinutesNo",
-        "label": "HTVConfirmTVBHAwardMinutesNo",
+        "label": "Số BB HTV XN TVBH",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "htvConfirmTVBHAwardMinutesStatus",
+        "label": "Trạng thái BB HTV",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày lập BB",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người lập",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "app1DTime",
+        "label": "Ngày duyệt C1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app1By",
+        "label": "Người duyệt C1",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt C2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "finishDTime",
+        "label": "Ngày hoàn tất",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp biên bản",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6162,7 +7687,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "saleAwardMinutesNo",
         "csName": "SaleAwardMinutesNo",
-        "label": "SaleAwardMinutesNo",
+        "label": "Số BB trao thưởng BH",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6170,7 +7695,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerCode",
         "csName": "DealerCode",
-        "label": "DealerCode",
+        "label": "Mã Đại lý",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6178,10 +7703,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "dealerName",
         "csName": "DealerName",
-        "label": "DealerName",
+        "label": "Tên Đại lý",
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "saleAwardMinutesStatus",
+        "label": "Trạng thái BB thưởng",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "appr1Date",
+        "label": "Ngày duyệt 1",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "appr2Date",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "finishDate",
+        "label": "Ngày hoàn tất",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp đính kèm",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6238,7 +7811,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentAVMNo",
         "csName": "PaymentAVMNo",
-        "label": "PaymentAVMNo",
+        "label": "Số phiếu TT AVM",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6246,10 +7819,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentAVMSNo",
+        "label": "Số kỳ tổng hợp AVMS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "vatAmountTotal",
+        "label": "Tiền thuế VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6302,7 +7923,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentAVMSNo",
         "csName": "PaymentAVMSNo",
-        "label": "PaymentAVMSNo",
+        "label": "Số kỳ tổng hợp AVM",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6310,7 +7931,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodStartDTime",
         "csName": "PmtPeriodStartDTime",
-        "label": "PmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6318,7 +7939,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodEndDTime",
         "csName": "PmtPeriodEndDTime",
-        "label": "PmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6326,10 +7947,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentAVMNo",
+        "label": "Số chứng từ TT AVM",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Giá trị thanh toán",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "paymentAVMStatus",
+        "label": "Trạng thái phiếu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htvSignStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "tcmsSignStatus",
+        "label": "TCMS ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp đề nghị",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -6386,7 +8055,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentAVNNo",
         "csName": "PaymentAVNNo",
-        "label": "PaymentAVNNo",
+        "label": "Số phiếu TT AVN",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6394,10 +8063,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentAVNSNo",
+        "label": "Số phiếu TT AVNS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "vatAmountTotal",
+        "label": "Tiền thuế VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "paymentAVNSStatus",
+        "label": "Trạng thái",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htvSignStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "tcmsSignStatus",
+        "label": "TCMS ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodStartDTime",
+        "label": "Từ ngày kỳ",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodEndDTime",
+        "label": "Đến ngày kỳ",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6454,7 +8171,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentAVNSNo",
         "csName": "PaymentAVNSNo",
-        "label": "PaymentAVNSNo",
+        "label": "Số kỳ tổng hợp AVN",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6462,7 +8179,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodStartDTime",
         "csName": "PmtPeriodStartDTime",
-        "label": "PmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6470,7 +8187,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodEndDTime",
         "csName": "PmtPeriodEndDTime",
-        "label": "PmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6478,10 +8195,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentAVNNo",
+        "label": "Số chứng từ TT AVN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Giá trị thanh toán",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "paymentAVNStatus",
+        "label": "Trạng thái",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htvSignStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "tcmsSignStatus",
+        "label": "TCMS ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp đề nghị",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -6630,7 +8395,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentELBNo",
         "csName": "PaymentELBNo",
-        "label": "PaymentELBNo",
+        "label": "Số phiếu TT Tem NL",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6638,10 +8403,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentELBSNo",
+        "label": "Số kỳ tổng hợp ELB",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "vatAmountTotal",
+        "label": "Tiền thuế VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -6694,7 +8507,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentELBSNo",
         "csName": "PaymentELBSNo",
-        "label": "PaymentELBSNo",
+        "label": "Số kỳ tổng hợp Tem NL",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -6702,7 +8515,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodStartDTime",
         "csName": "PmtPeriodStartDTime",
-        "label": "PmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6710,7 +8523,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodEndDTime",
         "csName": "PmtPeriodEndDTime",
-        "label": "PmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -6718,10 +8531,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentELBNo",
+        "label": "Số chứng từ TT Tem NL",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Giá trị thanh toán",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "paymentELBStatus",
+        "label": "Trạng thái phiếu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htvSignStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "tcmsSignStatus",
+        "label": "TCMS ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "app2DTime",
+        "label": "Ngày duyệt 2",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "fileName",
+        "label": "Tệp đề nghị",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -6760,7 +8621,62 @@ export const CATALOG_REGISTRY = [
         "type": "number"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "fileName",
+        "label": "Tên tệp PDF ký số",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "businessCode",
+        "label": "Phân hệ nghiệp vụ",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "recordKey",
+        "label": "Số chứng từ tham chiếu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "signStep",
+        "label": "Bước ký số",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "fileType",
+        "label": "Loại tệp",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "fileDate",
+        "label": "Ngày ký / tải lên",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "fileSizeBytes",
+        "label": "Dung lượng (bytes)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "uploadBy",
+        "label": "Người tải lên",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "uploadDTime",
+        "label": "Thời điểm ký",
+        "type": "date",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "invoice-temp-invoices",
@@ -7288,7 +9204,74 @@ export const CATALOG_REGISTRY = [
         "type": "text"
       }
     ],
-    "fields": []
+    "fields": [
+      {
+        "name": "vin",
+        "label": "Số khung VIN",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelCode",
+        "label": "Mã Model",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "modelName",
+        "label": "Tên Model",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "specCode",
+        "label": "Mã Spec",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "specDescription",
+        "label": "Mô tả Spec",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "colorCode",
+        "label": "Mã màu",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "orderNoMMS",
+        "label": "Đơn hàng SX MMS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "orderNoMMSDelivery",
+        "label": "Đơn hàng giao MMS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "ordMonthMMSDelivery",
+        "label": "Tháng giao MMS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "pdiStorageStatus",
+        "label": "Trạng thái kho PDI",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "finishDTime",
+        "label": "Ngày hoàn tất PDI",
+        "type": "date",
+        "readOnly": true
+      }
+    ]
   },
   {
     "id": "report-pivot-retail-contracts",
@@ -7698,7 +9681,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentGPSNo",
         "csName": "PaymentGPSNo",
-        "label": "PaymentGPSNo",
+        "label": "Số phiếu TT GPS",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -7706,7 +9689,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtMonth",
         "csName": "PmtMonth",
-        "label": "PmtMonth",
+        "label": "Tháng thanh toán",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -7714,10 +9697,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "unitPriceVAT",
+        "label": "Đơn giá có VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "totalAmountVAT",
+        "label": "Tổng thanh toán VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "paymentGPSStatus",
+        "label": "Trạng thái phiếu GPS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "htvSignStatus",
+        "label": "HTV ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "tcmsSignStatus",
+        "label": "TCMS ký CKS",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "createDateTime",
+        "label": "Ngày lập",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -7775,7 +9800,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentPremiumNo",
         "csName": "PaymentPremiumNo",
-        "label": "PaymentPremiumNo",
+        "label": "Số phiếu TT Premium",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -7783,10 +9808,58 @@ export const CATALOG_REGISTRY = [
       {
         "name": "vat",
         "csName": "VAT",
-        "label": "VAT",
+        "label": "Thuế VAT (%)",
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "paymentPremiumSNo",
+        "label": "Số kỳ tổng hợp Premium",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "pmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "vatAmountTotal",
+        "label": "Tiền thuế VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
       }
     ]
   },
@@ -7839,7 +9912,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "paymentPremiumSNo",
         "csName": "PaymentPremiumSNo",
-        "label": "PaymentPremiumSNo",
+        "label": "Số kỳ tổng hợp Premium",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -7847,7 +9920,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodStartDTime",
         "csName": "PmtPeriodStartDTime",
-        "label": "PmtPeriodStartDTime",
+        "label": "Từ ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -7855,10 +9928,52 @@ export const CATALOG_REGISTRY = [
       {
         "name": "pmtPeriodEndDTime",
         "csName": "PmtPeriodEndDTime",
-        "label": "PmtPeriodEndDTime",
+        "label": "Đến ngày kỳ TT",
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "vat",
+        "label": "Thuế suất VAT (%)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "amountTotal",
+        "label": "Tiền trước VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "vatAmountTotal",
+        "label": "Tiền thuế VAT",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -8095,10 +10210,63 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "countryCode",
+        "label": "Quốc gia",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "VN"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Địa giới hành chính"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Province · Tỉnh/Thành phố & Vùng"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8679,10 +10847,68 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createDTime",
+        "label": "Ngày tạo cấu hình",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Cấu hình MapVIN"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_ATMV_NewSpec · Spec ưu tiên mới"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8736,10 +10962,63 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "deviceGroup",
+        "label": "Nhóm thiết bị",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Camera AVM"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thiết bị AVM"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_AVM · Camera toàn cảnh 360"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8801,10 +11080,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thiết bị AVM theo Spec"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_AVMSpec · Ánh xạ AVM"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8866,10 +11191,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thiết bị AVN"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_AVN · Màn hình giải trí xe"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8923,10 +11294,68 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày cấp GCN",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người nhập",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hồ sơ Thùng xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CabinCertificate · Phiếu xuất xưởng thùng"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -8984,6 +11413,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": "1"
+      },
+      {
+        "name": "holidayRule",
+        "label": "Quy tắc tính ngày phạt/BL",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Loại trừ ngày nghỉ lễ TTC"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Lịch hệ thống"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Calendar · Lịch ngày làm việc / nghỉ lễ"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -9113,7 +11595,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "carCancelType",
         "csName": "CarCancelType",
-        "label": "CarCancelType",
+        "label": "Loại hủy xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -9125,6 +11607,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Nghiệp vụ Phân phối"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CarCancelType · Phân loại hủy xe"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -9491,10 +12026,62 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày hiệu lực",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hồ sơ Khách hàng"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CardType · Loại CCCD / Hộ chiếu / ĐKKD"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -9684,7 +12271,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "modelCode",
         "csName": "ModelCode",
-        "label": "ModelCode",
+        "label": "Mã dòng xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -9704,6 +12291,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thông số Kỹ thuật xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CarOCN · Cấu hình Option Code (OCN)"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10146,6 +12786,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hợp đồng bán lẻ"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_ContractUpdateType · Lý do điều chỉnh HĐ"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10199,10 +12892,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tài chính Kế toán"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CostType · Phân loại chi phí vận chuyển/xe"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10256,10 +12995,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khách hàng & CSKH"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CtmRangeAge · Phân khúc độ tuổi KH"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10391,10 +13176,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLuBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khách hàng & CSKH"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CustomerBase · Phân nhóm KH cơ sở"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10448,7 +13279,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -10456,10 +13287,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khách hàng & CSKH"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_CustomerType · Cá nhân / Doanh nghiệp / Dự án"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -10908,6 +13785,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mạng lưới Đại lý"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_DealerSalesGroupType · Nhóm loại hình bán"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11041,6 +13971,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mạng lưới Đại lý"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_DealerType · Tiêu chuẩn Đại lý 1S/2S/3S"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11264,10 +14247,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tổ chức & Nhân sự"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Department · Phòng ban Đại lý/HTV"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11434,10 +14463,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thiết bị & Phụ kiện"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_DeviceType · AVN / AVM / GPS / Tem NL"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11661,10 +14736,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Địa giới hành chính"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_District · Quận/Huyện trực thuộc Tỉnh/TP"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11855,7 +14976,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -11863,10 +14984,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Cảnh báo Hệ thống"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_EmailStaffWarning · Danh sách nhận cảnh báo"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -11920,10 +15087,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Chính sách Bán hàng"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_FormBusinessSupport · Hình thức hỗ trợ KD"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12058,10 +15271,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Bảo hiểm & Vận tải"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_InsuranceFee · Tỷ lệ phí BH vận chuyển xe"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12282,10 +15541,68 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày phát hành ký hiệu",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hóa đơn VAT HTC"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_InvoiceID · Ký hiệu mẫu hóa đơn điện tử"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12318,7 +15635,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "modelCode",
         "csName": "ModelCode",
-        "label": "ModelCode",
+        "label": "Mã dòng xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -12346,6 +15663,52 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "0"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hóa đơn VAT HTC"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_InvoiceSetup · Pháp nhân xuất HĐ theo Model"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12407,10 +15770,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Dịch vụ & PDI"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_MaintainTask · Hạng mục bảo dưỡng lưu kho"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12537,10 +15946,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Cấu hình MapVIN"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_MapVINSupplyDistributionSum"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12594,10 +16049,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khách hàng & CSKH"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Marriage · Tình trạng hôn nhân KH"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -12919,6 +16420,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": "0"
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Dịch vụ & PDI"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_ParamPDI · Tham số quy trình PDI"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13052,6 +16606,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tài chính Kế toán"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_PaymentType · Tiền mặt / Chuyển khoản / BLNH"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13096,6 +16703,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Sản xuất & Nhà máy"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Plant · Nhà máy HTMV / Cảng nhập khẩu"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13313,6 +16973,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Xuất nhập khẩu"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_PortType · Cảng biển nhập xe CBU/CKD"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13366,10 +17079,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tổ chức & Nhân sự"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Position · Chức danh TVBH / GĐBH / Kế toán"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13423,7 +17182,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -13431,10 +17190,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Tổ chức & Nhân sự"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Qualification · Trình độ học vấn nhân sự"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -13847,7 +17652,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -13855,10 +17660,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hóa đơn VAT HTC"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_ReqInvoiceType · Loại đề nghị xuất HĐ"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -14188,6 +18039,59 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "flagActive",
+        "label": "Hiệu lực",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTimeUTC",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Đặt hàng Bán buôn"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_SalesOrderType · Kế hoạch (U) / Đột xuất"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -14394,10 +18298,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hệ thống & Tích hợp"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_SettingRunJob · Cấu hình tác vụ nền"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -15003,10 +18953,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Bảng giá Xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_TCGCarSalePrice · Giá bán chuẩn TCG"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -15498,10 +19494,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Vận tải & Logistics"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_TransporterCar · Xe lồng ĐVVT"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -15698,7 +19740,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "contractNo",
         "csName": "ContractNo",
-        "label": "ContractNo",
+        "label": "Số hợp đồng ngoại",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -15722,10 +19764,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thiết bị & Phụ kiện"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_UnitPriceGPS · Đơn giá thiết bị định vị GPS"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -15860,10 +19948,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Thông số Kỹ thuật xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_VINProductionYear_Actual · Ký tự thứ 10 VIN"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -15990,7 +20124,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "remark",
         "csName": "Remark",
-        "label": "Remark",
+        "label": "Ghi chú",
         "type": "text",
         "required": false,
         "defaultVal": ""
@@ -15998,10 +20132,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Bảng giá Xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_WSPriceGroup · Nhóm giá bán buôn theo ĐL"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -16136,10 +20316,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mạng lưới Đại lý"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_Zone · Phân vùng thị trường Bắc/Trung/Nam"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -16405,7 +20631,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "modelCode",
         "csName": "ModelCode",
-        "label": "ModelCode",
+        "label": "Mã dòng xe",
         "type": "text",
         "required": true,
         "defaultVal": ""
@@ -16413,10 +20639,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Đồng bộ MMS"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "MMS_MstCarSpec · Đặc tả xe đồng bộ nhà máy MMS"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -16470,10 +20742,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Đồng bộ MMS"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "MMS_MstMnfPlOrderType · Loại KHSX MMS"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -16535,10 +20853,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Địa giới hành chính"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "ZTemp_MstProvince · Dữ liệu chuyển đổi Tỉnh/TP"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   },
@@ -16592,10 +20956,56 @@ export const CATALOG_REGISTRY = [
       {
         "name": "flagActive",
         "csName": "FlagActive",
-        "label": "FlagActive",
+        "label": "Trạng thái (1=HL)",
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "logLUDateTime",
+        "label": "Cập nhật cuối",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "logLUBy",
+        "label": "Người cập nhật",
+        "type": "text",
+        "readOnly": true
+      },
+      {
+        "name": "id",
+        "label": "Mã bản ghi (ID)",
+        "type": "number",
+        "readOnly": true
+      },
+      {
+        "name": "masterDomain",
+        "label": "Nhóm danh mục",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Hồ sơ Thùng xe"
+      },
+      {
+        "name": "dataStandard",
+        "label": "Chuẩn đối chiếu 2023.3",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Mst_LoaiThung · Thùng kín / Mui bạt / Lửng / Đông lạnh"
+      },
+      {
+        "name": "syncScope",
+        "label": "Phạm vi đồng bộ",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "HTV & Mạng lưới Đại lý"
+      },
+      {
+        "name": "validationMode",
+        "label": "Kiểm tra ràng buộc",
+        "type": "text",
+        "readOnly": true,
+        "defaultVal": "Khóa duy nhất theo Org"
       }
     ]
   }

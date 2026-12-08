@@ -17,6 +17,7 @@ public partial class DbSeeder(
         await db.Database.EnsureCreatedAsync(); // [local run] tao schema tu model (khong can migration)
         await MigrateSqliteAutoAsync();         // bay #28: EnsureCreated la NO-OP tren DB cu -> tao bang/cot thieu idempotent
         await MigratePostgresAsync();           // DB cloud cu: them Orgs + cot OrgId + bang moi neu thieu
+        await EnsureBiFisAndThiOnlineSchemaAsync();
 
         // Org mặc định (dữ liệu + user seed)
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
@@ -3971,6 +3972,7 @@ public partial class DbSeeder(
         await SeedWave18Async();
         await SeedWave19Async();
         await SeedRichEnterpriseDataAsync();
+        await SeedBiFisAndThiOnlineAsync();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class
@@ -5235,7 +5237,15 @@ public partial class DbSeeder(
                 db.Model.FindEntityType(typeof(SysUserInGroup)),
                 db.Model.FindEntityType(typeof(SysUser)),
                 db.Model.FindEntityType(typeof(ZTempMstProvince)),
-                db.Model.FindEntityType(typeof(MstLoaiThung))
+                db.Model.FindEntityType(typeof(MstLoaiThung)),
+                db.Model.FindEntityType(typeof(BiFisIndicator)),
+                db.Model.FindEntityType(typeof(BiFisSyncLog)),
+                db.Model.FindEntityType(typeof(ThiOnlineSubject)),
+                db.Model.FindEntityType(typeof(ThiOnlineQuestion)),
+                db.Model.FindEntityType(typeof(ThiOnlineCandidate)),
+                db.Model.FindEntityType(typeof(ThiOnlineExamSession)),
+                db.Model.FindEntityType(typeof(ThiOnlineAttempt)),
+                db.Model.FindEntityType(typeof(ThiOnlineSyncLog))
             };
             foreach (var entityType in managedTypes)
             {

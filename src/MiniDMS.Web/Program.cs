@@ -301,6 +301,9 @@ builder.Services.AddTurboBWave6Reports();
 builder.Services.AddScoped<IPivotLxxExpectService, PivotLxxExpectService>();
 builder.Services.AddScoped<IPenaltyPmtDelayDetailService, PenaltyPmtDelayDetailService>();
 builder.Services.AddScoped<IBiAnalyticsService, BiAnalyticsService>();
+builder.Services.AddScoped<IBiFisService, BiFisService>();
+builder.Services.AddScoped<IThiOnlineService, ThiOnlineService>();
+builder.Services.AddScoped<ITemplateExportService, TemplateExportService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

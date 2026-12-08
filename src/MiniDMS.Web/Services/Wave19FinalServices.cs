@@ -2484,6 +2484,8 @@ public interface ISysGroupService
     Task<List<SysUserInGroup>> GetMapSysUserAsync(string groupCode);
     Task<SysGroup> CreateAsync(SysGroupCreateReq req, string user);
     Task<SysGroup> UpdateAsync(string groupCode, SysGroupUpdateReq req, string user);
+    Task<List<SysAccess>> SetGroupObjectsAsync(string groupCode, List<SysGroupAccessInput> accesses, string user);
+    Task<List<SysUserInGroup>> SetGroupUsersAsync(string groupCode, List<SysGroupUserInput> users, string user);
     Task DeleteAsync(string groupCode);
     Task<byte[]> ExportAsync(SysGroupFilter f);
 }
@@ -2598,6 +2600,48 @@ public class SysGroupService(AppDbContext db) : ISysGroupService
             return (await db.SysGroups.AsNoTracking().Include(x => x.Accesses).Include(x => x.UsersInGroup).FirstAsync(x => x.Id == e.Id));
         });
     }
+    public async Task<List<SysAccess>> SetGroupObjectsAsync(string groupCode, List<SysGroupAccessInput> accesses, string user)
+    {
+        var k = Wave17Guard.RequireKey(groupCode, "ErridNDMSSales.Sys_Group_Update_InvalidGroupCode", "GroupCode không được rỗng.");
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            var e = await db.SysGroups.Include(x => x.Accesses).FirstOrDefaultAsync(x => x.GroupCode == k);
+            if (e == null) throw new CarDomainException("ErridNDMSSales.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy '{k}'.", 404);
+            db.SysAccesses.RemoveRange(e.Accesses);
+            await db.SaveChangesAsync();
+            var next = (accesses ?? []).Where(a => !string.IsNullOrWhiteSpace(a.ObjectCode)).DistinctBy(a => a.ObjectCode.Trim()).Select(a => new SysAccess
+            {
+                SysGroupId = e.Id, GroupCode = k, ObjectCode = a.ObjectCode.Trim(), so_ObjectName = a.so_ObjectName?.Trim(),
+                so_ServiceCode = a.so_ServiceCode?.Trim(), so_ObjectType = a.so_ObjectType?.Trim(),
+                so_FlagActive = string.IsNullOrWhiteSpace(a.so_FlagActive) ? "1" : a.so_FlagActive.Trim(),
+                LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = user
+            }).ToList();
+            if (next.Count > 0) db.SysAccesses.AddRange(next);
+            e.LogLUDTimeUTC = DateTime.UtcNow; e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            return next;
+        });
+    }
+    public async Task<List<SysUserInGroup>> SetGroupUsersAsync(string groupCode, List<SysGroupUserInput> users, string user)
+    {
+        var k = Wave17Guard.RequireKey(groupCode, "ErridNDMSSales.Sys_Group_Update_InvalidGroupCode", "GroupCode không được rỗng.");
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            var e = await db.SysGroups.Include(x => x.UsersInGroup).FirstOrDefaultAsync(x => x.GroupCode == k);
+            if (e == null) throw new CarDomainException("ErridNDMSSales.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy '{k}'.", 404);
+            db.SysUserInGroups.RemoveRange(e.UsersInGroup);
+            await db.SaveChangesAsync();
+            var next = (users ?? []).Where(u => !string.IsNullOrWhiteSpace(u.UserCode)).DistinctBy(u => u.UserCode.Trim()).Select(u => new SysUserInGroup
+            {
+                SysGroupId = e.Id, GroupCode = k, UserCode = u.UserCode.Trim(), su_UserName = u.su_UserName?.Trim(), MST = u.MST?.Trim(),
+                LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = user
+            }).ToList();
+            if (next.Count > 0) db.SysUserInGroups.AddRange(next);
+            e.LogLUDTimeUTC = DateTime.UtcNow; e.LogLUBy = user;
+            await db.SaveChangesAsync();
+            return next;
+        });
+    }
     public async Task DeleteAsync(string groupCode)
     {
         var k = Wave17Guard.RequireKey(groupCode, "ErridNDMSSales.Sys_Group_Update_InvalidGroupCode", "GroupCode không được rỗng.");
@@ -2697,6 +2741,8 @@ public interface ISysUserService
     Task<List<SysAccess>> GetObjectsByUserCodeAsync(string userCode);
     Task<SysUser> CreateAsync(SysUserCreateReq req, string actor);
     Task<SysUser> UpdateAsync(string userCode, SysUserUpdateReq req, string actor);
+    Task<SysUser> ActivateAsync(string userCode, string flagActive, string actor);
+    Task<List<SysUserInGroup>> SetUserGroupsAsync(string userCode, List<string> groupCodes, string actor);
     Task UpdateUserPasswordAsync(string userCode, SysUserChangePasswordReq req, string actor);
     Task DeleteAsync(string userCode);
     Task<byte[]> ExportAsync(SysUserFilter f);
@@ -2835,6 +2881,40 @@ public class SysUserService(AppDbContext db) : ISysUserService
         e.UserPassword = Wave19Guard.HashSecret(np);
         e.LogLUDTimeUTC = DateTime.UtcNow; e.LogLUBy = actor;
         await db.SaveChangesAsync();
+    }
+    public async Task<SysUser> ActivateAsync(string userCode, string flagActive, string actor)
+    {
+        var k = Wave17Guard.RequireKey(userCode, "ErridNDMSSales.Sys_User_Update_InvalidUserCode", "UserCode không được rỗng.");
+        var fa = Wave17Guard.RequireFlag01(flagActive, "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagActive");
+        var e = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == k);
+        if (e == null) throw new CarDomainException("ErridNDMSSales.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy '{k}'.", 404);
+        e.FlagActive = fa;
+        e.LogLUDTimeUTC = DateTime.UtcNow;
+        e.LogLUBy = actor;
+        await db.SaveChangesAsync();
+        return e;
+    }
+    public async Task<List<SysUserInGroup>> SetUserGroupsAsync(string userCode, List<string> groupCodes, string actor)
+    {
+        var k = Wave17Guard.RequireKey(userCode, "ErridNDMSSales.Sys_User_Update_InvalidUserCode", "UserCode không được rỗng.");
+        return await Wave15Util.ExecTxAsync(db, async () =>
+        {
+            var u = await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == k);
+            if (u == null) throw new CarDomainException("ErridNDMSSales.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy '{k}'.", 404);
+            var existing = await db.SysUserInGroups.Where(x => x.UserCode == k).ToListAsync();
+            if (existing.Count > 0) db.SysUserInGroups.RemoveRange(existing);
+            await db.SaveChangesAsync();
+            var wanted = (groupCodes ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var groups = await db.SysGroups.Where(g => wanted.Contains(g.GroupCode)).ToListAsync();
+            var added = groups.Select(g => new SysUserInGroup
+            {
+                SysGroupId = g.Id, GroupCode = g.GroupCode, UserCode = u.UserCode, su_UserName = u.UserName, MST = u.MST,
+                LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = actor
+            }).ToList();
+            if (added.Count > 0) db.SysUserInGroups.AddRange(added);
+            await db.SaveChangesAsync();
+            return added;
+        });
     }
     public async Task DeleteAsync(string userCode)
     {

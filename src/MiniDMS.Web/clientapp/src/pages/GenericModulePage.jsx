@@ -22,6 +22,21 @@ function detectPickerType(fieldName = '') {
 
 const HIDDEN_SYSTEM_KEYS = new Set(['orgId', 'logLUDateTime', 'logLUBy', 'networkID', 'id'])
 
+function formatCellValue(col, val) {
+  if (val === null || val === undefined || val === '') return '—'
+  const low = col.toLowerCase()
+  if ((low.includes('date') || low.includes('dtime') || low.includes('time')) && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+    const d = new Date(val)
+    if (!Number.isNaN(d.getTime())) {
+      return val.includes('T') && val.length > 10 ? d.toLocaleString('vi-VN') : d.toLocaleDateString('vi-VN')
+    }
+  }
+  if (typeof val === 'number' && (low.includes('amount') || low.includes('price') || low.includes('value') || low.includes('vat') && low !== 'vat')) {
+    return val.toLocaleString('vi-VN')
+  }
+  return String(val)
+}
+
 export default function GenericModulePage() {
   const { moduleId } = useParams()
   const mod = useMemo(() => CATALOG_REGISTRY.find(x => x.id === moduleId) || CATALOG_REGISTRY[0], [moduleId])
@@ -58,42 +73,52 @@ export default function GenericModulePage() {
 
   // Hiển thị đầy đủ 100% cột nghiệp vụ 1:1 (không cắt slice(0, 8)) với cuộn ngang trong .table-wrap
   const cols = useMemo(() => {
+    const declared = (mod.fields || []).map(f => f.name)
+    const declaredLower = new Set(declared.map(x => x.toLowerCase()))
     if (rows.length > 0) {
       const flatKeys = Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !HIDDEN_SYSTEM_KEYS.has(k)
+        return !HIDDEN_SYSTEM_KEYS.has(k) || declaredLower.has(k.toLowerCase())
       })
-      const preferred = (mod.fields || []).map(f => f.name).filter(fn => flatKeys.some(k => k.toLowerCase() === fn.toLowerCase()))
       const ordered = []
       const seen = new Set()
-      for (const p of preferred) {
-        const match = flatKeys.find(k => k.toLowerCase() === p.toLowerCase())
-        if (match && !seen.has(match)) {
-          ordered.push(match)
-          seen.add(match)
+      for (const fn of declared) {
+        const match = flatKeys.find(k => k.toLowerCase() === fn.toLowerCase())
+        const colName = match || fn
+        if (!seen.has(colName.toLowerCase())) {
+          ordered.push(colName)
+          seen.add(colName.toLowerCase())
         }
       }
       for (const k of flatKeys) {
-        if (!seen.has(k)) {
+        if (!seen.has(k.toLowerCase())) {
           ordered.push(k)
-          seen.add(k)
+          seen.add(k.toLowerCase())
         }
       }
       return ordered
     }
-    return (mod.fields || []).map(f => f.name)
+    return declared
   }, [rows, mod])
 
-  const fieldLabelMap = useMemo(() => {
+  const fieldMetaMap = useMemo(() => {
     const m = new Map()
     for (const f of mod.fields || []) {
-      m.set(f.name.toLowerCase(), f.label || f.name)
+      m.set(f.name.toLowerCase(), f)
     }
     return m
   }, [mod])
 
-  const getColLabel = (col) => fieldLabelMap.get(col.toLowerCase()) || col
+  const getColLabel = (col) => fieldMetaMap.get(col.toLowerCase())?.label || col
+
+  const getCellValue = (row, col) => {
+    const direct = getPropCI(row, col)
+    if (direct !== undefined && direct !== null && direct !== '') return direct
+    const meta = fieldMetaMap.get(col.toLowerCase())
+    if (meta?.defaultVal !== undefined) return meta.defaultVal
+    return direct
+  }
 
   const getRowKey = (row) => {
     const val = getPropCI(row, mod.keyParam)
@@ -133,8 +158,8 @@ export default function GenericModulePage() {
       }
       const headers = cols.map(c => getColLabel(c))
       const matrix = exportRows.map(r => cols.map(c => {
-        const v = r[c]
-        return v === null || v === undefined ? '' : String(v)
+        const v = getCellValue(r, c)
+        return v === null || v === undefined ? '' : formatCellValue(c, v)
       }))
       await exportTableFile(fmt, {
         title: `${mod.title} (${mod.code})`,
@@ -234,11 +259,12 @@ export default function GenericModulePage() {
             {!loading && rows.map((row, idx) => (
               <tr key={getRowKey(row) + '_' + idx}>
                 {cols.map(c => {
-                  const val = row[c]
+                  const val = getCellValue(row, c)
                   if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
                     return <td key={c}><StatusBadge value={val} /></td>
                   }
-                  return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
+                  const formatted = formatCellValue(c, val)
+                  return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{formatted}</td>
                 })}
                 {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && (
                   <td>
@@ -283,9 +309,13 @@ export default function GenericModulePage() {
 }
 
 function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) {
+  const editableFields = useMemo(
+    () => (mod.fields || []).filter(f => !f.readOnly),
+    [mod]
+  )
   const [form, setForm] = useState(() => {
     const obj = {}
-    mod.fields.forEach(f => {
+    editableFields.forEach(f => {
       const existing = getPropCI(initialRow, f.name) ?? getPropCI(initialRow, f.csName)
       obj[f.name] = existing !== undefined && existing !== null ? String(existing) : (f.defaultVal || '')
     })
@@ -298,7 +328,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
     e.preventDefault(); setErr(''); setSaving(true)
     try {
       const payload = {}
-      mod.fields.forEach(f => {
+      editableFields.forEach(f => {
         const raw = form[f.name]
         if (f.type === 'number') {
           if (raw !== '' && raw !== undefined) payload[f.name] = Number(raw)
@@ -336,7 +366,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
       <form id="gen-edit-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
         <div className="form-grid">
-          {mod.fields.map(f => {
+          {editableFields.map(f => {
             const ptype = detectPickerType(f.name)
             const isKeyEdit = mode === 'edit' && f.name.toLowerCase() === mod.keyParam.toLowerCase()
             if (ptype && !isKeyEdit) {

@@ -66,6 +66,42 @@ export function extractList(data) {
   return { items, total, page, pageSize, raw: data }
 }
 
+export async function downloadFile(path, fallbackName = 'MiniDMS_Export') {
+  const url = path.startsWith('/api/') ? path : BASE + path
+  const res = await fetch(url, { credentials: 'same-origin' })
+  if (res.status === 401) {
+    notifyUnauthorized()
+    throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.')
+  }
+  if (!res.ok) {
+    let msg = `Lỗi tải tệp (${res.status})`
+    try {
+      const txt = await res.text()
+      if (txt) {
+        try { msg = JSON.parse(txt)?.error || txt } catch { msg = txt }
+      }
+    } catch { /* ignore */ }
+    throw new Error(msg)
+  }
+  const disp = res.headers.get('content-disposition') || ''
+  const matchUtf8 = /filename\*=UTF-8''([^;]+)/i.exec(disp)
+  const matchPlain = /filename="?([^";]+)"?/i.exec(disp)
+  const resolvedName = matchUtf8
+    ? decodeURIComponent(matchUtf8[1])
+    : (matchPlain ? matchPlain[1] : fallbackName)
+
+  const blob = await res.blob()
+  const objUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objUrl
+  a.download = resolvedName || fallbackName
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
+  return resolvedName
+}
+
 export function downloadCsv(path, params = {}) {
   const url = (path.startsWith('/api/') ? path : BASE + path) + qs(params)
   window.open(url, '_blank')
@@ -312,4 +348,70 @@ export const api = {
   pivotLxxExpect: (f) => apiFetch('/pivot-du-kien-co-lxx' + qs(f)),
   penaltyPmtDelay: (f) => apiFetch('/penalty-pmt-delay' + qs(f)).then(extractList),
   penaltyPmtDelayDetail: (f) => apiFetch('/penalty-pmt-delay/detail' + qs(f)).then(extractList),
+
+  // 10. CarVIN, MstSalesMan KPI/Certificates & SysUser/SysGroup Lifecycle Extensions
+  vinSearchByMode: (mode, f = {}) => apiFetch(`/car-vins/search-wh/${encodeURIComponent(mode)}` + qs(f)).then(extractList),
+  vinBatchActualSpec: (b) => apiFetch('/car-vins/batch-actual-spec', { method: 'POST', body: b }),
+  vinBatchTypeCb: (b) => apiFetch('/car-vins/batch-type-cb', { method: 'POST', body: b }),
+  vinMoveStorage: (b) => apiFetch('/car-vins/move-storage', { method: 'POST', body: b }),
+  vinExportXlsx: (f = {}) => downloadFile('/api/v1/car-vins/export.xlsx' + qs(f), 'MiniDMS_CarVIN.xlsx'),
+
+  salesManKpi: (smCode) => apiFetch(`/salesmen/${encodeURIComponent(smCode)}/kpi`),
+  salesManHistory: (f = {}) => apiFetch('/salesmen/history' + qs(f)).then(extractList),
+  salesManCertificates: (f = {}) => apiFetch('/salesmen/certificates' + qs(f)).then(extractList),
+  salesManAddCert: (smCode, b) => apiFetch(`/salesmen/${encodeURIComponent(smCode)}/certificates`, { method: 'POST', body: b }),
+  salesManDeleteCert: (smCerNo) => apiFetch(`/salesmen/certificates/${encodeURIComponent(smCerNo)}`, { method: 'DELETE' }),
+
+  sysGroupAssignObjects: (groupCode, accesses) => apiFetch(`/sys-groups/${encodeURIComponent(groupCode)}/objects`, { method: 'POST', body: accesses }),
+  sysGroupAssignUsers: (groupCode, users) => apiFetch(`/sys-groups/${encodeURIComponent(groupCode)}/users`, { method: 'POST', body: users }),
+  sysUserAssignGroups: (userCode, groupCodes) => apiFetch(`/sys-users/${encodeURIComponent(userCode)}/groups`, { method: 'PUT', body: groupCodes }),
+  sysUserActivate: (userCode, flagActive) => apiFetch(`/sys-users/${encodeURIComponent(userCode)}/activate`, { method: 'POST', body: { flagActive } }),
+
+  // 11. BI FIS Integration (API.BI.FIS: TCKT, BHMKT, DICHVU, PTDL_CSKH)
+  biFis: {
+    overview: () => apiFetch('/bi-fis/overview'),
+    indicators: (f = {}) => apiFetch('/bi-fis/indicators' + qs(f)).then(extractList),
+    createIndicator: (b) => apiFetch('/bi-fis/indicators', { method: 'POST', body: b }),
+    updateIndicator: (id, b) => apiFetch(`/bi-fis/indicators/${id}`, { method: 'PUT', body: b }),
+    deleteIndicator: (id) => apiFetch(`/bi-fis/indicators/${id}`, { method: 'DELETE' }),
+    feed: (domainCode, f = {}) => apiFetch(`/bi-fis/feeds/${encodeURIComponent(domainCode)}` + qs(f)),
+    sync: (b = {}) => apiFetch('/bi-fis/sync', { method: 'POST', body: b }),
+    logs: (f = {}) => apiFetch('/bi-fis/logs' + qs(f)).then(extractList),
+    exportXlsx: (f = {}) => downloadFile('/api/v1/bi-fis/export.xlsx' + qs(f), 'MiniDMS_BI_FIS.xlsx'),
+    exportPdf: (f = {}) => downloadFile('/api/v1/bi-fis/export.pdf' + qs(f), 'MiniDMS_BI_FIS.pdf'),
+  },
+
+  // 12. ThiOnline Exam & CSKH/TVBH Certification (API.ThiOnline)
+  thiOnline: {
+    overview: () => apiFetch('/thi-online/overview'),
+    subjects: (f = {}) => apiFetch('/thi-online/subjects' + qs(f)).then(extractList),
+    createSubject: (b) => apiFetch('/thi-online/subjects', { method: 'POST', body: b }),
+    updateSubject: (code, b) => apiFetch(`/thi-online/subjects/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
+    deleteSubject: (code) => apiFetch(`/thi-online/subjects/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+    questions: (subjectCode) => apiFetch(`/thi-online/subjects/${encodeURIComponent(subjectCode)}/questions`),
+    addQuestion: (subjectCode, b) => apiFetch(`/thi-online/subjects/${encodeURIComponent(subjectCode)}/questions`, { method: 'POST', body: b }),
+    deleteQuestion: (id) => apiFetch(`/thi-online/questions/${id}`, { method: 'DELETE' }),
+    candidates: (f = {}) => apiFetch('/thi-online/candidates' + qs(f)).then(extractList),
+    syncSalesman: (b) => apiFetch('/thi-online/candidates/sync-salesman', { method: 'POST', body: b }),
+    batchSyncSalesman: () => apiFetch('/thi-online/candidates/batch-sync', { method: 'POST' }),
+    sessions: (f = {}) => apiFetch('/thi-online/sessions' + qs(f)).then(extractList),
+    createSession: (b) => apiFetch('/thi-online/sessions', { method: 'POST', body: b }),
+    attempts: (f = {}) => apiFetch('/thi-online/attempts' + qs(f)).then(extractList),
+    startAttempt: (b) => apiFetch('/thi-online/attempts/start', { method: 'POST', body: b }),
+    submitAttempt: (testId, b) => apiFetch(`/thi-online/attempts/${encodeURIComponent(testId)}/submit`, { method: 'POST', body: b }),
+    downloadCertificatePdf: (testId) => downloadFile(`/api/v1/thi-online/attempts/${encodeURIComponent(testId)}/certificate.pdf`, `ChungChi_ThiOnline_${testId}.pdf`),
+    logs: (f = {}) => apiFetch('/thi-online/logs' + qs(f)).then(extractList),
+    exportXlsx: (f = {}) => downloadFile('/api/v1/thi-online/export.xlsx' + qs(f), 'MiniDMS_ThiOnline.xlsx'),
+    exportPdf: (f = {}) => downloadFile('/api/v1/thi-online/export.pdf' + qs(f), 'MiniDMS_ThiOnline.pdf'),
+  },
+
+  // 13. Unconverted Print & Legacy Report Templates (MauInHeThong, PLHD, VietinBank, 14 XLS/XLSX)
+  templateExports: {
+    catalog: () => apiFetch('/export/templates/catalog'),
+    cancelPlhdCandidates: () => apiFetch('/export/thoa-thuan-huy-plhd/candidates'),
+    downloadMauInHeThong: (fmt = 'xlsx') => downloadFile(`/api/v1/export/mau-in-he-thong.${fmt}`, `MauInHeThong.${fmt}`),
+    downloadCancelPlhd: (idOrNo, fmt = 'pdf') => downloadFile(`/api/v1/export/thoa-thuan-huy-plhd/${encodeURIComponent(idOrNo)}.${fmt}`, `ThoaThuanHuyPLHD_${idOrNo}.${fmt}`),
+    downloadVietinBank: (fmt = 'xlsx', dealerCode = '') => downloadFile(`/api/v1/export/bang-ke-von-vay-vietinbank.${fmt}` + qs({ dealerCode }), `BangKeVonVay_VietinBank.${fmt}`),
+    downloadLegacy: (slug, fmt = 'xlsx', dealerCode = '') => downloadFile(`/api/v1/export/legacy/${encodeURIComponent(slug)}.${fmt}` + qs({ dealerCode }), `${slug}.${fmt}`),
+  },
 }

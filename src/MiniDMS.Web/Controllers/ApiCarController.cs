@@ -79,6 +79,28 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
         return Ok(await carVinService.SearchAsync(f));
     }
 
+    [HttpGet("car-vins/search-wh/{contextMode}")]
+    public async Task<IActionResult> SearchCarVinsWhContext(string contextMode, [FromQuery] CarVinSearchFilter filter)
+        => Ok(await carVinService.SearchWHForContextAsync(contextMode, filter));
+
+    [HttpPost("car-vins/batch-actual-spec")]
+    public async Task<IActionResult> BatchUpdateActualSpec([FromBody] List<CarVinUpdateActualSpecReq> items)
+        => await ExecAsync(async () => Ok(new { updated = await carVinService.BatchUpdateActualSpecAsync(items, CurrentUser) }));
+
+    [HttpPost("car-vins/batch-type-cb")]
+    public async Task<IActionResult> BatchUpdateTypeCB([FromBody] List<CarVinUpdateTypeCBReq> items)
+        => await ExecAsync(async () => Ok(new { updated = await carVinService.BatchUpdateTypeCBAsync(items, CurrentUser) }));
+
+    [HttpPost("car-vins/move-storage")]
+    public async Task<IActionResult> MoveCarVinStorage([FromBody] List<CarVinStorageMoveItem> items)
+        => await ExecAsync(async () => Ok(new { moved = await carVinService.MoveStorageAsync(items, CurrentUser) }));
+
+    [HttpGet("car-vins/export.xlsx")]
+    public async Task<IActionResult> ExportCarVinsXlsx([FromQuery] CarVinSearchFilter filter)
+        => File(await carVinService.ExportExcelAsync(filter),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Car_VIN_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+
     // ═══════════════════════════════════════════════════════════════════════
     // Car_Car — port 1:1 CarCarController.cs — Car_Car
     // ═══════════════════════════════════════════════════════════════════════

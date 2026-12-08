@@ -24,6 +24,8 @@ import GenericModulePage from './pages/GenericModulePage'
 import ReportsHubPage from './pages/ReportsHubPage'
 import PivotLxxExpectPage from './pages/PivotLxxExpectPage'
 import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
+import BiFisIntegrationPage from './pages/BiFisIntegrationPage'
+import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
 
 const TOP_TABS = [
   { key: 'overview', label: 'Tổng quan', title: 'Tổng quan Điều hành', icon: 'dashboard', defaultTo: '/' },
@@ -39,6 +41,8 @@ const CORE_BY_TAB = {
     { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
     { to: '/pivot-du-kien-co-lxx', label: 'Pivot Dự kiến có LXX', icon: 'pivot' },
     { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán (TTC)', icon: 'alert' },
+    { to: '/bi-fis', label: 'Tích hợp BI FIS (4 phân hệ)', icon: 'chart' },
+    { to: '/thi-online', label: 'Thi Online CSKH & TVBH', icon: 'users' },
   ],
   sales: [
     { to: '/sales-orders', label: 'Đơn đặt hàng đại lý (SOR)', icon: 'order' },
@@ -54,9 +58,12 @@ const CORE_BY_TAB = {
   ],
   system: [
     { to: '/system-master', label: 'ĐKTT · Phí VC · Phân quyền', icon: 'settings' },
+    { to: '/thi-online', label: 'Thi Online CSKH & TVBH', icon: 'users' },
   ],
   reports: [
     { to: '/reports', label: 'Trung tâm 89/89 Báo cáo', icon: 'chart', end: true, count: REPORTS_CATALOG.length },
+    { to: '/reports?tab=templates', label: 'Mẫu in Hệ thống & 18 Biểu mẫu Gốc', icon: 'printer', count: 18 },
+    { to: '/bi-fis', label: 'Kho dữ liệu BI FIS (4 phân hệ)', icon: 'chart' },
   ],
 }
 
@@ -195,6 +202,8 @@ function resolveModuleTab(mod) {
 
 function resolveTabFromPath(pathname) {
   if (pathname === '/payments') return 'finance'
+  if (pathname === '/bi-fis') return 'overview'
+  if (pathname === '/thi-online') return 'system'
   for (const tab of TOP_TABS) {
     const core = CORE_BY_TAB[tab.key] || []
     if (core.some(it => it.to === pathname)) return tab.key
@@ -658,6 +667,8 @@ export default function App() {
         <Route path="/system-master" element={<SystemMasterMultiLinePage />} />
         <Route path="/pivot-du-kien-co-lxx" element={<PivotLxxExpectPage />} />
         <Route path="/penalty-pmt-delay" element={<PenaltyPmtDelayPage />} />
+        <Route path="/bi-fis" element={<BiFisIntegrationPage />} />
+        <Route path="/thi-online" element={<ThiOnlineExamPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />
         <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
         <Route path="*" element={<DashboardPage />} />

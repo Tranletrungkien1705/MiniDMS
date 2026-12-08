@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MiniDMS.Controllers;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
 using OfficeOpenXml;
@@ -127,6 +128,49 @@ public class MstSalesManStatusReq
     public string? SMDesc { get; set; }
 }
 
+public class MstSalesManCertFilter
+{
+    public string? SMCode { get; set; }
+    public string? DealerCode { get; set; }
+    public string? CertificateCode { get; set; }
+    public string? KeyWord { get; set; }
+    public int PageIndex { get; set; } = 0;
+    public int PageSize { get; set; } = 50;
+}
+
+public sealed record MstSalesManHistoryEvent(
+    string SMCode,
+    string SMName,
+    string DealerCode,
+    string EventType,
+    string EventCode,
+    string Detail,
+    DateTime EventDate,
+    string? Actor);
+
+public sealed record MstSalesManKpiRes(
+    string SMCode,
+    string SMName,
+    string DealerCode,
+    string SMStatus,
+    string SMStatusLabel,
+    int DealCount,
+    int ApprovedDealCount,
+    decimal TotalRetailSalesValue,
+    int TotalCertificates,
+    int ExpiredCertificates,
+    int ViolationCount,
+    int ThiOnlinePassedCount,
+    decimal? BestThiOnlineScore,
+    List<MstSalesManCertificate> Certificates,
+    List<HRSalesManViolate> Violations);
+
+public class MstSalesManBatchImportReq
+{
+    public List<MstSalesManCreateReq> Items { get; set; } = [];
+    public bool SyncToThiOnline { get; set; } = true;
+}
+
 public interface IMstSalesManService
 {
     Task<(string SMCode, string SMHyundaiCode)> GetSeqAsync(string dealerCode);
@@ -135,11 +179,21 @@ public interface IMstSalesManService
     Task<MstSalesMan?> GetBySMCodeAsync(string smCode);
     Task<List<MstSalesMan>> GetByIdentityCardNoAsync(string identityCardNo);
     Task<List<MstSalesMan>> GetTVBHActiveAsync(string? dealerCode);
+    Task<List<MstSalesMan>> GetTVBHGVDTNBActiveAsync(string? dealerCode);
+    Task<PagedResult<MstSalesManCertificate>> SearchCertificatesAsync(MstSalesManCertFilter filter);
+    Task<MstSalesManCertificate> UpsertCertificateAsync(string smCode, MstSalesManCertificateInputItem item, string user);
+    Task DeleteCertificateAsync(string smCerNo);
+    Task<PagedResult<MstSalesManHistoryEvent>> SearchHistoryAsync(MstSalesManSearchFilter filter);
+    Task<MstSalesManKpiRes> GetKpiSummaryAsync(string smCode);
     Task<MstSalesMan> CreateDLAsync(MstSalesManCreateReq req, string user);
     Task<MstSalesMan> UpdateDLAsync(string smCode, MstSalesManUpdateReq req, string user);
     Task<MstSalesMan> UpdateStatusDLAsync(string smCode, MstSalesManStatusReq req, string user);
+    Task<(int Created, int Updated)> BatchImportAsync(MstSalesManBatchImportReq req, string user);
     Task DeleteAsync(string smCode, string user);
     Task<byte[]> ExportExcelAsync(MstSalesManSearchFilter filter);
+    Task<byte[]> ExportCertificatesExcelAsync(MstSalesManCertFilter filter);
+    Task<byte[]> ExportHistoryExcelAsync(MstSalesManSearchFilter filter);
+    Task<byte[]> ExportTemplateExcelAsync();
 }
 
 public class MstSalesManService(AppDbContext db) : IMstSalesManService
@@ -543,5 +597,298 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
         }
         ws.Cells.AutoFitColumns();
         return pkg.GetAsByteArray();
+    }
+
+    public Task<List<MstSalesMan>> GetTVBHGVDTNBActiveAsync(string? dealerCode)
+    {
+        var q = db.MstSalesMen.AsNoTracking()
+            .Where(x => x.FlagActive == "1" && x.SMStatus != MstSalesManConst.Status.NghiViec
+                && (x.SMType == MstSalesManConst.SalesManType.TVBH || x.SMType == MstSalesManConst.SalesManType.GVDTNB));
+        if (!string.IsNullOrWhiteSpace(dealerCode))
+            q = q.Where(x => EF.Functions.Like(x.DealerCode, dealerCode.Trim()));
+        return q.OrderBy(x => x.SMName).ToListAsync();
+    }
+
+    public async Task<PagedResult<MstSalesManCertificate>> SearchCertificatesAsync(MstSalesManCertFilter f)
+    {
+        var q = db.MstSalesManCertificates.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(f.SMCode))
+            q = q.Where(x => EF.Functions.Like(x.SMCode, $"%{f.SMCode.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(f.DealerCode))
+            q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
+        if (!string.IsNullOrWhiteSpace(f.CertificateCode))
+            q = q.Where(x => EF.Functions.Like(x.CertificateCode, $"%{f.CertificateCode.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(f.KeyWord))
+        {
+            var pat = $"%{f.KeyWord.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.SMCerNo, pat)
+                || EF.Functions.Like(x.SMName ?? "", pat)
+                || EF.Functions.Like(x.CertificateName ?? "", pat));
+        }
+        var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
+        var idx = Math.Max(0, f.PageIndex);
+        var total = await q.CountAsync();
+        var items = await q.OrderByDescending(x => x.CreateDateTime).ThenBy(x => x.SMCerNo)
+            .Skip(idx * size).Take(size).ToListAsync();
+        return new PagedResult<MstSalesManCertificate>(items, total, idx, size);
+    }
+
+    public async Task<MstSalesManCertificate> UpsertCertificateAsync(string smCode, MstSalesManCertificateInputItem item, string user)
+    {
+        var sm = await GetBySMCodeAsync(smCode)
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_MstSalesManNotFound", $"Không tìm thấy nhân viên '{smCode}'.", 404);
+        var certCode = (item.CertificateCode ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(certCode))
+            throw new CarDomainException("ErridNDMSSales.Mst_SalesManCertificate_InvalidCode", "Mã chứng chỉ (CertificateCode) không được trống.");
+
+        var now = DateTime.UtcNow;
+        var certNo = string.IsNullOrWhiteSpace(item.SMCerNo)
+            ? $"SMC-{sm.SMCode}-{certCode}-{now:yyMMddHHmm}"
+            : item.SMCerNo.Trim();
+        var existing = await db.MstSalesManCertificates.FirstOrDefaultAsync(x => x.SMCerNo == certNo);
+        if (existing == null)
+        {
+            existing = new MstSalesManCertificate
+            {
+                MstSalesManId = sm.Id,
+                SMCerNo = certNo,
+                SMCode = sm.SMCode,
+                SMHyundaiCode = sm.SMHyundaiCode,
+                SMName = sm.SMName,
+                DepartmentCode = sm.DepartmentCode,
+                SMType = sm.SMType,
+                DealerCode = sm.DealerCode,
+                CertificateCode = certCode,
+                CertificateName = item.CertificateName?.Trim() ?? certCode,
+                EffStartCertificate = item.EffStartCertificate ?? DateTime.Today,
+                EffEndCertificate = item.EffEndCertificate ?? DateTime.Today.AddYears(2),
+                Remark = item.Remark?.Trim(),
+                CreateDateTime = now,
+                CreateBy = user,
+                UpdateDateTime = now,
+                UpdateBy = user,
+                LogLUDateTime = now,
+                LogLUBy = user
+            };
+            db.MstSalesManCertificates.Add(existing);
+        }
+        else
+        {
+            existing.CertificateCode = certCode;
+            if (item.CertificateName is not null) existing.CertificateName = item.CertificateName.Trim();
+            if (item.EffStartCertificate.HasValue) existing.EffStartCertificate = item.EffStartCertificate;
+            if (item.EffEndCertificate.HasValue) existing.EffEndCertificate = item.EffEndCertificate;
+            if (item.Remark is not null) existing.Remark = item.Remark.Trim();
+            existing.UpdateDateTime = now;
+            existing.UpdateBy = user;
+            existing.LogLUDateTime = now;
+            existing.LogLUBy = user;
+        }
+        await db.SaveChangesAsync();
+
+        var totalCerts = await db.MstSalesManCertificates.CountAsync(x => x.SMCode == sm.SMCode);
+        var expiredCerts = await db.MstSalesManCertificates.CountAsync(x => x.SMCode == sm.SMCode && x.EffEndCertificate.HasValue && x.EffEndCertificate.Value.Date < DateTime.Today);
+        sm.Total_Certificate = totalCerts;
+        sm.Certificate_EndDate = expiredCerts;
+        sm.LogLUDateTime = now;
+        sm.LogLUBy = user;
+        await db.SaveChangesAsync();
+        return existing;
+    }
+
+    public async Task DeleteCertificateAsync(string smCerNo)
+    {
+        var key = (smCerNo ?? "").Trim();
+        var cert = await db.MstSalesManCertificates.FirstOrDefaultAsync(x => x.SMCerNo == key)
+            ?? throw new CarDomainException("ErridNDMSSales.Mst_SalesManCertificate_NotFound", $"Không tìm thấy chứng chỉ '{key}'.", 404);
+        var smCode = cert.SMCode;
+        db.MstSalesManCertificates.Remove(cert);
+        await db.SaveChangesAsync();
+
+        var sm = await GetBySMCodeAsync(smCode);
+        if (sm != null)
+        {
+            sm.Total_Certificate = await db.MstSalesManCertificates.CountAsync(x => x.SMCode == smCode);
+            sm.Certificate_EndDate = await db.MstSalesManCertificates.CountAsync(x => x.SMCode == smCode && x.EffEndCertificate.HasValue && x.EffEndCertificate.Value.Date < DateTime.Today);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    public async Task<PagedResult<MstSalesManHistoryEvent>> SearchHistoryAsync(MstSalesManSearchFilter f)
+    {
+        var salesmen = await db.MstSalesMen.AsNoTracking()
+            .Where(x => (string.IsNullOrWhiteSpace(f.SMCode) || EF.Functions.Like(x.SMCode, $"%{f.SMCode.Trim()}%"))
+                     && (string.IsNullOrWhiteSpace(f.DealerCode) || x.DealerCode == f.DealerCode.Trim()))
+            .ToListAsync();
+        var smSet = salesmen.ToDictionary(x => x.SMCode, x => x, StringComparer.OrdinalIgnoreCase);
+
+        var events = new List<MstSalesManHistoryEvent>();
+        foreach (var sm in salesmen)
+        {
+            if (sm.SMStartDate.HasValue)
+                events.Add(new(sm.SMCode, sm.SMName, sm.DealerCode, "NHAN_SU", "ONBOARD",
+                    $"Tiếp nhận nhân sự {sm.SMType} ({MstSalesManConst.Status.Get(sm.SMStatus)})", sm.SMStartDate.Value, sm.LogLUBy));
+            if (sm.UpdateStatusDtime.HasValue)
+                events.Add(new(sm.SMCode, sm.SMName, sm.DealerCode, "TRANG_THAI", sm.SMStatus,
+                    $"Đổi trạng thái -> {MstSalesManConst.Status.Get(sm.SMStatus)} · {sm.SMReason ?? sm.SMDesc ?? ""}", sm.UpdateStatusDtime.Value, sm.UpdateStatusBy));
+        }
+
+        var certs = await db.MstSalesManCertificates.AsNoTracking().ToListAsync();
+        foreach (var c in certs.Where(c => smSet.ContainsKey(c.SMCode)))
+            events.Add(new(c.SMCode, c.SMName ?? smSet[c.SMCode].SMName, c.DealerCode, "CHUNG_CHI", c.SMCerNo,
+                $"Cấp chứng chỉ {c.CertificateCode}: {c.CertificateName}", c.CreateDateTime, c.CreateBy));
+
+        var violates = await db.HRSalesManViolates.AsNoTracking().ToListAsync();
+        foreach (var v in violates.Where(v => smSet.ContainsKey(v.SMCode)))
+            events.Add(new(v.SMCode, v.SMName ?? smSet[v.SMCode].SMName, v.DealerCode, "VI_PHAM", v.ViolateTypeId,
+                $"Vi phạm lần {v.ViolateNumber}: {v.ViolateTypeName ?? v.Remark ?? v.ViolateTypeId}", v.CreatedDate, v.CreatedBy));
+
+        var exams = await db.ThiOnlineAttempts.AsNoTracking().Where(a => a.SubmittedAt != null).ToListAsync();
+        foreach (var ex in exams.Where(a => smSet.ContainsKey(a.SMCode)))
+            events.Add(new(ex.SMCode, ex.FullName ?? smSet[ex.SMCode].SMName, ex.DealerCode ?? smSet[ex.SMCode].DealerCode, "THI_ONLINE", ex.TestId,
+                $"Thi Online môn {ex.SubjectCode}: {ex.ScoreText}/{ex.MaxScore:0} ({ex.Status})", ex.SubmittedAt!.Value, "ThiOnline"));
+
+        var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
+        var idx = Math.Max(0, f.PageIndex);
+        var ordered = events.OrderByDescending(e => e.EventDate).ToList();
+        return new PagedResult<MstSalesManHistoryEvent>(ordered.Skip(idx * size).Take(size).ToList(), ordered.Count, idx, size);
+    }
+
+    public async Task<MstSalesManKpiRes> GetKpiSummaryAsync(string smCode)
+    {
+        var sm = await GetBySMCodeAsync(smCode)
+            ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_MstSalesManNotFound", $"Không tìm thấy nhân viên '{smCode}'.", 404);
+
+        var deals = await db.DlsDeals.AsNoTracking()
+            .Include(d => d.Details)
+            .Where(d => d.SMCode != null && EF.Functions.Like(d.SMCode, sm.SMCode))
+            .ToListAsync();
+        var dealCount = deals.Count;
+        var approvedDeals = deals.Count(d => d.ApproveDTime != null);
+        var totalValue = deals.SelectMany(d => d.Details).Sum(dt => dt.Price);
+
+        var certs = await db.MstSalesManCertificates.AsNoTracking()
+            .Where(c => EF.Functions.Like(c.SMCode, sm.SMCode))
+            .OrderByDescending(c => c.CreateDateTime)
+            .ToListAsync();
+        var expiredCerts = certs.Count(c => c.EffEndCertificate.HasValue && c.EffEndCertificate.Value.Date < DateTime.Today);
+
+        var violates = await db.HRSalesManViolates.AsNoTracking()
+            .Where(v => EF.Functions.Like(v.SMCode, sm.SMCode))
+            .OrderByDescending(v => v.CreatedDate)
+            .ToListAsync();
+
+        var attempts = await db.ThiOnlineAttempts.AsNoTracking()
+            .Where(a => EF.Functions.Like(a.SMCode, sm.SMCode) && (a.Status == "PASSED" || a.Status == "FAILED"))
+            .ToListAsync();
+
+        return new MstSalesManKpiRes(
+            sm.SMCode,
+            sm.SMName,
+            sm.DealerCode,
+            sm.SMStatus,
+            MstSalesManConst.Status.Get(sm.SMStatus),
+            dealCount,
+            approvedDeals,
+            totalValue,
+            certs.Count,
+            expiredCerts,
+            violates.Count,
+            attempts.Count(a => a.Passed),
+            attempts.Count > 0 ? attempts.Max(a => a.NumericScore) : null,
+            certs,
+            violates);
+    }
+
+    public async Task<(int Created, int Updated)> BatchImportAsync(MstSalesManBatchImportReq req, string user)
+    {
+        if (req.Items == null || req.Items.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Mst_SalesMan_Import_Empty", "Danh sách nhân viên import không được rỗng.");
+
+        var created = 0;
+        var updated = 0;
+        foreach (var item in req.Items)
+        {
+            var code = item.SMCode?.Trim().ToUpperInvariant();
+            if (!string.IsNullOrWhiteSpace(code))
+            {
+                var existing = await GetBySMCodeAsync(code);
+                if (existing != null)
+                {
+                    await UpdateDLAsync(existing.SMCode, new MstSalesManUpdateReq
+                    {
+                        DealerCode = item.DealerCode,
+                        DealerName = item.DealerName,
+                        SMName = item.SMName,
+                        SMPhoneNo = item.SMPhoneNo,
+                        SMEmail = item.SMEmail,
+                        IdentityCardNo = item.IdentityCardNo,
+                        SMType = item.SMType,
+                        SMTypeName = item.SMTypeName
+                    }, user);
+                    updated++;
+                    continue;
+                }
+            }
+            await CreateDLAsync(item, user);
+            created++;
+        }
+        return (created, updated);
+    }
+
+    public async Task<byte[]> ExportCertificatesExcelAsync(MstSalesManCertFilter filter)
+    {
+        filter.PageIndex = 0;
+        filter.PageSize = 500;
+        var data = await SearchCertificatesAsync(filter);
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("ChungChi_TVBH");
+        ApiExportPdfController.WriteStyledTableSheet(
+            ws,
+            "DANH SÁCH CHỨNG CHỈ TƯ VẤN BÁN HÀNG (Mst_SalesManCertificate)",
+            $"Tổng số chứng chỉ: {data.TotalCount} · Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            ["Số chứng chỉ", "Mã NV", "Mã HTC", "Họ và tên", "Đại lý", "Mã loại CC", "Tên chứng chỉ", "Hiệu lực từ", "Hết hạn", "Ghi chú"],
+            data.Items.Select(c => (IReadOnlyList<string>)[
+                c.SMCerNo, c.SMCode, c.SMHyundaiCode ?? "-", c.SMName ?? "-", c.DealerCode,
+                c.CertificateCode, c.CertificateName ?? "-",
+                c.EffStartCertificate?.ToString("dd/MM/yyyy") ?? "-",
+                c.EffEndCertificate?.ToString("dd/MM/yyyy") ?? "-",
+                c.Remark ?? ""
+            ]).ToList());
+        return pkg.GetAsByteArray();
+    }
+
+    public async Task<byte[]> ExportHistoryExcelAsync(MstSalesManSearchFilter filter)
+    {
+        filter.PageIndex = 0;
+        filter.PageSize = 500;
+        var data = await SearchHistoryAsync(filter);
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("LichSu_NhanSu");
+        ApiExportPdfController.WriteStyledTableSheet(
+            ws,
+            "LỊCH SỬ BIẾN ĐỘNG NHÂN SỰ, CHỨNG CHỈ & THI ONLINE",
+            $"Tổng sự kiện: {data.TotalCount} · Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            ["Mã NV", "Họ và tên", "Đại lý", "Phân loại", "Mã sự kiện", "Diễn giải chi tiết", "Thời điểm", "Người thực hiện"],
+            data.Items.Select(e => (IReadOnlyList<string>)[
+                e.SMCode, e.SMName, e.DealerCode, e.EventType, e.EventCode, e.Detail,
+                e.EventDate.ToString("dd/MM/yyyy HH:mm"), e.Actor ?? "-"
+            ]).ToList());
+        return pkg.GetAsByteArray();
+    }
+
+    public Task<byte[]> ExportTemplateExcelAsync()
+    {
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("MauImport_SalesMan");
+        ApiExportPdfController.WriteStyledTableSheet(
+            ws,
+            "BIỂU MẪU IMPORT NHÂN SỰ TƯ VẤN BÁN HÀNG ĐẠI LÝ (Mst_SalesMan)",
+            "Cột bắt buộc: DealerCode, SMName, IdentityCardNo, SMEmail (với TVBH), SMType",
+            ["SMCode", "DealerCode (*)", "SMName (*)", "SMGender (1/0)", "SMDateOfBirth (yyyy-MM-dd)", "SMPhoneNo", "SMEmail (*)", "IdentityCardNo (*)", "DepartmentCode", "SMType (TVBH/GDBH/GDDH)", "SMStatus (1/2/3)"],
+            [
+                ["SM-DL001-DEMO", "DL001", "Trần Thị Minh Châu", "0", "1996-08-20", "0905123456", "chautm@hyundaigiaiphong.vn", "001196008888", "KD", "TVBH", "1"]
+            ]);
+        return Task.FromResult(pkg.GetAsByteArray());
     }
 }

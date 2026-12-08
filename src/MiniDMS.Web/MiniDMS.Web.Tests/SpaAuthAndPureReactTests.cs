@@ -11,6 +11,7 @@ namespace MiniDMS.Web.Tests;
 /// <summary>
 /// Kiểm thử E2E kiến trúc 100% React SPA + JSON Cookie Auth (/api/v1/auth/*) + BI Endpoints.
 /// </summary>
+[Collection("WebHostEnv")]
 public class SpaAuthAndPureReactTests : IClassFixture<SpaAuthAndPureReactTests.SpaWebFactory>
 {
     private readonly SpaWebFactory _factory;

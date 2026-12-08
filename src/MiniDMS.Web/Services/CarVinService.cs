@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using MiniDMS.Controllers;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
+using OfficeOpenXml;
 
 namespace MiniDMS.Services;
 
@@ -77,6 +79,12 @@ public record CarVinUpdateXnkInfoItem(
     string? StorageCodeInit = null,
     DateTime? CQExpectedDate = null,
     string? CONo = null);
+
+public record CarVinStorageMoveItem(
+    string VIN,
+    string StorageCodeTo,
+    DateTime? InStorageDate = null,
+    string? Location = null);
 
 /// <summary>DTO cập nhật từng phần Car_VIN (chống wipe cột khi partial PUT — Audit #1).</summary>
 public class CarVinPatchReq
@@ -181,6 +189,13 @@ public interface ICarVinService
     Task<int> UpdateXnkUnitPriceAsync(List<CarVinUpdateXnkPriceItem> items, string user);
     Task<int> UpdateDocDeliveryReqDateAsync(List<CarVinUpdateDocReqDateItem> items, string user);
     Task<int> UpdateXnkInfoAsync(List<CarVinUpdateXnkInfoItem> items, string user);
+
+    // Mở rộng parity đầy đủ CarVINController.cs (60 actions): tìm kiếm ngữ cảnh WH, batch lifecycle & xuất Excel
+    Task<PagedResult<CarVin>> SearchWHForContextAsync(string contextMode, CarVinSearchFilter filter);
+    Task<int> BatchUpdateActualSpecAsync(List<CarVinUpdateActualSpecReq> items, string user);
+    Task<int> BatchUpdateTypeCBAsync(List<CarVinUpdateTypeCBReq> items, string user);
+    Task<int> MoveStorageAsync(List<CarVinStorageMoveItem> items, string user);
+    Task<byte[]> ExportExcelAsync(CarVinSearchFilter filter);
 }
 
 /// <summary>
@@ -926,4 +941,113 @@ public class CarVinService(AppDbContext db) : ICarVinService
     }
 
     private static string? TrimOrNull(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    static CarVinService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+    public async Task<PagedResult<CarVin>> SearchWHForContextAsync(string contextMode, CarVinSearchFilter f)
+    {
+        var mode = (contextMode ?? "").Trim().ToLowerInvariant();
+        switch (mode)
+        {
+            case "sto-cb-req":
+                f.TypeCB = CarVinConst.TypeCB.ChuaDongThung;
+                break;
+            case "avail-map-vin":
+                f.FlagAvailableForMap = CarVinConst.Flag.Active;
+                break;
+        }
+
+        var baseRes = await SearchAsync(f);
+        var items = baseRes.Items.AsEnumerable();
+        items = mode switch
+        {
+            "rd-redeem" => items.Where(x => !string.IsNullOrWhiteSpace(x.MortageBankCode) && !x.RedeemDate.HasValue),
+            "rd-invoice" => items.Where(x => !string.IsNullOrWhiteSpace(x.InvoiceNoFactory) || x.FlagDocReq == CarVinConst.Flag.Active),
+            "sto-rearrange" or "ycvt-dt" or "ycvt-nb" => items.Where(x => !string.IsNullOrWhiteSpace(x.StorageCodeCurrent)),
+            "sto-rearrange-cb" => items.Where(x => x.TypeCB is CarVinConst.TypeCB.ChuaDongThung or CarVinConst.TypeCB.DongThung),
+            "tkhq" => items.Where(x => !x.CustomsClearanceDate.HasValue || !string.IsNullOrWhiteSpace(x.DeclarationNo)),
+            "tcg-invoice" or "htc-invoice" => items.Where(x => !string.IsNullOrWhiteSpace(x.PackingListNo)),
+            "pmt-avn" => items.Where(x => !string.IsNullOrWhiteSpace(x.AVNCode)),
+            "pmt-transport-ins" => items.Where(x => x.StoreDate.HasValue),
+            _ => items
+        };
+
+        var filtered = items.ToList();
+        return new PagedResult<CarVin>(filtered, filtered.Count, baseRes.PageIndex, baseRes.PageSize);
+    }
+
+    public async Task<int> BatchUpdateActualSpecAsync(List<CarVinUpdateActualSpecReq> items, string user)
+    {
+        if (items == null || items.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Car_VIN_BatchActualSpec_Empty", "Danh sách cập nhật ActualSpec không được rỗng.");
+        var count = 0;
+        foreach (var item in items)
+        {
+            await UpdateActualSpecAsync(item, user);
+            count++;
+        }
+        return count;
+    }
+
+    public async Task<int> BatchUpdateTypeCBAsync(List<CarVinUpdateTypeCBReq> items, string user)
+    {
+        if (items == null || items.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Car_VIN_BatchTypeCB_Empty", "Danh sách cập nhật đóng thùng TypeCB không được rỗng.");
+        var count = 0;
+        foreach (var item in items)
+        {
+            await UpdateTypeCBAsync(item, user);
+            count++;
+        }
+        return count;
+    }
+
+    public async Task<int> MoveStorageAsync(List<CarVinStorageMoveItem> items, string user)
+    {
+        if (items == null || items.Count == 0)
+            throw new CarDomainException("ErridNDMSSales.Car_VIN_MoveStorage_Empty", "Danh sách điều chuyển kho VIN không được rỗng.");
+        var count = 0;
+        var now = DateTime.Now;
+        foreach (var item in items)
+        {
+            var vin = (item.VIN ?? "").Trim().ToUpperInvariant();
+            var toStorage = (item.StorageCodeTo ?? "").Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(vin) || string.IsNullOrWhiteSpace(toStorage))
+                throw new CarDomainException("ErridNDMSSales.Car_VIN_MoveStorage_Invalid", "Số VIN và Kho đích không được rỗng.");
+
+            var entity = await GetByVinAsync(vin)
+                ?? throw new CarDomainException("ErridNDMSSales.CommonAppData_CarVINNotFound", $"Không tìm thấy số VIN '{vin}'.", 404);
+            entity.StorageCodeTo = toStorage;
+            entity.StorageCodeCurrent = toStorage;
+            entity.InStorageDate = item.InStorageDate ?? now;
+            if (!string.IsNullOrWhiteSpace(item.Location)) entity.Location = item.Location.Trim();
+            entity.LogLUDateTime = now;
+            entity.LogLUBy = user;
+            count++;
+        }
+        await db.SaveChangesAsync();
+        return count;
+    }
+
+    public async Task<byte[]> ExportExcelAsync(CarVinSearchFilter f)
+    {
+        f.PageIndex = 0;
+        f.PageSize = 500;
+        var data = await SearchAsync(f);
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("Car_VIN");
+        ApiExportPdfController.WriteStyledTableSheet(
+            ws,
+            "DANH SÁCH SỐ VIN & TRẠNG THÁI XNK / KHO (CAR_VIN)",
+            $"Tổng số bản ghi: {data.TotalCount} · Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            ["Số VIN", "Packing List", "Model", "Spec", "Spec thực tế", "Màu", "Kho hiện tại", "Loại thùng", "Ngày nhập kho", "Số tờ khai", "Ngân hàng thế chấp", "Giá TCG (VNĐ)", "Trạng thái HS"],
+            data.Items.Select(x => (IReadOnlyList<string>)[
+                x.VIN, x.PackingListNo ?? "-", x.ModelCode ?? "-", x.SpecCode ?? "-", x.ActualSpec ?? "-",
+                x.ColorCode ?? "-", x.StorageCodeCurrent ?? x.StorageCodeInit ?? "-", x.TypeCB,
+                x.StoreDate?.ToString("dd/MM/yyyy") ?? "-", x.DeclarationNo ?? "-", x.MortageBankCode ?? "-",
+                x.TCGUnitPrice.HasValue ? x.TCGUnitPrice.Value.ToString("N0") : "0",
+                x.DocumentsStatus ?? "-"
+            ]).ToList());
+        return pkg.GetAsByteArray();
+    }
 }

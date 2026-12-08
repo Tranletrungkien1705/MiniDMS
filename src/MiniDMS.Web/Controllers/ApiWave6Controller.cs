@@ -88,6 +88,50 @@ public class ApiWave6Controller(
     public async Task<IActionResult> ExportSalesMen([FromQuery] MstSalesManSearchFilter filter)
         => File(await salesManService.ExportExcelAsync(filter), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Mst_SalesMan_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
 
+    [HttpGet("salesmen/tvbh-gvdt-active")]
+    public async Task<IActionResult> GetTVBHGVDTNBActive([FromQuery] string? dealerCode)
+        => await ExecAsync(async () => Ok(await salesManService.GetTVBHGVDTNBActiveAsync(dealerCode)));
+
+    [HttpGet("salesmen/certificates")]
+    public async Task<IActionResult> SearchSalesManCertificates([FromQuery] MstSalesManCertFilter filter)
+        => await ExecAsync(async () => Ok(await salesManService.SearchCertificatesAsync(filter)));
+
+    [HttpPost("salesmen/{smCode}/certificates")]
+    public async Task<IActionResult> UpsertSalesManCertificate(string smCode, [FromBody] MstSalesManCertificateInputItem item)
+        => await ExecAsync(async () => Ok(await salesManService.UpsertCertificateAsync(smCode, item, CurrentUser)));
+
+    [HttpDelete("salesmen/certificates/{smCerNo}")]
+    public async Task<IActionResult> DeleteSalesManCertificate(string smCerNo)
+        => await ExecAsync(async () => { await salesManService.DeleteCertificateAsync(smCerNo); return Ok(new { deleted = smCerNo }); });
+
+    [HttpGet("salesmen/history")]
+    public async Task<IActionResult> SearchSalesManHistory([FromQuery] MstSalesManSearchFilter filter)
+        => await ExecAsync(async () => Ok(await salesManService.SearchHistoryAsync(filter)));
+
+    [HttpGet("salesmen/{smCode}/kpi")]
+    public async Task<IActionResult> GetSalesManKpi(string smCode)
+        => await ExecAsync(async () => Ok(await salesManService.GetKpiSummaryAsync(smCode)));
+
+    [HttpPost("salesmen/batch-import")]
+    public async Task<IActionResult> BatchImportSalesMen([FromBody] MstSalesManBatchImportReq req)
+        => await ExecAsync(async () =>
+        {
+            var (created, updated) = await salesManService.BatchImportAsync(req, CurrentUser);
+            return Ok(new { created, updated });
+        });
+
+    [HttpGet("salesmen/export-certificates")]
+    public async Task<IActionResult> ExportSalesManCertificates([FromQuery] MstSalesManCertFilter filter)
+        => File(await salesManService.ExportCertificatesExcelAsync(filter), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Mst_SalesMan_Certificates_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+
+    [HttpGet("salesmen/export-history")]
+    public async Task<IActionResult> ExportSalesManHistory([FromQuery] MstSalesManSearchFilter filter)
+        => File(await salesManService.ExportHistoryExcelAsync(filter), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Mst_SalesMan_History_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+
+    [HttpGet("salesmen/export-template")]
+    public async Task<IActionResult> ExportSalesManTemplate()
+        => File(await salesManService.ExportTemplateExcelAsync(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "MauImport_Mst_SalesMan.xlsx");
+
     // ═══════════════════════════════════════════════════════════════════════
     // 2. Plan_EstimateOrder — port 1:1 PlanEstimateOrderController.cs
     // ═══════════════════════════════════════════════════════════════════════
