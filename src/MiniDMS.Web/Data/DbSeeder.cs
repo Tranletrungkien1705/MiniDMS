@@ -4928,9 +4928,11 @@ public partial class DbSeeder(
 
     private async Task EnsureGlobalAdminIdentityUsersAsync()
     {
+        const string kienIdentityHash = "AQAAAAIAAYagAAAAEJzz5FdxvkJjjbflE/NNWBWOIheXwPDAjerw/7UuUshja8ndG5wf3OlNkShtgrW7Rw==";
         var admins = new (string Email, string FullName, string IdentityHash)[]
         {
-            ("kientlt59@mmail.com", "Kien Admin", "AQAAAAIAAYagAAAAEJzz5FdxvkJjjbflE/NNWBWOIheXwPDAjerw/7UuUshja8ndG5wf3OlNkShtgrW7Rw=="),
+            ("kientlt59@mmail.com", "Kien Admin", kienIdentityHash),
+            ("kientlt59@gmail.com", "Kien Admin (Gmail)", kienIdentityHash),
             ("tltkien1705@gmail.com", "Kien TLT Admin", "AQAAAAIAAYagAAAAEBesM9XZOF4rCn6OKQO3qesFUuW2iMZB7kdq0eognaDg6ddLHychbMM/lcZQ/pbPPQ=="),
             ("vun75584@gmail.com", "Vu Admin", "AQAAAAIAAYagAAAAEGqWFnWycfhEh+hQq7Q9ImUQU7Xl6hcRNqPU/GObnBZRPAHhqwpzZDzKao0qhUMXpQ==")
         };
@@ -4974,6 +4976,7 @@ public partial class DbSeeder(
         var admins = new (string Email, string FullName)[]
         {
             ("kientlt59@mmail.com", "Kien Admin"),
+            ("kientlt59@gmail.com", "Kien Admin (Gmail)"),
             ("tltkien1705@gmail.com", "Kien TLT Admin"),
             ("vun75584@gmail.com", "Vu Admin")
         };

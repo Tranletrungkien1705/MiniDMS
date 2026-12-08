@@ -106,7 +106,7 @@ public class SpaAuthAndPureReactTests : IClassFixture<SpaAuthAndPureReactTests.S
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
 
-        var expectedAdmins = new[] { "kientlt59@mmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
+        var expectedAdmins = new[] { "kientlt59@mmail.com", "kientlt59@gmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
         foreach (var email in expectedAdmins)
         {
             var user = await userMgr.FindByEmailAsync(email);
