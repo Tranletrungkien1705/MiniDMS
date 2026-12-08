@@ -74,6 +74,15 @@
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCarColor" ? "active" : "")" href="/MstCarColor">
                 <i class="bi bi-palette"></i> Màu xe (Mst_CarColor)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstProvince" ? "active" : "")" href="/MstProvince">
+                <i class="bi bi-geo"></i> Tỉnh / Thành (Mst_Province)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstDistrict" ? "active" : "")" href="/MstDistrict">
+                <i class="bi bi-pin-map"></i> Quận / Huyện (Mst_District)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstArea" ? "active" : "")" href="/MstArea">
+                <i class="bi bi-map"></i> Khu vực (Mst_Area)
+            </a>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstBank" ? "active" : "")" href="/MstBank">
                 <i class="bi bi-bank"></i> Ngân hàng (Mst_Bank)
             </a>
@@ -83,11 +92,20 @@
             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Customers" ? "active" : "")" href="/Order/Customers">
                 <i class="bi bi-people"></i> Khách hàng (Order)
             </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCustomerType" ? "active" : "")" href="/MstCustomerType">
+                <i class="bi bi-person-lines-fill"></i> Loại KH (Mst_CustomerType)
+            </a>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstStorage" ? "active" : "")" href="/MstStorage">
                 <i class="bi bi-warehouse"></i> Kho xe (Mst_Storage)
             </a>
             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CarCar" ? "active" : "")" href="/CarCar">
                 <i class="bi bi-car-front"></i> Kho xe phân phối (Car_Car)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstCarPrice" ? "active" : "")" href="/MstCarPrice">
+                <i class="bi bi-currency-dollar"></i> Bảng giá xe (Mst_CarPrice)
+            </a>
+            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MstSalesMan" ? "active" : "")" href="/MstSalesMan">
+                <i class="bi bi-person-badge"></i> Nhân viên BH (Mst_SalesMan)
             </a>
 
             <div class="nav-section">Kho hàng</div>
@@ -676,14 +694,22 @@
         <div class="topbar d-flex align-items-center justify-content-between gap-2 flex-wrap">
             <h6 class="mb-0 fw-600">@ViewData["Title"]</h6>
             <div class="d-flex align-items-center gap-2" id="minidms-export-toolbar">
-                <button type="button" class="btn btn-sm btn-outline-success" id="btn-minidms-export-xlsx"
-                        onclick="window.miniDmsExport('xlsx')" title="Xuất bảng hiện tại hoặc tổng hợp DMS ra Excel (.xlsx)">
+                <a href="/api/v1/export/dms-summary.xlsx"
+                   class="btn btn-sm btn-success"
+                   id="btn-minidms-export-xlsx"
+                   onclick="return window.miniDmsExportLink(event, 'xlsx')"
+                   title="Xuất bảng hiện tại hoặc tổng hợp DMS ra Excel (.xlsx)">
                     <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel (.xlsx)
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-minidms-export-pdf"
-                        onclick="window.miniDmsExport('pdf')" title="Xuất hoặc in bảng hiện tại / báo cáo DMS ra PDF">
+                </a>
+                <a href="/api/v1/export/dms-summary.pdf"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn btn-sm btn-danger"
+                   id="btn-minidms-export-pdf"
+                   onclick="return window.miniDmsExportLink(event, 'pdf')"
+                   title="Xuất hoặc in bảng hiện tại / báo cáo DMS ra PDF">
                     <i class="bi bi-file-earmark-pdf me-1"></i>In / Tải PDF
-                </button>
+                </a>
             </div>
         </div>
         <div class="content-area">
@@ -711,12 +737,20 @@ document.addEventListener('submit', function (e) {
     }
 });
 
+window.miniDmsExportLink = function (e, format) {
+    if (!document.querySelector('.content-area table thead')) return true;
+    if (e) e.preventDefault();
+    window.miniDmsExport(format);
+    return false;
+};
+
 window.miniDmsExport = async function (format) {
     var isPdf = format === 'pdf';
     var btn = document.getElementById(isPdf ? 'btn-minidms-export-pdf' : 'btn-minidms-export-xlsx');
     var originalHtml = btn ? btn.innerHTML : '';
     if (btn) {
-        btn.disabled = true;
+        btn.classList.add('disabled');
+        btn.setAttribute('aria-disabled', 'true');
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xuất...';
     }
 
@@ -849,7 +883,8 @@ window.miniDmsExport = async function (format) {
         alert('Không thể xuất dữ liệu: ' + (err && err.message ? err.message : err));
     } finally {
         if (btn) {
-            btn.disabled = false;
+            btn.classList.remove('disabled');
+            btn.removeAttribute('aria-disabled');
             btn.innerHTML = originalHtml;
         }
     }

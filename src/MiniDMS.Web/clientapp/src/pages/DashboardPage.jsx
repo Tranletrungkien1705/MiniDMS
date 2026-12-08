@@ -142,7 +142,23 @@ export default function DashboardPage() {
               Hyundai Thành Công Việt Nam · Giám sát đơn hàng, tồn kho VIN, công nợ bảo lãnh và hệ thống 89 báo cáo quản trị theo thời gian thực.
             </div>
           </div>
-          <div className="row">
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <a
+              href="/api/v1/export/dms-summary.xlsx"
+              className="btn sm"
+              style={{ background: '#059669', borderColor: '#059669' }}
+            >
+              Xuất Excel (.xlsx)
+            </a>
+            <a
+              href="/api/v1/export/dms-summary.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn sm"
+              style={{ background: '#dc2626', borderColor: '#dc2626' }}
+            >
+              In / Tải PDF
+            </a>
             <button className="btn sm" onClick={() => nav('/sales-orders')}>+ Tạo Đơn hàng</button>
             <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>+ Tạo Hợp đồng</button>
             <button className="btn ghost sm" onClick={() => nav('/pivot-du-kien-co-lxx')}>Pivot Dự kiến LXX</button>

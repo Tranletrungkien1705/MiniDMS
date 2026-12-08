@@ -122,6 +122,7 @@ const MODULE_TAB_OVERRIDES = {
   'e-sign': 'finance',
 
   // Danh mục & Hệ thống
+  'dls-dealer-customers': 'system',
   'map-sg-sos': 'system',
   'map-sg-sus': 'system',
   'dlr-cas': 'system',
@@ -155,16 +156,33 @@ const SYSTEM_PINNED_IDS = [
   'mst-car-models',
   'mst-car-specs',
   'mst-car-colors',
-  'mst-banks',
+  'mst-provinces',
+  'mst-districts',
+  'mst-areas',
   'dls-dealer-customers',
+  'mst-customer-types',
   'mst-storages',
+  'mst-banks',
   'mst-bank-accounts',
   'mst-bank-dealers',
-  'mst-areas',
-  'mst-provinces',
+  'mst-car-prices',
   'map-sg-sos',
   'map-sg-sus',
   'dlr-cas',
+]
+
+// Nhóm Danh mục Master hiển thị trực tiếp trên sidebar Tổng quan để truy cập nhanh 1 click
+const MASTER_SIDEBAR_LINKS = [
+  { to: '/catalog/mst-dealers', label: 'Đại lý (Mst_Dealer)', icon: 'users' },
+  { to: '/catalog/mst-car-models', label: 'Dòng xe (Mst_CarModel)', icon: 'car' },
+  { to: '/catalog/mst-car-specs', label: 'Spec xe (Mst_CarSpec)', icon: 'layers' },
+  { to: '/catalog/mst-car-colors', label: 'Màu xe (Mst_CarColor)', icon: 'layers' },
+  { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành (Mst_Province)', icon: 'layers' },
+  { to: '/catalog/mst-districts', label: 'Quận / Huyện (Mst_District)', icon: 'layers' },
+  { to: '/catalog/dls-dealer-customers', label: 'Khách hàng (Dls_Customer)', icon: 'users' },
+  { to: '/catalog/mst-storages', label: 'Kho xe (Mst_Storage)', icon: 'warehouse' },
+  { to: '/catalog/mst-banks', label: 'Ngân hàng (Mst_Bank)', icon: 'finance' },
+  { to: '/catalog/mst-areas', label: 'Khu vực (Mst_Area)', icon: 'layers' },
 ]
 
 function resolveModuleTab(mod) {
@@ -286,6 +304,7 @@ function Shell() {
 
   const visibleCore = filterList(currentCoreItems)
   const visibleCatalog = filterList(currentCatalogItems)
+  const visibleMasterQuick = activeTab === 'overview' ? filterList(MASTER_SIDEBAR_LINKS) : []
 
   // Với tab Báo cáo (89), hiển thị danh sách lọc nhanh Rpt* ngay trong sub-sidebar
   const visibleReports = useMemo(() => {
@@ -369,6 +388,26 @@ function Shell() {
         </nav>
 
         <div className="dms-top-right">
+          <a
+            href="/api/v1/export/dms-summary.xlsx"
+            className="dms-top-btn"
+            style={{ background: 'rgba(16,185,129,0.26)', borderColor: 'rgba(167,243,208,0.45)' }}
+            title="Xuất báo cáo tổng hợp DMS ra Excel (.xlsx)"
+          >
+            <Icon name="order" size={14} />
+            <span>Xuất Excel (.xlsx)</span>
+          </a>
+          <a
+            href="/api/v1/export/dms-summary.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="dms-top-btn"
+            style={{ background: 'rgba(239,68,68,0.26)', borderColor: 'rgba(254,202,202,0.45)' }}
+            title="In hoặc tải báo cáo tổng hợp DMS dạng PDF"
+          >
+            <Icon name="printer" size={14} />
+            <span>In / Tải PDF</span>
+          </a>
           <button
             type="button"
             className="dms-top-btn"
@@ -446,10 +485,30 @@ function Shell() {
               </>
             )}
 
+            {visibleMasterQuick.length > 0 && (
+              <>
+                <div className="dms-subsec">
+                  <span>Danh mục Master</span>
+                  <span>{visibleMasterQuick.length}</span>
+                </div>
+                {visibleMasterQuick.map(it => (
+                  <NavLink
+                    key={it.to}
+                    to={it.to}
+                    title={it.label}
+                    className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
+                  >
+                    <Icon name={it.icon || 'layers'} size={15} />
+                    <span className="dms-sublink-label">{it.label}</span>
+                  </NavLink>
+                ))}
+              </>
+            )}
+
             {visibleCatalog.length > 0 && (
               <>
                 <div className="dms-subsec">
-                  <span>{activeTab === 'system' ? 'Danh mục Mst_* & Phân quyền' : 'Phân hệ mở rộng'}</span>
+                  <span>{activeTab === 'system' ? 'Danh mục Master (Mst_*)' : 'Phân hệ mở rộng'}</span>
                   <span>{visibleCatalog.length}</span>
                 </div>
                 {visibleCatalog.map(it => (
