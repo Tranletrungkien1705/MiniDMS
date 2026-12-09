@@ -162,7 +162,7 @@ public class CarWave1AuditTests
             Assert.Null(carRow!.Car.VIN);
             Assert.Equal("NONE", carRow.Car.MapVINType);
             Assert.Null(vinRow!.MortageEndDate);
-            Assert.Equal("0", vinRow.FlagisHTC);
+            Assert.Equal("1", vinRow.FlagisHTC);
         }
     }
 

@@ -10,7 +10,13 @@ public partial class DbSeeder(
     RoleManager<IdentityRole> roleMgr,
     AppDbContext db)
 {
-    public static readonly string[] Roles = ["Admin", "Warehouse", "Sales", "Accounting", "Dealer", "Finance"];
+    public static readonly string[] Roles = ["Admin", "Warehouse", "Sales", "Accounting", "Dealer", "Finance",
+        "HQ_Admin", "HQ_Manager", "HQ_Staff", "Dealer_Manager", "Dealer_Staff", "Bank_User"];
+
+    /// <summary>true khi DISABLE_DEMO_SEED=true và môi trường Production → không seed user/dữ liệu demo.</summary>
+    private static bool DemoSeedDisabled =>
+        string.Equals(Environment.GetEnvironmentVariable("DISABLE_DEMO_SEED"), "true", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"), "Production", StringComparison.OrdinalIgnoreCase);
 
     public async Task SeedAsync()
     {
@@ -32,40 +38,44 @@ public partial class DbSeeder(
                 await roleMgr.CreateAsync(new IdentityRole(role));
 
         // Demo users
-        await EnsureUser("admin@minidms.com",      "Admin@123",   "Admin");
-        await EnsureUser("warehouse@minidms.com",  "Kho@123",     "Warehouse");
-        await EnsureUser("sales@minidms.com",      "Sales@123",   "Sales");
-        await EnsureUser("accounting@minidms.com", "Acc@123",     "Accounting");
-        await EnsureUser("dealer@minidms.com",     "Dealer@123",  "Dealer");
-        await EnsureUser("finance@minidms.com",    "Finance@123", "Finance");
+        var demoOff = DemoSeedDisabled;
+        if (!demoOff)
+        {
+            await EnsureUser("admin@minidms.com",      "Admin@123",   "Admin");
+            await EnsureUser("warehouse@minidms.com",  "Kho@123",     "Warehouse");
+            await EnsureUser("sales@minidms.com",      "Sales@123",   "Sales");
+            await EnsureUser("accounting@minidms.com", "Acc@123",     "Accounting");
+            await EnsureUser("dealer@minidms.com",     "Dealer@123",  "Dealer");
+            await EnsureUser("finance@minidms.com",    "Finance@123", "Finance");
+        }
         await EnsureGlobalAdminIdentityUsersAsync();
 
-        // Seed categories & products if empty
-        if (!db.ProductCategories.Any())
+        // Seed danh mục & phụ tùng/xe ô tô DMS mẫu nếu rỗng
+        if (!demoOff && !db.ProductCategories.Any())
         {
             var cats = new[] {
-                new ProductCategory { Name = "Áo", Code = "AO" },
-                new ProductCategory { Name = "Quần", Code = "QUAN" },
-                new ProductCategory { Name = "Phụ kiện", Code = "PK" },
+                new ProductCategory { Name = "Xe ô tô", Code = "XE" },
+                new ProductCategory { Name = "Phụ tùng", Code = "PT" },
+                new ProductCategory { Name = "Phụ kiện xe", Code = "PK" },
             };
             db.ProductCategories.AddRange(cats);
             await db.SaveChangesAsync();
 
             db.Products.AddRange(
-                new Product { SKU = "AO-001", Name = "Áo sơ mi trắng basic", CategoryId = cats[0].Id, CostPrice = 120000, SalePrice = 250000 },
-                new Product { SKU = "AO-002", Name = "Áo polo nam",          CategoryId = cats[0].Id, CostPrice = 150000, SalePrice = 320000 },
-                new Product { SKU = "QUAN-001", Name = "Quần jeans slim",    CategoryId = cats[1].Id, CostPrice = 200000, SalePrice = 450000 },
-                new Product { SKU = "PK-001",   Name = "Thắt lưng da",       CategoryId = cats[2].Id, CostPrice = 80000,  SalePrice = 180000 }
+                new Product { SKU = "XE-TUCSON-001", Name = "Xe Tucson 2.0 Xăng Đặc biệt", CategoryId = cats[0].Id, CostPrice = 780000000, SalePrice = 859000000 },
+                new Product { SKU = "XE-SANTAFE-001", Name = "Xe Santa Fe 2.2 Dầu Cao cấp", CategoryId = cats[0].Id, CostPrice = 1130000000, SalePrice = 1245000000 },
+                new Product { SKU = "PT-LOC-DAU-001", Name = "Lọc dầu động cơ chính hãng", CategoryId = cats[1].Id, CostPrice = 90000, SalePrice = 150000 },
+                new Product { SKU = "PK-THAM-SAN-001", Name = "Thảm lót sàn xe", CategoryId = cats[2].Id, CostPrice = 600000, SalePrice = 950000 }
             );
             await db.SaveChangesAsync();
         }
 
         // Seed khách hàng demo
-        if (!db.Customers.Any())
+        if (!demoOff && !db.Customers.Any())
         {
             db.Customers.AddRange(
-                new Customer { Code = "KH001", Name = "Cửa hàng Minh Anh",   Phone = "0901234567", Address = "12 Lê Lợi, Q.1, TP.HCM" },
-                new Customer { Code = "KH002", Name = "Shop thời trang Hà",   Phone = "0912345678", Address = "45 Nguyễn Huệ, Q.1, TP.HCM" },
+                new Customer { Code = "KH001", Name = "Đại lý Ô tô Minh Anh",   Phone = "0901234567", Address = "12 Lê Lợi, Q.1, TP.HCM" },
+                new Customer { Code = "KH002", Name = "Showroom Hyundai Hà",   Phone = "0912345678", Address = "45 Nguyễn Huệ, Q.1, TP.HCM" },
                 new Customer { Code = "KH003", Name = "Đại lý Phương Nam",    Phone = "0923456789", Address = "88 CMT8, Q.3, TP.HCM" }
             );
             await db.SaveChangesAsync();

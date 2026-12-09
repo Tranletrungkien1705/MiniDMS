@@ -18,7 +18,7 @@ public class ApiDealDiscountController(
     IDlsDealService dealService,
     IPrdPaymentReqDiscountService discountService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // DLS_Deal — port 1:1 DlsDealController.cs — DLS_Deal
@@ -65,6 +65,7 @@ public class ApiDealDiscountController(
     public async Task<IActionResult> UpdateDealCustomer(string dealNo, [FromBody] DlsDealUpdateReq req)
         => await ExecAsync(async () => Ok(await dealService.UpdateCustomerCodeDriverAsync(dealNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dls-deals/{dealNo}/approve")]
     public async Task<IActionResult> ApproveDeal(string dealNo, [FromBody] DlsDealApproveReq req)
         => await ExecAsync(async () => Ok(await dealService.ApproveAsync(dealNo, req, CurrentUser)));
@@ -173,10 +174,12 @@ public class ApiDealDiscountController(
     public async Task<IActionResult> UpdateDtlHQ([FromBody] List<PrdDiscountApproveAmountItem> items)
         => await ExecAsync(async () => Ok(new { updated = await discountService.UpdateDtlHQAsync(items, CurrentUser) }));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("prd-discounts/{prDiscountNo}/approve1")]
     public async Task<IActionResult> Approve1HQ(string prDiscountNo)
         => await ExecAsync(async () => Ok(await discountService.Approve1HQAsync(prDiscountNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("prd-discounts/{prDiscountNo}/approve2")]
     public async Task<IActionResult> Approve2HQ(string prDiscountNo)
         => await ExecAsync(async () => Ok(await discountService.Approve2HQAsync(prDiscountNo, CurrentUser)));

@@ -18,7 +18,7 @@ public class ApiDeliveryTransportController(
     ICarDeliveryOrderService deliveryService,
     IStoTranspReqService transpReqService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // Car_DeliveryOrder — port 1:1 CarDeliveryOrderController.cs — Car_DeliveryOrder
@@ -53,22 +53,27 @@ public class ApiDeliveryTransportController(
     public async Task<IActionResult> UpdateDeliveryOrderHQ(string deliveryOrderNo, [FromBody] CarDeliveryOrderUpdateReq req)
         => await ExecAsync(async () => Ok(await deliveryService.UpdateHQAsync(deliveryOrderNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/approve1")]
     public async Task<IActionResult> Approve1ConfirmHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.Approve1ConfirmHQAsync(deliveryOrderNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/approve1-reject")]
     public async Task<IActionResult> Approve1RejectHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.Approve1RejectHQAsync(deliveryOrderNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/approve2")]
     public async Task<IActionResult> Approve2ConfirmHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.Approve2ConfirmHQAsync(deliveryOrderNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/approve2-reject")]
     public async Task<IActionResult> Approve2RejectHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.Approve2RejectHQAsync(deliveryOrderNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/confirm-end")]
     public async Task<IActionResult> ConfirmDeliveryEnd(string deliveryOrderNo, [FromBody] CarDeliveryOrderConfirmEndReq req)
         => await ExecAsync(async () => Ok(await deliveryService.ConfirmDeliveryEndAsync(deliveryOrderNo, req, CurrentUser)));
@@ -135,10 +140,12 @@ public class ApiDeliveryTransportController(
     public async Task<IActionResult> UpdateTranspReqHQ(string transpReqNo, [FromBody] StoTranspReqUpdateReq req)
         => await ExecAsync(async () => Ok(await transpReqService.UpdateHQAsync(transpReqNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("transp-reqs/{transpReqNo}/approve")]
     public async Task<IActionResult> ApproveTranspReqHQ(string transpReqNo)
         => await ExecAsync(async () => Ok(await transpReqService.ApproveHQAsync(transpReqNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("transp-reqs/{transpReqNo}/reject")]
     public async Task<IActionResult> RejectTranspReqHQ(string transpReqNo)
         => await ExecAsync(async () => Ok(await transpReqService.RejectHQAsync(transpReqNo, CurrentUser)));

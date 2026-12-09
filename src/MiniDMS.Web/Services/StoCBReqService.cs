@@ -227,6 +227,15 @@ public class StoCBReqService(AppDbContext db) : IStoCBReqService
         if (reject && master.CBReqStatus != StoCBReqConst.Status.Pending && master.CBReqStatus != StoCBReqConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_CBReqStatusNotMatched", $"Trạng thái '{master.CBReqStatus}' không hợp lệ để từ chối.");
 
+        if (reject)
+        {
+            var hasNext = await db.StoRearrangeCBDetails.AsNoTracking().AnyAsync(d =>
+                d.CBReqNo == k
+                && d.RearCBDtlStatus != StoRearrangeCBConst.Status.Rejected);
+            if (hasNext)
+                throw new CarDomainException("ErridNDMSSales.StorageCBReq_Reject_ExistRearrangeCB", $"Yêu cầu đóng thùng '{k}' đã có lệnh điều chuyển đóng thùng liên kết đang hiệu lực, không được từ chối.", 409);
+        }
+
         var now = DateTime.UtcNow;
         var nextStatus = reject ? StoCBReqConst.Status.Rejected : StoCBReqConst.Status.Approved;
         master.CBReqStatus = nextStatus;

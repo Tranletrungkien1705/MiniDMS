@@ -271,6 +271,11 @@ public class Wave9Tests
             await SeedCarAndVinAsync(vinSvc, carSvc, "RLUGT41DBST990004", "CAR-W9-04");
             await SeedCarAndVinAsync(vinSvc, carSvc, "RLUGT41DBST990005", "CAR-W9-05");
 
+            // Guard nghiệp vụ: chỉ thu hồi xe đã giao cho đại lý (DeliveryStatus A = LXX duyệt cấp 2, hoặc F = đã nhận xe)
+            var car04 = await db.CarCars.FirstAsync(c => c.CarId == "CAR-W9-04");
+            car04.DeliveryStatus = "F";
+            await db.SaveChangesAsync();
+
             // 1. Sto_CarRetrieve: Negative wrong dealer + duplicate active retrieve (409) + Partial PUT anti-wipe
             var exWrongDealer = await Assert.ThrowsAsync<CarDomainException>(() => retSvc.CreateHQAsync(new StoCarRetrieveCreateReq
             {
@@ -304,8 +309,9 @@ public class Wave9Tests
             Assert.Equal("ErridNDMSSales.CarRetrieve_Create_ExistOther_NotFinshised", exDupCar.ErrorCode);
 
             await retSvc.ApproveHQAsync("2606CR99001", false, "hq");
-            await retSvc.DeleteDtlHQAsync("2606CR99001", "CAR-W9-04", "hq");
-            Assert.Null(await retSvc.GetByNoAsync("2606CR99001"));
+            // P0-7: Lệnh thu hồi đã duyệt (A) không được phép xóa dòng xe
+            await Assert.ThrowsAsync<CarDomainException>(() => retSvc.DeleteDtlHQAsync("2606CR99001", "CAR-W9-04", "hq"));
+            Assert.NotNull(await retSvc.GetByNoAsync("2606CR99001"));
 
             // 2. Sto_CBReq: Create -> Partial PUT anti-wipe -> Approve -> Negative duplicate pending (409)
             var cb = await cbSvc.CreateHQAsync(new StoCBReqCreateReq

@@ -59,7 +59,7 @@ public class DealDiscountWave3Tests
                 UnitPriceInit = 520_000_000m,
                 UnitPriceActual = 515_000_000m,
                 PaymentStatus = "F",
-                DeliveryStatus = "N",
+                DeliveryStatus = "A", // đã giao về kho đại lý (Approved) mới được tạo giao dịch bán lẻ
                 FlagActive = "1"
             }, "seed");
 
@@ -102,7 +102,8 @@ public class DealDiscountWave3Tests
             Assert.Equal("Trả góp", created.PmtType);
             Assert.Equal("1", created.FlagPDI);
             Assert.Equal("RLUGT41DBST888001", created.Details[0].VIN);
-            Assert.Equal("P", (await carSvc.GetByCarIdAsync("CAR-DEAL-001"))!.Car.DeliveryStatus);
+            // P0-6: DlsDeal không ghi đè DeliveryStatus của lệnh xuất xe (vẫn giữ "A")
+            Assert.Equal("A", (await carSvc.GetByCarIdAsync("CAR-DEAL-001"))!.Car.DeliveryStatus);
 
             // Partial PUT không wipe BuyerPhone / DealNoUser
             var patched = await dealSvc.UpdateCustomerCodeDriverAsync("2612DEAL00001", new DlsDealUpdateReq { BuyerName = "Trần Văn Bình" }, "dl");
@@ -137,10 +138,10 @@ public class DealDiscountWave3Tests
                 dealSvc.UpdateDtlPlateNoAsync("2612DEAL00001", new DlsDealUpdPlateNoReq("CAR-DEAL-001", "30A-111.11"), "dl"));
             Assert.Equal("ErridNDMSSales.DLS_Deal_Update_NormalInfo_InvalidCtmCareFlag", exCare.ErrorCode);
 
-            // Cancel (A → C) → hoàn trả CarCar.DeliveryStatus='N'
+            // Cancel (A → C) → P0-6: DlsDeal không ghi đè CarCar.DeliveryStatus (xe vẫn thuộc kho đại lý "A")
             var cancelled = await dealSvc.CancelAsync("2612DEAL00001", "hq");
             Assert.Equal("C", cancelled.Details[0].DeliveryStatus);
-            Assert.Equal("N", (await carSvc.GetByCarIdAsync("CAR-DEAL-001"))!.Car.DeliveryStatus);
+            Assert.Equal("A", (await carSvc.GetByCarIdAsync("CAR-DEAL-001"))!.Car.DeliveryStatus);
         }
     }
 
@@ -272,7 +273,7 @@ public class DealDiscountWave3Tests
                 UnitPriceInit = 520_000_000m,
                 UnitPriceActual = 515_000_000m,
                 PaymentStatus = "F",
-                DeliveryStatus = "N",
+                DeliveryStatus = "A", // đã giao về kho đại lý (Approved) mới được tạo giao dịch bán ngang
                 FlagActive = "1"
             }, "seed");
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, exportTableFile, fmtDate, todayIso } from '../api'
+import { api, downloadCsv, exportTableFile, fetchAllPages, fmtDate, todayIso } from '../api'
+import { viStatus } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -22,28 +23,34 @@ export default function DeliveryOrdersPage() {
 
   const exportList = async (fmt) => {
     try {
+      // Xuất TOÀN BỘ kết quả theo bộ lọc hiện tại (không chỉ trang đang xem)
+      const { page: _p, Page: _P, PageSize: _ps, ...baseFilter } = filter
+      const all = await fetchAllPages((p, sz) => api.deliveryOrders({ ...baseFilter, Page: p, PageSize: sz }))
+      const list = all.items.length > 0 ? all.items : rows
+      if (all.truncated) flash(false, `Chỉ xuất ${list.length.toLocaleString('vi-VN')}/${all.total.toLocaleString('vi-VN')} dòng (vượt giới hạn xuất). Vui lòng thu hẹp bộ lọc.`)
       await exportTableFile(fmt, {
-        title: 'Danh sách Lệnh xuất xe (Car_DeliveryOrder)',
-        sheetName: 'DeliveryOrders',
-        fileName: `MiniDMS_DeliveryOrders.${fmt}`,
+        title: 'Danh sách Lệnh xuất xe',
+        sheetName: 'LenhXuatXe',
+        fileName: `MiniDMS_LenhXuatXe.${fmt}`,
         columns: ['Số lệnh xuất', 'Mã ĐL', 'Tên Đại lý', 'Địa chỉ giao', 'ĐV vận chuyển', 'Ngày tạo', 'Trạng thái'],
-        rows: rows.map(r => [r.deliveryOrderNo, r.dealerCode, r.md_DealerName || '', r.deliveryAddress || '', r.transportCompanyName || '', fmtDate(r.createdDate), r.deliveryOrderStatus])
+        rows: list.map(r => [r.deliveryOrderNo, r.dealerCode, r.md_DealerName || '', r.deliveryAddress || '', r.transportCompanyName || '', fmtDate(r.createdDate), viStatus(r.deliveryOrderStatus)])
       })
+      if (!all.truncated) flash(true, `Đã xuất ${list.length.toLocaleString('vi-VN')} dòng theo bộ lọc.`)
     } catch (e) { flash(false, e.message) }
   }
 
   useVinaPageExport({
-    title: 'Danh sách Lệnh xuất xe (Car_DeliveryOrder)',
+    title: 'Danh sách Lệnh xuất xe',
     onExportExcel: () => exportList('xlsx'),
     onExportPdf: () => exportList('pdf'),
-  }, [rows])
+  }, [rows, filter.KeyWord, filter.DealerCode, filter.DeliveryOrderStatus])
 
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Lệnh xuất xe (Car_DeliveryOrder)</h2>
-          <div className="muted">Tạo lệnh xuất xe đa dòng · Chọn nhiều xe từ kho Car_Car · Duyệt cấp 1/2 · Xuất CSV</div>
+          <h2 className="card-title">Lệnh xuất xe</h2>
+          <div className="muted">Tạo lệnh xuất xe nhiều dòng · Chọn nhiều xe từ kho · Duyệt cấp 1/2 · Xuất CSV</div>
         </div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => downloadCsv('/delivery-orders/export', filter)}>Xuất CSV</button>
@@ -59,7 +66,7 @@ export default function DeliveryOrdersPage() {
         <div className="f-item">
           <label>Trạng thái</label>
           <select value={filter.DeliveryOrderStatus} onChange={e => setFilter({ ...filter, DeliveryOrderStatus: e.target.value })}>
-            <option value="">Tất cả</option><option value="P">Chờ duyệt (P)</option><option value="A1">Duyệt 1 (A1)</option><option value="A2">Duyệt 2 (A2)</option><option value="F">Hoàn tất (F)</option><option value="C">Hủy (C)</option>
+            <option value="">Tất cả</option><option value="P">Nháp</option><option value="A1">Đã duyệt cấp 1</option><option value="A2">Đã duyệt cấp 2</option><option value="F">Hoàn tất</option><option value="C">Đã hủy</option>
           </select>
         </div>
         <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
@@ -109,7 +116,7 @@ function DoCreateModal({ onClose, onSaved }) {
     e.preventDefault(); setErr('')
     if (!form.dealerCode) return setErr('Vui lòng chọn Đại lý.')
     const valid = lines.filter(l => l.carId.trim())
-    if (valid.length === 0) return setErr('Cần chọn ít nhất 1 xe (CarId).')
+    if (valid.length === 0) return setErr('Cần chọn ít nhất 1 xe (Mã xe).')
     setSaving(true)
     try {
       const res = await api.deliveryOrderCreate({
@@ -128,7 +135,7 @@ function DoCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Lệnh xuất xe (Car_DeliveryOrder)" size="xl" onClose={onClose}
+    <Modal title="Tạo Lệnh xuất xe" size="xl" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="do-form" className="btn" disabled={saving}>Lưu lệnh xuất</button></>}>
       <form id="do-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -149,7 +156,7 @@ function DoCreateModal({ onClose, onSaved }) {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>CarId *</th><th>Kho xuất</th><th>Ngày xuất</th><th>Ngày giao DK</th><th>Ghi chú</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Mã xe *</th><th>Kho xuất</th><th>Ngày xuất</th><th>Ngày giao DK</th><th>Ghi chú</th><th></th></tr></thead>
             <tbody>
               {lines.map((l, idx) => (
                 <tr key={idx}>
@@ -229,7 +236,7 @@ function DoDetailModal({ no, onClose, onChanged }) {
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>CarId</th><th>Kho</th><th>Ngày xuất</th><th>Ngày giao DK</th><th>Xác nhận</th></tr></thead>
+              <thead><tr><th>Mã xe</th><th>Kho</th><th>Ngày xuất</th><th>Ngày giao DK</th><th>Xác nhận</th></tr></thead>
               <tbody>
                 {(d.details || []).map((x, i) => (
                   <tr key={i}><td className="mono">{x.carId}</td><td>{x.storageCode || '—'}</td><td>{fmtDate(x.deliveryOutDate)}</td><td>{fmtDate(x.deliveryExpectedDate)}</td><td><StatusBadge value={x.confirmStatus} /></td></tr>

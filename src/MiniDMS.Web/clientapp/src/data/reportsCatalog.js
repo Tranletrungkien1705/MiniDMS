@@ -5137,3 +5137,15 @@ export const REPORTS_CATALOG = [
     ]
   }
 ];
+
+// Việt hóa 100% nhãn bộ lọc + tiêu đề báo cáo còn là tên kỹ thuật tiếng Anh
+import { viFieldLabel } from './catalogRegistry'
+
+for (const rpt of REPORTS_CATALOG) {
+  if (rpt.title === rpt.code || /^[A-Za-z0-9_]+$/.test(rpt.title || '')) {
+    rpt.title = viFieldLabel(String(rpt.code || '').replace(/^Rpt/, '')) || rpt.title
+  }
+  for (const fl of rpt.filters || []) {
+    if (!fl.label || fl.label === fl.name || /^[A-Za-z0-9_]+$/.test(fl.label)) fl.label = viFieldLabel(fl.name)
+  }
+}

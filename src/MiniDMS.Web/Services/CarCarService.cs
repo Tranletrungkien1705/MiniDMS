@@ -592,7 +592,10 @@ public class CarCarService(AppDbContext db) : ICarCarService
             if (!string.IsNullOrEmpty(car.VIN) && vinMap.TryGetValue(car.VIN, out var linkedVin))
             {
                 linkedVin.MortageEndDate = null;
-                linkedVin.FlagisHTC = CarVinConst.Flag.Inactive; // '0' theo MapVIN.cs:2679
+                // Giữ nguyên FlagisHTC của VIN: giá trị hợp lệ chỉ là '1' (HTC) / '2' (HTV), không được gán '0' khi hủy ghép VIN
+                if (string.IsNullOrWhiteSpace(linkedVin.FlagisHTC)
+                    || (linkedVin.FlagisHTC != CarVinConst.FlagIsHtc.HTC && linkedVin.FlagisHTC != CarVinConst.FlagIsHtc.HTV))
+                    linkedVin.FlagisHTC = string.IsNullOrWhiteSpace(car.FlagisHTC) ? CarVinConst.FlagIsHtc.HTC : car.FlagisHTC;
                 linkedVin.LogLUDateTime = now;
                 linkedVin.LogLUBy = user;
             }

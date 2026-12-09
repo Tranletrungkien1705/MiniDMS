@@ -353,6 +353,23 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
             results);
     }
 
+    /// <summary>Kiểm tra ngưỡng tồn kho đại lý (Mst_DealerInventoryThreshold) nếu có cấu hình trong DB.</summary>
+    private async Task EnsureDealerInventoryThresholdAsync(string dealerCode, string modelCode, int approvedQty, string stage)
+    {
+        var thresh = await db.MstDealerInventoryThresholds.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.DealerCode == dealerCode && t.ModelCode == modelCode && t.FlagActive == "1");
+        if (thresh is not { Qty: > 0m } || approvedQty <= 0) return;
+
+        var stock = await db.CarCars.AsNoTracking()
+            .CountAsync(c => c.DealerCode == dealerCode
+                          && c.ModelCode == modelCode
+                          && c.FlagActive == "1"
+                          && c.DeliveryStatus != "F");
+        if (stock + approvedQty > thresh.Qty)
+            throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_OverInventoryThreshold",
+                $"Không thể {stage}: tồn kho đại lý '{dealerCode}' model '{modelCode}' sau duyệt sẽ là {stock + approvedQty} (tồn hiện tại {stock} + duyệt {approvedQty}), vượt ngưỡng tồn kho cho phép {thresh.Qty:0.##}.", 409);
+    }
+
     private async Task<MstCarPrice?> LookupCarPriceAsync(string soType, string modelCode, string specCode, string colorCode, string dealerCode)
     {
         var dealer = await db.MstDealers.AsNoTracking().FirstOrDefaultAsync(d => d.DealerCode == dealerCode);
@@ -603,6 +620,8 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
                         $"SL duyệt ({existingUsed + inp.ApprovedQuantity}) vượt hạn mức Quota + biên độ ({maxQuota:0.##}) cho đại lý '{entity.DealerCode}' / Spec '{d.SpecCode}'.", 409);
             }
 
+            await EnsureDealerInventoryThresholdAsync(entity.DealerCode, d.ModelCode, inp.ApprovedQuantity, "duyệt cấp 1");
+
             if (!string.IsNullOrWhiteSpace(inp.Remark))
                 d.Remark = inp.Remark.Trim();
             d.LogLUDateTime = now;
@@ -648,6 +667,9 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
             if (inp.ApprovedQuantity < 0 || inp.ApprovedQuantity > maxRemain)
                 throw new CarDomainException("ErridNDMSSales.Ord_SalesOrder_Approve2_InvalidDetailApprovedQuantity", $"SL duyệt cấp 2 ({inp.ApprovedQuantity}) vượt quá SL còn lại ({maxRemain}).");
 
+            if (inp.ApprovedQuantity > 0)
+                await EnsureDealerInventoryThresholdAsync(entity.DealerCode, d.ModelCode, d.Approved1QuantityTotal + inp.ApprovedQuantity, "duyệt cấp 2");
+
             d.Approved2Quantity = inp.ApprovedQuantity;
             d.Approved2Date = inp.ApprovedDate.Date;
             d.Approved2QuantityTotal = inp.ApprovedQuantity;
@@ -681,9 +703,13 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         var now = DateTime.Now;
         foreach (var d in entity.Details)
         {
-            d.Approved2Quantity = d.Approved1Quantity;
-            d.Approved2QuantityTotal = d.Approved1QuantityTotal;
-            d.Approved2Date = d.Approved1Date;
+            // Không ghi đè Approved2 đã được nhập ở bước duyệt cấp 2; chỉ điền mặc định khi chưa có giá trị
+            if (d.Approved2Quantity <= 0 && d.Approved2QuantityTotal <= 0)
+            {
+                d.Approved2Quantity = d.Approved1Quantity;
+                d.Approved2QuantityTotal = d.Approved1QuantityTotal;
+                d.Approved2Date ??= d.Approved1Date;
+            }
             d.SORStatusDtl = OrdSalesOrderRootConst.Status.Finished;
             d.UnApprovedQuantityTotal = d.QtyRemain;
             d.LogLUDateTime = now;

@@ -178,7 +178,6 @@ public interface IThiOnlineService
 public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
 {
     public const string DeletedGroupName = "Nhóm Xóa";
-    private const string DefaultItestToken = "MINIDMS-ITEST-TOKEN-2026";
 
     static ThiOnlineService() => ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
 
@@ -187,9 +186,12 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
 
     public static bool ValidateItestToken(string? token)
     {
-        var expected = Environment.GetEnvironmentVariable("ITEST_AUTH_TOKEN");
-        if (string.IsNullOrWhiteSpace(expected)) expected = DefaultItestToken;
-        return !string.IsNullOrWhiteSpace(token) && string.Equals(token.Trim(), expected.Trim(), StringComparison.Ordinal);
+        // Không có token mặc định: bắt buộc cấu hình ITEST_TOKEN (hoặc ITEST_AUTH_TOKEN cũ) trong env.
+        var expected = Environment.GetEnvironmentVariable("ITEST_TOKEN");
+        if (string.IsNullOrWhiteSpace(expected)) expected = Environment.GetEnvironmentVariable("ITEST_AUTH_TOKEN");
+        if (string.IsNullOrWhiteSpace(expected) || string.IsNullOrWhiteSpace(token)) return false;
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(token.Trim()), System.Text.Encoding.UTF8.GetBytes(expected.Trim()));
     }
 
     private static (int Idx, int Sz) ResolvePaging(ThiOnlineFilter f)

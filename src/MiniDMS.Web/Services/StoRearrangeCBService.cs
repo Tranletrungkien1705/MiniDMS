@@ -240,6 +240,11 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
         if (dtl == null)
             throw new CarDomainException("ErridNDMSSales.Sto_RearrangeCB_DetailUpdate_DetailNotFound", $"Không tìm thấy chi tiết VIN '{vin}' trong lệnh '{no}'.", 404);
 
+        var headerStatus = await db.StoRearrangeCBs.AsNoTracking()
+            .Where(x => x.StoRearCBNo == no).Select(x => x.RearCBStatus).FirstOrDefaultAsync();
+        if (headerStatus != StoRearrangeCBConst.Status.Pending || dtl.RearCBDtlStatus != StoRearrangeCBConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Sto_RearrangeCB_DetailUpdate_InvalidStatus", $"Lệnh '{no}' đang ở trạng thái '{headerStatus}', chỉ được sửa dòng chi tiết khi lệnh còn ở trạng thái Nháp/Mới (P).", 409);
+
         var start = req.ExpectedStartDate ?? dtl.ExpectedStartDate;
         var end = req.ExpectedEndDate ?? dtl.ExpectedEndDate;
         if (start.HasValue && end.HasValue && start.Value.Date > end.Value.Date)

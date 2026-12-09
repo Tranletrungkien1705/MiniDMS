@@ -353,6 +353,36 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         return (await GetByDeliveryOrderNoAsync(deliveryOrderNo))!;
     }
 
+    /// <summary>Maker != Checker: người tạo LXX không được tự duyệt (trừ tài khoản hệ thống).</summary>
+    private static void EnsureMakerNotChecker(CarDeliveryOrder entity, string actor, string action)
+    {
+        if (string.IsNullOrWhiteSpace(entity.CreatedBy) || string.IsNullOrWhiteSpace(actor)) return;
+        if (string.Equals(actor.Trim(), "system", StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(entity.CreatedBy.Trim(), actor.Trim(), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Người lập lệnh xuất xe '{entity.DeliveryOrderNo}' không được tự {action}. Vui lòng để người khác thực hiện.");
+    }
+
+    /// <summary>Chặn duyệt/phát hành LXX khi tổng thanh toán + bảo lãnh đã duyệt chưa đủ 100% giá trị xe.</summary>
+    private async Task EnsureFullPaymentOrGuaranteeAsync(CarCar car)
+    {
+        // Xe đã được xác nhận đủ thanh toán theo chính sách hiện có (PaymentStatus = F) → hợp lệ
+        if (car.PaymentStatus == CarCarConst.Stage.Finished) return;
+        if (car.UnitPriceActual <= 0) return;
+
+        var paid = (await db.PmtPaymentDetails.AsNoTracking()
+            .Where(p => p.CarId == car.CarId)
+            .Select(p => p.Amount)
+            .ToListAsync()).Sum();
+        var guaranteed = (await db.PmtGuaranteeDetails.AsNoTracking()
+            .Where(g => g.CarId == car.CarId && (g.GuaranteeDetailStatus == "A" || g.GuaranteeDetailStatus == "F"))
+            .Select(g => g.GuaranteeValue)
+            .ToListAsync()).Sum();
+
+        if (paid + guaranteed < car.UnitPriceActual)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove_NotEnoughPayment",
+                $"Xe '{car.CarId}' chưa đủ 100% thanh toán/bảo lãnh ngân hàng: đã thanh toán {paid:N0} + bảo lãnh đã duyệt {guaranteed:N0} < giá trị xe {car.UnitPriceActual:N0}. Không thể duyệt/phát hành lệnh xuất xe.", 409);
+    }
+
     public async Task<CarDeliveryOrder> UpdateHQAsync(string deliveryOrderNo, CarDeliveryOrderUpdateReq req, string user)
     {
         var key = deliveryOrderNo.Trim();
@@ -402,6 +432,8 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
 
         if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Pending)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'P' mới duyệt cấp 1.", 409);
+
+        EnsureMakerNotChecker(entity, user, "duyệt cấp 1");
 
         var now = DateTime.Now;
         entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Approved1;
@@ -468,6 +500,8 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         if (entity.DeliveryOrderStatus != CarDeliveryOrderConst.Status.Approved1)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", $"LXX '{key}' có trạng thái '{entity.DeliveryOrderStatus}', phải ở 'A1' mới duyệt cấp 2.", 409);
 
+        EnsureMakerNotChecker(entity, user, "duyệt cấp 2");
+
         var carIds = entity.Details.Select(d => d.CarId).ToList();
         var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToDictionaryAsync(c => c.CarId);
 
@@ -481,6 +515,8 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
 
             if (car.FlagActive != CarVinConst.Flag.Active || car.DeliveryStatus != CarCarConst.Stage.Pending)
                 throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderApprove2_InvalidDetailCarStatus", $"Xe '{d.CarId}' có FlagActive='{car.FlagActive}', DeliveryStatus='{car.DeliveryStatus}' không hợp lệ để duyệt cấp 2.", 409);
+
+            await EnsureFullPaymentOrGuaranteeAsync(car);
         }
 
         var now = DateTime.Now;
@@ -640,6 +676,9 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
 
+        if (entity.DeliveryOrderStatus is CarDeliveryOrderConst.Status.Approved2 or CarDeliveryOrderConst.Status.Finished)
+            throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderDetailDelete_InvalidStatus", $"LXX '{key}' đã duyệt cấp 2 hoặc đã hoàn tất, không được xóa dòng xe '{cId}'.", 409);
+
         var dtl = entity.Details.FirstOrDefault(d => d.CarId == cId);
         if (dtl == null)
             throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderDetailNotFound", $"Không tìm thấy xe '{cId}' trong LXX '{key}'.", 404);
@@ -708,9 +747,19 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
             throw new CarDomainException("ErridNDMSSales.CarDeliveryOrderCancel_ExistTranspReqNo", $"LXX '{key}' đã có Yêu cầu Vận tải đang hiệu lực, không được hủy.", 409);
 
         var now = DateTime.Now;
+        var wasApproved2 = entity.DeliveryOrderStatus == CarDeliveryOrderConst.Status.Approved2;
         entity.DeliveryOrderStatus = CarDeliveryOrderConst.Status.Cancel;
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
+
+        // Hủy sau A2: đảo ngược phiếu xuất kho (OUT) đã sinh để không lệch tồn kho
+        if (wasApproved2)
+        {
+            var outTxs = await db.StoStorageTransactions
+                .Where(t => t.RefNo == key && t.RefType == StoStorageTransactionConst.RefTypeConst.Out && t.DTimeTo == null)
+                .ToListAsync();
+            db.StoStorageTransactions.RemoveRange(outTxs);
+        }
 
         foreach (var d in entity.Details)
         {
@@ -765,7 +814,16 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
 
         var now = DateTime.Now;
         var carIds = entity.Details.Select(d => d.CarId).ToList();
-        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
+        // Không reset xe đã thuộc một LXX khác đang hoạt động
+        var activeStatuses = new[] { "P", "A", "A1", "A2", "F" };
+        var inOtherActive = (await db.CarDeliveryOrderDetails.AsNoTracking()
+            .Where(d => carIds.Contains(d.CarId)
+                && d.DeliveryOrderNo != key
+                && d.DeliveryOrder != null
+                && activeStatuses.Contains(d.DeliveryOrder.DeliveryOrderStatus))
+            .Select(d => d.CarId)
+            .ToListAsync()).ToHashSet();
+        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId) && !inOtherActive.Contains(c.CarId)).ToListAsync();
         foreach (var car in cars)
         {
             car.DeliveryStatus = CarCarConst.Stage.Pending;

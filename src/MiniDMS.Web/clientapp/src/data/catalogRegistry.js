@@ -21010,3 +21010,176 @@ export const CATALOG_REGISTRY = [
     ]
   }
 ];
+
+// =====================================================================
+// P0-8 + P1: Việt hóa 100%, sửa keyParam, khôi phục thao tác, khai báo Details[]
+// =====================================================================
+
+/** Từ điển tên trường (khóa đã chuẩn hóa: chữ thường, bỏ ký tự đặc biệt) → nhãn tiếng Việt */
+const VI_EXACT = {
+  retrieveorderno: 'Số lệnh thu hồi', dealercode: 'Mã đại lý', dealercodeinput: 'Mã đại lý', dealer: 'Đại lý',
+  modelcode: 'Mã dòng xe', speccode: 'Mã phiên bản', colorcode: 'Mã màu', deliveryorderno: 'Số lệnh xuất xe',
+  guaranteeno: 'Số bảo lãnh', grtno: 'Số bảo lãnh', dealno: 'Số hợp đồng bán lẻ', invoiceno: 'Số hóa đơn',
+  fromdate: 'Từ ngày', todate: 'Đến ngày', flagactive: 'Trạng thái hoạt động', createby: 'Người tạo',
+  createdby: 'Người tạo', createdtime: 'Thời điểm tạo', createdate: 'Ngày tạo', createddate: 'Ngày tạo',
+  vin: 'Số VIN', vinno: 'Số VIN', carid: 'Mã xe', keyword: 'Từ khóa', status: 'Trạng thái', remark: 'Ghi chú',
+  pageindex: 'Trang', pagesize: 'Số dòng/trang', flagdatawh: 'Nguồn dữ liệu kho', onlyshortage: 'Chỉ hiện xe thiếu',
+  flaghtc: 'Loại HTC/HTV', flagishtc: 'Loại HTC/HTV', socode: 'Mã đơn đặt hàng', sono: 'Số đơn đặt hàng',
+  zonecode: 'Mã vùng', areacode: 'Mã khu vực', storagecode: 'Mã kho', storagecodeto: 'Kho đến',
+  storagecodecurrent: 'Kho hiện tại', bankcode: 'Mã ngân hàng', mortagebankcode: 'Ngân hàng thế chấp',
+  bank: 'Ngân hàng', transportercode: 'Mã đơn vị vận tải', provincecode: 'Mã tỉnh/thành', districtcode: 'Mã quận/huyện',
+  logludatetime: 'Cập nhật cuối', logluby: 'Người cập nhật cuối', orgid: 'Đơn vị', id: 'Mã',
+  tdatefrom: 'Từ ngày', tdateto: 'Đến ngày', tdate: 'Ngày báo cáo', planmonth: 'Tháng kế hoạch',
+  rptyear: 'Năm báo cáo', rptdatestart: 'Từ ngày', rptdateend: 'Đến ngày', reporttype: 'Loại báo cáo',
+  typereport: 'Loại báo cáo', ttcstatus: 'Trạng thái phạt', cptcstatus: 'Trạng thái CPTC',
+  prstatus: 'Trạng thái dự kiến', flagearlycancel: 'Hủy sớm', flagconfirmtkng: 'Xác nhận TKNG',
+  grtpaidstatus: 'Trạng thái đóng bảo lãnh', guaranteetype: 'Loại bảo lãnh', transpreqno: 'Số yêu cầu vận tải',
+  storearcbno: 'Số điều chuyển đóng thùng',
+  tcginvoicecode: 'Số hóa đơn TCG', drtcglistcode: 'Mã bảng kê giấy tờ TCG', cbreqno: 'Số yêu cầu đóng thùng',
+  storagerearrangeno: 'Số điều chuyển kho',
+}
+
+/** Từ điển từ đơn (dịch từng thành phần của tên trường theo camelCase) */
+const VI_WORDS = {
+  dealer: 'đại lý', model: 'dòng xe', spec: 'phiên bản', color: 'màu', car: 'xe', vin: 'VIN', delivery: 'giao xe',
+  order: 'đơn hàng', sales: 'bán hàng', sale: 'bán hàng', deal: 'hợp đồng bán lẻ', invoice: 'hóa đơn', guarantee: 'bảo lãnh',
+  payment: 'thanh toán', pay: 'thanh toán', bank: 'ngân hàng', storage: 'kho', transporter: 'đơn vị vận tải',
+  transport: 'vận tải', transp: 'vận tải', req: 'yêu cầu', request: 'yêu cầu', retrieve: 'thu hồi', create: 'tạo', created: 'tạo',
+  update: 'cập nhật', updated: 'cập nhật', approve: 'duyệt', approved: 'duyệt', cancel: 'hủy', cancelled: 'hủy', reject: 'từ chối',
+  customer: 'khách hàng', contract: 'hợp đồng', declaration: 'tờ khai', plan: 'kế hoạch', retail: 'bán lẻ', province: 'tỉnh/thành',
+  district: 'quận/huyện', zone: 'vùng', area: 'khu vực', staff: 'nhân viên', amount: 'số tiền', price: 'giá', qty: 'số lượng',
+  quantity: 'số lượng', total: 'tổng', flag: 'cờ', active: 'hoạt động', status: 'trạng thái', type: 'loại', name: 'tên',
+  code: 'mã', no: 'số', number: 'số', date: 'ngày', time: 'thời gian', datetime: 'thời điểm', dtime: 'thời điểm', by: 'người',
+  from: 'từ', to: 'đến', start: 'bắt đầu', end: 'kết thúc', expected: 'dự kiến', actual: 'thực tế', remark: 'ghi chú',
+  reason: 'lý do', note: 'ghi chú', first: 'đầu', last: 'cuối', current: 'hiện tại', init: 'ban đầu', id: 'mã', key: 'khóa',
+  org: 'đơn vị', log: 'nhật ký', user: 'người dùng', group: 'nhóm', object: 'đối tượng', phone: 'điện thoại', address: 'địa chỉ',
+  email: 'email', tax: 'thuế', vat: 'VAT', term: 'kỳ hạn', day: 'ngày', month: 'tháng', year: 'năm', report: 'báo cáo',
+  rpt: 'báo cáo', pivot: 'tổng hợp', detail: 'chi tiết', details: 'chi tiết', list: 'danh sách', ref: 'tham chiếu',
+  engine: 'máy', plate: 'biển số', driver: 'lái xe', test: 'thử', visit: 'thăm', insurance: 'bảo hiểm', ins: 'bảo hiểm',
+  company: 'công ty', loan: 'vay', mortage: 'thế chấp', mortgage: 'thế chấp', document: 'giấy tờ', doc: 'giấy tờ',
+  profile: 'hồ sơ', quota: 'hạn mức', policy: 'chính sách', discount: 'chiết khấu', fee: 'phí', money: 'tiền', income: 'thu',
+  salesman: 'tư vấn bán hàng', sm: 'tư vấn bán hàng', input: 'nhập', only: 'chỉ', shortage: 'thiếu', wh: 'kho', data: 'dữ liệu',
+  page: 'trang', index: 'chỉ số', size: 'kích thước', packing: 'đóng gói', shipping: 'vận chuyển', port: 'cảng', country: 'quốc gia',
+  currency: 'tiền tệ', branch: 'chi nhánh', department: 'phòng ban', position: 'chức vụ', certificate: 'chứng chỉ',
+  training: 'đào tạo', param: 'tham số', device: 'thiết bị', insp: 'kiểm tra', pdi: 'PDI', rearrange: 'điều chuyển', cb: 'đóng thùng',
+  tcg: 'TCG', htc: 'HTC', htv: 'HTV', dl: 'đại lý', hq: 'trụ sở', md: 'MD', nb: 'nội bộ', th: 'thu hồi', dt: 'đóng thùng',
+  issue: 'phát hành', retrieveinv: 'thu hồi', paid: 'đã thanh toán', unpaid: 'chưa thanh toán', penalty: 'phạt', delay: 'chậm',
+  interest: 'lãi', rate: 'tỷ lệ', balance: 'số dư', stock: 'tồn kho', inventory: 'tồn kho', min: 'tối thiểu', max: 'tối đa',
+  seq: 'thứ tự', sort: 'sắp xếp', level: 'cấp', is: '', has: '', lu: 'cập nhật cuối', network: 'mạng lưới',
+}
+/** Danh từ trung tâm: nếu đứng cuối tên trường sẽ được đưa lên đầu (Dealer Code → Mã đại lý) */
+const VI_HEAD = new Set(['code', 'no', 'number', 'date', 'name', 'status', 'type', 'amount', 'qty', 'quantity', 'price', 'remark', 'by', 'datetime', 'dtime', 'time', 'id', 'reason', 'note'])
+
+export function viFieldLabel(key) {
+  if (key === null || key === undefined) return ''
+  const raw = String(key).trim()
+  if (!raw) return ''
+  // Nhãn đã có dấu/khoảng trắng tiếng Việt → giữ nguyên
+  if (/[\sÀ-ỹ]/.test(raw)) return raw
+  const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (VI_EXACT[norm]) return VI_EXACT[norm]
+  let tokens = raw
+    .replace(/DTime/g, 'DateTime')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[\s_\-]+/).filter(Boolean).map(t => t.toLowerCase())
+  if (tokens.length === 0) return raw
+  let range = ''
+  const lastTok = tokens[tokens.length - 1]
+  if (tokens.length > 1 && (lastTok === 'from' || lastTok === 'to')) {
+    range = lastTok === 'from' ? ' (từ)' : ' (đến)'
+    tokens = tokens.slice(0, -1)
+  } else if (tokens.length > 1 && (tokens[0] === 'from' || tokens[0] === 'to')) {
+    range = tokens[0] === 'from' ? ' (từ)' : ' (đến)'
+    tokens = tokens.slice(1)
+  }
+  const tr = (t) => (VI_WORDS[t] !== undefined ? VI_WORDS[t] : t.toUpperCase())
+  let parts
+  const last = tokens[tokens.length - 1]
+  if (tokens.length > 1 && VI_HEAD.has(last)) {
+    parts = [tr(last), ...tokens.slice(0, -1).map(tr)]
+  } else {
+    parts = tokens.map(tr)
+  }
+  const s = parts.filter(Boolean).join(' ').trim()
+  if (!s) return raw
+  return s.charAt(0).toUpperCase() + s.slice(1) + range
+}
+
+/** Nhãn nút thao tác tiếng Việt */
+export const VI_ACTION_LABELS = {
+  approve: 'Duyệt', approve1: 'Duyệt cấp 1', approve2: 'Duyệt cấp 2', reject: 'Từ chối', cancel: 'Hủy',
+  finish: 'Hoàn tất', release: 'Phát hành', revoke: 'Thu hồi', delete: 'Xóa', issue: 'Phát hành', retrieve: 'Thu hồi',
+  cancel1: 'Hủy cấp 1', cancel2: 'Hủy cấp 2', confirm: 'Xác nhận', submit: 'Gửi duyệt', close: 'Đóng',
+}
+export function viActionLabel(act) {
+  const k = String(act ?? '').trim()
+  return VI_ACTION_LABELS[k] || VI_ACTION_LABELS[k.toLowerCase()] || viFieldLabel(k)
+}
+
+/** Huy hiệu trạng thái tiếng Việt */
+export const VI_STATUS_LABELS = {
+  P: 'Nháp', DRAFT: 'Nháp', N: 'Mới tạo', A: 'Đã duyệt', APPROVED: 'Đã duyệt', A1: 'Đã duyệt cấp 1', A2: 'Đã duyệt cấp 2',
+  FNS: 'Hoàn tất', FINISHED: 'Hoàn tất', C: 'Đã hủy', CANCELLED: 'Đã hủy', CANCELED: 'Đã hủy', R: 'Từ chối', REJECTED: 'Từ chối',
+}
+export function viStatus(v) {
+  if (v === null || v === undefined || v === '') return v
+  const s = String(v).trim()
+  return VI_STATUS_LABELS[s] || VI_STATUS_LABELS[s.toUpperCase()] || s
+}
+
+const DETAIL_VIN_FIELDS = [
+  { name: 'vin', label: 'Số VIN', type: 'text', required: true },
+  { name: 'carId', label: 'Mã xe', type: 'text' },
+  { name: 'modelCode', label: 'Mã dòng xe', type: 'text' },
+  { name: 'specCode', label: 'Mã phiên bản', type: 'text' },
+  { name: 'colorCode', label: 'Mã màu', type: 'text' },
+  { name: 'price', label: 'Giá', type: 'number' },
+  { name: 'remark', label: 'Ghi chú', type: 'text' },
+]
+
+;(function applyP08Patch() {
+  // 1) Sửa khóa chính backend cho 5 phân hệ (+ Hóa đơn TCG) đang sai keyParam
+  const KEY_FIX = {
+    'sto-rearrange-cbs': 'stoRearCBNo',
+    'sto-transp-req-dts': 'transpReqNo',
+    'sto-transp-req-nbs': 'transpReqNo',
+    'sto-transp-req-ths': 'transpReqNo',
+    'car-doc-req-tcg': 'drtcgListCode',
+    'vat-tcg-invoices': 'tcgInvoiceCode',
+  }
+  // 2) 8 màn chứng từ Master-Detail ban giao: nhập Details[]
+  const DETAIL_IDS = new Set([
+    'sto-car-retrieves', 'sto-transp-req-ths', 'sto-transp-req-nbs', 'sto-transp-req-dts',
+    'sto-storage-rearranges', 'sto-cb-reqs', 'vat-tcg-invoices', 'pmt-grt-claims',
+  ])
+  for (const m of CATALOG_REGISTRY) {
+    if (KEY_FIX[m.id]) m.keyParam = KEY_FIX[m.id]
+    if (!Array.isArray(m.actions)) m.actions = []
+    if (!Array.isArray(m.filters)) m.filters = []
+    if (!Array.isArray(m.fields)) m.fields = []
+    if (DETAIL_IDS.has(m.id)) {
+      m.hasDetails = true
+      m.detailFields = DETAIL_VIN_FIELDS.map(f => ({ ...f }))
+    }
+    // Việt hóa 100% nhãn bộ lọc + cột
+    for (const fl of m.filters) {
+      if (!fl.label || fl.label === fl.name || /^[A-Za-z0-9_]+$/.test(fl.label)) fl.label = viFieldLabel(fl.name)
+    }
+    for (const f of m.fields) {
+      if (!f.label || f.label === f.name || /^[A-Za-z0-9_]+$/.test(f.label)) f.label = viFieldLabel(f.name)
+    }
+  }
+  // 3) Khôi phục nút thao tác
+  const inv = CATALOG_REGISTRY.find(x => x.id === 'vat-tcg-invoices')
+  if (inv) {
+    inv.actions = ['release', 'revoke']
+    inv.canDelete = false // không cho xóa trực tiếp hóa đơn đã phát hành; dùng Thu hồi
+    inv.actionApi = { release: 'issue', revoke: 'retrieve' }
+  }
+  const ret = CATALOG_REGISTRY.find(x => x.id === 'sto-car-retrieves')
+  if (ret) {
+    ret.actions = ['approve', 'reject']
+    ret.actionApi = { reject: 'approve?reject=true' }
+  }
+})()

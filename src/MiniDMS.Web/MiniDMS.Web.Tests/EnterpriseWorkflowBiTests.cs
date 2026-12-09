@@ -173,12 +173,12 @@ public class EnterpriseWorkflowBiTests
             DealerCode = "DL01",
             BankCode = "VCB",
             BankCodeMonitor = "VCB-GS",
-            TotalAmount = 700_000_000m,
+            TotalAmount = 850_000_000m,
             Term = 30,
             TermActual = 30,
             DateOpen = DateTime.Today,
             DateExpired = DateTime.Today.AddDays(30),
-            Details = [new PmtGuaranteeDetailCreateItem { CarId = "CAR-BI-01", GuaranteeValue = 700_000_000m, NumberOfDaysDeferredPayment = 30 }]
+            Details = [new PmtGuaranteeDetailCreateItem { CarId = "CAR-BI-01", GuaranteeValue = 850_000_000m, NumberOfDaysDeferredPayment = 30 }]
         }, "dl01");
         await grtSvc.ApproveHQAsync(g1.GuaranteeNo, new PmtGuaranteeApproveReq(30, 30, "VCB-GS"), "hq");
 
@@ -244,8 +244,8 @@ public class EnterpriseWorkflowBiTests
         var biSvc = new BiAnalyticsService(db);
         var bi = await biSvc.GetCreditGuaranteeUtilizationAsync();
         Assert.Equal(1_000_000_000m, bi.TotalCreditLimit);
-        Assert.Equal(700_000_000m, bi.TotalOpenExposure);
-        Assert.Equal(70.0m, bi.OverallUtilizationPercent);
+        Assert.Equal(850_000_000m, bi.TotalOpenExposure);
+        Assert.Equal(85.0m, bi.OverallUtilizationPercent);
 
         var xlsx = await biSvc.ExportCreditUtilizationXlsxAsync();
         Assert.Equal((byte)'P', xlsx[0]);

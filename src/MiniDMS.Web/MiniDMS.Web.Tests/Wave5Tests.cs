@@ -81,7 +81,7 @@ public class Wave5Tests
             FlagAllowChangeVIN = "1",
             UnitPriceInit = 520_000_000m,
             UnitPriceActual = 515_000_000m,
-            PaymentStatus = "A",
+            PaymentStatus = "F", // đủ 100% thanh toán → qua guard Approve2 LXX
             DeliveryStatus = "P",
             FlagActive = "1"
         }, "seed");
@@ -109,8 +109,8 @@ public class Wave5Tests
                 DealerCode = "VS058",
                 Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-W4-02" }]
             }, "hq");
-            await lxxSvc.Approve1ConfirmHQAsync("2612LXX88002", "hq");
-            var a2 = await lxxSvc.Approve2ConfirmHQAsync("2612LXX88002", "hq");
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX88002", "hq_checker1");
+            var a2 = await lxxSvc.Approve2ConfirmHQAsync("2612LXX88002", "hq_checker2");
 
             // Fix #2: Approve2 không tự gán sớm DeliveryOutDate
             Assert.Null(a2.Details[0].DeliveryOutDate);
@@ -282,8 +282,8 @@ public class Wave5Tests
                 DealerCode = "VS058",
                 Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-BBGN-01" }]
             }, "hq");
-            await lxxSvc.Approve1ConfirmHQAsync("2612LXX66001", "hq");
-            await lxxSvc.Approve2ConfirmHQAsync("2612LXX66001", "hq");
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX66001", "hq_checker1");
+            await lxxSvc.Approve2ConfirmHQAsync("2612LXX66001", "hq_checker2");
 
             await ycvtSvc.CreateHQAsync(new StoTranspReqCreateReq
             {

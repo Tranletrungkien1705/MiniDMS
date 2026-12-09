@@ -13,7 +13,7 @@ namespace MiniDMS.Controllers;
 [Produces("application/json")]
 public class ApiThiOnlineController(IThiOnlineService svc) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     [HttpGet("overview")]
     public async Task<IActionResult> GetOverview()
@@ -214,6 +214,7 @@ public class ApiThiOnlineController(IThiOnlineService svc) : ControllerBase
 
     private bool AuthorizedItest(Dictionary<string, string> p, out IActionResult? errorResult)
     {
+        // Class đã [Authorize]; khóa itest/* thêm: user đăng nhập HOẶC auth_token khớp env ITEST_TOKEN (không còn token mặc định).
         if (User.Identity?.IsAuthenticated == true)
         {
             errorResult = null;

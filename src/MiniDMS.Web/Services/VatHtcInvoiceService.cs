@@ -213,8 +213,10 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
             if (string.IsNullOrWhiteSpace(req.RefNo))
                 throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_InvalidRefNo", "Hóa đơn điều chỉnh/thay thế bắt buộc có mã hóa đơn gốc (RefNo).");
             rootInv = await GetByCodeAsync(req.RefNo);
-            if (rootInv == null || rootInv.VatHTCStatus != VatHtcInvoiceConst.Status.Finished)
-                throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_InvalidRefNo", $"Hóa đơn gốc '{req.RefNo}' không tồn tại hoặc chưa phát hành (F).");
+            if (rootInv == null)
+                throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_InvalidRefNo", $"Hóa đơn gốc '{req.RefNo}' không tồn tại trong hệ thống.", 404);
+            if (rootInv.VatHTCStatus != VatHtcInvoiceConst.Status.Finished && rootInv.VatHTCStatus != "A")
+                throw new CarDomainException("ErridNDMSSales.VAT_HTCInvoiceCreate_InvalidRefNo", $"Hóa đơn gốc '{req.RefNo}' đang ở trạng thái '{rootInv.VatHTCStatus}', chỉ được điều chỉnh/thay thế khi hóa đơn gốc đã duyệt/phát hành (A) hoặc hoàn tất (F).");
         }
 
         var flagHtc = (req.FlagisHTC ?? VatHtcInvoiceConst.FlagHtc.HTC).Trim();
@@ -268,6 +270,20 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
         };
 
         await PopulateDetailsAndRecalcAsync(entity, details, srcCode == VatHtcInvoiceConst.SourceCode.InvoiceRoot, now, user);
+
+        // Hóa đơn thay thế: hủy hóa đơn gốc (đang ở A hoặc F) cùng các dòng chi tiết
+        if (srcCode == VatHtcInvoiceConst.SourceCode.InvoiceReplace && rootInv != null)
+        {
+            rootInv.VatHTCStatus = VatHtcInvoiceConst.Status.Cancel;
+            rootInv.LogLUDateTime = now;
+            rootInv.LogLUBy = user;
+            foreach (var rd in rootInv.Details)
+            {
+                rd.HTCStatusDetail = VatHtcInvoiceConst.Status.Cancel;
+                rd.LogLUDateTime = now;
+                rd.LogLUBy = user;
+            }
+        }
         db.VatHtcInvoices.Add(entity);
         await db.SaveChangesAsync();
         return entity;
@@ -322,10 +338,38 @@ public class VatHtcInvoiceService(AppDbContext db) : IVatHtcInvoiceService
 
         var now = DateTime.UtcNow;
         entity.VatHTCStatus = VatHtcInvoiceConst.Status.Finished;
-        entity.HTCInvoiceNo = string.IsNullOrWhiteSpace(req.HTCInvoiceNo) ? $"00{Random.Shared.Next(10000, 99999)}" : req.HTCInvoiceNo.Trim();
         entity.HTCInvoiceDate = req.HTCInvoiceDate ?? DateTime.Today;
         if (!string.IsNullOrWhiteSpace(req.InvoiceIDCode)) entity.InvoiceIDCode = req.InvoiceIDCode.Trim();
-        entity.OS_HDDT_InvoiceCode = string.IsNullOrWhiteSpace(req.OS_HDDT_InvoiceCode) ? $"HTC-{entity.HTCInvoiceCode}" : req.OS_HDDT_InvoiceCode.Trim();
+
+        // Số hóa đơn tuần tự theo ký hiệu + năm (max trong DB + 1, 7 chữ số)
+        if (string.IsNullOrWhiteSpace(req.HTCInvoiceNo))
+        {
+            var series = entity.InvoiceIDCode;
+            var year = entity.HTCInvoiceDate.Value.Year;
+            var nos = await db.VatHtcInvoices.AsNoTracking()
+                .Where(x => x.InvoiceIDCode == series && x.HTCInvoiceNo != null && x.HTCInvoiceDate.HasValue && x.HTCInvoiceDate.Value.Year == year)
+                .Select(x => x.HTCInvoiceNo!)
+                .ToListAsync();
+            long max = 0;
+            foreach (var n in nos)
+                if (long.TryParse(n, out var v) && v > max) max = v;
+            entity.HTCInvoiceNo = (max + 1).ToString("D7");
+        }
+        else
+        {
+            entity.HTCInvoiceNo = req.HTCInvoiceNo.Trim();
+        }
+
+        // Mã tra cứu: ưu tiên mã CQT trả về; nếu CQT offline thì sinh mã SHA-256 xác định (deterministic)
+        if (string.IsNullOrWhiteSpace(req.OS_HDDT_InvoiceCode))
+        {
+            var raw = $"{entity.InvoiceIDCode}|{entity.HTCInvoiceNo}|{entity.HTCInvoiceDate:yyyyMMdd}|{entity.HTCInvoiceCode}|{entity.CongTien_TT:0.##}";
+            entity.OS_HDDT_InvoiceCode = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)))[..34];
+        }
+        else
+        {
+            entity.OS_HDDT_InvoiceCode = req.OS_HDDT_InvoiceCode.Trim();
+        }
         entity.ApprovedDate = now;
         entity.ApprovedBy = user;
         entity.LogLUDateTime = now;

@@ -74,7 +74,7 @@ public class DeliveryTransportWave4Tests
             FlagAllowChangeVIN = "1",
             UnitPriceInit = 520_000_000m,
             UnitPriceActual = 515_000_000m,
-            PaymentStatus = "A",
+            PaymentStatus = "F", // đủ 100% thanh toán → qua guard Approve2 LXX
             DeliveryStatus = "P",
             FlagActive = "1"
         }, "seed");
@@ -143,7 +143,7 @@ public class DeliveryTransportWave4Tests
             Assert.Equal("024-39998888", patched.TransportCompanyPhoneNo);
 
             // Không thể Approve2 khi còn ở P
-            var exA2 = await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.Approve2ConfirmHQAsync("2612LXX00002", "hq"));
+            var exA2 = await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.Approve2ConfirmHQAsync("2612LXX00002", "hq_checker2"));
             Assert.Equal("ErridNDMSSales.CommonAppData_CarDeliveryOrderStatusNotMatched", exA2.ErrorCode);
 
             // Approve1 (P → A1) → Approve2 (A1 → A2) → CarCar.DeliveryStatus = "A"
@@ -164,16 +164,16 @@ public class DeliveryTransportWave4Tests
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990002", CarId = "CAR-CKD-02", RefOrdNo = "2612LXX00002" }]
             }, "hq");
 
+            // P0-5: LXX đã duyệt cấp 2 (A2) → chặn xóa dòng xe để tránh trả xe đã giao về trạng thái chưa giao
             var exDelLxx = await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.DeleteDetailHQAsync("2612LXX00002", "CAR-CKD-02", "hq"));
-            Assert.Equal("ErridNDMSSales.CarDeliveryOrderDetailDelete_ExistTranspReqNo", exDelLxx.ErrorCode);
+            Assert.Equal("ErridNDMSSales.CarDeliveryOrderDetailDelete_InvalidStatus", exDelLxx.ErrorCode);
 
-            // Xóa YCVT → xóa LXX → phục hồi CarCar.DeliveryStatus='P' và FlagAllowChangeVIN='1'
+            // Xóa YCVT vẫn thực hiện được; LXX đã duyệt A2 vẫn bị khóa xóa chi tiết và giữ nguyên CarCar.DeliveryStatus='A'
             await ycvtSvc.DeleteDtlHQAsync("2612YCVT00001", "RLUGT41DBST990002", "hq");
-            await lxxSvc.DeleteDetailHQAsync("2612LXX00002", "CAR-CKD-02", "hq");
-            Assert.Null(await lxxSvc.GetByDeliveryOrderNoAsync("2612LXX00002"));
+            await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.DeleteDetailHQAsync("2612LXX00002", "CAR-CKD-02", "hq"));
+            Assert.NotNull(await lxxSvc.GetByDeliveryOrderNoAsync("2612LXX00002"));
             var carAfter = (await carSvc.GetByCarIdAsync("CAR-CKD-02"))!.Car;
-            Assert.Equal("P", carAfter.DeliveryStatus);
-            Assert.Equal("1", carAfter.FlagAllowChangeVIN);
+            Assert.Equal("A", carAfter.DeliveryStatus);
         }
     }
 
@@ -204,8 +204,8 @@ public class DeliveryTransportWave4Tests
                 DealerCode = "VS058",
                 Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-CKD-03" }]
             }, "hq");
-            await lxxSvc.Approve1ConfirmHQAsync("2612LXX00004", "hq");
-            await lxxSvc.Approve2ConfirmHQAsync("2612LXX00004", "hq");
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX00004", "hq_checker1");
+            await lxxSvc.Approve2ConfirmHQAsync("2612LXX00004", "hq_checker2");
             var fin = await lxxSvc.ConfirmDeliveryEndAsync("2612LXX00004", new CarDeliveryOrderConfirmEndReq("CAR-CKD-03", DateTime.Today, "Đã giao đủ"), "dl");
             Assert.Equal("F", fin.DeliveryOrderStatus);
             Assert.Equal("F", fin.Details[0].ConfirmStatus);
@@ -238,8 +238,8 @@ public class DeliveryTransportWave4Tests
             Assert.Equal("ErridNDMSSales.Car_TransportReq_Create_InvalidDeliveryDtlStatus_orInvalidDate", exNotA2.ErrorCode);
 
             // Duyệt LXX tới A2
-            await lxxSvc.Approve1ConfirmHQAsync("2612LXX00005", "hq");
-            await lxxSvc.Approve2ConfirmHQAsync("2612LXX00005", "hq");
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX00005", "hq_checker1");
+            await lxxSvc.Approve2ConfirmHQAsync("2612LXX00005", "hq_checker2");
 
             // Guard: TranspReqNo < 5 ký tự
             var exShort = await Assert.ThrowsAsync<CarDomainException>(() => ycvtSvc.CreateHQAsync(new StoTranspReqCreateReq

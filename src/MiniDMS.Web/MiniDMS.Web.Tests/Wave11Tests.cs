@@ -675,8 +675,10 @@ public class Wave11Tests
         var hdg = await svc.SearchAsync(new VatTcgInvoiceSearchFilter { FormInvoice = "HDG" });
         Assert.Equal(1, hdg.TotalCount);
 
-        // Retrieve A -> C
-        var ret = await svc.RetrieveHQAsync("VAT-TCG-001", "Sai MST người mua", "vat.mgr");
-        Assert.Equal(VatTcgInvoiceConst.Status.Cancel, ret.VatTCGStatus);
+        // Tạo hóa đơn thay thế đã tự động hủy hóa đơn gốc (A -> C) → thu hồi hóa đơn gốc bị chặn (409)
+        var rootAfterReplace = await svc.GetByCodeAsync("VAT-TCG-001");
+        Assert.Equal(VatTcgInvoiceConst.Status.Cancel, rootAfterReplace!.VatTCGStatus);
+        var exRetrieveRoot = await Assert.ThrowsAsync<CarDomainException>(() => svc.RetrieveHQAsync("VAT-TCG-001", "Sai MST người mua", "vat.mgr"));
+        Assert.Equal(409, exRetrieveRoot.StatusCode);
     }
 }

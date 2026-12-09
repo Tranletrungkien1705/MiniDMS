@@ -26,8 +26,8 @@ export default function DealsPage() {
   const exportList = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)',
-        sheetName: 'Dls_Deal',
+        title: 'Giao dịch Bán lẻ / Bán ngang Đại lý',
+        sheetName: 'GiaoDichBanLe',
         fileName: `MiniDMS_Deals.${fmt}`,
         columns: ['Số Deal', 'Đại lý', 'Loại bán', 'Khách hàng mua', 'SĐT', 'Xe / VIN', 'Model', 'Giá bán', 'Ngày GD', 'Trạng thái'],
         rows: rows.map(r => {
@@ -40,7 +40,7 @@ export default function DealsPage() {
   }
 
   useVinaPageExport({
-    title: 'Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)',
+    title: 'Giao dịch Bán lẻ / Bán ngang Đại lý',
     onExportExcel: () => exportList('xlsx'),
     onExportPdf: () => exportList('pdf'),
   }, [rows])
@@ -49,7 +49,7 @@ export default function DealsPage() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)</h2>
+          <h2 className="card-title">Giao dịch Bán lẻ / Bán ngang Đại lý</h2>
           <div className="muted">Chọn Khách hàng đại lý · Chọn xe đa dòng · Duyệt giao xe · Liên thông 1-click sang Thanh toán &amp; Hóa đơn VAT</div>
         </div>
         <div className="row">
@@ -132,7 +132,7 @@ function DealCreateModal({ onClose, onSaved }) {
     e.preventDefault(); setErr('')
     if (!form.dealerCode) return setErr('Vui lòng chọn Đại lý.')
     const valid = lines.filter(l => l.carId.trim())
-    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng xe (CarId).')
+    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng xe (Mã xe).')
     setSaving(true)
     try {
       const res = await api.dealCreate({
@@ -151,7 +151,7 @@ function DealCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Giao dịch Bán xe (Dls_Deal)" size="xl" onClose={onClose}
+    <Modal title="Tạo Giao dịch Bán xe" size="xl" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="deal-form" className="btn" disabled={saving}>Lưu giao dịch</button></>}>
       <form id="deal-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -188,7 +188,7 @@ function DealCreateModal({ onClose, onSaved }) {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>CarId *</th><th>CtrCarId</th><th>Giá bán</th><th>Biển số</th><th>Số HĐ KH</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Mã xe *</th><th>Mã xe hợp đồng</th><th>Giá bán</th><th>Biển số</th><th>Số HĐ KH</th><th></th></tr></thead>
             <tbody>
               {lines.map((l, idx) => (
                 <tr key={idx}>
@@ -199,7 +199,7 @@ function DealCreateModal({ onClose, onSaved }) {
                       <button type="button" className="btn ghost xs" onClick={() => setPicker({ rowIdx: idx })}>…</button>
                     </div>
                   </td>
-                  <td><input style={{ width: 120 }} value={l.ctrCarId} onChange={e => setLine(idx, { ctrCarId: e.target.value })} placeholder="Mặc định=CarId" /></td>
+                  <td><input style={{ width: 120 }} value={l.ctrCarId} onChange={e => setLine(idx, { ctrCarId: e.target.value })} placeholder="Mặc định = Mã xe" /></td>
                   <td><input type="number" style={{ width: 135 }} value={l.price} onChange={e => setLine(idx, { price: e.target.value })} /></td>
                   <td><input style={{ width: 110 }} value={l.plateNo} onChange={e => setLine(idx, { plateNo: e.target.value })} placeholder="30K-123.45" /></td>
                   <td><input style={{ width: 110 }} value={l.cusInvoiceNo} onChange={e => setLine(idx, { cusInvoiceNo: e.target.value })} /></td>
@@ -344,7 +344,7 @@ function DealDetailModal({ dealNo, onClose, onChanged }) {
             <table>
               <thead>
                 <tr>
-                  <th>CarId</th>
+                  <th>Mã xe</th>
                   <th>VIN</th>
                   <th>Model / Spec</th>
                   <th className="right">Giá bán</th>

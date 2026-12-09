@@ -70,7 +70,9 @@ builder.Services.ConfigureApplicationCookie(o =>
 });
 
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
-var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+// Không hardcode secret: đọc từ env SSO_CLIENT_SECRET (rỗng → endpoint legacy password-grant sẽ bị từ chối ở phía SSO).
+var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? string.Empty;
+var disableDemoSeed = string.Equals(Environment.GetEnvironmentVariable("DISABLE_DEMO_SEED"), "true", StringComparison.OrdinalIgnoreCase);
 builder.Services.AddHttpClient();
 builder.Services.AddAuthentication(options =>
 {
@@ -126,6 +128,17 @@ builder.Services.AddAuthentication(options =>
             return Task.CompletedTask;
         }
     };
+});
+
+// RBAC: role đã seed (DbSeeder.Roles) + role "admin"/"Admin" từ MiniSSO.
+var hqOpsRoles = new[] { "Admin", "admin", "HQ_Admin", "HQ_Manager", "HQ_Staff", "Finance", "Accounting", "Warehouse", "Sales" };
+var hqApproveRoles = new[] { "Admin", "admin", "HQ_Admin", "HQ_Manager", "Finance", "Accounting" };
+var hqAdminRoles = new[] { "Admin", "admin", "HQ_Admin" };
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy("HqApprove", p => p.RequireAuthenticatedUser().RequireRole(hqApproveRoles));
+    o.AddPolicy("HqAdmin", p => p.RequireAuthenticatedUser().RequireRole(hqAdminRoles));
+    o.AddPolicy("HqOps", p => p.RequireAuthenticatedUser().RequireRole(hqOpsRoles));
 });
 
 builder.Services.AddScoped<IProductService, ProductService>();
@@ -473,8 +486,10 @@ FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "h
 static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
 {
     using var scope = services.CreateScope();
+    // DbSeeder tự bỏ qua user/dữ liệu demo khi DISABLE_DEMO_SEED=true trên Production (vẫn tạo schema + role + admin).
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
-    logger.LogInformation("Khởi tạo cơ sở dữ liệu MiniDMS hoàn tất.");
+    logger.LogInformation("Khởi tạo cơ sở dữ liệu MiniDMS hoàn tất (DISABLE_DEMO_SEED={Disabled}).",
+        string.Equals(Environment.GetEnvironmentVariable("DISABLE_DEMO_SEED"), "true", StringComparison.OrdinalIgnoreCase));
 }
 
 // Trên Render Free + Neon PostgreSQL: seed bất đồng bộ sau khi mở cổng HTTP để tránh timeout port-scan; SQLite & Testing giữ đồng bộ.
@@ -536,9 +551,22 @@ app.UseAuthentication();
 // Multi-tenant: OrgId của request = claim "OrgId" của user đăng nhập. Đặt TRƯỚC khi controller dùng AppDbContext.
 app.Use(async (ctx, next) =>
 {
+    var tenant = ctx.RequestServices.GetRequiredService<MiniDMS.Data.ITenantContext>();
     var claim = ctx.User?.FindFirst(MiniDMS.Data.TenantContext.ClaimType)?.Value;
     if (Guid.TryParse(claim, out var orgId))
-        ctx.RequestServices.GetRequiredService<MiniDMS.Data.ITenantContext>().OrgId = orgId;
+        tenant.OrgId = orgId;
+    if (ctx.User?.Identity?.IsAuthenticated == true)
+    {
+        var dealer = ctx.User.FindFirst(MiniDMS.Data.TenantContext.DealerCodeClaim)?.Value
+            ?? ctx.User.FindFirst("dealerCode")?.Value;
+        var flagHq = ctx.User.FindFirst(MiniDMS.Data.TenantContext.FlagHqClaim)?.Value
+            ?? ctx.User.FindFirst("flagHQ")?.Value;
+        tenant.DealerCode = string.IsNullOrWhiteSpace(dealer) ? null : dealer;
+        tenant.UserCode = ctx.User.FindFirst(MiniDMS.Data.TenantContext.UserCodeClaim)?.Value
+            ?? ctx.User.FindFirst("email")?.Value ?? ctx.User.FindFirst("sub")?.Value;
+        // HQ nếu FlagHQ="1", hoặc không có thông tin đại lý (giữ hành vi cũ cho user không gắn dealer).
+        tenant.IsHQ = flagHq != null ? flagHq == "1" : tenant.DealerCode == null;
+    }
     await next();
 });
 

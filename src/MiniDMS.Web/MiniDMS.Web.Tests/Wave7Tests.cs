@@ -406,6 +406,21 @@ public class Wave7Tests
             }, "hq"));
             Assert.Equal("ErridNDMSSales.Car_BankBillMinutes_Save_Input_NotExitsGuarantee", exNoGrt.ErrorCode);
 
+            // Guard nghiệp vụ: đại lý phải có hợp đồng đại lý hợp lệ (Active/Approved) mới được lập thư bảo lãnh
+            db.CtDealerContracts.Add(new CtDealerContract
+            {
+                OrgId = TenantContext.DefaultOrgId,
+                DlrCtrNo = "HD-W7-VS058",
+                DealerCode = "VS058",
+                DCPType = "BL",
+                ContractDate = DateTime.Today.AddDays(-30),
+                TotalAmount = 515_000_000m,
+                DlrSignStatus = "A",
+                HTCSignStatus = "A2",
+                DlrCtrStatus = "S"
+            });
+            await db.SaveChangesAsync();
+
             var grt = await grtSvc.CreateDLAsync(new PmtGuaranteeCreateReq
             {
                 GuaranteeNo = "BL-W7-001",

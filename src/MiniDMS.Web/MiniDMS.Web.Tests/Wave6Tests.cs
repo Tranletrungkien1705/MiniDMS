@@ -93,7 +93,7 @@ public class Wave6Tests
             FlagAllowChangeVIN = "1",
             UnitPriceInit = 520_000_000m,
             UnitPriceActual = 515_000_000m,
-            PaymentStatus = "A",
+            PaymentStatus = "F", // đủ 100% thanh toán → qua guard Approve2 LXX
             DeliveryStatus = "P",
             FlagActive = "1"
         }, "seed");
@@ -183,8 +183,8 @@ public class Wave6Tests
                 DealerCode = "VS058",
                 Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-W5F-02" }]
             }, "hq");
-            await lxxSvc.Approve1ConfirmHQAsync("2612LXX99001", "hq");
-            await lxxSvc.Approve2ConfirmHQAsync("2612LXX99001", "hq");
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX99001", "hq_checker1");
+            await lxxSvc.Approve2ConfirmHQAsync("2612LXX99001", "hq_checker2");
 
             await ycvtSvc.CreateHQAsync(new StoTranspReqCreateReq
             {

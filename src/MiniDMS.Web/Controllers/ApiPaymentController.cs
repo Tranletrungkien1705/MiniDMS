@@ -16,7 +16,7 @@ namespace MiniDMS.Controllers;
 [Produces("application/json")]
 public class ApiPaymentController(IPmtPaymentService paymentService, IPmtGuaranteeService guaranteeService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // Pmt_Payment — port 1:1 PmtPaymentController.cs — Pmt_Payment
@@ -68,18 +68,22 @@ public class ApiPaymentController(IPmtPaymentService paymentService, IPmtGuarant
     public async Task<IActionResult> UpdatePayment(string paymentNo, [FromBody] PmtPaymentUpdateReq req)
         => await ExecAsync(async () => Ok(await paymentService.UpdateDLAsync(paymentNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-payments/{paymentNo}/approve")]
     public async Task<IActionResult> ApprovePayment(string paymentNo, [FromBody] PmtPaymentApproveReq? req)
         => await ExecAsync(async () => Ok(await paymentService.ApproveAHQAsync(paymentNo, req ?? new PmtPaymentApproveReq(null, null, null, null), CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-payments/{paymentNo}/confirm")]
     public async Task<IActionResult> ConfirmPayment(string paymentNo, [FromBody] PmtPaymentConfirmReq req)
         => await ExecAsync(async () => Ok(await paymentService.ConfirmHQAsync(paymentNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-payments/{paymentNo}/undo-confirm")]
     public async Task<IActionResult> UndoConfirmPayment(string paymentNo)
         => await ExecAsync(async () => Ok(await paymentService.UndoConfirmHQAsync(paymentNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-payments/{paymentNo}/reject")]
     public async Task<IActionResult> RejectPayment(string paymentNo, [FromBody] PmtPaymentReasonReq req)
         => await ExecAsync(async () => Ok(await paymentService.RejectAsync(paymentNo, req.RemarkReason, CurrentUser)));
@@ -140,18 +144,22 @@ public class ApiPaymentController(IPmtPaymentService paymentService, IPmtGuarant
     public async Task<IActionResult> UpdateGuarantee(string guaranteeNo, [FromBody] PmtGuaranteeUpdateReq req)
         => await ExecAsync(async () => Ok(await guaranteeService.UpdateHQAsync(guaranteeNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-guarantees/{guaranteeNo}/approve")]
     public async Task<IActionResult> ApproveGuarantee(string guaranteeNo, [FromBody] PmtGuaranteeApproveReq req)
         => await ExecAsync(async () => Ok(await guaranteeService.ApproveHQAsync(guaranteeNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-guarantees/{guaranteeNo}/reject")]
     public async Task<IActionResult> RejectGuarantee(string guaranteeNo, [FromBody] PmtGuaranteeRejectReq req)
         => await ExecAsync(async () => Ok(await guaranteeService.RejectAsync(guaranteeNo, req.RemarkReject, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-guarantees/{guaranteeNo}/reject-a")]
     public async Task<IActionResult> RejectGuaranteeA(string guaranteeNo, [FromBody] PmtGuaranteeRejectReq req)
         => await ExecAsync(async () => Ok(await guaranteeService.RejectGrtAHQAsync(guaranteeNo, req.RemarkReject, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-guarantees/{guaranteeNo}/cancel-detail")]
     public async Task<IActionResult> CancelGuaranteeDetail(string guaranteeNo, [FromBody] PmtGuaranteeCancelDtlReq req)
         => await ExecAsync(async () => Ok(await guaranteeService.CancelDtlHQAsync(guaranteeNo, req, CurrentUser)));

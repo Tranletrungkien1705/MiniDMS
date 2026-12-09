@@ -297,6 +297,15 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         if (req.TotalAmount <= 0m)
             throw new CarDomainException("ErridNDMSSales.Pmt_Guarantee_Create_InvalidTotalAmount", "Tổng giá trị bảo lãnh phải lớn hơn 0.");
 
+        if (req.TermActual <= 0 || req.Term <= 0 || req.DateExpired.Date <= req.DateOpen.Date)
+            throw new CarDomainException("ErridNDMSSales.Pmt_Guarantee_Create_InvalidGuaranteeDays",
+                "Số ngày bảo lãnh phải lớn hơn 0 (kỳ hạn > 0 và ngày hết hạn phải sau ngày mở bảo lãnh).");
+
+        // Đại lý phải có hợp đồng đại lý hợp lệ trong hệ thống
+        if (!await db.CtDealerContracts.AsNoTracking().AnyAsync(c => c.DealerCode == dealerCode))
+            throw new CarDomainException("ErridNDMSSales.PmtGuarantee_CreateDL_DealerContractNotFound",
+                $"Đại lý '{dealerCode}' chưa có hợp đồng đại lý hợp lệ, không thể lập thư bảo lãnh.");
+
         if (req.Term < PmtGuaranteeConst.WarningPeriod)
             throw new CarDomainException("ErridNDMSSales.Pmt_Guarantee_Create_InvalidTerm",
                 $"Kỳ hạn chiết khấu (Term) phải >= {PmtGuaranteeConst.WarningPeriod} ngày.");
@@ -628,8 +637,25 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
             }
         }
 
-        await db.SaveChangesAsync();
-        await RecalculateSettlementAsync([entity.GuaranteeNo], user);
+        // Gộp 2 lần ghi DB (duyệt + tính lại quyết toán) vào 1 transaction để tránh dữ liệu nửa vời
+        var ownTx = db.Database.CurrentTransaction == null;
+        var tx = ownTx ? await db.Database.BeginTransactionAsync() : null;
+        try
+        {
+            await db.SaveChangesAsync();
+            await RecalculateSettlementAsync([entity.GuaranteeNo], user);
+            if (tx != null) await tx.CommitAsync();
+        }
+        catch
+        {
+            if (tx != null) await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
+        finally
+        {
+            if (tx != null) await tx.DisposeAsync();
+        }
         return (await GetByGuaranteeNoAsync(entity.GuaranteeNo))!;
     }
 
@@ -703,11 +729,26 @@ public class PmtGuaranteeService(AppDbContext db) : IPmtGuaranteeService
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
 
+        var rejCarIds = entity.Details.Select(d => d.CarId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var rejCars = await db.CarCars.Where(c => rejCarIds.Contains(c.CarId)).ToListAsync();
         foreach (var d in entity.Details)
         {
             d.GuaranteeDetailStatus = CarCarConst.Stage.Rejected;
             d.LogLUDateTime = now;
             d.LogLUBy = user;
+        }
+
+        // Trả lại ngay thông tin bảo lãnh đã ghi lên Car_Car lúc duyệt (chỉ xe còn trỏ đúng bảo lãnh này)
+        foreach (var car in rejCars)
+        {
+            var dtl = entity.Details.FirstOrDefault(x => string.Equals(x.CarId, car.CarId, StringComparison.OrdinalIgnoreCase));
+            if (dtl == null || car.DateEnd != dtl.DateExpired) continue;
+            car.TermActual = null;
+            car.DateStart = null;
+            car.DateEnd = null;
+            car.GrtEndDate = car.DepositDutyEndDate;
+            car.LogLUDateTime = now;
+            car.LogLUBy = user;
         }
 
         await db.SaveChangesAsync();

@@ -378,6 +378,9 @@ public class StoTranspReqTHService(AppDbContext db) : IStoTranspReqTHService
         if (entity == null)
             throw new CarDomainException("ErridNDMSSales.StoTranspReqGetHQByTranspReqNo_TranspReqNotFound", $"Không tìm thấy YCVT thu hồi '{key}'.", 404);
 
+        if (entity.TranspReqStatus != StoTranspReqConst.Status.Pending)
+            throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Del_InvalidTransReq", $"YCVT '{key}' đang ở trạng thái '{entity.TranspReqStatus}', chỉ được xóa dòng khi YCVT ở trạng thái P (chưa duyệt).", 409);
+
         var dtl = entity.Details.FirstOrDefault(d =>
             d.VIN.Equals(clean, StringComparison.OrdinalIgnoreCase)
             || (d.CarId != null && d.CarId.Equals(clean, StringComparison.OrdinalIgnoreCase)));

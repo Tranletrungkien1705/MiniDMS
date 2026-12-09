@@ -245,10 +245,11 @@ public class Wave12Tests
         var rejected = await svc.RejectHQAsync("YCTH-2606-001", "sto.mgr");
         Assert.Equal(StoTranspReqConst.Status.Rejected, rejected.TranspReqStatus);
 
-        // Unknown DeleteDtl -> 404
+        // DeleteDtl khi YCVT đã duyệt/từ chối (không còn ở trạng thái P) -> 409 Conflict (guard bảo vệ lệnh đã duyệt)
         var exNotFound = await Assert.ThrowsAsync<CarDomainException>(() =>
             svc.DeleteDtlHQAsync("YCTH-2606-001", "CAR-NONE", "sto.user"));
-        Assert.Equal(404, exNotFound.StatusCode);
+        Assert.Equal(409, exNotFound.StatusCode);
+        Assert.Equal("ErridNDMSSales.Sto_TranspReq_Del_InvalidTransReq", exNotFound.ErrorCode);
     }
 
     // ────────────────────────────────────────────────────────────────

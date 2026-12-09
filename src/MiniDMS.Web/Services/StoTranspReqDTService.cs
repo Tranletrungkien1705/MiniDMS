@@ -311,6 +311,11 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
         if (entity.TranspReqStatus != StoTranspReqConst.Status.Pending && entity.TranspReqStatus != StoTranspReqConst.Status.Approved)
             throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidSRTReqStatus", $"Không thể từ chối YCVT ở trạng thái '{entity.TranspReqStatus}'.", 409);
 
+        var hasActiveDlv = await db.StoDlvMinutes.AsNoTracking().AnyAsync(m =>
+            m.TranspReqNo == key && (m.FDlvMnStatus == StoDlvMinutesConst.Status.Pending || m.FDlvMnStatus == StoDlvMinutesConst.Status.Approved));
+        if (hasActiveDlv)
+            throw new CarDomainException("ErridNDMSSales.Sto_TranspReq_Approve_InvalidStoDLV", $"YCVT '{key}' đã có biên bản giao nhận (BBGN) đang hiệu lực (P/A), không được từ chối.", 409);
+
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
@@ -353,6 +358,13 @@ public class StoTranspReqDTService(AppDbContext db) : IStoTranspReqDTService
         var dtl = entity.Details.FirstOrDefault(d => string.Equals(d.VIN, cleanVin, StringComparison.OrdinalIgnoreCase));
         if (dtl == null)
             throw new CarDomainException("ErridNDMSSales.StoTranspReqGetHQByTranspReqNo_TranspReqDtlNotFound", $"Không tìm thấy VIN '{cleanVin}' trong YCVT '{key}'.", 404);
+
+        var hasMinutes = await db.StoDlvMinutes.AsNoTracking().AnyAsync(m =>
+            m.TranspReqNo == key && m.VIN == dtl.VIN
+            && m.FDlvMnStatus != StoDlvMinutesConst.Status.Rejected && m.FDlvMnStatus != "C"
+            && m.TDlvMnStatus != StoDlvMinutesConst.Status.Rejected && m.TDlvMnStatus != "C");
+        if (hasMinutes)
+            throw new CarDomainException("ErridNDMSSales.Car_TransportReqDetail_Del_TransportMinutesExist", $"Xe VIN '{cleanVin}' đã tồn tại biên bản giao nhận trong YCVT '{key}', không được xóa.", 409);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try

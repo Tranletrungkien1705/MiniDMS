@@ -16,7 +16,7 @@ namespace MiniDMS.Controllers;
 [Produces("application/json")]
 public class ApiCarController(ICarVinService carVinService, ICarCarService carCarService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // Car_VIN — port 1:1 CarVINController.cs — Car_VIN
@@ -158,6 +158,7 @@ public class ApiCarController(ICarVinService carVinService, ICarCarService carCa
     public async Task<IActionResult> ReactiveCar([FromBody] CarIdOnlyReq req)
         => await ExecAsync(async () => Ok(await carCarService.ReactiveCarAsync(req.CarId, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("car-cars/cancel")]
     public async Task<IActionResult> CancelCar([FromBody] CancelCarReq req)
         => await ExecAsync(async () => Ok(await carCarService.CancelCarAsync(req, CurrentUser)));

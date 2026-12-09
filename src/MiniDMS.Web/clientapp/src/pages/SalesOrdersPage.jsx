@@ -38,7 +38,7 @@ export default function SalesOrdersPage() {
   const exportList = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Danh sách Đơn đặt hàng Đại lý (Ord_SalesOrderRoot)',
+        title: 'Danh sách Đơn đặt hàng Đại lý',
         sheetName: 'SalesOrders',
         fileName: `MiniDMS_SalesOrders.${fmt}`,
         columns: ['Số đơn hàng', 'Loại', 'Mã ĐL', 'Tên Đại lý', 'Tháng đặt', 'Chính sách', 'Ngày đặt', 'SL yêu cầu', 'Trạng thái'],
@@ -58,7 +58,7 @@ export default function SalesOrdersPage() {
   }
 
   useVinaPageExport({
-    title: 'Danh sách Đơn đặt hàng Đại lý (Ord_SalesOrderRoot)',
+    title: 'Danh sách Đơn đặt hàng Đại lý',
     onExportExcel: () => exportList('xlsx'),
     onExportPdf: () => exportList('pdf'),
   }, [rows])
@@ -68,8 +68,8 @@ export default function SalesOrdersPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Đơn đặt hàng đại lý (Ord_SalesOrderRoot)</h2>
-            <div className="muted">Nghiệp vụ đặt hàng đa dòng · Kiểm tra Quota/Tồn ĐL/Giá · Duyệt C1 → C2 → Sinh Car_Car</div>
+            <h2 className="card-title">Đơn đặt hàng đại lý</h2>
+            <div className="muted">Nghiệp vụ đặt hàng nhiều dòng · Kiểm tra hạn mức/Tồn đại lý/Giá · Duyệt cấp 1 → cấp 2 → Sinh xe</div>
           </div>
           <div className="row">
             <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/sales-orders/export', filter)}>Xuất CSV</button>
@@ -91,19 +91,19 @@ export default function SalesOrdersPage() {
             <label>Loại đơn</label>
             <select value={filter.SOType} onChange={e => setFilter({ ...filter, SOType: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="U">Ngoài KH (U)</option>
-              <option value="P">Theo KH (P)</option>
+              <option value="U">Ngoài kế hoạch</option>
+              <option value="P">Theo kế hoạch</option>
             </select>
           </div>
           <div className="f-item">
             <label>Trạng thái</label>
             <select value={filter.SORStatus} onChange={e => setFilter({ ...filter, SORStatus: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="P">Chờ duyệt (P)</option>
-              <option value="A">Đã duyệt (A)</option>
-              <option value="F">Hoàn tất (F)</option>
-              <option value="C">Đã hủy (C)</option>
-              <option value="R">Từ chối (R)</option>
+              <option value="P">Nháp</option>
+              <option value="A">Đã duyệt</option>
+              <option value="F">Hoàn tất</option>
+              <option value="C">Đã hủy</option>
+              <option value="R">Từ chối</option>
             </select>
           </div>
           <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
@@ -231,7 +231,7 @@ function SalesOrderCreateModal({ onClose, onSaved }) {
 
   return (
     <Modal
-      title="Tạo mới Đơn đặt hàng đại lý (Ord_SalesOrderRoot)"
+      title="Tạo mới Đơn đặt hàng đại lý"
       size="xl"
       onClose={onClose}
       footer={
@@ -260,7 +260,7 @@ function SalesOrderCreateModal({ onClose, onSaved }) {
             <label>Loại đơn hàng *</label>
             <select value={form.soType} onChange={e => { setForm({ ...form, soType: e.target.value }); genSeq(e.target.value) }}>
               <option value="U">Ngoài kế hoạch (U)</option>
-              <option value="P">Theo kế hoạch (P)</option>
+              <option value="P">Theo kế hoạch</option>
             </select>
           </div>
           <PickerField
@@ -461,7 +461,7 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!o ? <div className="muted">Đang tải chi tiết đơn hàng...</div> : (
         <>
-          <WorkflowStepper steps={['Chờ duyệt (P)', 'Đã duyệt (A)', 'Hoàn tất (F)']} currentIdx={stepIdx} />
+          <WorkflowStepper steps={['Nháp', 'Đã duyệt', 'Hoàn tất']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Số đơn hàng</span><span className="v mono">{o.sorCode}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={o.sorStatus} /></span></div>
@@ -531,19 +531,19 @@ function SalesOrderDetailModal({ sorCode, onClose, onChanged }) {
             {st === 'P' && (
               <button className="btn success sm" disabled={busy}
                 onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>
-                ✓ Duyệt cấp 1 (A)
+                ✓ Duyệt cấp 1
               </button>
             )}
             {(st === 'A' || st === 'A1') && (
               <button className="btn success sm" disabled={busy}
                 onClick={() => act(() => api.salesOrderApprove2(sorCode, { details: apprLines }), `Đã duyệt cấp 2 đơn ${sorCode}!`)}>
-                ✓✓ Duyệt cấp 2 (A2)
+                ✓✓ Duyệt cấp 2
               </button>
             )}
             {(st === 'A' || st === 'A2') && (
               <button className="btn sm" disabled={busy}
                 onClick={() => act(() => api.salesOrderFinish(sorCode), `Đã hoàn tất đơn ${sorCode}!`)}>
-                ★ Hoàn tất (F)
+                ★ Hoàn tất
               </button>
             )}
             {(st === 'P' || st === 'A' || st === 'A1') && (

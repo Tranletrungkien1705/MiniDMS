@@ -401,6 +401,12 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
             if (car.FlagActive != CarVinConst.Flag.Active)
                 throw new CarDomainException("ErridNDMSSales.CmApp_DealerSales_CarInvalidFlagActive", $"Xe '{carId}' đã bị hủy (FlagActive='0').", 409);
 
+            // Xe phải thuộc đúng đại lý bán và đã được giao về kho đại lý (LXX đã duyệt cấp 2 / đã nhận xe)
+            if (!string.Equals(car.DealerCode, req.DealerCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new CarDomainException("ErridNDMSSales.CmApp_DealerSales_CarDealerAccessDeny", $"Xe '{carId}' thuộc đại lý '{car.DealerCode}', không thuộc đại lý bán '{req.DealerCode.Trim()}'.", 409);
+            if (car.DeliveryStatus != CarCarConst.Stage.Approved && car.DeliveryStatus != CarCarConst.Stage.Finished)
+                throw new CarDomainException("ErridNDMSSales.CmApp_DealerSales_CarNotDeliveredToDealer", $"Xe '{carId}' chưa được giao về kho đại lý (trạng thái giao xe '{car.DeliveryStatus}'), không thể tạo giao dịch bán lẻ.", 409);
+
             // Guard không cho cùng CarId nằm trong 2 deal hiện hành chưa hủy
             var dupDeal = await db.DlsDealDetails.AsNoTracking()
                 .AnyAsync(x => x.CarId == carId && x.FlagCurrent == CarVinConst.Flag.Active && x.DeliveryStatus != DlsDealConst.DeliveryStatus.Cancel);
@@ -452,10 +458,7 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
                 LogLUBy = user
             });
 
-            // Side-effect Car_Car: đánh dấu xe đang chờ giao dịch bán lẻ
-            car.DeliveryStatus = CarCarConst.Stage.Pending;
-            car.LogLUDateTime = now;
-            car.LogLUBy = user;
+            // Lưu ý: KHÔNG ghi Car_Car.DeliveryStatus — cột này thuộc Lệnh xuất xe. Trạng thái bán lẻ nằm ở DLS_DealDetail.DeliveryStatus.
         }
 
         var attachFiles = new List<DlsDealAttachFile>();
@@ -654,15 +657,7 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         deal.LogLUDateTime = now;
         deal.LogLUBy = user;
 
-        // Side-effect sang Car_Car
-        var car = await db.CarCars.FirstOrDefaultAsync(c => c.CarId == carId);
-        if (car != null)
-        {
-            car.DeliveryStatus = CarCarConst.Stage.Approved;
-            car.LogLUDateTime = now;
-            car.LogLUBy = user;
-        }
-
+        // Không ghi đè Car_Car.DeliveryStatus (thuộc Lệnh xuất xe)
         await db.SaveChangesAsync();
         return deal;
     }
@@ -688,20 +683,11 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         }
 
         var now = DateTime.Now;
-        var carIds = deal.Details.Select(d => d.CarId).ToList();
-        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
-
         foreach (var d in deal.Details)
         {
             d.DeliveryStatus = DlsDealConst.DeliveryStatus.Cancel;
             d.LogLUDateTime = now;
             d.LogLUBy = user;
-        }
-        foreach (var car in cars)
-        {
-            car.DeliveryStatus = CarCarConst.Stage.Null;
-            car.LogLUDateTime = now;
-            car.LogLUBy = user;
         }
 
         deal.LogLUDateTime = now;
@@ -727,14 +713,7 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         if (isForce && deal.Details.Any(d => d.DeliveryStatus == DlsDealConst.DeliveryStatus.Finish))
             throw new CarDomainException("ErridNDMSSales.DLS_Deal_Delete_CarDeliveried", $"Giao dịch '{dealNo}' đã hoàn tất FINISH, không thể xóa.", 409);
 
-        var carIds = deal.Details.Select(d => d.CarId).ToList();
-        var cars = await db.CarCars.Where(c => carIds.Contains(c.CarId)).ToListAsync();
-        foreach (var car in cars)
-        {
-            car.DeliveryStatus = CarCarConst.Stage.Null;
-            car.LogLUDateTime = DateTime.Now;
-        }
-
+        // Không reset Car_Car.DeliveryStatus (thuộc Lệnh xuất xe)
         db.DlsDeals.Remove(deal);
         await db.SaveChangesAsync();
     }
@@ -759,14 +738,6 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         dtl.WarrantyExpiresDate ??= dtl.WarrantyDate.Value.AddYears(3);
         dtl.LogLUDateTime = now;
         dtl.LogLUBy = user;
-
-        var car = await db.CarCars.FirstOrDefaultAsync(c => c.CarId == dtl.CarId);
-        if (car != null)
-        {
-            car.DeliveryStatus = CarCarConst.Stage.Approved;
-            car.LogLUDateTime = now;
-            car.LogLUBy = user;
-        }
 
         await db.SaveChangesAsync();
         return dtl;
@@ -1019,10 +990,27 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         var deal = await GetByDealNoAsync(dealNo)
             ?? throw new CarDomainException("ErridNDMSSales.DLS_Deal_CheckDB_DealNotFound", $"Không tìm thấy giao dịch '{dealNo}'.", 404);
 
+        // Ghi nhận bản ghi đồng bộ có cấu trúc (outbox) — trạng thái PENDING cho tới khi worker CarSv xác nhận thực tế
+        var batchCode = $"SYNC-CARSV-{deal.DealNo}-{DateTime.Now:yyyyMMddHHmmss}";
+        var carIdList = string.Join(",", deal.Details.Select(d => d.CarId));
+        db.BiFisSyncLogs.Add(new BiFisSyncLog
+        {
+            BatchCode = batchCode,
+            DomainCode = "CARSV",
+            FeedEndpoint = "/api/v1/carsv/customer-car",
+            RecordCount = deal.Details.Count,
+            Status = "PENDING",
+            DurationMs = 0,
+            SummaryText = $"Deal={deal.DealNo}; Dealer={deal.DealerCode}; Cars={carIdList}".Length > 1000
+                ? $"Deal={deal.DealNo}; Dealer={deal.DealerCode}; Cars={deal.Details.Count} xe"
+                : $"Deal={deal.DealNo}; Dealer={deal.DealerCode}; Cars={carIdList}",
+            TriggeredBy = user,
+            SyncedAt = DateTime.UtcNow
+        });
         deal.LogLUDateTime = DateTime.Now;
         deal.LogLUBy = user;
         await db.SaveChangesAsync();
-        return $"SYNC-CARSV-{deal.DealNo}-{DateTime.Now:yyyyMMddHHmmss}";
+        return batchCode;
     }
 
     public async Task<byte[]> ExportExcelAsync(DlsDealSearchFilter filter)

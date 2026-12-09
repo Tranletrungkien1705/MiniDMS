@@ -29,7 +29,10 @@ public class ApiWave10Controller(
     IStoTranspReqDTService transpReqDTService,
     IPmtTransportInsService transportInsService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
+
+    private static readonly string[] HqRoleNames = ["Admin", "admin", "HQ_Admin", "HQ_Manager", "HQ_Staff", "Finance", "Accounting"];
+    private bool IsHqAdminUser => HqRoleNames.Any(User.IsInRole);
 
     // ═══════════════════════════════════════════════════════════════════════
     // 1. Dlr_ContractCancel — port 1:1 DlrContractCancelController.cs
@@ -97,10 +100,12 @@ public class ApiWave10Controller(
     public async Task<IActionResult> ApproveDLCancelMinutes(string cancelMinutesNo, [FromBody] Wave10FileReq req)
         => await ExecAsync(async () => Ok(await cancelMinutesService.ApproveDLAsync(cancelMinutesNo, req?.FileName ?? "", CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-ctr-cancel-minutes/{cancelMinutesNo}/approve1-hq")]
     public async Task<IActionResult> Approve1HQCancelMinutes(string cancelMinutesNo)
         => await ExecAsync(async () => Ok(await cancelMinutesService.Approve1HQAsync(cancelMinutesNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-ctr-cancel-minutes/{cancelMinutesNo}/approve2-hq")]
     public async Task<IActionResult> Approve2HQCancelMinutes(string cancelMinutesNo, [FromBody] Wave10FileReq req)
         => await ExecAsync(async () => Ok(await cancelMinutesService.Approve2HQAsync(cancelMinutesNo, req?.FileName ?? "", CurrentUser)));
@@ -109,10 +114,12 @@ public class ApiWave10Controller(
     public async Task<IActionResult> CancelDLCancelMinutes(string cancelMinutesNo)
         => await ExecAsync(async () => Ok(await cancelMinutesService.CancelDLAsync(cancelMinutesNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-ctr-cancel-minutes/{cancelMinutesNo}/reject-hq")]
     public async Task<IActionResult> RejectHQCancelMinutes(string cancelMinutesNo)
         => await ExecAsync(async () => Ok(await cancelMinutesService.RejectHQAsync(cancelMinutesNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpDelete("dlr-ctr-cancel-minutes/{cancelMinutesNo}")]
     public async Task<IActionResult> DeleteCancelMinutes(string cancelMinutesNo)
         => await ExecAsync(async () => { await cancelMinutesService.DeleteDLAsync(cancelMinutesNo, CurrentUser); return Ok(new { deleted = cancelMinutesNo }); });
@@ -258,7 +265,7 @@ public class ApiWave10Controller(
 
     [HttpPut("dls-dealer-customers/{customerCode}/admin")]
     public async Task<IActionResult> UpdateAdminDealerCustomer(string customerCode, [FromBody] DlsDealerCustomerUpdateReq req)
-        => await ExecAsync(async () => Ok(await dealerCustomerService.UpdateAsync(customerCode, req, CurrentUser, isAdmin: true)));
+        => await ExecAsync(async () => Ok(await dealerCustomerService.UpdateAsync(customerCode, req, CurrentUser, isAdmin: IsHqAdminUser)));
 
     [HttpDelete("dls-dealer-customers/{customerCode}")]
     public async Task<IActionResult> DeleteDealerCustomer(string customerCode)
@@ -301,10 +308,12 @@ public class ApiWave10Controller(
     public async Task<IActionResult> DetailUpdateStoRearrangeCB(string stoRearCBNo, [FromBody] StoRearrangeCBDetailUpdateReq req)
         => await ExecAsync(async () => Ok(await rearrangeCBService.DetailUpdateHQAsync(stoRearCBNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-rearrange-cbs/{stoRearCBNo}/approve")]
     public async Task<IActionResult> ApproveStoRearrangeCB(string stoRearCBNo)
         => await ExecAsync(async () => Ok(await rearrangeCBService.ApproveHQAsync(stoRearCBNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-rearrange-cbs/{stoRearCBNo}/reject")]
     public async Task<IActionResult> RejectStoRearrangeCB(string stoRearCBNo, [FromBody] Wave10RemarkReq? req = null)
         => await ExecAsync(async () => Ok(await rearrangeCBService.RejectHQAsync(stoRearCBNo, req?.Remark, CurrentUser)));
@@ -342,10 +351,12 @@ public class ApiWave10Controller(
             return CreatedAtAction(nameof(GetStoTranspReqDT), new { transpReqNo = created.TranspReqNo }, created);
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-transp-req-dts/{transpReqNo}/approve")]
     public async Task<IActionResult> ApproveStoTranspReqDT(string transpReqNo)
         => await ExecAsync(async () => Ok(await transpReqDTService.ApproveHQAsync(transpReqNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-transp-req-dts/{transpReqNo}/reject")]
     public async Task<IActionResult> RejectStoTranspReqDT(string transpReqNo)
         => await ExecAsync(async () => Ok(await transpReqDTService.RejectHQAsync(transpReqNo, CurrentUser)));
@@ -395,18 +406,22 @@ public class ApiWave10Controller(
     public async Task<IActionResult> UpdatePmtTransportIns(string transportInsNo, [FromBody] PmtTransportInsUpdateReq req)
         => await ExecAsync(async () => Ok(await transportInsService.UpdateHQAsync(transportInsNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-transport-ins/{transportInsNo}/approve1")]
     public async Task<IActionResult> Approve1PmtTransportIns(string transportInsNo)
         => await ExecAsync(async () => Ok(await transportInsService.Approve1HQAsync(transportInsNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-transport-ins/{transportInsNo}/approve2")]
     public async Task<IActionResult> Approve2PmtTransportIns(string transportInsNo)
         => await ExecAsync(async () => Ok(await transportInsService.Approve2HQAsync(transportInsNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-transport-ins/{transportInsNo}/tcms-sign")]
     public async Task<IActionResult> TCMSSignPmtTransportIns(string transportInsNo, [FromBody] Wave10FileReq? req = null)
         => await ExecAsync(async () => Ok(await transportInsService.TCMSApproveAndSignHQAsync(transportInsNo, req?.FileName, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-transport-ins/{transportInsNo}/htv-sign")]
     public async Task<IActionResult> HTVSignPmtTransportIns(string transportInsNo, [FromBody] Wave10FileReq? req = null)
         => await ExecAsync(async () => Ok(await transportInsService.HTVApproveAndSignHQAsync(transportInsNo, req?.FileName, CurrentUser)));

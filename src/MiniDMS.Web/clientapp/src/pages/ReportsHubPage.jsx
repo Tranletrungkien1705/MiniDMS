@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
+import { viFieldLabel, viStatus } from '../data/catalogRegistry'
 import { Flash, Pager, PickerField } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -131,8 +132,9 @@ export default function ReportsHubPage() {
         title: `${active.title} (${active.code})`,
         sheetName: active.code,
         fileName: `MiniDMS_${active.code}.${fmt}`,
-        columns: cols.length > 0 ? cols : ['Dữ liệu'],
-        rows: rows.map(r => cols.map(c => (r[c] === null || r[c] === undefined ? '' : String(r[c]))))
+        columns: cols.length > 0 ? cols.map(c => viFieldLabel(c)) : ['Dữ liệu'],
+        // Xuất toàn bộ dòng của báo cáo (không chỉ trang đang xem)
+        rows: rows.map(r => cols.map(c => (r[c] === null || r[c] === undefined ? '' : (/status/i.test(c) ? String(viStatus(r[c])) : String(r[c])))))
       })
     } catch (e) { setErr(e.message) }
   }
@@ -397,7 +399,7 @@ export default function ReportsHubPage() {
                 <div className="card-header">
                   <div>
                     <h2 className="card-title">{active.title} <span className="pill">{active.code}</span> <span className="pill">{cols.length} cột</span></h2>
-                    <div className="muted">API: <span className="mono">/api/v1{active.path}</span></div>
+                    <div className="muted">Báo cáo quản trị · Nhóm {active.wave}</div>
                   </div>
                   <div className="row">
                     <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
@@ -451,7 +453,7 @@ export default function ReportsHubPage() {
                   <table>
                     <thead>
                       <tr>
-                        {cols.length > 0 ? cols.map(c => <th key={c}>{c}</th>) : <th>Dữ liệu</th>}
+                        {cols.length > 0 ? cols.map(c => <th key={c}>{viFieldLabel(c)}</th>) : <th>Dữ liệu</th>}
                       </tr>
                     </thead>
                     <tbody>

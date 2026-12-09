@@ -167,6 +167,10 @@ public class StoCarRetrieveService(AppDbContext db) : IStoCarRetrieveService
             if (!string.IsNullOrWhiteSpace(req.DealerCode) && !string.Equals(car.DealerCode, req.DealerCode.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw new CarDomainException("ErridNDMSSales.StorageCarRetrieveCreate_CarBelongToAnotherDealer", $"Xe '{carId}' thuộc đại lý khác ({car.DealerCode}).");
 
+            // Chỉ thu hồi xe đã được giao (LXX đã duyệt cấp 2 hoặc đã nhận xe)
+            if (car.DeliveryStatus != CarCarConst.Stage.Approved && car.DeliveryStatus != CarCarConst.Stage.Finished)
+                throw new CarDomainException("ErridNDMSSales.StorageCarRetrieveCreate_InvalidCarDeliveryStatus", $"Xe '{carId}' chưa được giao cho đại lý (trạng thái giao xe '{car.DeliveryStatus}'), không thể tạo lệnh thu hồi.", 409);
+
             var otherPending = await db.StoCarRetrieveDetails.AsNoTracking()
                 .AnyAsync(x => x.CarId == carId && (x.RetrieveDtlStatus == StoCarRetrieveConst.Status.Pending || x.RetrieveDtlStatus == StoCarRetrieveConst.Status.Approved));
             if (otherPending)
@@ -178,7 +182,7 @@ public class StoCarRetrieveService(AppDbContext db) : IStoCarRetrieveService
                 RetrieveOrderNo = code,
                 CarId = carId,
                 DeliveryOrderNo = d.DeliveryOrderNo?.Trim(),
-                StorageCode = d.StorageCode?.Trim() ?? "KHO-NB",
+                StorageCode = string.IsNullOrWhiteSpace(d.StorageCode) ? "OTHER" : d.StorageCode.Trim(),
                 VIN = car.VIN,
                 DealerCode = car.DealerCode,
                 ModelCode = car.ModelCode,
@@ -270,8 +274,15 @@ public class StoCarRetrieveService(AppDbContext db) : IStoCarRetrieveService
             ?? throw new CarDomainException("ErrHTC.CommonAppData_StorageStorageRetrieveNotFound", $"Không tìm thấy lệnh thu hồi '{k}'.", 404);
         if (master.RetrieveStatus == StoCarRetrieveConst.Status.Finished)
             throw new CarDomainException("ErridNDMSSales.StorageCarRetrieve_Del_RetrieveFinished", "Lệnh thu hồi đã hoàn thành (F), không thể xóa.");
+        if (master.RetrieveStatus is "A" or "A1" or "A2" or "FNS" or StoCarRetrieveConst.Status.Approved)
+            throw new CarDomainException("ErridNDMSSales.StorageCarRetrieve_Del_RetrieveApproved", $"Lệnh thu hồi '{k}' đã được duyệt (trạng thái '{master.RetrieveStatus}'), không được xóa dòng xe.", 409);
         var dtl = master.Details.FirstOrDefault(d => d.CarId == cId)
             ?? throw new CarDomainException("ErrHTC.CommonAppData_StorageStorageRetrieveDetailNotFound", $"Không tìm thấy CarId='{cId}'.", 404);
+
+        var hasLinkedTh = await db.StoTranspReqDetails.AsNoTracking()
+            .AnyAsync(t => t.RefOrdNo == k && t.CarId == cId && t.TranspReqDtlStatus != "R" && t.TranspReqDtlStatus != "C");
+        if (hasLinkedTh)
+            throw new CarDomainException("ErridNDMSSales.StorageCarRetrieve_Del_ExistTranspReqTH", $"Xe '{cId}' trong lệnh thu hồi '{k}' đã có Yêu cầu vận tải thu hồi (TH) liên kết, không được xóa.", 409);
 
         db.StoCarRetrieveDetails.Remove(dtl);
         if (master.Details.Count == 1) db.StoCarRetrieves.Remove(master);

@@ -29,7 +29,7 @@ public class ApiWave11Controller(
     IRDReqRedeemService rdReqRedeemService,
     IVatTcgInvoiceService vatTcgService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // 1. Dlr_Contract — port 1:1 DlrContractController.cs
@@ -68,6 +68,7 @@ public class ApiWave11Controller(
     public async Task<IActionResult> UpdateDlrContractTerms(string dlrContractNo, [FromBody] DlrContractTermsReq req)
         => await ExecAsync(async () => Ok(await dlrContractService.UpdateTermsAsync(dlrContractNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-contracts/{dlrContractNo}/approve")]
     public async Task<IActionResult> ApproveDlrContract(string dlrContractNo)
         => await ExecAsync(async () => Ok(await dlrContractService.ApproveAsync(dlrContractNo, CurrentUser)));
@@ -121,14 +122,17 @@ public class ApiWave11Controller(
     public async Task<IActionResult> BankRejectCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
         => await ExecAsync(async () => Ok(await cancelBankMDService.BankRejectAsync(cancelBankMDNo, req?.Remark, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}/approve")]
     public async Task<IActionResult> ApproveCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
         => await ExecAsync(async () => Ok(await cancelBankMDService.ApproveHQAsync(cancelBankMDNo, req?.Remark, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}/reject")]
     public async Task<IActionResult> RejectCancelBankMD(string cancelBankMDNo, [FromBody] Wave11RemarkReq? req)
         => await ExecAsync(async () => Ok(await cancelBankMDService.RejectHQAsync(cancelBankMDNo, req?.Remark, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpDelete("dlr-ctr-cancel-bank-mds/{cancelBankMDNo}")]
     public async Task<IActionResult> DeleteCancelBankMD(string cancelBankMDNo)
         => await ExecAsync(async () => { await cancelBankMDService.DeleteDLAsync(cancelBankMDNo, CurrentUser); return Ok(new { deleted = cancelBankMDNo }); });
@@ -285,6 +289,7 @@ public class ApiWave11Controller(
             return CreatedAtAction(nameof(GetRDReqInvoice), new { reqIvNo = created.ReqIVNo }, created);
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("rd-req-invoices/{reqIvNo}/approve")]
     public async Task<IActionResult> ApproveRDReqInvoice(string reqIvNo, [FromQuery] string? vin = null)
         => await ExecAsync(async () => Ok(await rdReqInvoiceService.ApproveDtlHQAsync(reqIvNo, vin, CurrentUser)));
@@ -330,6 +335,7 @@ public class ApiWave11Controller(
             return CreatedAtAction(nameof(GetRDReqRedeem), new { reqDmNo = created.ReqDMNo }, created);
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("rd-req-redeems/{reqDmNo}/approve")]
     public async Task<IActionResult> ApproveRDReqRedeem(string reqDmNo, [FromQuery] string? vin = null)
         => await ExecAsync(async () => Ok(await rdReqRedeemService.ApproveDtlHQAsync(reqDmNo, vin, CurrentUser)));
@@ -375,6 +381,7 @@ public class ApiWave11Controller(
             return CreatedAtAction(nameof(GetVatTcgInvoice), new { code = created.TCGInvoiceCode }, created);
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("vat-tcg-invoices/{code}/issue")]
     public async Task<IActionResult> IssueVatTcgInvoice(string code, [FromBody] VatTcgIssueReq? req)
         => await ExecAsync(async () => Ok(await vatTcgService.IssueHQAsync(code, req, CurrentUser)));

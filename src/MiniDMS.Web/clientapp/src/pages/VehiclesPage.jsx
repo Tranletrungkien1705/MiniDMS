@@ -9,11 +9,10 @@ export default function VehiclesPage() {
     <div>
       <div className="tabs">
         <button className={`tab-btn ${tab === 'cars' ? 'active' : ''}`} onClick={() => setTab('cars')}>
-          Kho xe đặt hàng (Car_Car · Ghép VIN · UpdateStatusHQ)
+          Kho xe đặt hàng (Ghép VIN · Cập nhật trạng thái HQ)
         </button>
         <button className={`tab-btn ${tab === 'vins' ? 'active' : ''}`} onClick={() => setTab('vins')}>
-          Kho số khung thực tế (Car_VIN)
-        </button>
+          Kho số khung thực tế        </button>
       </div>
       {tab === 'cars' ? <CarCarTab /> : <CarVinTab />}
     </div>
@@ -40,10 +39,10 @@ function CarCarTab() {
   const exportCars = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Danh sách xe phân phối (Car_Car)',
-        sheetName: 'Car_Car',
+        title: 'Danh sách xe phân phối',
+        sheetName: 'DanhSachXe',
         fileName: `MiniDMS_CarCar.${fmt}`,
-        columns: ['CarId', 'VIN', 'Đại lý', 'Model', 'Spec', 'Màu', 'Đơn giá thực', 'PmtDelayDone', 'Trạng thái'],
+        columns: ['Mã xe', 'Số VIN', 'Đại lý', 'Dòng xe', 'Phiên bản', 'Màu', 'Đơn giá thực', 'Đã chậm thanh toán', 'Trạng thái'],
         rows: rows.map(r => {
           const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
           return [r.carId, vinStr, r.dealerCode, r.modelCode, r.specCode, r.colorCode, r.unitPriceActual ?? r.unitPriceInit ?? 0, r.flagPmtDelayDone || '0', r.carStatus || r.flagActive]
@@ -53,7 +52,7 @@ function CarCarTab() {
   }
 
   useVinaPageExport({
-    title: 'Danh sách xe phân phối (Car_Car)',
+    title: 'Danh sách xe phân phối',
     onExportExcel: () => exportCars('xlsx'),
     onExportPdf: () => exportCars('pdf'),
   }, [rows])
@@ -74,14 +73,14 @@ function CarCarTab() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Danh sách xe (Car_Car)</h2>
-          <div className="muted">Quản lý CarId · Ghép / Hủy ghép số khung VIN · Batch UpdateStatusHQ (FlagPmtDelayDone)</div>
+          <h2 className="card-title">Danh sách xe</h2>
+          <div className="muted">Quản lý mã xe · Ghép / Hủy ghép số khung VIN · Cập nhật hàng loạt trạng thái HQ (đã chậm thanh toán)</div>
         </div>
         <div className="row">
           <button className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
             Đánh dấu PmtDelayDone=1 ({selectedIds.length})
           </button>
-          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo xe Car_Car</button>
+          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo xe</button>
         </div>
       </div>
 
@@ -89,7 +88,7 @@ function CarCarTab() {
 
       <div className="filter-bar">
         <div className="f-item">
-          <label>Từ khóa (CarId / VIN / SOCode)</label>
+          <label>Từ khóa (Mã xe / VIN / Mã đơn hàng)</label>
           <input value={filter.KeyWord} onChange={e => setFilter({ ...filter, KeyWord: e.target.value })} placeholder="CAR / VIN..." />
         </div>
         <div className="f-item" style={{ minWidth: 190 }}>
@@ -106,7 +105,7 @@ function CarCarTab() {
           <thead>
             <tr>
               <th style={{ width: 34 }}>Chọn</th>
-              <th>CarId</th>
+              <th>Mã xe</th>
               <th>VIN đã ghép</th>
               <th>Đại lý</th>
               <th>Model / Spec / Màu</th>
@@ -155,7 +154,7 @@ function CarCarTab() {
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
 
       {showCreate && (
-        <CarCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm xe Car_Car thành công!'); load(filter) }} />
+        <CarCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm xe thành công!'); load(filter) }} />
       )}
 
       {mapCar && (
@@ -214,7 +213,7 @@ function CarDetailModal({ carId, onClose, onOpenMap, onChanged }) {
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!car ? <div className="muted">Đang tải thông tin xe...</div> : (
         <div className="dl">
-          <div className="dl-item"><span className="k">CarId</span><span className="v mono">{car.carId}</span></div>
+          <div className="dl-item"><span className="k">Mã xe</span><span className="v mono">{car.carId}</span></div>
           <div className="dl-item"><span className="k">Số khung VIN</span><span className="v mono">{vinStr || 'Chưa ghép'}</span></div>
           <div className="dl-item"><span className="k">Đại lý</span><span className="v">{car.dealerCode}</span></div>
           <div className="dl-item"><span className="k">Số đơn hàng (SO)</span><span className="v mono">{car.soCode || '—'}</span></div>
@@ -251,12 +250,12 @@ function CarCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Thêm xe mới (Car_Car)" size="wide" onClose={onClose}
+    <Modal title="Thêm xe mới" size="wide" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="car-form" className="btn" disabled={saving}>Lưu xe</button></>}>
       <form id="car-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
         <div className="form-grid">
-          <div><label>CarId *</label><input required value={f.carId} onChange={e => setF({ ...f, carId: e.target.value })} /></div>
+          <div><label>Mã xe *</label><input required value={f.carId} onChange={e => setF({ ...f, carId: e.target.value })} /></div>
           <PickerField label="Đại lý" type="dealer" required value={f.dealerCode} onChange={v => setF({ ...f, dealerCode: v })} />
           <PickerField label="Model" type="model" required value={f.modelCode} onChange={v => setF({ ...f, modelCode: v })} />
           <PickerField label="Spec" type="spec" required value={f.specCode} onChange={v => setF({ ...f, specCode: v })}
@@ -297,7 +296,7 @@ function CarVinTab() {
     try {
       await exportTableFile(fmt, {
         title: 'Kho số khung thực tế (Car_VIN)',
-        sheetName: 'Car_VIN',
+        sheetName: 'SoKhung',
         fileName: `MiniDMS_CarVIN.${fmt}`,
         columns: ['VIN', 'Số máy', 'Model', 'Spec', 'Màu', 'Kho hiện tại', 'Ngày lưu kho', 'Ngày CQ', 'Trạng thái'],
         rows: rows.map(r => [r.vin, r.engineNo || '', r.modelCode, r.specCode, r.colorCode, r.storageCodeCurrent || r.storageCodeInit || '', fmtDate(r.storeDate), fmtDate(r.cqStartDate), r.flagActive])
@@ -347,7 +346,7 @@ function CarVinTab() {
         </table>
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
-      {showCreate && <VinCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã nhập số khung Car_VIN thành công!'); load(filter) }} />}
+      {showCreate && <VinCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã nhập số khung thành công!'); load(filter) }} />}
       {detailVin && <VinDetailModal vin={detailVin} onClose={() => setDetailVin(null)} />}
     </div>
   )

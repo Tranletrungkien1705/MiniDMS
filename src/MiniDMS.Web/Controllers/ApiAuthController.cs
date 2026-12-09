@@ -54,20 +54,24 @@ public class ApiAuthController(
                 .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
                 .Select(c => c.Value)
                 .ToList();
+            var fbDealer = User.FindFirst(TenantContext.DealerCodeClaim)?.Value ?? User.FindFirst("dealerCode")?.Value;
+            var fbFlag = User.FindFirst(TenantContext.FlagHqClaim)?.Value ?? User.FindFirst("flagHQ")?.Value
+                ?? (IsHqRole(fallbackRoles) ? "1" : "0");
+            var fbEmail = User.FindFirst("email")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.Identity?.Name ?? "user";
             return Ok(new
             {
                 authenticated = true,
                 user = new
                 {
                     id = "",
-                    email = User.Identity?.Name ?? "user",
-                    userName = User.Identity?.Name ?? "user",
+                    email = fbEmail,
+                    userName = User.Identity?.Name ?? fbEmail,
                     orgId = User.FindFirst(TenantContext.ClaimType)?.Value ?? TenantContext.DefaultOrgId.ToString(),
                     roles = fallbackRoles,
-                    dealerCode = (string?)null,
-                    bankCode = (string?)null,
-                    flagHQ = "1",
-                    bizUserType = "MAIN.HQ"
+                    dealerCode = fbDealer,
+                    bankCode = User.FindFirst("bankCode")?.Value,
+                    flagHQ = fbFlag,
+                    bizUserType = User.FindFirst("bizUserType")?.Value ?? (fbFlag == "1" ? "MAIN.HQ" : "DEALER")
                 }
             });
         }
@@ -200,8 +204,11 @@ public class ApiAuthController(
             roles,
             dealerCode = sysUser?.DealerCode,
             bankCode = sysUser?.BankCode,
-            flagHQ = sysUser?.FlagHQ ?? (roles.Contains("Admin") ? "1" : "0"),
-            bizUserType = sysUser?.BizUserType ?? (roles.Contains("Admin") ? "MAIN.HQ" : "DEALER")
+            flagHQ = sysUser?.FlagHQ ?? (IsHqRole(roles) ? "1" : "0"),
+            bizUserType = sysUser?.BizUserType ?? (IsHqRole(roles) ? "MAIN.HQ" : "DEALER")
         };
     }
+
+    private static readonly string[] HqRoles = ["Admin", "admin", "HQ_Admin", "HQ_Manager", "HQ_Staff"];
+    private static bool IsHqRole(IEnumerable<string> roles) => roles.Any(r => HqRoles.Contains(r, StringComparer.OrdinalIgnoreCase));
 }

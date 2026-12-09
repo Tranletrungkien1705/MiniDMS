@@ -205,7 +205,14 @@ public class StoStorageRearrangeService(AppDbContext db) : IStoStorageRearrangeS
                 if (start.HasValue && end.HasValue && end.Value < start.Value)
                     throw new CarDomainException("ErridNDMSSales.Sto_StorageRearrange_DetailUpdate_InvalidExpectedEndDate", "Ngày giao xe dự kiến không hợp lệ.");
 
-                if (!string.IsNullOrWhiteSpace(d.StorageCodeTo)) dtl.StorageCodeTo = d.StorageCodeTo.Trim();
+                if (!string.IsNullOrWhiteSpace(d.StorageCodeTo))
+                {
+                    var newTo = d.StorageCodeTo.Trim();
+                    if (master.RearrangeStatus == StoStorageRearrangeConst.Status.Approved2
+                        && !string.Equals(newTo, dtl.StorageCodeTo, StringComparison.OrdinalIgnoreCase))
+                        throw new CarDomainException("ErridNDMSSales.Sto_StorageRearrange_DetailUpdate_ApprovedStorageTo", $"Lệnh '{k}' đã duyệt cấp 2, không được đổi kho đích của VIN '{vinCode}'.", 409);
+                    dtl.StorageCodeTo = newTo;
+                }
                 if (d.ExpectedStartDate.HasValue) dtl.ExpectedStartDate = d.ExpectedStartDate;
                 if (d.ExpectedEndDate.HasValue) dtl.ExpectedEndDate = d.ExpectedEndDate;
                 if (d.Remark != null) dtl.Remark = d.Remark.Trim();

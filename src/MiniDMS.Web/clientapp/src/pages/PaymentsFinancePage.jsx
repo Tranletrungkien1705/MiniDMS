@@ -58,10 +58,10 @@ export default function PaymentsFinancePage() {
   return (
     <div>
       <div className="tabs">
-        <button className={`tab-btn ${tab === 'payments' ? 'active' : ''}`} onClick={() => switchTab('payments')}>Thanh toán (Pmt_Payment)</button>
-        <button className={`tab-btn ${tab === 'guarantees' ? 'active' : ''}`} onClick={() => switchTab('guarantees')}>Bảo lãnh NH (Pmt_Guarantee)</button>
-        <button className={`tab-btn ${tab === 'vat' ? 'active' : ''}`} onClick={() => switchTab('vat')}>Hóa đơn VAT HTC (Vat_HTCInvoice)</button>
-        <button className={`tab-btn ${tab === 'docreq' ? 'active' : ''}`} onClick={() => switchTab('docreq')}>Đề nghị giấy tờ (Car_DocReqList)</button>
+        <button className={`tab-btn ${tab === 'payments' ? 'active' : ''}`} onClick={() => switchTab('payments')}>Thanh toán</button>
+        <button className={`tab-btn ${tab === 'guarantees' ? 'active' : ''}`} onClick={() => switchTab('guarantees')}>Bảo lãnh NH</button>
+        <button className={`tab-btn ${tab === 'vat' ? 'active' : ''}`} onClick={() => switchTab('vat')}>Hóa đơn VAT HTC</button>
+        <button className={`tab-btn ${tab === 'docreq' ? 'active' : ''}`} onClick={() => switchTab('docreq')}>Đề nghị giấy tờ</button>
       </div>
       {tab === 'payments' && <PaymentsTab initialDealNo={tab === 'payments' ? dealNoParam : ''} onClearDeal={() => clearDealParam('payments')} />}
       {tab === 'guarantees' && <GuaranteesTab />}
@@ -90,8 +90,8 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
   const exportPayments = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Danh sách Phiếu thanh toán (Pmt_Payment)',
-        sheetName: 'Pmt_Payment',
+        title: 'Danh sách Phiếu thanh toán',
+        sheetName: 'PhieuThanhToan',
         fileName: `MiniDMS_Payments.${fmt}`,
         columns: ['Số phiếu TT', 'Đại lý', 'Loại TT', 'TK nhận', 'Tổng tiền', 'Trạng thái'],
         rows: rows.map(r => [r.paymentNo, r.dealerCode, r.paymentType, r.bankAccountReceive || '', r.totalAmount || 0, r.paymentStatus])
@@ -100,7 +100,7 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
   }
 
   useVinaPageExport({
-    title: 'Danh sách Phiếu thanh toán (Pmt_Payment)',
+    title: 'Danh sách Phiếu thanh toán',
     onExportExcel: () => exportPayments('xlsx'),
     onExportPdf: () => exportPayments('pdf'),
   }, [rows])
@@ -121,7 +121,7 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Phiếu thanh toán (Pmt_Payment)</h2><div className="muted">Thanh toán đa dòng theo CarId · Nguồn vốn tự có / Vay NH · Duyệt / Hủy</div></div>
+        <div><h2 className="card-title">Phiếu thanh toán</h2><div className="muted">Thanh toán đa dòng theo mã xe · Nguồn vốn tự có / Vay NH · Duyệt / Hủy</div></div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-payments/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Tạo phiếu thanh toán</button>
@@ -231,7 +231,7 @@ function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
     e.preventDefault(); setErr('')
     if (!form.dealerCode || !form.bankAccountReceive) return setErr('Cần Đại lý & Tài khoản nhận.')
     const valid = lines.filter(l => l.carId && Number(l.amount) > 0)
-    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng CarId có số tiền > 0.')
+    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng mã xe có số tiền > 0.')
     setSaving(true)
     try {
       const res = await api.paymentCreate({
@@ -245,17 +245,17 @@ function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Phiếu thanh toán (Pmt_Payment)" size="xl" onClose={onClose}
+    <Modal title="Tạo Phiếu thanh toán" size="xl" onClose={onClose}
       footer={<><span className="muted" style={{ marginRight: 'auto' }}>Tổng cộng: <b>{fmtMoney(total)}</b></span><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="pmt-form" className="btn" disabled={saving}>Lưu phiếu TT</button></>}>
       <form id="pmt-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
         <div className="quick-fill-box">
           <div className="quick-fill-head">
-            <span className="quick-fill-title"><Icon name="deal" size={15} /> Điền nhanh từ Giao dịch bán xe (Dls_Deal)</span>
+            <span className="quick-fill-title"><Icon name="deal" size={15} /> Điền nhanh từ Giao dịch bán xe</span>
             {dealLoading && <span className="muted">Đang tải thông tin xe từ Deal...</span>}
           </div>
           <select value={selectedDeal} onChange={e => applyDeal(e.target.value)} aria-label="Chọn Giao dịch bán xe để điền nhanh phiếu thanh toán">
-            <option value="">-- Chọn Giao dịch bán xe (Dls_Deal) để tự động điền Đại lý, CarId &amp; Số tiền --</option>
+            <option value="">-- Chọn Giao dịch bán xe để tự động điền Đại lý, Mã xe &amp; Số tiền --</option>
             {deals.map(d => {
               const d0 = d.details?.[0]
               return (
@@ -301,7 +301,7 @@ function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>CarId *</th><th>Số HĐ</th><th>Số tiền TT *</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Mã xe *</th><th>Số HĐ</th><th>Số tiền TT *</th><th></th></tr></thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i}>
@@ -351,7 +351,7 @@ function PaymentDetailModal({ paymentNo, onClose, onChanged }) {
       footer={
         <>
           <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In Phiếu TT</button>
-          {st === 'P' && <button type="button" className="btn success sm no-print" disabled={busy} onClick={() => act(() => api.paymentApprove(paymentNo), `Đã duyệt ${paymentNo}`)}>Duyệt (A)</button>}
+          {st === 'P' && <button type="button" className="btn success sm no-print" disabled={busy} onClick={() => act(() => api.paymentApprove(paymentNo), `Đã duyệt ${paymentNo}`)}>Duyệt</button>}
           {st === 'P' && <button type="button" className="btn danger sm no-print" disabled={busy} onClick={() => act(() => api.paymentReject(paymentNo), `Đã từ chối ${paymentNo}`)}>Từ chối</button>}
           {st === 'A' && <button type="button" className="btn warning sm no-print" disabled={busy} onClick={() => act(() => api.paymentCancel(paymentNo, { remarkReason: 'Hủy qua UI' }), `Đã hủy ${paymentNo}`)}>Hủy phiếu</button>}
           <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
@@ -362,7 +362,7 @@ function PaymentDetailModal({ paymentNo, onClose, onChanged }) {
         <div className="invoice-preview-box">
           <div className="invoice-preview-head">
             <div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>PHIẾU THANH TOÁN XE (Pmt_Payment)</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>PHIẾU THANH TOÁN XE</div>
               <div className="muted">Số phiếu: <b className="mono">{p.paymentNo}</b> · Loại: {p.paymentTypeName || p.paymentType} · Ngày tạo: {fmtDate(p.createdDate)}</div>
             </div>
             <StatusBadge value={p.paymentStatus} />
@@ -376,7 +376,7 @@ function PaymentDetailModal({ paymentNo, onClose, onChanged }) {
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>CarId</th><th>VIN</th><th>Model / Spec</th><th>Số bảo lãnh</th><th className="right">Số tiền TT</th></tr></thead>
+              <thead><tr><th>#</th><th>Mã xe</th><th>VIN</th><th>Model / Spec</th><th>Số bảo lãnh</th><th className="right">Số tiền TT</th></tr></thead>
               <tbody>
                 {(p.details || []).map((d, i) => (
                   <tr key={i}>
@@ -414,8 +414,8 @@ function GuaranteesTab() {
   const exportGuarantees = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Thư Bảo lãnh Ngân hàng (Pmt_Guarantee)',
-        sheetName: 'Pmt_Guarantee',
+        title: 'Thư Bảo lãnh Ngân hàng',
+        sheetName: 'BaoLanh',
         fileName: `MiniDMS_Guarantees.${fmt}`,
         columns: ['Số BL', 'Số BL Ngân hàng', 'Đại lý', 'Ngân hàng', 'Ngày mở', 'Hết hạn', 'Giá trị', 'Trạng thái'],
         rows: rows.map(r => [r.guaranteeNo, r.bankGuaranteeNo, r.dealerCode, r.bankCode, fmtDate(r.dateOpen), fmtDate(r.dateExpired), r.totalAmount || 0, r.guaranteeStatus])
@@ -424,7 +424,7 @@ function GuaranteesTab() {
   }
 
   useVinaPageExport({
-    title: 'Thư Bảo lãnh Ngân hàng (Pmt_Guarantee)',
+    title: 'Thư Bảo lãnh Ngân hàng',
     onExportExcel: () => exportGuarantees('xlsx'),
     onExportPdf: () => exportGuarantees('pdf'),
   }, [rows])
@@ -432,7 +432,7 @@ function GuaranteesTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Bảo lãnh ngân hàng (Pmt_Guarantee)</h2><div className="muted">Quản lý thư bảo lãnh đa dòng theo CarId · Kỳ hạn &amp; ngày hết hạn · Đối soát hạn mức Mst_BankDealer · Duyệt / Từ chối</div></div>
+        <div><h2 className="card-title">Bảo lãnh ngân hàng</h2><div className="muted">Quản lý thư bảo lãnh đa dòng theo mã xe · Kỳ hạn &amp; ngày hết hạn · Đối soát hạn mức hạn mức ngân hàng - đại lý · Duyệt / Từ chối</div></div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-guarantees/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo bảo lãnh NH</button>
@@ -499,7 +499,7 @@ function GuaranteeDetailModal({ guaranteeNo, onClose, onChanged }) {
       footer={
         <>
           <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In Thư BL</button>
-          {st === 'P' && <button type="button" className="btn success sm no-print" disabled={busy} onClick={() => act(() => api.guaranteeApprove(guaranteeNo, { term: g?.term || 30, termActual: g?.termActual || 30 }), `Đã duyệt BL ${guaranteeNo}`)}>Duyệt (A)</button>}
+          {st === 'P' && <button type="button" className="btn success sm no-print" disabled={busy} onClick={() => act(() => api.guaranteeApprove(guaranteeNo, { term: g?.term || 30, termActual: g?.termActual || 30 }), `Đã duyệt BL ${guaranteeNo}`)}>Duyệt</button>}
           {st === 'P' && <button type="button" className="btn danger sm no-print" disabled={busy} onClick={() => act(() => api.guaranteeReject(guaranteeNo), `Đã từ chối BL ${guaranteeNo}`)}>Từ chối</button>}
           <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
         </>
@@ -509,7 +509,7 @@ function GuaranteeDetailModal({ guaranteeNo, onClose, onChanged }) {
         <div className="invoice-preview-box">
           <div className="invoice-preview-head">
             <div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>THƯ BẢO LÃNH NGÂN HÀNG (Pmt_Guarantee)</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>THƯ BẢO LÃNH NGÂN HÀNG</div>
               <div className="muted">Số nội bộ: <b className="mono">{g.guaranteeNo}</b> · Số thư NH: <b className="mono">{g.bankGuaranteeNo}</b> · Loại: {g.guaranteeType}</div>
             </div>
             <StatusBadge value={g.guaranteeStatus} />
@@ -523,7 +523,7 @@ function GuaranteeDetailModal({ guaranteeNo, onClose, onChanged }) {
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>CarId</th><th>VIN</th><th>Model / Spec</th><th className="right">Tỷ lệ %</th><th className="right">Giá trị BL</th><th className="right">Còn lại</th></tr></thead>
+              <thead><tr><th>#</th><th>Mã xe</th><th>VIN</th><th>Model / Spec</th><th className="right">Tỷ lệ %</th><th className="right">Giá trị BL</th><th className="right">Còn lại</th></tr></thead>
               <tbody>
                 {(g.details || []).map((d, i) => (
                   <tr key={i}>
@@ -563,7 +563,7 @@ function GuaranteeCreateModal({ onClose, onSaved }) {
     e.preventDefault(); setErr('')
     if (!form.dealerCode || !form.bankCode || !form.bankGuaranteeNo) return setErr('Cần Đại lý, Ngân hàng và Số BL ngân hàng.')
     const valid = lines.filter(l => l.carId && Number(l.guaranteeValue) > 0)
-    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng CarId có giá trị > 0.')
+    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng mã xe có giá trị > 0.')
     setSaving(true)
     try {
       const res = await api.guaranteeCreate({
@@ -576,7 +576,7 @@ function GuaranteeCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Bảo lãnh Ngân hàng (Pmt_Guarantee)" size="xl" onClose={onClose}
+    <Modal title="Tạo Bảo lãnh Ngân hàng" size="xl" onClose={onClose}
       footer={<><span className="muted" style={{ marginRight: 'auto' }}>Tổng giá trị BL: <b>{fmtMoney(total)}</b></span><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="grt-form" className="btn" disabled={saving}>Lưu bảo lãnh</button></>}>
       <form id="grt-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -595,7 +595,7 @@ function GuaranteeCreateModal({ onClose, onSaved }) {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>CarId *</th><th>Giá trị bảo lãnh *</th><th>Số ngày trả chậm</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Mã xe *</th><th>Giá trị bảo lãnh *</th><th>Số ngày trả chậm</th><th></th></tr></thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i}>
@@ -641,7 +641,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
   const exportVats = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Hóa đơn VAT HTC (Vat_HTCInvoice)',
+        title: 'Hóa đơn VAT HTC',
         sheetName: 'Vat_HTCInvoice',
         fileName: `MiniDMS_VatHtcInvoices.${fmt}`,
         columns: ['Mã HĐ HTC', 'Đại lý', 'Đơn vị mua', 'MST', 'VIN đầu', 'Tổng tiền TT', 'Ngày HĐ', 'Trạng thái'],
@@ -651,7 +651,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
   }
 
   useVinaPageExport({
-    title: 'Hóa đơn VAT HTC (Vat_HTCInvoice)',
+    title: 'Hóa đơn VAT HTC',
     onExportExcel: () => exportVats('xlsx'),
     onExportPdf: () => exportVats('pdf'),
   }, [rows])
@@ -672,7 +672,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Hóa đơn VAT HTC (Vat_HTCInvoice)</h2><div className="muted">Xuất hóa đơn đa dòng theo VIN · Điền nhanh từ Dls_Deal · Phát hành / Thu hồi / In hóa đơn</div></div>
+        <div><h2 className="card-title">Hóa đơn VAT HTC</h2><div className="muted">Xuất hóa đơn đa dòng theo VIN · Điền nhanh từ giao dịch bán xe · Phát hành / Thu hồi / In hóa đơn</div></div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => downloadCsv('/vat-htc-invoices/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Lập hóa đơn VAT</button>
@@ -841,7 +841,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault(); setErr('')
-    if (!form.dealerCode.trim()) return setErr('Vui lòng chọn Đại lý (DealerCode).')
+    if (!form.dealerCode.trim()) return setErr('Vui lòng chọn Đại lý.')
     if (!form.buyer_Company.trim()) return setErr('Vui lòng nhập Công ty / Đơn vị mua.')
     const valid = lines.filter(l => l.vin.trim() && Number(l.htcUnitPrice) > 0)
     if (valid.length === 0) return setErr('Cần ít nhất 1 dòng VIN có đơn giá > 0.')
@@ -865,7 +865,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Lập Hóa đơn VAT HTC (Vat_HTCInvoice)" size="xl" onClose={onClose}
+    <Modal title="Lập Hóa đơn VAT HTC" size="xl" onClose={onClose}
       footer={
         <>
           <span className="muted" style={{ marginRight: 'auto' }}>
@@ -880,15 +880,15 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
 
         <div className="quick-fill-box">
           <div className="quick-fill-head">
-            <span className="quick-fill-title"><Icon name="deal" size={15} /> Điền nhanh từ Giao dịch bán xe (Dls_Deal)</span>
+            <span className="quick-fill-title"><Icon name="deal" size={15} /> Điền nhanh từ Giao dịch bán xe</span>
             {dealLoading && <span className="muted">Đang nạp thông tin Deal &amp; VIN...</span>}
           </div>
           <select
             value={selectedDeal}
             onChange={e => applyDeal(e.target.value)}
-            aria-label="Điền nhanh từ Giao dịch bán xe (Dls_Deal)"
+            aria-label="Điền nhanh từ Giao dịch bán xe"
           >
-            <option value="">-- Chọn Giao dịch bán xe (Dls_Deal) để tự động điền Người mua, VIN, Model/Spec &amp; Giá bán --</option>
+            <option value="">-- Chọn Giao dịch bán xe để tự động điền Người mua, VIN, Model/Spec &amp; Giá bán --</option>
             {deals.map(d => {
               const d0 = d.details?.[0]
               return (
@@ -1094,7 +1094,7 @@ function VatHtcDetailModal({ htcInvoiceCode, onClose, onChanged }) {
         <div className="invoice-preview-box">
           <div className="invoice-preview-head">
             <div>
-              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--brand)' }}>HÓA ĐƠN GIÁ TRỊ GIA TĂNG (VAT_HTCInvoice)</div>
+              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--brand)' }}>HÓA ĐƠN GIÁ TRỊ GIA TĂNG</div>
               <div className="muted" style={{ marginTop: 3 }}>
                 Mã tham chiếu: <b className="mono">{inv.htcInvoiceCode}</b>
                 {' · '}Mẫu số: <b className="mono">{inv.tInvoiceCode || '01GTKT0/001'}</b>
@@ -1184,8 +1184,8 @@ function DocReqTab() {
   const exportDocReqs = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Đề nghị giấy tờ xe (Car_DocReqList)',
-        sheetName: 'Car_DocReqList',
+        title: 'Đề nghị giấy tờ xe',
+        sheetName: 'DeNghiGiayTo',
         fileName: `MiniDMS_DocReqs.${fmt}`,
         columns: ['Mã ĐNGT', 'Loại', 'Số công văn', 'Ngày tạo', 'Trạng thái'],
         rows: rows.map(r => [r.drListCode, r.typeCRR, r.letterRepresentationNo || '', fmtDate(r.createdDate), r.drListStatus])
@@ -1194,7 +1194,7 @@ function DocReqTab() {
   }
 
   useVinaPageExport({
-    title: 'Đề nghị giấy tờ xe (Car_DocReqList)',
+    title: 'Đề nghị giấy tờ xe',
     onExportExcel: () => exportDocReqs('xlsx'),
     onExportPdf: () => exportDocReqs('pdf'),
   }, [rows])
@@ -1202,7 +1202,7 @@ function DocReqTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Đề nghị giấy tờ xe (Car_DocReqList)</h2><div className="muted">Tạo đề nghị đa dòng theo CarId/VIN · Duyệt cấp 1 / Hủy / Xuất Excel/PDF/CSV</div></div>
+        <div><h2 className="card-title">Đề nghị giấy tờ xe</h2><div className="muted">Tạo đề nghị đa dòng theo mã xe/VIN · Duyệt cấp 1 / Hủy / Xuất Excel/PDF/CSV</div></div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => downloadCsv('/doc-req-lists/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo ĐNGT</button>
@@ -1266,7 +1266,7 @@ function DocReqCreateModal({ onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault(); setErr('')
     const valid = lines.filter(l => l.carId.trim() || l.vin.trim())
-    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng xe (CarId hoặc VIN).')
+    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng xe (mã xe hoặc VIN).')
     setSaving(true)
     try {
       const res = await api.docReqCreate({
@@ -1289,7 +1289,7 @@ function DocReqCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Đề nghị giấy tờ xe (Car_DocReqList)" size="xl" onClose={onClose}
+    <Modal title="Tạo Đề nghị giấy tờ xe" size="xl" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="docreq-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu ĐNGT'}</button></>}>
       <form id="docreq-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -1314,7 +1314,7 @@ function DocReqCreateModal({ onClose, onSaved }) {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>CarId *</th><th>VIN *</th><th>Đại lý</th><th>Ngân hàng</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Mã xe *</th><th>VIN *</th><th>Đại lý</th><th>Ngân hàng</th><th></th></tr></thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i}>
@@ -1380,7 +1380,7 @@ function DocReqDetailModal({ drListCode, onClose, onChanged }) {
         <div className="invoice-preview-box">
           <div className="invoice-preview-head">
             <div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>ĐỀ NGHỊ CẤP GIẤY TỜ XE (Car_DocReqList)</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>ĐỀ NGHỊ CẤP GIẤY TỜ XE</div>
               <div className="muted">Mã ĐN: <b className="mono">{doc.drListCode}</b> · Loại: {doc.typeCRR} · Ngày tạo: {fmtDate(doc.createdDate)}</div>
             </div>
             <StatusBadge value={doc.drListStatus} />
@@ -1392,7 +1392,7 @@ function DocReqDetailModal({ drListCode, onClose, onChanged }) {
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>CarId</th><th>VIN</th><th>Đại lý</th><th>Model / Spec</th><th>Ngân hàng</th><th>TT NH</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>#</th><th>Mã xe</th><th>VIN</th><th>Đại lý</th><th>Model / Spec</th><th>Ngân hàng</th><th>TT NH</th><th>Trạng thái</th></tr></thead>
               <tbody>
                 {(doc.details || []).map((d, i) => (
                   <tr key={i}>

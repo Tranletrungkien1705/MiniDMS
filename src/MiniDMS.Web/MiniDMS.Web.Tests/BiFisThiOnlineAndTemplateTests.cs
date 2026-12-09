@@ -331,8 +331,9 @@ public class BiFisThiOnlineAndTemplateHttpTests : IClassFixture<ExportPdfAndExce
         using (var ms = new MemoryStream(vtbXlsx))
         using (var pkg = new ExcelPackage(ms))
         {
-            Assert.NotNull(pkg.Workbook.Worksheets["Danh sach thanh toan"]);
-            Assert.NotNull(pkg.Workbook.Worksheets["Danh sach NH trong nuoc"]);
+            Assert.True(pkg.Workbook.Worksheets.Count >= 2);
+            Assert.NotNull(pkg.Workbook.Worksheets["Danh sách thanh toán"] ?? pkg.Workbook.Worksheets["Danh sach thanh toan"]);
+            Assert.NotNull(pkg.Workbook.Worksheets["Ngân hàng trong nước"] ?? pkg.Workbook.Worksheets["Danh sách NH trong nước"] ?? pkg.Workbook.Worksheets["Danh sach NH trong nuoc"]);
         }
         var vtbPdf = await client.GetByteArrayAsync("/api/v1/export/bang-ke-von-vay-vietinbank.pdf");
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(vtbPdf, 0, 5));
@@ -362,6 +363,12 @@ public class BiFisThiOnlineAndTemplateHttpTests : IClassFixture<ExportPdfAndExce
         var thiOv = await client.GetFromJsonAsync<JsonElement>("/api/v1/thi-online/overview");
         Assert.True(thiOv.GetProperty("totalSubjects").GetInt32() >= 2);
 
+        // Không còn token mặc định: test tự cấu hình ITEST_TOKEN (khôi phục giá trị cũ sau khi chạy xong)
+        var itestToken = "itest-" + Guid.NewGuid().ToString("N");
+        var prevItestToken = Environment.GetEnvironmentVariable("ITEST_TOKEN");
+        Environment.SetEnvironmentVariable("ITEST_TOKEN", itestToken);
+        try
+        {
         using var badTokReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/thi-online/itest/createsubj")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -380,7 +387,7 @@ public class BiFisThiOnlineAndTemplateHttpTests : IClassFixture<ExportPdfAndExce
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["auth_token"] = "MINIDMS-ITEST-TOKEN-2026",
+                ["auth_token"] = itestToken,
                 ["subj_name"] = "Test Http Subject",
                 ["subj_code"] = "HTTP-TEST-01"
             })
@@ -389,6 +396,11 @@ public class BiFisThiOnlineAndTemplateHttpTests : IClassFixture<ExportPdfAndExce
         var okTokRes = await client.SendAsync(okTokReq);
         Assert.Equal(HttpStatusCode.OK, okTokRes.StatusCode);
         Assert.Equal("CREATE_SUCCESS", await okTokRes.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ITEST_TOKEN", prevItestToken);
+        }
 
         // 7. CarVIN WH + SalesMan History + SysUser Export
         var vinWhRes = await client.GetAsync("/api/v1/car-vins/search-wh/rd-redeem");

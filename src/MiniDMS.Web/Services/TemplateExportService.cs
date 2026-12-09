@@ -41,6 +41,102 @@ public interface ITemplateExportService
     Task<(byte[] Content, string FileName)> ExportLegacyReportAsync(string slug, string format, string? dealerCode = null);
 }
 
+/// <summary>Chuyển CSV báo cáo (UTF-8) sang .xlsx (EPPlus) / .pdf (DmsPdfRenderer); CSV chỉ khi format=csv.</summary>
+public static class ReportFileFormatter
+{
+    public const string XlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    public static (byte[] Content, string Mime, string FileName) Convert(byte[] csvBytes, string prefix, string? format)
+    {
+        var fmt = (format ?? "xlsx").Trim().ToLowerInvariant();
+        var stamp = $"{prefix}_{DateTime.Now:yyyyMMdd_HHmm}";
+        if (fmt == "csv") return (csvBytes, "text/csv; charset=utf-8", stamp + ".csv");
+
+        var table = ParseCsv(Encoding.UTF8.GetString(csvBytes).TrimStart('﻿'));
+        var title = "BÁO CÁO " + prefix.Replace("Rpt_", "", StringComparison.OrdinalIgnoreCase).Replace('_', ' ').ToUpperInvariant();
+        var subtitle = $"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}";
+        var cols = table.Count > 0 ? table[0] : new List<string> { "Thông báo" };
+        var rows = table.Count > 1 ? table.Skip(1).ToList() : new List<List<string>>();
+        if (rows.Count == 0)
+        {
+            var r = new List<string>(new string[cols.Count]);
+            for (var i = 0; i < r.Count; i++) r[i] = "";
+            r[0] = TemplateExportService.NoDataMessage;
+            rows.Add(r);
+        }
+
+        if (fmt == "pdf")
+        {
+            var bytes = DmsPdfRenderer.RenderTablePdf(title, subtitle, cols,
+                rows.Select(r => (IReadOnlyList<string>)r.Select(FormatVnd).ToList()).ToList());
+            return (bytes, "application/pdf", stamp + ".pdf");
+        }
+
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+        using var pkg = new ExcelPackage();
+        var ws = pkg.Workbook.Worksheets.Add("Báo cáo");
+        var n = Math.Max(1, cols.Count);
+        ws.Cells[1, 1].Value = title;
+        ws.Cells[1, 1].Style.Font.Bold = true;
+        ws.Cells[1, 1].Style.Font.Size = 13;
+        ws.Cells[2, 1].Value = subtitle;
+        for (var c = 0; c < n; c++)
+        {
+            var h = ws.Cells[3, c + 1];
+            h.Value = cols[c];
+            h.Style.Font.Bold = true;
+            h.Style.Font.Color.SetColor(System.Drawing.Color.White);
+            h.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+            h.Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.FromArgb(0, 44, 95));
+        }
+        for (var r = 0; r < rows.Count; r++)
+            for (var c = 0; c < n; c++)
+            {
+                var s = c < rows[r].Count ? rows[r][c] : "";
+                var cell = ws.Cells[r + 4, c + 1];
+                if (decimal.TryParse(s, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d)
+                    && !(s.Length > 1 && s[0] == '0' && !s.StartsWith("0.")))
+                {
+                    cell.Value = d;
+                    cell.Style.Numberformat.Format = d == decimal.Truncate(d) ? "#,##0" : "#,##0.00";
+                }
+                else cell.Value = s;
+            }
+        ws.Cells[3, 1, Math.Max(3, rows.Count + 3), n].AutoFitColumns(10, 60);
+        return (pkg.GetAsByteArray(), XlsxMime, stamp + ".xlsx");
+    }
+
+    private static string FormatVnd(string s)
+        => decimal.TryParse(s, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d)
+           && !(s.Length > 1 && s[0] == '0' && !s.StartsWith("0."))
+            ? (d == decimal.Truncate(d) ? d.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) : d.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))
+            : s;
+
+    private static List<List<string>> ParseCsv(string text)
+    {
+        var res = new List<List<string>>();
+        var row = new List<string>();
+        var sb = new StringBuilder();
+        var q = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (q)
+            {
+                if (ch == '"') { if (i + 1 < text.Length && text[i + 1] == '"') { sb.Append('"'); i++; } else q = false; }
+                else sb.Append(ch);
+            }
+            else if (ch == '"') q = true;
+            else if (ch == ',') { row.Add(sb.ToString()); sb.Clear(); }
+            else if (ch == '\r') { }
+            else if (ch == '\n') { row.Add(sb.ToString()); sb.Clear(); res.Add(row); row = new List<string>(); }
+            else sb.Append(ch);
+        }
+        if (sb.Length > 0 || row.Count > 0) { row.Add(sb.ToString()); res.Add(row); }
+        return res;
+    }
+}
+
 public class TemplateExportService(
     AppDbContext db,
     IPivotLxxExpectService pivotLxxSvc,
@@ -156,7 +252,7 @@ public class TemplateExportService(
             m.CancelMinutesNo,
             m.DlrCtrNo,
             m.DealerCode ?? "-",
-            dealers.TryGetValue(m.DealerCode ?? "", out var dn) ? dn : (m.DealerCode ?? "Đại lý Hyundai"),
+            dealers.TryGetValue(m.DealerCode ?? "", out var dn) ? dn : (m.DealerCode ?? "-"),
             m.CancelMinutesStatus,
             m.CreateDTime.ToLocalTime().ToString("dd/MM/yyyy"),
             m.Remark ?? "")).ToList();
@@ -272,13 +368,13 @@ public class TemplateExportService(
             ? await db.CtDealerContracts.AsNoTracking().FirstOrDefaultAsync(c => c.DlrCtrNo == ctrNo)
             : await db.CtDealerContracts.AsNoTracking().FirstOrDefaultAsync();
 
-        var dealerCode = min?.DealerCode ?? ctCtr?.DealerCode ?? "DL001";
+        var dealerCode = min?.DealerCode ?? ctCtr?.DealerCode ?? "-";
         var dealer = await db.MstDealers.AsNoTracking().FirstOrDefaultAsync(d => d.DealerCode == dealerCode)
             ?? await db.MstDealers.AsNoTracking().FirstOrDefaultAsync();
         var bankAcc = await db.MstBankAccounts.AsNoTracking().FirstOrDefaultAsync(b => b.DealerCode == dealerCode);
 
         var agreementNo = min?.CancelMinutesNo ?? $"TT-HPL-{DateTime.Today:yyyyMMdd}-01";
-        var appendixNo = !string.IsNullOrWhiteSpace(min?.DlrCtrNo) ? min.DlrCtrNo : (ctCtr?.DlrCtrNo ?? "01/PLHD/2026");
+        var appendixNo = !string.IsNullOrWhiteSpace(min?.DlrCtrNo) ? min.DlrCtrNo : (ctCtr?.DlrCtrNo ?? "-");
         var masterNo = ctCtr?.DlrCtrNoParent ?? $"{dealerCode}/HĐNT/HTCVN";
         var signDate = min?.CreateDTime.ToLocalTime() ?? DateTime.Today;
 
@@ -286,17 +382,17 @@ public class TemplateExportService(
             agreementNo,
             appendixNo,
             masterNo,
-            ctCtr?.ContractDate?.ToString("dd/MM/yyyy") ?? ctCtr?.CreateDTime.ToString("dd/MM/yyyy") ?? "02/01/2026",
+            ctCtr?.ContractDate?.ToString("dd/MM/yyyy") ?? ctCtr?.CreateDTime.ToString("dd/MM/yyyy") ?? "-",
             "Hà Nội / Ninh Bình",
             signDate,
             dealer?.DealerCode ?? dealerCode,
-            dealer?.DealerName ?? "Công ty Cổ phần Ô tô Hyundai Đại lý",
-            dealer?.ShowroomAddress ?? dealer?.CompanyAddress ?? dealer?.DealerAddress01 ?? "Khu đô thị mới Pháp Vân, Hoàng Mai, Hà Nội",
-            dealer?.TaxCode ?? "0106888999",
-            dealer?.DealerPhoneNo ?? "024 3681 5555",
-            bankAcc != null ? $"{bankAcc.AccountNo} tại {bankAcc.BankCode}" : "191300886688 tại NH Techcombank",
-            dealer?.DirectorName ?? "Giám đốc Đại lý",
-            min?.Remark ?? "Hai bên thống nhất hủy Phụ lục Hợp đồng theo phê duyệt của Người có thẩm quyền.",
+            dealer?.DealerName ?? "-",
+            dealer?.ShowroomAddress ?? dealer?.CompanyAddress ?? dealer?.DealerAddress01 ?? "-",
+            dealer?.TaxCode ?? "-",
+            dealer?.DealerPhoneNo ?? "-",
+            bankAcc != null ? $"{bankAcc.AccountNo} tại {bankAcc.BankCode}" : "-",
+            dealer?.DirectorName ?? "-",
+            min?.Remark ?? "-",
             min?.CancelMinutesStatus ?? ctCtr?.DlrCtrStatus ?? "A");
     }
 
@@ -462,12 +558,12 @@ public class TemplateExportService(
             var acc = bankAccs.FirstOrDefault(a => string.Equals(a.DealerCode, p.DealerCode, StringComparison.OrdinalIgnoreCase))
                       ?? bankAccs.FirstOrDefault();
             var dName = dealers.TryGetValue(p.DealerCode, out var dn) ? dn : p.DealerCode;
-            var bankBranch = acc?.BankCode != null ? $"VietinBank - CN {acc.BankCode}" : "01201001-NGAN HANG TMCP CONG THUONG VIET NAM (VIETINBANK)";
+            var bankBranch = acc?.BankCode != null ? $"VietinBank - CN {acc.BankCode}" : "-";
             rows.Add([
                 (stt++).ToString(),
                 "CÔNG TY CỔ PHẦN LIÊN DOANH Ô TÔ HYUNDAI THÀNH CÔNG VIỆT NAM",
                 bankBranch,
-                acc?.AccountNo ?? "110002809032",
+                acc?.AccountNo ?? "-",
                 p.PaymentNo,
                 p.CreatedDate.ToString("dd/MM/yyyy"),
                 $"Thanh toán tiền xe ô tô Hyundai cho {dName} ({p.PaymentType})",
@@ -479,14 +575,7 @@ public class TemplateExportService(
         }
 
         if (rows.Count == 0)
-        {
-            rows.Add([
-                "1", "CÔNG TY CỔ PHẦN LIÊN DOANH Ô TÔ HYUNDAI THÀNH CÔNG VIỆT NAM",
-                "01201001-NGAN HANG TMCP CONG THUONG VIET NAM (VIETINBANK)",
-                "110002809032", "PM-2026-0001", DateTime.Today.ToString("dd/MM/yyyy"),
-                "Thanh toán giải ngân lô xe phân phối đại lý", "859,000,000", "VND", "859,000,000", "VND"
-            ]);
-        }
+            rows.Add(EmptyRow(11));
         return rows;
     }
 
@@ -494,7 +583,7 @@ public class TemplateExportService(
     {
         var rows = await BuildVietinBankRowsAsync(dealerCode);
         using var pkg = new ExcelPackage();
-        var ws1 = pkg.Workbook.Worksheets.Add("Danh sach thanh toan");
+        var ws1 = pkg.Workbook.Worksheets.Add("Danh sách thanh toán");
         ApiExportPdfController.WriteStyledTableSheet(
             ws1,
             "BẢNG KÊ SỬ DỤNG VỐN VAY VIETINBANK — DANH SÁCH THANH TOÁN",
@@ -502,7 +591,7 @@ public class TemplateExportService(
             ["STT", "Tên người hưởng (*)", "Tên chi nhánh Ngân hàng thụ hưởng (*)", "TK hưởng (*)", "Số Hoá đơn (hợp đồng)", "Ngày", "Mặt hàng/Mục đích", "Số tiền trên hóa đơn (HĐ)", "Loại tiền (HĐ)", "Số tiền nhận nợ (*)", "Loại tiền (NN)"],
             rows);
 
-        var ws2 = pkg.Workbook.Worksheets.Add("Danh sach NH trong nuoc");
+        var ws2 = pkg.Workbook.Worksheets.Add("Ngân hàng trong nước");
         ApiExportPdfController.WriteStyledTableSheet(
             ws2,
             "TRA CỨU MÃ NGÂN HÀNG TRONG NƯỚC (VIETINBANK TEMPLATE)",
@@ -573,7 +662,7 @@ public class TemplateExportService(
                             g.SelectMany(x => x.Details).Sum(d => d.Qty).ToString("N0"),
                             g.SelectMany(x => x.Details).Sum(d => d.TotalPrice).ToString("N0")
                         ]).ToList();
-                    if (grouped.Count == 0) grouped.Add(["DL001", "Hyundai Giải Phóng", "A", "1", "1", "859,000,000"]);
+                    if (grouped.Count == 0) grouped.Add(EmptyRow(6));
                     return new("BÁO CÁO PIVOT HỢP ĐỒNG BÁN LẺ (Bao_cao_Pivot_HĐ_Ban_le)", $"Tổng nhóm: {grouped.Count}", "Pivot_HD_BanLe",
                         ["Mã ĐL", "Tên Đại lý", "Trạng thái", "Số Hợp đồng", "Tổng SL xe", "Tổng giá trị (VNĐ)"], grouped, "Bao_cao_Pivot_HD_Ban_le");
                 }
@@ -750,6 +839,16 @@ public class TemplateExportService(
                     ["Mã xe", "Số SOR", "Mã ĐL", "Tên Đại lý", "Model", "Spec", "Mô tả", "Màu", "Số VIN", "Số LXX", "% NV", "Trạng thái"], dtl, "Thong_tin_KH_giao_xe_chi_tiet");
             }
         }
+    }
+
+    internal const string NoDataMessage = "Không có dữ liệu phù hợp bộ lọc";
+
+    private static IReadOnlyList<string> EmptyRow(int columns)
+    {
+        var r = new string[columns];
+        Array.Fill(r, "");
+        r[Math.Min(1, columns - 1)] = NoDataMessage;
+        return r;
     }
 
     private static string SanitizeFile(string s)

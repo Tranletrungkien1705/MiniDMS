@@ -38,7 +38,10 @@ public class ApiTurboBWave1ReportsController(
     }
 
     private IActionResult CsvFile(byte[] bytes, string prefix)
-        => File(bytes, "text/csv; charset=utf-8", $"{prefix}_{DateTime.Now:yyyyMMdd_HHmm}.csv");
+    {
+        var f = ReportFileFormatter.Convert(bytes, prefix, Request.Query["format"].ToString());
+        return File(f.Content, f.Mime, f.FileName);
+    }
 
     // 1. RptAddressDeliveryActualAndPlanForGPS (+ WarningDealRetailForGPS)
     [HttpGet("address-delivery-gps")]

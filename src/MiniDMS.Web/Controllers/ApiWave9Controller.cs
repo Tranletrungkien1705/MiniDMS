@@ -29,7 +29,7 @@ public class ApiWave9Controller(
     IDlrDriveTestService driveTestService,
     IDlrPDIRequestService pdiRequestService) : ControllerBase
 {
-    private string CurrentUser => User.Identity?.Name ?? "api";
+    private string CurrentUser => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "system";
 
     // ═══════════════════════════════════════════════════════════════════════
     // 1. Pmt_GrtClaim — port 1:1 PmtGrtClaimController.cs
@@ -64,6 +64,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateGrtClaim(string grtClaimNo, [FromBody] PmtGrtClaimUpdateReq req)
         => await ExecAsync(async () => Ok(await grtClaimService.UpdateHQAsync(grtClaimNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-grt-claims/{grtClaimNo}/approve")]
     public async Task<IActionResult> ApproveGrtClaim(string grtClaimNo, [FromBody] Wave9FileReq? req)
         => await ExecAsync(async () => Ok(await grtClaimService.ApproveAndSignHQAsync(grtClaimNo, req?.FileName, CurrentUser)));
@@ -72,6 +73,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> CancelGrtClaim(string grtClaimNo)
         => await ExecAsync(async () => Ok(await grtClaimService.CancelHQAsync(grtClaimNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-grt-claims/{grtClaimNo}/reject")]
     public async Task<IActionResult> RejectGrtClaim(string grtClaimNo)
         => await ExecAsync(async () => Ok(await grtClaimService.RejectHQAsync(grtClaimNo, CurrentUser)));
@@ -117,6 +119,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateGrtClaimExt(string grtClaimExtNo, [FromBody] PmtGrtClaimExtUpdateReq req)
         => await ExecAsync(async () => Ok(await grtClaimExtService.UpdateHQAsync(grtClaimExtNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("pmt-grt-claim-exts/{grtClaimExtNo}/approve")]
     public async Task<IActionResult> ApproveGrtClaimExt(string grtClaimExtNo, [FromBody] Wave9FileReq? req)
         => await ExecAsync(async () => Ok(await grtClaimExtService.ApproveHQAsync(grtClaimExtNo, req?.FileName, CurrentUser)));
@@ -166,6 +169,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateReqPaymentDiscount(string paymentDiscountNo, [FromBody] ReqPaymentDiscountUpdateReq req)
         => await ExecAsync(async () => Ok(await reqDiscountService.UpdateAsync(paymentDiscountNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("req-payment-discounts/{paymentDiscountNo}/approve-hq")]
     public async Task<IActionResult> ApproveReqPaymentDiscountHQ(string paymentDiscountNo)
         => await ExecAsync(async () => Ok(await reqDiscountService.ApproveHQAsync(paymentDiscountNo, CurrentUser)));
@@ -174,14 +178,17 @@ public class ApiWave9Controller(
     public async Task<IActionResult> SignReqPaymentDiscountDL(string paymentDiscountNo, [FromBody] Wave9FileReq? req)
         => await ExecAsync(async () => Ok(await reqDiscountService.SignDLAsync(paymentDiscountNo, req?.FileName ?? "", CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("req-payment-discounts/{paymentDiscountNo}/sign-hq")]
     public async Task<IActionResult> SignReqPaymentDiscountHQ(string paymentDiscountNo, [FromBody] Wave9FileReq? req)
         => await ExecAsync(async () => Ok(await reqDiscountService.SignHQAsync(paymentDiscountNo, req?.FileName ?? "", CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("req-payment-discounts/{paymentDiscountNo}/reject-hq")]
     public async Task<IActionResult> RejectReqPaymentDiscountHQ(string paymentDiscountNo)
         => await ExecAsync(async () => Ok(await reqDiscountService.RejectHQAsync(paymentDiscountNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("req-payment-discounts/{paymentDiscountNo}/cancel-hq")]
     public async Task<IActionResult> CancelReqPaymentDiscountHQ(string paymentDiscountNo)
         => await ExecAsync(async () => Ok(await reqDiscountService.CancelHQAsync(paymentDiscountNo, CurrentUser)));
@@ -227,6 +234,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateCarRetrieve(string retrieveOrderNo, [FromBody] StoCarRetrieveUpdateReq req)
         => await ExecAsync(async () => Ok(await carRetrieveService.UpdateHQAsync(retrieveOrderNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-car-retrieves/{retrieveOrderNo}/approve")]
     public async Task<IActionResult> ApproveCarRetrieve(string retrieveOrderNo, [FromQuery] bool reject = false)
         => await ExecAsync(async () => Ok(await carRetrieveService.ApproveHQAsync(retrieveOrderNo, reject, CurrentUser)));
@@ -272,6 +280,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateCBReq(string cbReqNo, [FromBody] StoCBReqUpdateReq req)
         => await ExecAsync(async () => Ok(await cbReqService.UpdateDetailHQAsync(cbReqNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-cb-reqs/{cbReqNo}/approve")]
     public async Task<IActionResult> ApproveCBReq(string cbReqNo, [FromQuery] bool reject = false, [FromBody] Wave9RemarkReq? req = null)
         => await ExecAsync(async () => Ok(await cbReqService.ApproveHQAsync(cbReqNo, reject, req?.Remark, CurrentUser)));
@@ -313,10 +322,12 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateStorageRearrange(string storageRearrangeNo, [FromBody] StoStorageRearrangeUpdateReq req)
         => await ExecAsync(async () => Ok(await rearrangeService.DetailUpdateHQAsync(storageRearrangeNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-storage-rearranges/{storageRearrangeNo}/approve1")]
     public async Task<IActionResult> Approve1StorageRearrange(string storageRearrangeNo, [FromQuery] bool reject = false, [FromBody] Wave9RemarkReq? req = null)
         => await ExecAsync(async () => Ok(await rearrangeService.Approve1HQAsync(storageRearrangeNo, reject, req?.Remark, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("sto-storage-rearranges/{storageRearrangeNo}/approve2")]
     public async Task<IActionResult> Approve2StorageRearrange(string storageRearrangeNo, [FromQuery] bool rejectToPending = false, [FromBody] Wave9RemarkReq? req = null)
         => await ExecAsync(async () => Ok(await rearrangeService.Approve2HQAsync(storageRearrangeNo, rejectToPending, req?.Remark, CurrentUser)));
@@ -358,6 +369,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdateDriveTest(string driveTestCode, [FromBody] DlrDriveTestUpdateReq req)
         => await ExecAsync(async () => Ok(await driveTestService.UpdateHQAsync(driveTestCode, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-drive-tests/{driveTestCode}/approve")]
     public async Task<IActionResult> ApproveDriveTest(string driveTestCode, [FromQuery] bool reject = false)
         => await ExecAsync(async () => Ok(await driveTestService.ApproveHQAsync(driveTestCode, reject, CurrentUser)));
@@ -403,6 +415,7 @@ public class ApiWave9Controller(
     public async Task<IActionResult> UpdatePDIRequest(string dlrPdiReqNo, [FromBody] DlrPDIRequestUpdateReq req)
         => await ExecAsync(async () => Ok(await pdiRequestService.UpdateDLAsync(dlrPdiReqNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("dlr-pdi-requests/{dlrPdiReqNo}/approve")]
     public async Task<IActionResult> ApprovePDIRequest(string dlrPdiReqNo, [FromBody] Wave9RemarkReq? req = null)
         => await ExecAsync(async () => Ok(await pdiRequestService.ApproveDLAsync(dlrPdiReqNo, req?.Remark, CurrentUser)));

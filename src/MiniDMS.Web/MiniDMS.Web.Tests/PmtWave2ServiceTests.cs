@@ -26,6 +26,15 @@ public class PmtWave2ServiceTests
         var db = new AppDbContext(opt, new TenantContext { OrgId = TenantContext.DefaultOrgId });
         db.Database.EnsureCreated();
         db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "TestOrg", ApiKey = "test-org" });
+        // Guard PmtGuarantee_CreateDL_DealerContractNotFound: đại lý VS058 phải có hợp đồng đại lý hợp lệ
+        db.CtDealerContracts.Add(new CtDealerContract
+        {
+            DlrCtrNo = "HD-VS058-001",
+            DealerCode = "VS058",
+            DlrSignStatus = "A",
+            HTCSignStatus = "A2",
+            DlrCtrStatus = "S"
+        });
         db.SaveChanges();
 
         var carSvc = new CarCarService(db);

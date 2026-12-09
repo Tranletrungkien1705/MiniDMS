@@ -276,8 +276,7 @@ internal static class TurboBWave5DealerStockCore
             .Include(d => d.Deal)
             .Where(d => d.Deal != null
                 && d.DeliveryStatus != DlsDealConst.DeliveryStatus.Cancel
-                && d.FlagCurrent == CarVinConst.Flag.Active
-                && !string.IsNullOrWhiteSpace(d.DealNoPrevious))
+                && d.FlagCurrent == CarVinConst.Flag.Active)
             .ToListAsync();
 
         var dealByCar = dealRows
@@ -1420,15 +1419,15 @@ public class RptStatisticDMS40CarDeliveryOrderService(AppDbContext db) : IRptSta
             pmtMap.TryGetValue(c.CarId, out var paid);
             grtMap.TryGetValue(c.CarId, out var grtVal);
             var dutyAmountAf = c.DutyCompletePercent >= 100m && paid + grtVal == 0m ? c.UnitPriceActual : paid + grtVal;
-            var dutyPctAf = c.UnitPriceActual > 0 ? Math.Min(100.0, Math.Round((double)(dutyAmountAf * 100m / c.UnitPriceActual), 2)) : (double)c.DutyCompletePercent;
-            if (dutyPctAf < 100.0 && c.DutyCompletePercent < 100m) continue;
+            var dutyPctAf = c.UnitPriceActual > 0 ? Math.Min(100m, Math.Round(dutyAmountAf * 100m / c.UnitPriceActual, 2)) : c.DutyCompletePercent;
+            if (dutyPctAf < 100m && c.DutyCompletePercent < 100m) continue;
 
             openRearrangeByVin.TryGetValue(c.VIN!, out var ssr);
             var hasOpenTransfer = ssr != null || openRetrieveByCar.Contains(c.CarId) || openRearCbByVin.Contains(c.VIN!) || openCbReqByVin.Contains(c.VIN!);
             if (!hasOpenTransfer) continue;
 
             dlvMinByVin.TryGetValue(c.VIN!, out var sdm);
-            var pmtPct = c.UnitPriceActual > 0 ? Math.Min(100.0, Math.Round((double)(paid * 100m / c.UnitPriceActual), 2)) : 0.0;
+            var pmtPct = c.UnitPriceActual > 0 ? Math.Min(100m, Math.Round(paid * 100m / c.UnitPriceActual, 2)) : 0m;
 
             rows.Add(new Rpt_Statistic_DMS40CarDeliveryOrderDto
             {
@@ -1459,8 +1458,8 @@ public class RptStatisticDMS40CarDeliveryOrderService(AppDbContext db) : IRptSta
                 ssr_StorageRearrangeNo = ssr?.StorageRearrangeNo,
                 ssr_CreatedDate = ssr?.Header?.CreatedDate,
                 sdm_DlvStartDate = sdm?.DlvStartDate,
-                PMT_PERCENT = pmtPct,
-                DUTYCOMPLETEPERCENT_AF = dutyPctAf
+                PMT_PERCENT = (double)pmtPct,
+                DUTYCOMPLETEPERCENT_AF = (double)dutyPctAf
             });
         }
         return rows;

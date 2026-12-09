@@ -255,7 +255,10 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
             {
                 var rootInv = await db.VatTcgInvoices.Include(x => x.Details)
                     .FirstOrDefaultAsync(x => x.TCGInvoiceCode == master.RefNo || x.TCGInvoiceNo == master.RefNo);
-                if (rootInv != null && rootInv.VatTCGStatus == VatTcgInvoiceConst.Status.Finished)
+                if (rootInv == null)
+                    throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_RefNoNotFound", $"Hóa đơn gốc '{master.RefNo}' không tồn tại trong hệ thống, không thể lập hóa đơn thay thế.", 404);
+                if (rootInv.VatTCGStatus != VatTcgInvoiceConst.Status.Approved && rootInv.VatTCGStatus != VatTcgInvoiceConst.Status.Finished)
+                    throw new CarDomainException("ErridNDMSSales.VAT_TCGInvoiceCreate_RootInvalidStatus", $"Hóa đơn gốc '{master.RefNo}' đang ở trạng thái '{rootInv.VatTCGStatus}', chỉ thay thế được hóa đơn đã duyệt/phát hành (A) hoặc hoàn tất.", 409);
                 {
                     rootInv.VatTCGStatus = VatTcgInvoiceConst.Status.Cancel;
                     rootInv.LogLUDateTime = now;
@@ -351,6 +354,26 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
         }
     }
 
+    /// <summary>Số hóa đơn tuần tự theo ký hiệu (InvoiceIDCode) + năm: max trong DB + 1, định dạng 7 chữ số.</summary>
+    private async Task<string> NextInvoiceNoAsync(string? series, int year)
+    {
+        var s = series?.Trim();
+        var nos = await db.VatTcgInvoices.AsNoTracking()
+            .Where(x => x.InvoiceIDCode == s && x.TCGInvoiceNo != null && x.TCGInvoiceDate.HasValue && x.TCGInvoiceDate.Value.Year == year)
+            .Select(x => x.TCGInvoiceNo!)
+            .ToListAsync();
+        long max = 0;
+        foreach (var n in nos)
+            if (long.TryParse(n, out var v) && v > max) max = v;
+        return (max + 1).ToString("D7");
+    }
+
+    private static string ComputeLookupCode(string? series, string invoiceNo, DateTime invoiceDate, string refCode, decimal total)
+    {
+        var raw = $"{series}|{invoiceNo}|{invoiceDate:yyyyMMdd}|{refCode}|{total:0.##}";
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)))[..34];
+    }
+
     public async Task<VatTcgInvoice> IssueHQAsync(string code, VatTcgIssueReq? req, string user)
     {
         var k = (code ?? "").Trim();
@@ -363,13 +386,17 @@ public class VatTcgInvoiceService(AppDbContext db) : IVatTcgInvoiceService
         try
         {
             var now = DateTime.UtcNow;
-            var invNo = string.IsNullOrWhiteSpace(req?.TCGInvoiceNo) ? $"000{master.Id:D4}" : req!.TCGInvoiceNo!.Trim();
             var invDate = req?.TCGInvoiceDate ?? DateTime.Today;
+            var invNo = string.IsNullOrWhiteSpace(req?.TCGInvoiceNo)
+                ? await NextInvoiceNoAsync(master.InvoiceIDCode, invDate.Year)
+                : req!.TCGInvoiceNo!.Trim();
             master.VatTCGStatus = VatTcgInvoiceConst.Status.Approved;
             master.TCGInvoiceNo = invNo;
             master.TCGInvoiceDate = invDate;
-            if (!string.IsNullOrWhiteSpace(req?.OS_HDDT_InvoiceCode))
-                master.OS_HDDT_InvoiceCode = req!.OS_HDDT_InvoiceCode!.Trim();
+            // Mã tra cứu: ưu tiên mã CQT trả về; nếu CQT offline thì sinh mã SHA-256 xác định (deterministic)
+            master.OS_HDDT_InvoiceCode = !string.IsNullOrWhiteSpace(req?.OS_HDDT_InvoiceCode)
+                ? req!.OS_HDDT_InvoiceCode!.Trim()
+                : ComputeLookupCode(master.InvoiceIDCode, invNo, invDate, master.TCGInvoiceCode, master.CongTien_TT);
             master.ApprovedBy = user;
             master.ApprovedDate = now;
             master.LogLUDateTime = now;

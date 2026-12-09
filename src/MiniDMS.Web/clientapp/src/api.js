@@ -135,6 +135,24 @@ export async function exportTableFile(format, { title, sheetName, columns, rows,
   setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
 }
 
+/**
+ * Lấy TOÀN BỘ kết quả theo bộ lọc (duyệt từng trang) để xuất file.
+ * fetchPage(pageNo, pageSize) → Promise<{items,total}>. Trả về { items, total, truncated }.
+ */
+export async function fetchAllPages(fetchPage, { pageSize = 500, max = 50000 } = {}) {
+  const all = []
+  let total = 0
+  for (let p = 1; all.length < max; p++) {
+    const r = await fetchPage(p, pageSize)
+    const items = r?.items || []
+    total = r?.total ?? total
+    all.push(...items)
+    if (items.length < pageSize || all.length >= total) break
+  }
+  const truncated = total > all.length
+  return { items: all.slice(0, max), total: Math.max(total, all.length), truncated }
+}
+
 export function fmtMoney(n) {
   if (n === null || n === undefined || n === '') return '—'
   const v = Number(n)

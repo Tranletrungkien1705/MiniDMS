@@ -219,12 +219,38 @@ public class AutoMapVinService(AppDbContext db) : IAutoMapVinService
 
         if (!isQuotaStep)
         {
+            // Phân bổ theo hạn ngạch đại lý (Mng_Quota): còn lại = QtyQuota (kèm biên độ) - số xe đã ghép VIN cùng đại lý/spec/tháng
+            var quotaRemain = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
+            async Task<decimal?> GetQuotaRemainAsync(CarCar c)
+            {
+                var key = $"{c.DealerCode}|{c.SpecCode}|{c.OrderMonth}";
+                if (quotaRemain.TryGetValue(key, out var cached)) return cached;
+                var quota = await db.MngQuotas.AsNoTracking()
+                    .FirstOrDefaultAsync(q => q.DealerCode == c.DealerCode && q.SpecCode == c.SpecCode && q.FlagActive == "1");
+                decimal? remain = null;
+                if (quota is { QtyQuota: > 0m })
+                {
+                    var mapped = await db.CarCars.AsNoTracking().CountAsync(x =>
+                        x.DealerCode == c.DealerCode && x.SpecCode == c.SpecCode && x.OrderMonth == c.OrderMonth
+                        && x.FlagActive == CarVinConst.Flag.Active && x.VIN != null && x.VIN != "");
+                    remain = quota.QtyQuota - mapped;
+                }
+                quotaRemain[key] = remain;
+                return remain;
+            }
+
             foreach (var car in demandCars)
             {
-                var matchedVin = freeVins.FirstOrDefault(v =>
+                var carQuotaRemain = await GetQuotaRemainAsync(car);
+                var overQuota = carQuotaRemain.HasValue && carQuotaRemain.Value <= 0m;
+
+                var matchedVin = overQuota ? null : freeVins.FirstOrDefault(v =>
                     v.ModelCode == car.ModelCode &&
                     (v.SpecCode == car.SpecCode || v.ActualSpec == car.SpecCode) &&
                     (string.IsNullOrEmpty(car.ColorCode) || v.ColorCode == car.ColorCode));
+
+                if (matchedVin != null && carQuotaRemain.HasValue)
+                    quotaRemain[$"{car.DealerCode}|{car.SpecCode}|{car.OrderMonth}"] = carQuotaRemain.Value - 1m;
 
                 if (matchedVin != null)
                 {
