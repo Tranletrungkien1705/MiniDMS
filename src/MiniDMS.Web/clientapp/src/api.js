@@ -205,7 +205,9 @@ function normFilter(f = {}, kwKey) {
 }
 
 export const api = {
-  // Auth (React SPA JSON Identity)
+  // Auth (MiniSSO OIDC + React SPA JSON Identity)
+  ssoSession: () => apiFetch('/api/auth/session', { skipAuthEvent: true }),
+  ssoLogout: () => apiFetch('/api/auth/logout', { method: 'POST', skipAuthEvent: true }),
   authMe: () => apiFetch('/auth/me', { skipAuthEvent: true }),
   authLogin: (b) => apiFetch('/auth/login', { method: 'POST', body: b, skipAuthEvent: true }),
   authRegister: (b) => apiFetch('/auth/register', { method: 'POST', body: b, skipAuthEvent: true }),

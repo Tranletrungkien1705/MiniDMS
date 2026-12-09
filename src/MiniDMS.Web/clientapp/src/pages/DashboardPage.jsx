@@ -3,12 +3,12 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtDate, fmtMoney, fmtNum } from '../api'
+import { api, downloadFile, fmtDate, fmtMoney, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { StatusBadge } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
-import { VinaWorkflowMap } from '../vinacore-ui'
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui'
 
 export default function DashboardPage() {
   const nav = useNavigate()
@@ -20,6 +20,12 @@ export default function DashboardPage() {
   const [funnelBi, setFunnelBi] = useState(null)
   const [planCount, setPlanCount] = useState(null)
   const [err, setErr] = useState('')
+
+  useVinaPageExport({
+    title: 'Báo cáo Tổng hợp Điều hành DMS',
+    onExportExcel: () => downloadFile('/api/v1/export/dms-summary.xlsx', 'MiniDMS_BaoCaoTongHop.xlsx'),
+    onExportPdf: () => downloadFile('/api/v1/export/dms-summary.pdf', 'MiniDMS_BaoCaoTongHop.pdf'),
+  }, [])
 
   useEffect(() => {
     Promise.allSettled([
@@ -259,22 +265,6 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <a
-              href="/api/v1/export/dms-summary.xlsx"
-              className="btn sm"
-              style={{ background: '#059669', borderColor: '#059669' }}
-            >
-              Xuất Excel (.xlsx)
-            </a>
-            <a
-              href="/api/v1/export/dms-summary.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn sm"
-              style={{ background: '#dc2626', borderColor: '#dc2626' }}
-            >
-              In / Tải PDF
-            </a>
             <button className="btn sm" onClick={() => nav('/sales-orders')}>+ Tạo Đơn hàng</button>
             <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>+ Tạo Hợp đồng</button>
             <button className="btn ghost sm" onClick={() => nav('/pivot-du-kien-co-lxx')}>Pivot Dự kiến LXX</button>

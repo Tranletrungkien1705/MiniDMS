@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react'
 import { api, fmtDate, fmtMoney, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const DOMAINS = [
   { key: 'ALL', label: 'Tất cả 4 phân hệ', badge: 'FIS BI' },
@@ -264,6 +265,12 @@ export default function BiFisIntegrationPage() {
     }
   }
 
+  useVinaPageExport({
+    title: `Tích hợp BI FIS (${domainFilter === 'ALL' ? '4 phân hệ' : domainFilter})`,
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf'),
+  }, [domainFilter])
+
   const handleDeleteIndicator = async (item) => {
     try {
       await api.biFis.deleteIndicator(item.id)
@@ -288,24 +295,6 @@ export default function BiFisIntegrationPage() {
             </div>
           </div>
           <div className="row">
-            <button
-              type="button"
-              className="btn sm"
-              disabled={exporting}
-              style={{ background: '#059669', borderColor: '#059669' }}
-              onClick={() => handleExport('xlsx')}
-            >
-              Xuất Excel (.xlsx)
-            </button>
-            <button
-              type="button"
-              className="btn sm"
-              disabled={exporting}
-              style={{ background: '#dc2626', borderColor: '#dc2626' }}
-              onClick={() => handleExport('pdf')}
-            >
-              In / Tải PDF
-            </button>
             <button type="button" className="btn sm" disabled={syncing} onClick={handleSyncNow}>
               {syncing ? 'Đang đồng bộ...' : 'Đồng bộ DMS → BI FIS'}
             </button>

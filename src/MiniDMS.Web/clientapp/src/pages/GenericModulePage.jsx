@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -175,6 +176,12 @@ export default function GenericModulePage() {
     }
   }
 
+  useVinaPageExport({
+    title: mod ? `${mod.title} (${mod.code})` : 'Danh mục MiniDMS',
+    onExportExcel: cols.length > 0 ? () => handleExportTable('xlsx') : null,
+    onExportPdf: cols.length > 0 ? () => handleExportTable('pdf') : null,
+  }, [mod?.id, cols, rows, total, pageSize, filters])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -183,24 +190,6 @@ export default function GenericModulePage() {
           <div className="muted">Phân hệ: {mod.group} · API: <span className="mono">/api/v1{mod.path}</span></div>
         </div>
         <div className="row">
-          <button
-            type="button"
-            className="btn sm"
-            disabled={exporting || cols.length === 0}
-            style={{ background: '#059669', borderColor: '#059669' }}
-            onClick={() => handleExportTable('xlsx')}
-          >
-            Xuất Excel (.xlsx)
-          </button>
-          <button
-            type="button"
-            className="btn sm"
-            disabled={exporting || cols.length === 0}
-            style={{ background: '#dc2626', borderColor: '#dc2626' }}
-            onClick={() => handleExportTable('pdf')}
-          >
-            In / Tải PDF
-          </button>
           {mod.hasExport && (
             <button type="button" className="btn ghost sm" onClick={() => downloadCsv(mod.path + '/export', filters)}>
               Xuất CSV

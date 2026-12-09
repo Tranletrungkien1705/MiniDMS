@@ -2,52 +2,31 @@ import React, { useState } from 'react'
 import { api } from '../api'
 import { Flash } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
-import { VinaConsentCheckbox, VINACORE_CONSENT_POLICY_VERSION } from '../vinacore-ui'
 
 /**
- * Màn hình Đăng nhập / Đăng ký doanh nghiệp 100% React SPA (không qua Razor MVC).
+ * Màn hình Đăng nhập tập trung qua MiniSSO (OAuth2/OIDC + PKCE) — 0 checkbox NĐ 13 trên màn Login.
  */
-export default function LoginPage({ onSuccess }) {
-  const [mode, setMode] = useState('login') // 'login' | 'register'
+export default function LoginPage({ session, ssoError, onClearSsoError, onStartSsoLogin, onSuccess }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [companyName, setCompanyName] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
-  const [consentTier1, setConsentTier1] = useState(false)
-  const [consentTier2, setConsentTier2] = useState(false)
-  const [consentError, setConsentError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
-  const handleSubmit = async (e) => {
+  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'
+  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal'
+
+  const handleLocalLogin = async (e) => {
     e.preventDefault()
     setErr('')
-    if (mode === 'register' && !consentTier1) {
-      setConsentError(true)
-      setErr('Bạn cần xác nhận đồng ý lưu trữ thông tin cá nhân bắt buộc (Mức 1 theo NĐ 13/2023/NĐ-CP) trước khi đăng ký.')
-      return
-    }
     setBusy(true)
     try {
-      const res = mode === 'login'
-        ? await api.authLogin({ email: email.trim(), password, rememberMe })
-        : await api.authRegister({
-            companyName: companyName.trim(),
-            email: email.trim(),
-            password,
-            fullName: fullName.trim() || companyName.trim(),
-            phone: phone.trim() || null,
-            consentProfileAndLogin: consentTier1,
-            consentPreferencesAndAiHistory: consentTier2,
-            policyVersion: VINACORE_CONSENT_POLICY_VERSION
-          })
+      const res = await api.authLogin({ email: email.trim(), password, rememberMe })
       if (res?.user) {
-        onSuccess(res.user)
+        onSuccess({ ...res.user, authSource: 'local' })
       } else {
         const me = await api.authMe()
-        if (me?.authenticated && me.user) onSuccess(me.user)
+        if (me?.authenticated && me.user) onSuccess({ ...me.user, authSource: 'local' })
         else throw new Error('Không thể khởi tạo phiên đăng nhập.')
       }
     } catch (ex) {
@@ -59,7 +38,7 @@ export default function LoginPage({ onSuccess }) {
 
   return (
     <div className="login-shell">
-      <div className="login-card">
+      <div className="login-card" style={{ width: 'min(500px, 100%)' }}>
         <div className="login-brand">
           <div className="login-brand-mark">HTC</div>
           <div>
@@ -68,91 +47,64 @@ export default function LoginPage({ onSuccess }) {
           </div>
         </div>
 
-        <div className="tabs" style={{ width: '100%', marginBottom: 18 }}>
+        {(ssoError || err) && (
+          <Flash
+            msg={{ ok: false, text: ssoError || err }}
+            onClose={() => { setErr(''); onClearSsoError?.() }}
+          />
+        )}
+
+        <p className="muted" style={{ margin: '0 0 18px', lineHeight: 1.55, fontSize: 13 }}>
+          Hệ thống sử dụng <strong>MiniSSO Tập trung</strong> (OAuth2 / OIDC PKCE) để quản trị Tài khoản &amp; Tổ chức dùng chung cho toàn bộ hệ sinh thái VinaCore.
+        </p>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button
             type="button"
-            className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
-            style={{ flex: 1 }}
-            onClick={() => { setMode('login'); setErr('') }}
+            className="btn login-submit"
+            onClick={onStartSsoLogin}
           >
-            Đăng nhập Hệ thống
+            <Icon name="shield" size={16} />
+            <span>Đăng nhập tập trung qua MiniSSO</span>
           </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
-            style={{ flex: 1 }}
-            onClick={() => { setMode('register'); setErr('') }}
+          <a
+            href={ssoRegisterUrl}
+            className="btn ghost"
+            style={{ width: '100%', textDecoration: 'none', justifyContent: 'center' }}
           >
-            Đăng ký Doanh nghiệp
-          </button>
+            Đăng ký tài khoản mới (Lần đầu)
+          </a>
         </div>
 
-        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-
-        <form onSubmit={handleSubmit} className="login-form">
-          {mode === 'register' && (
-            <>
-              <div>
-                <label htmlFor="login-company">Tên doanh nghiệp / Đại lý *</label>
-                <input
-                  id="login-company"
-                  required
-                  placeholder="VD: Hyundai Bắc Việt 3S"
-                  value={companyName}
-                  onChange={e => setCompanyName(e.target.value)}
-                />
-              </div>
-              <div className="vc-grid-2" style={{ gap: 10 }}>
-                <div>
-                  <label htmlFor="login-fullname">Họ và tên người đại diện</label>
-                  <input
-                    id="login-fullname"
-                    placeholder="Nguyễn Văn A"
-                    value={fullName}
-                    onChange={e => setFullName(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="login-phone">Số điện thoại công việc</label>
-                  <input
-                    id="login-phone"
-                    type="tel"
-                    placeholder="0901234567"
-                    value={phone}
-                    onChange={e => setPhone(e.target.value)}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          <div>
-            <label htmlFor="login-email">Email đăng nhập *</label>
-            <input
-              id="login-email"
-              type="email"
-              required
-              autoComplete="username"
-              placeholder="admin@minidms.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="login-password">Mật khẩu *</label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              placeholder="••••••••"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-            />
-          </div>
-
-          {mode === 'login' ? (
+        <details style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+          <summary className="muted" style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600 }}>
+            Đăng nhập bằng tài khoản nội bộ (Local / Dự phòng)
+          </summary>
+          <form onSubmit={handleLocalLogin} className="login-form" style={{ marginTop: 12 }}>
+            <div>
+              <label htmlFor="login-email">Email đăng nhập *</label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="username"
+                placeholder="admin@minidms.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="login-password">Mật khẩu *</label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+            </div>
             <label className="login-remember">
               <input
                 type="checkbox"
@@ -161,33 +113,16 @@ export default function LoginPage({ onSuccess }) {
               />
               <span>Duy trì phiên đăng nhập</span>
             </label>
-          ) : (
-            <VinaConsentCheckbox
-              consentProfileAndLogin={consentTier1}
-              consentPreferencesAndAiHistory={consentTier2}
-              onChangeTier1={(v) => {
-                setConsentTier1(v)
-                if (v) setConsentError(false)
-              }}
-              onChangeTier2={setConsentTier2}
-              showError={consentError}
-              policyVersion={VINACORE_CONSENT_POLICY_VERSION}
-              disabled={busy}
-            />
-          )}
-
-          <button
-            type="submit"
-            className="btn login-submit"
-            disabled={busy || (mode === 'register' && !consentTier1)}
-          >
-            <Icon name="shield" size={16} />
-            <span>{busy ? 'Đang xác thực...' : (mode === 'login' ? 'Đăng nhập vào DMS Pro' : 'Tạo doanh nghiệp & Bắt đầu')}</span>
-          </button>
-        </form>
+            <button type="submit" className="btn ghost" disabled={busy}>
+              {busy ? 'Đang xác thực...' : 'Đăng nhập nội bộ'}
+            </button>
+          </form>
+        </details>
 
         <div className="login-foot">
-          <div className="muted">Quản trị tập trung: Đơn hàng SOR · Ghép VIN · Hợp đồng · Bảo lãnh NH · LXX · HĐĐT</div>
+          <a href={ssoPortalUrl} className="muted" style={{ textDecoration: 'underline', fontSize: 12.5 }}>
+            ← Quay lại Cổng 39 Ứng dụng VinaCore
+          </a>
         </div>
       </div>
     </div>

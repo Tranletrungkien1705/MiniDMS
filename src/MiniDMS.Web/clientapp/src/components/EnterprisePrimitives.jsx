@@ -3,7 +3,7 @@
  * Bao gồm: Icon SVG nét mảnh (Lucide-style), Biểu đồ SVG (EnterpriseBarChart, EnterpriseDonutChart),
  * WorkflowStepper, CommandPalette (Ctrl+K), và SkeletonRows.
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 /**
  * Biểu tượng vector nét mảnh (16px mặc định) theo chuẩn SaaS doanh nghiệp.
@@ -156,6 +156,7 @@ export function WorkflowStepper({ steps = [], currentIdx = 0 }) {
  */
 export function CommandPalette({ open, onClose, items = [], onNavigate }) {
   const [q, setQ] = useState('')
+  const downOnBackdrop = useRef(false)
   useEffect(() => { if (!open) setQ('') }, [open])
   useEffect(() => {
     if (!open) return
@@ -172,8 +173,17 @@ export function CommandPalette({ open, onClose, items = [], onNavigate }) {
 
   if (!open) return null
   return (
-    <div className="modal-bg top" onClick={onClose} role="dialog" aria-label="Tìm nhanh chức năng">
-      <div className="modal cmd-modal" onClick={e => e.stopPropagation()}>
+    <div
+      className="modal-bg top"
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+      role="dialog"
+      aria-label="Tìm nhanh chức năng"
+    >
+      <div className="modal cmd-modal">
         <input autoFocus className="cmd-input" value={q} onChange={e => setQ(e.target.value)}
           placeholder="Tìm nhanh phân hệ, màn hình, báo cáo... (Esc để đóng)" />
         <div className="cmd-list">

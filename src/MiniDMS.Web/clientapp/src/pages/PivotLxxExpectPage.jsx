@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney, fmtNum } from '../api'
 import { Flash, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 /**
  * Trang Báo cáo Pivot Dự kiến có Lệnh xuất xe (port 1:1 FrmPivotDuKienCoLXX.cs).
@@ -110,6 +111,12 @@ export default function PivotLxxExpectPage() {
     }
   }
 
+  useVinaPageExport({
+    title: tab === 'month' ? 'Pivot Dự kiến có LXX (Tháng)' : tab === 'matrix' ? 'Pivot Dự kiến có LXX (Ma trận)' : 'Chi tiết Xe Dự kiến có LXX',
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf'),
+  }, [tab, monthRows, matrixRows, details])
+
   return (
     <div>
       {/* port 1:1 FrmPivotDuKienCoLXX.cs — Car_DeliveryOrderExpect */}
@@ -126,12 +133,6 @@ export default function PivotLxxExpectPage() {
             </div>
           </div>
           <div className="row">
-            <button className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => handleExport('xlsx')}>
-              Xuất Excel (.xlsx)
-            </button>
-            <button className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => handleExport('pdf')}>
-              In / Tải PDF
-            </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/pivot-du-kien-co-lxx/export', filter)}>
               CSV Pivot
             </button>

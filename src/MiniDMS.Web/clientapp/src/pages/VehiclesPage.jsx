@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function VehiclesPage() {
   const [tab, setTab] = useState('cars')
@@ -51,6 +52,12 @@ function CarCarTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Danh sách xe phân phối (Car_Car)',
+    onExportExcel: () => exportCars('xlsx'),
+    onExportPdf: () => exportCars('pdf'),
+  }, [rows])
+
   const selectedIds = Object.keys(selected).filter(k => selected[k])
 
   const batchFlagPmtDelay = async (val) => {
@@ -71,8 +78,6 @@ function CarCarTab() {
           <div className="muted">Quản lý CarId · Ghép / Hủy ghép số khung VIN · Batch UpdateStatusHQ (FlagPmtDelayDone)</div>
         </div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportCars('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportCars('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
             Đánh dấu PmtDelayDone=1 ({selectedIds.length})
           </button>
@@ -300,6 +305,12 @@ function CarVinTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Kho số khung thực tế (Car_VIN)',
+    onExportExcel: () => exportVins('xlsx'),
+    onExportPdf: () => exportVins('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -308,8 +319,6 @@ function CarVinTab() {
           <div className="muted">Quản lý số khung, số máy, ngày CQ, ngày lưu kho, kho hiện tại</div>
         </div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportVins('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportVins('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Nhập VIN mới</button>
         </div>
       </div>

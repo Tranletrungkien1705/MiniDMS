@@ -1,13 +1,18 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using MiniDMS.Data;
 using MiniDMS.Services;
 using Serilog;
 using VinaCore.Core;
+using VinaCore.Core.Auth;
 using VinaCore.Core.Copilot;
 
+JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 VinaCore.Core.Pdf.VinaUnicodeFontResolver.EnsureRegistered();
@@ -61,6 +66,65 @@ builder.Services.ConfigureApplicationCookie(o =>
     {
         ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
+    };
+});
+
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+builder.Services.AddHttpClient();
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = "SmartSsoOrIdentity";
+    options.DefaultAuthenticateScheme = "SmartSsoOrIdentity";
+    options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+})
+.AddPolicyScheme("SmartSsoOrIdentity", "MiniSSO JWT or Identity Cookie", options =>
+{
+    options.ForwardDefaultSelector = ctx =>
+    {
+        var authHeader = ctx.Request.Headers.Authorization.FirstOrDefault();
+        if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return JwtBearerDefaults.AuthenticationScheme;
+        if (ctx.Request.Cookies.ContainsKey("vc_access_token"))
+            return JwtBearerDefaults.AuthenticationScheme;
+        return IdentityConstants.ApplicationScheme;
+    };
+})
+.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, o =>
+{
+    o.Authority = ssoAuthority;
+    o.RequireHttpsMetadata = ssoAuthority.StartsWith("https");
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = ssoAuthority,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        NameClaimType = "name",
+        RoleClaimType = "role"
+    };
+    o.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            if (string.IsNullOrEmpty(ctx.Token) && ctx.Request.Cookies.TryGetValue("vc_access_token", out var cookieToken))
+                ctx.Token = cookieToken;
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = ctx =>
+        {
+            if (ctx.Principal?.Identity is ClaimsIdentity id)
+            {
+                if (!id.HasClaim(c => c.Type == ClaimTypes.Role))
+                {
+                    foreach (var r in id.FindAll("role").Select(c => c.Value).ToList())
+                        id.AddClaim(new Claim(ClaimTypes.Role, r));
+                }
+                if (!id.HasClaim(c => c.Type == MiniDMS.Data.TenantContext.ClaimType))
+                    id.AddClaim(new Claim(MiniDMS.Data.TenantContext.ClaimType, MiniDMS.Data.TenantContext.DefaultOrgId.ToString()));
+            }
+            return Task.CompletedTask;
+        }
     };
 });
 
@@ -479,6 +543,12 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseAuthorization();
+
+app.MapVinaSsoAuthEndpoints(o =>
+{
+    o.Authority = ssoAuthority;
+    o.LegacyPasswordClientSecret = ssoClientSecret;
+});
 
 app.MapControllers();
 app.UseVinaCorePlatform();

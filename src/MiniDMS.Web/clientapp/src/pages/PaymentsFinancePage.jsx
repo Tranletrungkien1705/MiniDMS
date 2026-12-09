@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { addDaysIso, api, downloadCsv, exportTableFile, fmtDate, fmtMoney, lookups, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const VALID_TABS = new Set(['payments', 'guarantees', 'vat', 'docreq'])
 
@@ -98,6 +99,12 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Danh sách Phiếu thanh toán (Pmt_Payment)',
+    onExportExcel: () => exportPayments('xlsx'),
+    onExportPdf: () => exportPayments('pdf'),
+  }, [rows])
+
   useEffect(() => {
     if (initialDealNo) {
       setActiveDealNo(initialDealNo)
@@ -116,8 +123,6 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
       <div className="card-header">
         <div><h2 className="card-title">Phiếu thanh toán (Pmt_Payment)</h2><div className="muted">Thanh toán đa dòng theo CarId · Nguồn vốn tự có / Vay NH · Duyệt / Hủy</div></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportPayments('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportPayments('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-payments/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Tạo phiếu thanh toán</button>
         </div>
@@ -418,13 +423,17 @@ function GuaranteesTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Thư Bảo lãnh Ngân hàng (Pmt_Guarantee)',
+    onExportExcel: () => exportGuarantees('xlsx'),
+    onExportPdf: () => exportGuarantees('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Bảo lãnh ngân hàng (Pmt_Guarantee)</h2><div className="muted">Quản lý thư bảo lãnh đa dòng theo CarId · Kỳ hạn &amp; ngày hết hạn · Đối soát hạn mức Mst_BankDealer · Duyệt / Từ chối</div></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportGuarantees('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportGuarantees('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/pmt-guarantees/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo bảo lãnh NH</button>
         </div>
@@ -641,6 +650,12 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Hóa đơn VAT HTC (Vat_HTCInvoice)',
+    onExportExcel: () => exportVats('xlsx'),
+    onExportPdf: () => exportVats('pdf'),
+  }, [rows])
+
   useEffect(() => {
     if (initialDealNo) {
       setActiveDealNo(initialDealNo)
@@ -659,8 +674,6 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
       <div className="card-header">
         <div><h2 className="card-title">Hóa đơn VAT HTC (Vat_HTCInvoice)</h2><div className="muted">Xuất hóa đơn đa dòng theo VIN · Điền nhanh từ Dls_Deal · Phát hành / Thu hồi / In hóa đơn</div></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportVats('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportVats('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/vat-htc-invoices/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => { setActiveDealNo(''); setShowCreate(true) }}>+ Lập hóa đơn VAT</button>
         </div>
@@ -1180,13 +1193,17 @@ function DocReqTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Đề nghị giấy tờ xe (Car_DocReqList)',
+    onExportExcel: () => exportDocReqs('xlsx'),
+    onExportPdf: () => exportDocReqs('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Đề nghị giấy tờ xe (Car_DocReqList)</h2><div className="muted">Tạo đề nghị đa dòng theo CarId/VIN · Duyệt cấp 1 / Hủy / Xuất Excel/PDF/CSV</div></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportDocReqs('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportDocReqs('pdf')}>In / Tải PDF</button>
           <button className="btn ghost sm" onClick={() => downloadCsv('/doc-req-lists/export', filter)}>Xuất CSV</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo ĐNGT</button>
         </div>

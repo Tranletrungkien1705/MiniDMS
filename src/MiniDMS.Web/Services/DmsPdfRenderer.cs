@@ -36,7 +36,14 @@ public static class DmsPdfRenderer
         lock (FontLock)
         {
             if (_fontResolverInitialized) return;
-            GlobalFontSettings.FontResolver ??= new UnicodeFontResolver();
+            try
+            {
+                GlobalFontSettings.FontResolver = new UnicodeFontResolver();
+            }
+            catch (InvalidOperationException)
+            {
+                // Font resolver already settled in process
+            }
             _fontResolverInitialized = true;
         }
     }

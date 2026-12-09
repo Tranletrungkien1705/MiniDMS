@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney, monthIso, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const emptyLine = () => ({
   modelCode: '', modelName: '', specCode: '', specDescription: '', colorCode: '', color_Int_Ext_VN: '',
@@ -56,6 +57,12 @@ export default function SalesOrdersPage() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Danh sách Đơn đặt hàng Đại lý (Ord_SalesOrderRoot)',
+    onExportExcel: () => exportList('xlsx'),
+    onExportPdf: () => exportList('pdf'),
+  }, [rows])
+
   return (
     <div>
       <div className="card">
@@ -65,8 +72,6 @@ export default function SalesOrdersPage() {
             <div className="muted">Nghiệp vụ đặt hàng đa dòng · Kiểm tra Quota/Tồn ĐL/Giá · Duyệt C1 → C2 → Sinh Car_Car</div>
           </div>
           <div className="row">
-            <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
-            <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/sales-orders/export', filter)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo đơn đặt hàng</button>
           </div>

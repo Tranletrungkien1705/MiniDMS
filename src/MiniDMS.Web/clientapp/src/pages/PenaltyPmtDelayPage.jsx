@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney } from '../api'
 import { Flash, Pager, PickerField } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 /**
  * Trang Báo cáo tính phạt chậm thanh toán (port 1:1 FrmRptPenaltyPmtDelay.cs).
@@ -94,6 +95,12 @@ export default function PenaltyPmtDelayPage() {
     }
   }
 
+  useVinaPageExport({
+    title: tab === 'master' ? 'Phạt chậm thanh toán (Tổng hợp Đơn hàng)' : 'Phạt chậm thanh toán (Chi tiết từng xe)',
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf'),
+  }, [tab, masterRows, detailRows])
+
   return (
     <div>
       {/* port 1:1 FrmRptPenaltyPmtDelay.cs — Rpt_Ord_SalesOrder_CalcPmtDelayPenalty */}
@@ -110,12 +117,6 @@ export default function PenaltyPmtDelayPage() {
             </div>
           </div>
           <div className="row">
-            <button className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => handleExport('xlsx')}>
-              Xuất Excel (.xlsx)
-            </button>
-            <button className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => handleExport('pdf')}>
-              In / Tải PDF
-            </button>
             <button className="btn ghost sm" onClick={() => downloadCsv('/penalty-pmt-delay/export', filter)}>
               CSV Tổng hợp
             </button>

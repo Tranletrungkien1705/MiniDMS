@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { Flash, Pager, PickerField } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
@@ -135,6 +136,30 @@ export default function ReportsHubPage() {
       })
     } catch (e) { setErr(e.message) }
   }
+
+  const exportTemplatesCatalog = async (fmt) => {
+    try {
+      await exportTableFile(fmt, {
+        title: 'Danh mục 18 Mẫu in Hệ thống & Báo cáo Gốc',
+        sheetName: 'TemplatesCatalog',
+        fileName: `MiniDMS_MauInBieuMau.${fmt}`,
+        columns: ['Mã / Slug', 'Tệp gốc', 'Tên biểu mẫu / Báo cáo', 'Phân nhóm', 'Định dạng'],
+        rows: filteredTemplates.map(t => [t.slug, t.sourceFileName, t.title, t.category, t.formatSupport])
+      })
+    } catch (e) { setErr(e.message) }
+  }
+
+  useVinaPageExport({
+    title: hubMode === 'templates'
+      ? 'Danh mục 18 Mẫu in Hệ thống & Báo cáo Gốc'
+      : (active ? `${active.title} (${active.code})` : 'Trung tâm 89 Báo cáo DMS'),
+    onExportExcel: hubMode === 'templates'
+      ? () => exportTemplatesCatalog('xlsx')
+      : (cols.length > 0 ? () => handleExport('xlsx') : null),
+    onExportPdf: hubMode === 'templates'
+      ? () => exportTemplatesCatalog('pdf')
+      : (cols.length > 0 ? () => handleExport('pdf') : null),
+  }, [hubMode, active?.id, cols, rows, filteredTemplates])
 
   const tplCategories = useMemo(() => {
     const cats = new Set(['ALL'])
@@ -376,24 +401,6 @@ export default function ReportsHubPage() {
                   </div>
                   <div className="row">
                     <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
-                    <button
-                      type="button"
-                      className="btn sm"
-                      disabled={cols.length === 0}
-                      style={{ background: '#059669', borderColor: '#059669' }}
-                      onClick={() => handleExport('xlsx')}
-                    >
-                      Xuất Excel (.xlsx)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn sm"
-                      disabled={cols.length === 0}
-                      style={{ background: '#dc2626', borderColor: '#dc2626' }}
-                      onClick={() => handleExport('pdf')}
-                    >
-                      In / Tải PDF
-                    </button>
                     {active.exportPath && (
                       <button type="button" className="btn ghost sm" onClick={() => downloadCsv(active.exportPath, filters)}>Xuất CSV</button>
                     )}

@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react'
 import { api, fmtDate, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 function SubjectModal({ initial, onClose, onSaved }) {
   const isEdit = Boolean(initial?.subjectCode)
@@ -306,6 +307,12 @@ export default function ThiOnlineExamPage() {
     finally { setExporting(false) }
   }
 
+  useVinaPageExport({
+    title: 'Thi Online CSKH & TVBH — Chứng chỉ & Bảng điểm',
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf'),
+  }, [tab])
+
   return (
     <div>
       <div className="card">
@@ -321,12 +328,6 @@ export default function ThiOnlineExamPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn sm" disabled={exporting} style={{ background: '#059669', borderColor: '#059669' }} onClick={() => handleExport('xlsx')}>
-              Xuất Excel (.xlsx)
-            </button>
-            <button type="button" className="btn sm" disabled={exporting} style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => handleExport('pdf')}>
-              In / Tải PDF
-            </button>
             <button type="button" className="btn sm" onClick={handleBatchSync}>
               Đồng bộ hàng loạt Mst_SalesMan
             </button>

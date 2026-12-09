@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { addDaysIso, api, exportTableFile, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function SystemMasterMultiLinePage() {
   const [tab, setTab] = useState('pmterm')
@@ -45,13 +46,17 @@ function PaymentTermTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Điều khoản thanh toán (Mst_PaymentTerm)',
+    onExportExcel: () => exportPt('xlsx'),
+    onExportPdf: () => exportPt('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Điều khoản thanh toán (Mst_PaymentTerm — Header + Model/Spec + Đại lý)</h2></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportPt('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportPt('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo điều khoản TT</button>
         </div>
       </div>
@@ -211,13 +216,17 @@ function TranspFeeTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Biểu phí vận chuyển đa tuyến (Mst_TranspFee)',
+    onExportExcel: () => exportTf('xlsx'),
+    onExportPdf: () => exportTf('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Biểu phí vận chuyển đa tuyến (Mst_TranspFee)</h2><div className="muted">Guard chống trùng điểm đi-đến · Đa tuyến theo Tỉnh/Huyện/ĐVVC/Model</div></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportTf('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportTf('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo biểu phí VC</button>
         </div>
       </div>
@@ -325,13 +334,17 @@ function SysGroupTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Nhóm phân quyền (Sys_Group)',
+    onExportExcel: () => exportGrp('xlsx'),
+    onExportPdf: () => exportGrp('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Nhóm phân quyền (Sys_Group · Accesses + UsersInGroup)</h2></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportGrp('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportGrp('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo nhóm quyền</button>
         </div>
       </div>
@@ -437,13 +450,17 @@ function SysUserTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Quản lý Người dùng (Sys_User)',
+    onExportExcel: () => exportUsr('xlsx'),
+    onExportPdf: () => exportUsr('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
         <div><h2 className="card-title">Quản lý Người dùng (Sys_User · 0 leak password)</h2></div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportUsr('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportUsr('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo người dùng</button>
         </div>
       </div>

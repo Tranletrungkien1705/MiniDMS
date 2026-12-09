@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const emptyLine = () => ({ carId: '', ctrCarId: '', price: 650000000, plateNo: '', cusInvoiceNo: '' })
 const DEAL_STEPS = ['1. Tạo Deal', '2. Duyệt bán xe', '3. Thanh toán', '4. Xuất Hóa đơn VAT', '5. Bàn giao & Biển số']
@@ -38,6 +39,12 @@ export default function DealsPage() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Giao dịch Bán lẻ / Bán ngang Đại lý (Dls_Deal)',
+    onExportExcel: () => exportList('xlsx'),
+    onExportPdf: () => exportList('pdf'),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -46,8 +53,6 @@ export default function DealsPage() {
           <div className="muted">Chọn Khách hàng đại lý · Chọn xe đa dòng · Duyệt giao xe · Liên thông 1-click sang Thanh toán &amp; Hóa đơn VAT</div>
         </div>
         <div className="row">
-          <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }} onClick={() => exportList('xlsx')}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => exportList('pdf')}>In / Tải PDF</button>
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo giao dịch bán xe</button>
         </div>
       </div>
