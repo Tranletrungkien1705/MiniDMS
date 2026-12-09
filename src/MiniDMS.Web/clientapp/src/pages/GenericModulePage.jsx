@@ -521,7 +521,8 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
           setSaving(false)
           return setErr(`Mỗi dòng chi tiết phải có "${reqField.label}".`)
         }
-        payload.details = used.map(r => {
+        const detailKey = mod.detailKey || 'details'
+        payload[detailKey] = used.map(r => {
           const o = {}
           detailFields.forEach(f => {
             const v = String(r[f.name] ?? '').trim()
@@ -532,7 +533,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
         })
       }
       if (mode === 'create') {
-        await api.create(mod.path, payload)
+        await api.create(mod.path, mod.wrapAsArray ? [payload] : payload)
         onSaved(`Đã thêm mới ${mod.title} thành công!`)
       } else {
         await api.update(mod.path, editKey, payload)

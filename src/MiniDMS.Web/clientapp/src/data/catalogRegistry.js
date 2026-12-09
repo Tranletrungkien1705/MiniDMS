@@ -21148,11 +21148,18 @@ const DETAIL_VIN_FIELDS = [
     'car-doc-req-tcg': 'drtcgListCode',
     'vat-tcg-invoices': 'tcgInvoiceCode',
   }
-  // 2) 8 màn chứng từ Master-Detail ban giao: nhập Details[]
+  // 2) 24 màn chứng từ Master-Detail ban giao: nhập Details[] / Cars[]
   const DETAIL_IDS = new Set([
     'sto-car-retrieves', 'sto-transp-req-ths', 'sto-transp-req-nbs', 'sto-transp-req-dts',
     'sto-storage-rearranges', 'sto-cb-reqs', 'vat-tcg-invoices', 'pmt-grt-claims',
+    'car-doc-req-tcg', 'car-invoice-lists', 'car-test-cars', 'car-transport-minutes',
+    'config-mapvin-car-input', 'pmt-grt-claim-exts', 'req-payment-discounts', 'dlr-pdi-requests',
+    'sto-rearrange-cbs', 'ord-performance-invoices', 'ord-order-plan-htmvs',
+    'rd-req-invoices', 'rd-req-redeems', 'mms-qc-doc-reqs',
+    'dlr-contracts', 'dlr-contract-cancels',
   ])
+  const CARS_DETAIL_IDS = new Set(['dlr-contracts', 'dlr-contract-cancels'])
+  const WRAP_ARRAY_IDS = new Set(['spl-sp-support-retails'])
   for (const m of CATALOG_REGISTRY) {
     if (KEY_FIX[m.id]) m.keyParam = KEY_FIX[m.id]
     if (!Array.isArray(m.actions)) m.actions = []
@@ -21160,7 +21167,11 @@ const DETAIL_VIN_FIELDS = [
     if (!Array.isArray(m.fields)) m.fields = []
     if (DETAIL_IDS.has(m.id)) {
       m.hasDetails = true
+      m.detailKey = CARS_DETAIL_IDS.has(m.id) ? 'cars' : 'details'
       m.detailFields = DETAIL_VIN_FIELDS.map(f => ({ ...f }))
+    }
+    if (WRAP_ARRAY_IDS.has(m.id)) {
+      m.wrapAsArray = true
     }
     // Việt hóa 100% nhãn bộ lọc + cột
     for (const fl of m.filters) {
