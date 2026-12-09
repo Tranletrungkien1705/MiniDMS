@@ -14,7 +14,6 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
-import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SalesOrdersPage from './pages/SalesOrdersPage'
 import DealerContractsPage from './pages/DealerContractsPage'
@@ -116,6 +115,30 @@ function resolveGroupIcon(groupName = '') {
   return 'layers'
 }
 
+/** Màn hình KHÔNG phải dạng bảng/báo cáo → tuyệt đối không hiển thị nút xuất file. */
+const NON_EXPORT_PATHS = ['/', '/system-master', '/bi-fis', '/thi-online']
+
+function resolveActiveGroupKeys(pathname, search) {
+  const p = pathname === '/payments' ? '/finance' : pathname
+  const cur = new URLSearchParams(search)
+  const keys = []
+  for (const tier of OVERVIEW_PROCESS_TIERS) {
+    const hit = tier.items.some(it => {
+      const [base, query] = it.to.split('?')
+      if (base !== p) return false
+      if (!query) return true
+      for (const [k, v] of new URLSearchParams(query).entries()) {
+        if (cur.get(k) !== v) return false
+      }
+      return true
+    })
+    if (hit) { keys.push(tier.key); break }
+  }
+  if (p.startsWith('/catalog/')) keys.push('master')
+  if (p.startsWith('/reports')) keys.push('reports')
+  return keys
+}
+
 /**
  * Khung điều hướng DMS Pro 1 menu duy nhất (Clean Topbar + Single Collapsible Left Sidebar + Ctrl+K).
  */
@@ -128,8 +151,12 @@ function Shell({ user, session, onLogout }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [subQuery, setSubQuery] = useState('')
-  const [masterOpen, setMasterOpen] = useState(() => loc.pathname.startsWith('/catalog/'))
-  const [reportsOpen, setReportsOpen] = useState(() => loc.pathname.startsWith('/reports'))
+  const [openGroups, setOpenGroups] = useState(() => {
+    const keys = resolveActiveGroupKeys(loc.pathname, loc.search)
+    const init = {}
+    ;(keys.length ? keys : ['tier-1']).forEach(k => { init[k] = true })
+    return init
+  })
   const [cmdOpen, setCmdOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState('')
@@ -137,8 +164,14 @@ function Shell({ user, session, onLogout }) {
 
   useEffect(() => {
     setMobileNavOpen(false)
-    if (loc.pathname.startsWith('/catalog/')) setMasterOpen(true)
-    if (loc.pathname.startsWith('/reports')) setReportsOpen(true)
+    const activeKeys = resolveActiveGroupKeys(loc.pathname, loc.search)
+    if (activeKeys.length) {
+      setOpenGroups(prev => {
+        const next = { ...prev }
+        activeKeys.forEach(k => { next[k] = true })
+        return next
+      })
+    }
     setExportErr('')
   }, [loc.pathname, loc.search])
 
@@ -205,6 +238,8 @@ function Shell({ user, session, onLogout }) {
   }, [])
 
   const q = subQuery.trim().toLowerCase()
+  const isGroupOpen = (key) => Boolean(q) || Boolean(openGroups[key])
+  const toggleGroup = (key) => setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }))
   const filterList = (items) => {
     if (!q) return items
     return items.filter(it =>
@@ -289,6 +324,10 @@ function Shell({ user, session, onLogout }) {
     }
   }
 
+  const pageExport = exportConfig
+  const exportAllowed = !NON_EXPORT_PATHS.includes(loc.pathname)
+  const hasPageExport = exportAllowed && Boolean(pageExport?.onExportExcel || pageExport?.onExportPdf)
+
   const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com'
   const ssoPortalUrl = session?.ssoPortalUrl || `${ssoAuthority}/portal`
   const tenantName = session?.tenant || user?.tenant || 'VinaCore'
@@ -296,7 +335,7 @@ function Shell({ user, session, onLogout }) {
   const totalNavCount = OVERVIEW_PROCESS_TIERS.reduce((s, t) => s + t.items.length, 0) + CATALOG_REGISTRY.length + REPORTS_CATALOG.length
 
   return (
-    <div className="dms-shell">
+    <div className={`dms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="dms-topbar">
         <div className="dms-topbar-brand-group">
           <button
@@ -307,6 +346,16 @@ function Shell({ user, session, onLogout }) {
             aria-expanded={mobileNavOpen}
           >
             ☰
+          </button>
+          <button
+            type="button"
+            className="dms-top-btn dms-sidebar-toggle-btn"
+            onClick={() => setSidebarCollapsed(c => !c)}
+            title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+            aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            aria-pressed={sidebarCollapsed}
+          >
+            {sidebarCollapsed ? '☰' : '⇄'}
           </button>
           <NavLink to="/" className="dms-brand" onClick={() => { setSubQuery(''); setMobileNavOpen(false) }}>
             <div className="dms-brand-mark">HTC</div>
@@ -328,26 +377,6 @@ function Shell({ user, session, onLogout }) {
         </div>
 
         <div className="dms-top-right">
-          <button
-            type="button"
-            className="dms-top-btn export"
-            disabled={Boolean(exportBusy) || !exportConfig?.onExportExcel}
-            onClick={() => handleTopExport('xlsx')}
-            title={`Xuất Excel (.xlsx) · ${exportConfig?.title || breadcrumb.title}`}
-          >
-            <Icon name="order" size={13} />
-            <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
-          </button>
-          <button
-            type="button"
-            className="dms-top-btn export"
-            disabled={Boolean(exportBusy) || !exportConfig?.onExportPdf}
-            onClick={() => handleTopExport('pdf')}
-            title={`In / Tải PDF · ${exportConfig?.title || breadcrumb.title}`}
-          >
-            <Icon name="printer" size={13} />
-            <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
-          </button>
           <button
             type="button"
             className="dms-top-btn"
@@ -418,10 +447,18 @@ function Shell({ user, session, onLogout }) {
             {visibleTiers.map(tier => (
               <React.Fragment key={tier.key}>
                 <div className="dms-subsec">
-                  <span>{tier.title}</span>
+                  <button
+                    type="button"
+                    className="dms-group-btn"
+                    aria-expanded={isGroupOpen(tier.key)}
+                    onClick={() => toggleGroup(tier.key)}
+                  >
+                    <span>{tier.title}</span>
+                    <span>{isGroupOpen(tier.key) ? '▾' : '▸'}</span>
+                  </button>
                   <span>{tier.items.length}</span>
                 </div>
-                {tier.items.map(it => (
+                {isGroupOpen(tier.key) && tier.items.map(it => (
                   <NavLink
                     key={it.to}
                     to={it.to}
@@ -442,13 +479,13 @@ function Shell({ user, session, onLogout }) {
               type="button"
               className="dms-subsec"
               style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', marginTop: 8 }}
-              onClick={() => setMasterOpen(o => !o)}
-              aria-expanded={masterOpen || Boolean(q)}
+              onClick={() => toggleGroup('master')}
+              aria-expanded={isGroupOpen('master')}
             >
               <span>5. Danh mục Master ({CATALOG_REGISTRY.length})</span>
-              <span>{masterOpen || q ? '▴' : '▾'}</span>
+              <span>{isGroupOpen('master') ? '▾' : '▸'}</span>
             </button>
-            {(masterOpen || Boolean(q)) && visibleCatalogGroups.map(grp => (
+            {isGroupOpen('master') && visibleCatalogGroups.map(grp => (
               <React.Fragment key={grp.group}>
                 <div className="dms-subsec" style={{ paddingLeft: 14, opacity: 0.85 }}>
                   <span>{grp.group}</span>
@@ -473,13 +510,13 @@ function Shell({ user, session, onLogout }) {
               type="button"
               className="dms-subsec"
               style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', marginTop: 8 }}
-              onClick={() => setReportsOpen(o => !o)}
-              aria-expanded={reportsOpen || Boolean(q)}
+              onClick={() => toggleGroup('reports')}
+              aria-expanded={isGroupOpen('reports')}
             >
               <span>6. Báo cáo Rpt* ({REPORTS_CATALOG.length})</span>
-              <span>{reportsOpen || q ? '▴' : '▾'}</span>
+              <span>{isGroupOpen('reports') ? '▾' : '▸'}</span>
             </button>
-            {(reportsOpen || Boolean(q)) && visibleReports.map(r => {
+            {isGroupOpen('reports') && visibleReports.map(r => {
               const isActiveRpt = loc.pathname === '/reports' && activeRptCode.toLowerCase() === r.code.toLowerCase()
               return (
                 <NavLink
@@ -526,6 +563,34 @@ function Shell({ user, session, onLogout }) {
 
           <main className="content-body">
             {exportErr && <Flash msg={{ ok: false, text: exportErr }} onClose={() => setExportErr('')} />}
+            {hasPageExport && (
+              <div className="dms-page-export-bar no-print">
+                {pageExport?.onExportExcel && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    disabled={Boolean(exportBusy)}
+                    onClick={() => handleTopExport('xlsx')}
+                    title={`Xuất Excel (.xlsx) · ${pageExport?.title || breadcrumb.title}`}
+                  >
+                    <Icon name="order" size={13} />
+                    <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
+                  </button>
+                )}
+                {pageExport?.onExportPdf && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    disabled={Boolean(exportBusy)}
+                    onClick={() => handleTopExport('pdf')}
+                    title={`In / Tải PDF · ${pageExport?.title || breadcrumb.title}`}
+                  >
+                    <Icon name="printer" size={13} />
+                    <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
+                  </button>
+                )}
+              </div>
+            )}
             <Outlet />
           </main>
         </div>
@@ -603,10 +668,10 @@ function Shell({ user, session, onLogout }) {
  * Thành phần gốc định tuyến toàn bộ ứng dụng Hyundai Thành Công DMS Pro (100% React SPA).
  */
 export default function App() {
-  const [authChecked, setAuthChecked] = useState(false)
   const [user, setUser] = useState(null)
   const [session, setSession] = useState({
     authenticated: false,
+    checked: false,
     ssoAuthority: 'https://minisso.onrender.com',
     ssoLoginUrl: '/api/auth/sso/login',
     ssoRegisterUrl: 'https://minisso.onrender.com/register',
@@ -657,7 +722,7 @@ export default function App() {
         }
       })
       .finally(() => {
-        if (active) setAuthChecked(true)
+        if (active) setSession(prev => ({ ...prev, checked: true }))
       })
 
     const onUnauthorized = () => setUser(null)
@@ -667,6 +732,13 @@ export default function App() {
       window.removeEventListener('minidms:unauthorized', onUnauthorized)
     }
   }, [])
+
+  useEffect(() => {
+    if (session.checked && !user && !ssoError) {
+      const base = session?.ssoLoginUrl || '/api/auth/sso/login'
+      window.location.assign(`${base}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    }
+  }, [session.checked, session?.ssoLoginUrl, user, ssoError])
 
   const handleLogout = async () => {
     const wasSso = user?.authSource === 'sso'
@@ -684,12 +756,12 @@ export default function App() {
     }
   }
 
-  if (!authChecked) {
+  if (!session.checked || (!user && !ssoError)) {
     return (
-      <div className="login-shell">
-        <div className="login-card" style={{ textAlign: 'center' }}>
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
+        <div style={{ textAlign: 'center', padding: 24 }}>
           <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
-          <div style={{ fontWeight: 700, color: 'var(--brand)' }}>Đang đồng bộ phiên định danh MiniSSO · DMS Pro...</div>
+          <div style={{ fontWeight: 700, color: '#e2e8f0' }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
         </div>
       </div>
     )
@@ -697,13 +769,21 @@ export default function App() {
 
   if (!user) {
     return (
-      <LoginPage
-        session={session}
-        ssoError={ssoError}
-        onClearSsoError={() => setSsoError('')}
-        onStartSsoLogin={startSsoLogin}
-        onSuccess={u => setUser(u)}
-      />
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 16 }}>
+        <div className="login-card" style={{ textAlign: 'center' }}>
+          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
+          <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>Hyundai DMS Pro</div>
+          <p className="muted" style={{ marginBottom: 16 }}>{ssoError}</p>
+          <button type="button" className="btn login-submit" onClick={startSsoLogin}>
+            Đăng nhập tập trung qua MiniSSO
+          </button>
+          <div className="login-foot">
+            <a href={session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'} target="_blank" rel="noreferrer">
+              Đăng ký tài khoản mới
+            </a>
+          </div>
+        </div>
+      </div>
     )
   }
 
