@@ -151,7 +151,7 @@ export default function DashboardPage() {
         id: 'dms-b2',
         stepNo: 2,
         phase: 'input',
-        title: 'Đơn hàng Đại lý (SOR)',
+        title: 'Đơn hàng Đại lý',
         subtitle: 'Khởi tạo đơn đặt xe & duyệt 2 cấp A1/A2',
         role: 'Bán hàng',
         count: stats ? (stats.salesOrders ?? sorStage?.total ?? 0) : '…',
@@ -165,7 +165,7 @@ export default function DashboardPage() {
         stepNo: 3,
         phase: 'approve',
         title: 'Phê duyệt & Bảo lãnh Ngân hàng',
-        subtitle: 'Đối soát hạn mức tín dụng Mst_BankDealer',
+        subtitle: 'Đối soát hạn mức tín dụng Ngân hàng – Đại lý',
         role: 'Tài chính',
         count: stats ? (stats.guarantees ?? grtStage?.total ?? 0) : '…',
         pendingCount: stats ? grtPending : undefined,
@@ -178,7 +178,7 @@ export default function DashboardPage() {
         stepNo: 4,
         phase: 'process',
         title: 'Phân bổ & Ghép số VIN',
-        subtitle: 'Quản lý kho Car_Car, Car_VIN & MapVIN',
+        subtitle: 'Quản lý kho xe, số khung & ghép VIN',
         role: 'Điều phối',
         count: stats ? (stats.cars ?? carStage?.total ?? 0) : '…',
         pendingCount: carStage?.pending,
@@ -190,12 +190,12 @@ export default function DashboardPage() {
         id: 'dms-b5',
         stepNo: 5,
         phase: 'process',
-        title: 'Lệnh xuất xe (LXX) & Vận tải',
-        subtitle: 'Phát hành DO xuất kho & điều vận đại lý',
+        title: 'Lệnh xuất xe & Vận tải',
+        subtitle: 'Phát hành lệnh xuất kho & điều vận đại lý',
         role: 'Kho vận',
         count: stats ? (stats.deliveryOrders ?? doStage?.total ?? 0) : '…',
         pendingCount: doStage?.pending,
-        countLabel: stats ? 'LXX' : '',
+        countLabel: stats ? 'lệnh' : '',
         to: '/delivery-orders',
       },
       {
@@ -237,18 +237,18 @@ export default function DashboardPage() {
   }, [stats, funnelBi, creditBi, ordersList, planCount])
 
   const cards = [
-    { label: 'Đơn đặt hàng đại lý', val: stats?.salesOrders, to: '/sales-orders', icon: 'order', badge: 'Duyệt 2 cấp', hint: 'Ord_SalesOrderRoot' },
-    { label: 'Hợp đồng đại lý', val: stats?.contracts, to: '/dealer-contracts', icon: 'contract', badge: 'Ký ĐL/HQ', hint: 'Ct_DealerContract' },
-    { label: 'Kho xe phân phối', val: stats?.cars, to: '/vehicles', icon: 'car', badge: 'Ghép VIN', hint: 'Car_Car' },
-    { label: 'Kho số khung thực tế', val: stats?.vins, to: '/vehicles', icon: 'warehouse', badge: 'Xuất nhập', hint: 'Car_VIN' },
-    { label: 'Lệnh xuất xe (DO)', val: stats?.deliveryOrders, to: '/delivery-orders', icon: 'truck', badge: 'Điều vận', hint: 'Car_DeliveryOrder' },
-    { label: 'Giao dịch bán lẻ', val: stats?.deals, to: '/deals', icon: 'deal', badge: 'Biển số', hint: 'Dls_Deal' },
-    { label: 'Phiếu thanh toán', val: stats?.payments, to: '/finance', icon: 'finance', badge: 'Đối soát', hint: 'Pmt_Payment' },
-    { label: 'Bảo lãnh ngân hàng', val: stats?.guarantees, to: '/finance', icon: 'shield', badge: 'Hạn mức', hint: 'Pmt_Guarantee' },
-    { label: 'Hóa đơn VAT HTC', val: stats?.vatHtcInvoices, to: '/finance', icon: 'order', badge: 'HĐĐT', hint: 'Vat_HTCInvoice' },
-    { label: 'Danh mục & Phân hệ', val: CATALOG_REGISTRY.length + 14, to: '/catalog/mst-dealers', icon: 'layers', badge: 'Toàn hệ thống', hint: 'Mst / MMS / Nghiệp vụ' },
+    { label: 'Đơn đặt hàng đại lý', val: stats?.salesOrders, to: '/sales-orders', icon: 'order', badge: 'Duyệt 2 cấp', hint: 'Đơn đặt xe từ đại lý' },
+    { label: 'Hợp đồng đại lý', val: stats?.contracts, to: '/dealer-contracts', icon: 'contract', badge: 'Ký ĐL/HQ', hint: 'Hợp đồng mua bán xe' },
+    { label: 'Kho xe phân phối', val: stats?.cars, to: '/vehicles', icon: 'car', badge: 'Ghép VIN', hint: 'Tồn kho xe phân phối' },
+    { label: 'Kho số khung thực tế', val: stats?.vins, to: '/vehicles', icon: 'warehouse', badge: 'Xuất nhập', hint: 'Quản lý số khung VIN' },
+    { label: 'Lệnh xuất xe', val: stats?.deliveryOrders, to: '/delivery-orders', icon: 'truck', badge: 'Điều vận', hint: 'Xuất kho & vận chuyển' },
+    { label: 'Giao dịch bán lẻ', val: stats?.deals, to: '/deals', icon: 'deal', badge: 'Biển số', hint: 'Bàn giao xe khách lẻ' },
+    { label: 'Phiếu thanh toán', val: stats?.payments, to: '/finance', icon: 'finance', badge: 'Đối soát', hint: 'Thu chi & thanh toán' },
+    { label: 'Bảo lãnh ngân hàng', val: stats?.guarantees, to: '/finance', icon: 'shield', badge: 'Hạn mức', hint: 'Chứng thư bảo lãnh' },
+    { label: 'Hóa đơn VAT HTC', val: stats?.vatHtcInvoices, to: '/finance', icon: 'order', badge: 'HĐĐT', hint: 'Hóa đơn giá trị gia tăng' },
+    { label: 'Danh mục & Phân hệ', val: CATALOG_REGISTRY.length + 14, to: '/catalog/mst-dealers', icon: 'layers', badge: 'Toàn hệ thống', hint: 'Danh mục dùng chung' },
     { label: 'Trung tâm Báo cáo', val: REPORTS_CATALOG.length, to: '/reports', icon: 'chart', badge: 'Excel/PDF', hint: '89 Báo cáo quản trị' },
-    { label: 'Nhân sự & Phân quyền', val: stats?.sysUsers, to: '/system-master', icon: 'users', badge: 'Sys_User', hint: 'Quản trị truy cập' },
+    { label: 'Nhân sự & Phân quyền', val: stats?.sysUsers, to: '/system-master', icon: 'users', badge: 'Phân quyền', hint: 'Quản trị truy cập' },
   ]
 
   return (
@@ -267,7 +267,7 @@ export default function DashboardPage() {
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
             <button className="btn sm" onClick={() => nav('/sales-orders')}>+ Tạo Đơn hàng</button>
             <button className="btn ghost sm" onClick={() => nav('/dealer-contracts')}>+ Tạo Hợp đồng</button>
-            <button className="btn ghost sm" onClick={() => nav('/pivot-du-kien-co-lxx')}>Pivot Dự kiến LXX</button>
+            <button className="btn ghost sm" onClick={() => nav('/pivot-du-kien-co-lxx')}>Báo cáo Dự kiến Xuất xe</button>
             <button className="btn ghost sm" onClick={() => nav('/reports')}>Mở 89 Báo cáo</button>
           </div>
         </div>
@@ -303,7 +303,7 @@ export default function DashboardPage() {
         <div className="card-header">
           <div>
             <h2 className="card-title"><Icon name="shield" size={18} /> BI Hạn mức Tín dụng Đại lý &amp; Sử dụng Bảo lãnh Ngân hàng</h2>
-            <div className="muted">Đối soát trần tín dụng Mst_BankDealer với dư nợ bảo lãnh đang mở (Pmt_Guarantee) và phân tuổi rủi ro quá hạn</div>
+            <div className="muted">Đối soát trần tín dụng Ngân hàng – Đại lý với dư nợ bảo lãnh đang mở và phân tuổi rủi ro quá hạn</div>
           </div>
           <div className="row">
             <a href="/api/v1/bi/credit-guarantee-utilization/export.xlsx" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }}>
@@ -319,7 +319,7 @@ export default function DashboardPage() {
           <>
             <div className="summary-bar" style={{ marginTop: 0, marginBottom: 14 }}>
               <div className="summary-cell accent">
-                <div className="sk">Tổng hạn mức BL (Mst_BankDealer)</div>
+                <div className="sk">Tổng hạn mức bảo lãnh</div>
                 <div className="sv">{fmtMoney(creditBi.totalCreditLimit)}</div>
               </div>
               <div className="summary-cell">

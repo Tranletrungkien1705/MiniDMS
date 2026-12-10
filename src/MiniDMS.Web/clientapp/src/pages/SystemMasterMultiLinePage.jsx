@@ -8,10 +8,10 @@ export default function SystemMasterMultiLinePage() {
   return (
     <div>
       <div className="tabs">
-        <button className={`tab-btn ${tab === 'pmterm' ? 'active' : ''}`} onClick={() => setTab('pmterm')}>Điều khoản TT (Mst_PaymentTerm)</button>
-        <button className={`tab-btn ${tab === 'transpfee' ? 'active' : ''}`} onClick={() => setTab('transpfee')}>Biểu phí vận chuyển (Mst_TranspFee)</button>
-        <button className={`tab-btn ${tab === 'sysgroup' ? 'active' : ''}`} onClick={() => setTab('sysgroup')}>Nhóm quyền (Sys_Group)</button>
-        <button className={`tab-btn ${tab === 'sysuser' ? 'active' : ''}`} onClick={() => setTab('sysuser')}>Người dùng (Sys_User)</button>
+        <button className={`tab-btn ${tab === 'pmterm' ? 'active' : ''}`} onClick={() => setTab('pmterm')}>Điều khoản thanh toán</button>
+        <button className={`tab-btn ${tab === 'transpfee' ? 'active' : ''}`} onClick={() => setTab('transpfee')}>Biểu phí vận chuyển</button>
+        <button className={`tab-btn ${tab === 'sysgroup' ? 'active' : ''}`} onClick={() => setTab('sysgroup')}>Nhóm phân quyền</button>
+        <button className={`tab-btn ${tab === 'sysuser' ? 'active' : ''}`} onClick={() => setTab('sysuser')}>Người dùng hệ thống</button>
       </div>
       {tab === 'pmterm' && <PaymentTermTab />}
       {tab === 'transpfee' && <TranspFeeTab />}
@@ -38,7 +38,7 @@ function PaymentTermTab() {
   const exportPt = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Điều khoản thanh toán (Mst_PaymentTerm)',
+        title: 'Điều khoản thanh toán',
         sheetName: 'Mst_PaymentTerm',
         fileName: `MiniDMS_PaymentTerm.${fmt}`,
         columns: ['Mã ĐKTT', 'Hiệu lực từ', 'Hiệu lực đến', '% Đặt cọc', '% Bảo lãnh', 'Ngày BL'],
@@ -48,7 +48,7 @@ function PaymentTermTab() {
   }
 
   useVinaPageExport({
-    title: 'Điều khoản thanh toán (Mst_PaymentTerm)',
+    title: 'Điều khoản thanh toán',
     onExportExcel: () => exportPt('xlsx'),
     onExportPdf: () => exportPt('pdf'),
   }, [rows])
@@ -56,7 +56,7 @@ function PaymentTermTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Điều khoản thanh toán (Mst_PaymentTerm — Header + Model/Spec + Đại lý)</h2></div>
+        <div><h2 className="card-title">Điều khoản thanh toán theo Dòng xe &amp; Đại lý</h2></div>
         <div className="row">
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo điều khoản TT</button>
         </div>
@@ -210,7 +210,7 @@ function TranspFeeTab() {
   const exportTf = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Biểu phí vận chuyển đa tuyến (Mst_TranspFee)',
+        title: 'Biểu phí vận chuyển đa tuyến',
         sheetName: 'Mst_TranspFee',
         fileName: `MiniDMS_TranspFee.${fmt}`,
         columns: ['Mã phiên bản (TFVCode)', 'Ngày tạo', 'Số tuyến', 'Trạng thái'],
@@ -220,7 +220,7 @@ function TranspFeeTab() {
   }
 
   useVinaPageExport({
-    title: 'Biểu phí vận chuyển đa tuyến (Mst_TranspFee)',
+    title: 'Biểu phí vận chuyển đa tuyến',
     onExportExcel: () => exportTf('xlsx'),
     onExportPdf: () => exportTf('pdf'),
   }, [rows])
@@ -228,7 +228,7 @@ function TranspFeeTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Biểu phí vận chuyển đa tuyến (Mst_TranspFee)</h2><div className="muted">Guard chống trùng điểm đi-đến · Đa tuyến theo Tỉnh/Huyện/ĐVVC/Model</div></div>
+        <div><h2 className="card-title">Biểu phí vận chuyển đa tuyến</h2><div className="muted">Kiểm tra trùng điểm đi-đến · Đa tuyến theo Tỉnh/Huyện/ĐVVC/Model</div></div>
         <div className="row">
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo biểu phí VC</button>
         </div>
@@ -277,7 +277,7 @@ function TranspFeeCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Biểu phí vận chuyển đa tuyến (Mst_TranspFee)" size="xl" onClose={onClose}
+    <Modal title="Tạo Biểu phí vận chuyển đa tuyến" size="xl" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="tf-form" className="btn" disabled={saving}>Lưu biểu phí</button></>}>
       <form id="tf-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -330,7 +330,7 @@ function SysGroupTab() {
   const exportGrp = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Nhóm phân quyền (Sys_Group)',
+        title: 'Nhóm phân quyền',
         sheetName: 'Sys_Group',
         fileName: `MiniDMS_SysGroup.${fmt}`,
         columns: ['Mã nhóm', 'Tên nhóm', 'Loại user', 'Trạng thái'],
@@ -340,7 +340,7 @@ function SysGroupTab() {
   }
 
   useVinaPageExport({
-    title: 'Nhóm phân quyền (Sys_Group)',
+    title: 'Nhóm phân quyền',
     onExportExcel: () => exportGrp('xlsx'),
     onExportPdf: () => exportGrp('pdf'),
   }, [rows])
@@ -348,7 +348,7 @@ function SysGroupTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Nhóm phân quyền (Sys_Group · Accesses + UsersInGroup)</h2></div>
+        <div><h2 className="card-title">Nhóm phân quyền &amp; Thành viên</h2></div>
         <div className="row">
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo nhóm quyền</button>
         </div>
@@ -397,7 +397,7 @@ function SysGroupCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Nhóm quyền (Sys_Group)" size="wide" onClose={onClose}
+    <Modal title="Tạo Nhóm phân quyền" size="wide" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="grp-form" className="btn" disabled={saving}>Lưu nhóm</button></>}>
       <form id="grp-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
@@ -448,7 +448,7 @@ function SysUserTab() {
   const exportUsr = async (fmt) => {
     try {
       await exportTableFile(fmt, {
-        title: 'Quản lý Người dùng (Sys_User)',
+        title: 'Quản lý Người dùng hệ thống',
         sheetName: 'Sys_User',
         fileName: `MiniDMS_SysUser.${fmt}`,
         columns: ['UserCode', 'Họ tên', 'Email', 'Đại lý', 'Zone', 'Partner', 'HQ', 'Trạng thái'],
@@ -458,7 +458,7 @@ function SysUserTab() {
   }
 
   useVinaPageExport({
-    title: 'Quản lý Người dùng (Sys_User)',
+    title: 'Quản lý Người dùng hệ thống',
     onExportExcel: () => exportUsr('xlsx'),
     onExportPdf: () => exportUsr('pdf'),
   }, [rows])
@@ -466,7 +466,7 @@ function SysUserTab() {
   return (
     <div className="card">
       <div className="card-header">
-        <div><h2 className="card-title">Quản lý Người dùng (Sys_User · 0 leak password)</h2></div>
+        <div><h2 className="card-title">Quản lý Người dùng hệ thống</h2></div>
         <div className="row">
           <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo người dùng</button>
         </div>
@@ -520,7 +520,7 @@ function SysUserCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Người dùng (Sys_User)" size="wide" onClose={onClose}
+    <Modal title="Tạo Người dùng hệ thống" size="wide" onClose={onClose}
       footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="usr-form" className="btn" disabled={saving}>Lưu user</button></>}>
       <form id="usr-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}

@@ -322,15 +322,14 @@ export default function ThiOnlineExamPage() {
             <h1 className="card-title">
               <Icon name="users" size={18} />
               Thi Online CSKH &amp; TVBH — Cấp Chứng chỉ Tự động
-              <span className="pill">API.ThiOnline</span>
             </h1>
             <div className="muted">
-              Sát hạch nghiệp vụ Hyundai DMS · Tự động cấp chứng chỉ Mst_SalesManCertificate · Tương thích giao thức iTest POST x-www-form-urlencoded
+              Sát hạch nghiệp vụ Hyundai DMS · Tự động cấp chứng chỉ Tư vấn bán hàng &amp; đồng bộ hệ thống Thi Online
             </div>
           </div>
           <div className="row">
             <button type="button" className="btn sm" onClick={handleBatchSync}>
-              Đồng bộ hàng loạt Mst_SalesMan
+              Đồng bộ hàng loạt Nhân sự bán hàng
             </button>
           </div>
         </div>
@@ -420,7 +419,7 @@ export default function ThiOnlineExamPage() {
                       <span className={`badge ${examResult.attempt.passed ? 'success' : 'danger'}`}>{examResult.attempt.passed ? 'ĐẠT CHỨNG CHỈ' : 'KHÔNG ĐẠT'}</span>
                     </h3>
                     {examResult.issuedCertificate && (
-                      <div className="muted">Số chứng chỉ đã ghi vào Mst_SalesManCertificate: <b className="mono">{examResult.issuedCertificate.smCerNo}</b></div>
+                      <div className="muted">Số chứng chỉ đã cấp: <b className="mono">{examResult.issuedCertificate.smCerNo}</b></div>
                     )}
                   </div>
                   <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={() => api.thiOnline.downloadCertificatePdf(examResult.attempt.testId)}>
@@ -504,7 +503,7 @@ export default function ThiOnlineExamPage() {
         {tab === 'candidates' && (
           <>
             <div className="card" style={{ background: '#f8fafc', marginBottom: 12 }}>
-              <h3 className="card-title" style={{ marginBottom: 8 }}>Đồng bộ 1 chiều từ DMS (Mst_SalesMan) sang ThiOnline — Áp dụng Quy tắc CMND (A1–A4, B1, C1–C2)</h3>
+              <h3 className="card-title" style={{ marginBottom: 8 }}>Đồng bộ Nhân sự bán hàng sang Thi Online — Quy tắc kiểm soát CCCD</h3>
               <div className="form-grid">
                 <div><label>Mã TVBH (SMCode)</label><input value={syncForm.smCode} onChange={e => setSyncForm(p => ({ ...p, smCode: e.target.value }))} /></div>
                 <div><label>Số CMND/CCCD *</label><input value={syncForm.identityCardNo} onChange={e => setSyncForm(p => ({ ...p, identityCardNo: e.target.value }))} /></div>

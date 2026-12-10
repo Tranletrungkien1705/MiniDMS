@@ -113,7 +113,7 @@ export default function PivotLxxExpectPage() {
   }
 
   useVinaPageExport({
-    title: tab === 'month' ? 'Pivot Dự kiến có LXX (Tháng)' : tab === 'matrix' ? 'Pivot Dự kiến có LXX (Ma trận)' : 'Chi tiết Xe Dự kiến có LXX',
+    title: tab === 'month' ? 'Báo cáo Dự kiến có Lệnh xuất xe (Tháng)' : tab === 'matrix' ? 'Báo cáo Dự kiến có Lệnh xuất xe (Ma trận)' : 'Chi tiết Xe Dự kiến có Lệnh xuất xe',
     onExportExcel: () => handleExport('xlsx'),
     onExportPdf: () => handleExport('pdf'),
   }, [tab, monthRows, matrixRows, details])
@@ -126,8 +126,7 @@ export default function PivotLxxExpectPage() {
           <div>
             <h1 className="card-title">
               <Icon name="pivot" size={18} />
-              <span>Báo cáo Pivot Dự kiến có Lệnh xuất xe</span>
-              <span className="pill mono">Car_DeliveryOrderExpect</span>
+              <span>Báo cáo Dự kiến có Lệnh xuất xe</span>
             </h1>
             <div className="muted">
               Tổng hợp theo Đại lý × Model × Tháng &amp; Chi tiết tỷ lệ % cọc / bảo lãnh
