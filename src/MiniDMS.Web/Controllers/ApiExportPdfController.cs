@@ -99,7 +99,7 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
     [HttpGet("dms-summary.pdf")]
     public async Task<IActionResult> ExportDmsSummaryPdf(CancellationToken ct)
     {
-        var summary = await LoadDmsSummaryAsync(ct);
+        var summary = await LoadDmsSummaryAsync(ct, pdfSummaryOnly: true);
         var exportedAt = DateTime.Now;
 
         var kpis = new List<DmsPdfRenderer.PdfKpiCard>
@@ -339,55 +339,63 @@ public partial class ApiExportPdfController(AppDbContext db) : ControllerBase
         List<DlrContract> RetailContracts,
         List<PmtPayment> Payments);
 
-    private async Task<DmsSummaryData> LoadDmsSummaryAsync(CancellationToken ct)
+    private async Task<DmsSummaryData> LoadDmsSummaryAsync(CancellationToken ct, bool pdfSummaryOnly = false)
     {
-        var totalDealers = await db.MstDealers.CountAsync(ct);
-        var activeDealers = await db.MstDealers.CountAsync(d => d.FlagActive == "1", ct);
-        var totalVins = await db.CarVins.CountAsync(ct);
-        var totalCars = await db.CarCars.CountAsync(ct);
-        var mappedCars = await db.CarCars.CountAsync(c => c.VIN != null && c.VIN != "", ct);
-        var totalDeals = await db.DlsDeals.CountAsync(ct);
-        var totalDealerContracts = await db.CtDealerContracts.CountAsync(ct);
-        var totalRetailContracts = await db.DlrContracts.CountAsync(ct);
-        var totalPayments = await db.PmtPayments.CountAsync(ct);
-        var paymentValues = await db.PmtPayments.Select(p => p.PaymentValue).ToListAsync(ct);
+        var totalDealers = await db.MstDealers.AsNoTracking().CountAsync(ct);
+        var activeDealers = await db.MstDealers.AsNoTracking().CountAsync(d => d.FlagActive == "1", ct);
+        var totalVins = await db.CarVins.AsNoTracking().CountAsync(ct);
+        var totalCars = await db.CarCars.AsNoTracking().CountAsync(ct);
+        var mappedCars = await db.CarCars.AsNoTracking().CountAsync(c => c.VIN != null && c.VIN != "", ct);
+        var totalDeals = await db.DlsDeals.AsNoTracking().CountAsync(ct);
+        var totalDealerContracts = await db.CtDealerContracts.AsNoTracking().CountAsync(ct);
+        var totalRetailContracts = await db.DlrContracts.AsNoTracking().CountAsync(ct);
+        var totalPayments = await db.PmtPayments.AsNoTracking().CountAsync(ct);
+        var paymentValues = await db.PmtPayments.AsNoTracking().Select(p => p.PaymentValue).ToListAsync(ct);
         var totalPaymentValue = paymentValues.Sum();
+
+        var takeLimit = pdfSummaryOnly ? 12 : MaxRows;
 
         var dealers = await db.MstDealers.AsNoTracking()
             .OrderByDescending(d => d.FlagActive)
             .ThenBy(d => d.DealerCode)
-            .Take(MaxRows)
+            .Take(takeLimit)
             .ToListAsync(ct);
 
-        var vins = await db.CarVins.AsNoTracking()
-            .OrderByDescending(v => v.LogLUDateTime)
-            .Take(MaxRows)
-            .ToListAsync(ct);
+        var vins = pdfSummaryOnly
+            ? new List<CarVin>()
+            : await db.CarVins.AsNoTracking()
+                .OrderByDescending(v => v.LogLUDateTime)
+                .Take(MaxRows)
+                .ToListAsync(ct);
 
         var cars = await db.CarCars.AsNoTracking()
             .OrderByDescending(c => c.CreatedDate)
-            .Take(MaxRows)
+            .Take(takeLimit)
             .ToListAsync(ct);
 
         var deals = await db.DlsDeals.AsNoTracking()
             .OrderByDescending(d => d.DealDate)
             .ThenByDescending(d => d.Id)
-            .Take(MaxRows)
+            .Take(takeLimit)
             .ToListAsync(ct);
 
-        var dealerContracts = await db.CtDealerContracts.AsNoTracking()
-            .OrderByDescending(c => c.CreateDTime)
-            .Take(MaxRows)
-            .ToListAsync(ct);
+        var dealerContracts = pdfSummaryOnly
+            ? new List<CtDealerContract>()
+            : await db.CtDealerContracts.AsNoTracking()
+                .OrderByDescending(c => c.CreateDTime)
+                .Take(MaxRows)
+                .ToListAsync(ct);
 
-        var retailContracts = await db.DlrContracts.AsNoTracking()
-            .OrderByDescending(c => c.Id)
-            .Take(MaxRows)
-            .ToListAsync(ct);
+        var retailContracts = pdfSummaryOnly
+            ? new List<DlrContract>()
+            : await db.DlrContracts.AsNoTracking()
+                .OrderByDescending(c => c.Id)
+                .Take(MaxRows)
+                .ToListAsync(ct);
 
         var payments = await db.PmtPayments.AsNoTracking()
             .OrderByDescending(p => p.CreatedDate)
-            .Take(MaxRows)
+            .Take(takeLimit)
             .ToListAsync(ct);
 
         return new DmsSummaryData(

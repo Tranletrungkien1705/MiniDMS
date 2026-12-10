@@ -12,8 +12,12 @@ namespace MiniDMS.Services;
 /// </summary>
 public static class DmsPdfRenderer
 {
+    public const int MaxPdfRows = 2000;
+    private const string TruncatedFooterNote = "Hiển thị 2.000 dòng đầu; xuất Excel để lấy toàn bộ dữ liệu";
+
     private static readonly object FontLock = new();
     private static bool _fontResolverInitialized;
+    private static readonly ConcurrentDictionary<(double Size, XFontStyle Style), XFont> FontCache = new();
 
     public static readonly XColor Navy = XColor.FromArgb(0, 44, 95);
     public static readonly XColor Accent = XColor.FromArgb(232, 98, 10);
@@ -22,6 +26,18 @@ public static class DmsPdfRenderer
     public static readonly XColor BorderLight = XColor.FromArgb(203, 213, 225);
     public static readonly XColor ZebraBg = XColor.FromArgb(248, 250, 252);
     public static readonly XColor CardBg = XColor.FromArgb(241, 245, 249);
+
+    private static readonly XSolidBrush BrushNavy = new(Navy);
+    private static readonly XSolidBrush BrushAccent = new(Accent);
+    private static readonly XSolidBrush BrushSlateDark = new(SlateDark);
+    private static readonly XSolidBrush BrushSlateMuted = new(SlateMuted);
+    private static readonly XSolidBrush BrushZebraBg = new(ZebraBg);
+    private static readonly XSolidBrush BrushCardBg = new(CardBg);
+    private static readonly XPen PenNavyHeader = new(Navy, 1.4);
+    private static readonly XPen PenNavyCell = new(Navy, 0.5);
+    private static readonly XPen PenCard = new(BorderLight, 0.7);
+    private static readonly XPen PenFooter = new(BorderLight, 0.5);
+    private static readonly XPen PenCell = new(BorderLight, 0.4);
 
     public sealed record PdfKpiCard(string Label, string Value, string Hint);
     public sealed record PdfSectionTable(
@@ -49,7 +65,8 @@ public static class DmsPdfRenderer
     }
 
     private static XFont MakeFont(double size, XFontStyle style = XFontStyle.Regular)
-        => new("DmsSans", size, style, new XPdfFontOptions(PdfFontEncoding.Unicode));
+        => FontCache.GetOrAdd((size, style), static key =>
+            new XFont("DmsSans", key.Size, key.Style, new XPdfFontOptions(PdfFontEncoding.Unicode)));
 
     public static byte[] RenderTablePdf(
         string title,
@@ -90,14 +107,16 @@ public static class DmsPdfRenderer
         DrawTableHeader(gfx, margin, y, colWidths, headerHeight, columns, fHeader);
         y += headerHeight;
 
-        if (rows.Count == 0)
+        var truncated = rows.Count > MaxPdfRows;
+        var rowLimit = Math.Min(rows.Count, MaxPdfRows);
+        if (rowLimit == 0)
         {
             DrawEmptyRow(gfx, margin, y, contentW, 24, "Không có dữ liệu để hiển thị.", fMuted);
             y += 24;
         }
         else
         {
-            for (int r = 0; r < rows.Count; r++)
+            for (int r = 0; r < rowLimit; r++)
             {
                 if (y + rowHeight > bottomLimit)
                 {
@@ -109,9 +128,9 @@ public static class DmsPdfRenderer
                     y += headerHeight;
                 }
 
-                var bg = r % 2 == 1 ? ZebraBg : XColors.White;
+                var bgBrush = r % 2 == 1 ? BrushZebraBg : XBrushes.White;
                 var row = rows[r];
-                DrawDataRow(gfx, margin, y, colWidths, rowHeight, row, bg, fCell);
+                DrawDataRow(gfx, margin, y, colWidths, rowHeight, row, bgBrush, fCell);
                 y += rowHeight;
             }
         }
@@ -127,7 +146,7 @@ public static class DmsPdfRenderer
         DrawSignatureBlock(gfx, margin, y + 14, contentW, exportedAt);
         gfx.Dispose();
 
-        StampPageFooters(doc, margin);
+        StampPageFooters(doc, margin, truncated ? TruncatedFooterNote : null);
 
         using var ms = new MemoryStream();
         doc.Save(ms, false);
@@ -166,7 +185,7 @@ public static class DmsPdfRenderer
 
         if (kpis.Count > 0)
         {
-            gfx.DrawString("1. CHỈ SỐ VẬN HÀNH CHỦ CHỐT (KPI)", fSec, new XSolidBrush(Navy), new XPoint(margin, y + 10));
+            gfx.DrawString("1. CHỈ SỐ VẬN HÀNH CHỦ CHỐT (KPI)", fSec, BrushNavy, new XPoint(margin, y + 10));
             y += 18;
             var gap = 6.0;
             var cardW = (contentW - gap * (kpis.Count - 1)) / kpis.Count;
@@ -174,14 +193,15 @@ public static class DmsPdfRenderer
             for (int i = 0; i < kpis.Count; i++)
             {
                 var cx = margin + i * (cardW + gap);
-                gfx.DrawRectangle(new XPen(BorderLight, 0.7), new XSolidBrush(CardBg), cx, y, cardW, cardH);
-                gfx.DrawString(ClipToWidth(gfx, kpis[i].Label, fKpiLbl, cardW - 10), fKpiLbl, new XSolidBrush(SlateMuted), new XPoint(cx + 6, y + 13));
-                gfx.DrawString(ClipToWidth(gfx, kpis[i].Value, fKpiVal, cardW - 10), fKpiVal, new XSolidBrush(Navy), new XPoint(cx + 6, y + 29));
-                gfx.DrawString(ClipToWidth(gfx, kpis[i].Hint, fKpiHint, cardW - 10), fKpiHint, new XSolidBrush(SlateMuted), new XPoint(cx + 6, y + 41));
+                gfx.DrawRectangle(PenCard, BrushCardBg, cx, y, cardW, cardH);
+                gfx.DrawString(ClipToWidth(gfx, kpis[i].Label, fKpiLbl, cardW - 10), fKpiLbl, BrushSlateMuted, new XPoint(cx + 6, y + 13));
+                gfx.DrawString(ClipToWidth(gfx, kpis[i].Value, fKpiVal, cardW - 10), fKpiVal, BrushNavy, new XPoint(cx + 6, y + 29));
+                gfx.DrawString(ClipToWidth(gfx, kpis[i].Hint, fKpiHint, cardW - 10), fKpiHint, BrushSlateMuted, new XPoint(cx + 6, y + 41));
             }
             y += cardH + 14;
         }
 
+        var truncated = false;
         foreach (var sec in sections)
         {
             if (y + 52 > bottomLimit)
@@ -192,7 +212,7 @@ public static class DmsPdfRenderer
                 y = pageCtx.ContentTop;
             }
 
-            gfx.DrawString(sec.Heading, fSec, new XSolidBrush(Navy), new XPoint(margin, y + 10));
+            gfx.DrawString(sec.Heading, fSec, BrushNavy, new XPoint(margin, y + 10));
             y += 16;
 
             var widths = ResolveSectionWidths(sec.Headers, sec.RelativeWidths, contentW);
@@ -208,7 +228,9 @@ public static class DmsPdfRenderer
             }
             else
             {
-                for (int r = 0; r < sec.Rows.Count; r++)
+                if (sec.Rows.Count > MaxPdfRows) truncated = true;
+                var secRowLimit = Math.Min(sec.Rows.Count, MaxPdfRows);
+                for (int r = 0; r < secRowLimit; r++)
                 {
                     if (y + rowH > bottomLimit)
                     {
@@ -219,8 +241,8 @@ public static class DmsPdfRenderer
                         DrawTableHeader(gfx, margin, y, widths, hdrH, sec.Headers, fHeader);
                         y += hdrH;
                     }
-                    var bg = r % 2 == 1 ? ZebraBg : XColors.White;
-                    DrawDataRow(gfx, margin, y, widths, rowH, sec.Rows[r], bg, fCell);
+                    var bgBrush = r % 2 == 1 ? BrushZebraBg : XBrushes.White;
+                    DrawDataRow(gfx, margin, y, widths, rowH, sec.Rows[r], bgBrush, fCell);
                     y += rowH;
                 }
                 y += 12;
@@ -237,7 +259,7 @@ public static class DmsPdfRenderer
         DrawSignatureBlock(gfx, margin, y + 10, contentW, exportedAt);
         gfx.Dispose();
 
-        StampPageFooters(doc, margin);
+        StampPageFooters(doc, margin, truncated ? TruncatedFooterNote : null);
 
         using var ms = new MemoryStream();
         doc.Save(ms, false);
@@ -262,25 +284,28 @@ public static class DmsPdfRenderer
         var fSub = MakeFont(8, XFontStyle.Regular);
         var fMeta = MakeFont(7.6, XFontStyle.Regular);
 
-        gfx.DrawString("MINIDMS · HỆ THỐNG QUẢN LÝ PHÂN PHỐI Ô TÔ", fBrand, new XSolidBrush(Accent), new XPoint(margin, margin + 8));
-        gfx.DrawString(ClipToWidth(gfx, title, fTitle, contentW - 145), fTitle, new XSolidBrush(Navy), new XPoint(margin, margin + 24));
-        gfx.DrawString(ClipToWidth(gfx, subtitle, fSub, contentW - 145), fSub, new XSolidBrush(SlateMuted), new XPoint(margin, margin + 37));
+        gfx.DrawString("MINIDMS · HỆ THỐNG QUẢN LÝ PHÂN PHỐI Ô TÔ", fBrand, BrushAccent, new XPoint(margin, margin + 8));
+        gfx.DrawString(ClipToWidth(gfx, title, fTitle, contentW - 145), fTitle, BrushNavy, new XPoint(margin, margin + 24));
+        gfx.DrawString(ClipToWidth(gfx, subtitle, fSub, contentW - 145), fSub, BrushSlateMuted, new XPoint(margin, margin + 37));
 
         var rightX = margin + contentW;
-        gfx.DrawString($"Ngày xuất: {exportedAt:dd/MM/yyyy HH:mm}", fMeta, new XSolidBrush(SlateMuted),
+        gfx.DrawString($"Ngày xuất: {exportedAt:dd/MM/yyyy HH:mm}", fMeta, BrushSlateMuted,
             new XRect(rightX - 150, margin + 4, 150, 12), XStringFormats.TopRight);
-        gfx.DrawString($"Khổ giấy: A4 {(landscape ? "Ngang" : "Dọc")}", fMeta, new XSolidBrush(SlateMuted),
+        gfx.DrawString($"Khổ giấy: A4 {(landscape ? "Ngang" : "Dọc")}", fMeta, BrushSlateMuted,
             new XRect(rightX - 150, margin + 17, 150, 12), XStringFormats.TopRight);
 
         var lineY = margin + 44;
-        gfx.DrawLine(new XPen(Navy, 1.4), margin, lineY, margin + contentW, lineY);
+        gfx.DrawLine(PenNavyHeader, margin, lineY, margin + contentW, lineY);
 
         return new PageContext(page, gfx, lineY + 8, contentW, h);
     }
 
-    private static void StampPageFooters(PdfDocument doc, double margin)
+    private static void StampPageFooters(PdfDocument doc, double margin, string? extraNote = null)
     {
         var fFoot = MakeFont(7.3, XFontStyle.Regular);
+        var leftText = string.IsNullOrWhiteSpace(extraNote)
+            ? "MiniDMS · Báo cáo xuất tự động (PdfSharpCore)"
+            : $"MiniDMS · {extraNote}";
         var total = doc.PageCount;
         for (int i = 0; i < total; i++)
         {
@@ -289,10 +314,10 @@ public static class DmsPdfRenderer
             var w = page.Width.Point;
             var h = page.Height.Point;
             var yLine = h - 28;
-            gfx.DrawLine(new XPen(BorderLight, 0.5), margin, yLine, w - margin, yLine);
-            gfx.DrawString("MiniDMS · Báo cáo xuất tự động (PdfSharpCore)", fFoot, new XSolidBrush(SlateMuted),
-                new XRect(margin, yLine + 4, (w - 2 * margin) / 2, 14), XStringFormats.TopLeft);
-            gfx.DrawString($"Trang {i + 1} / {total}", fFoot, new XSolidBrush(SlateMuted),
+            gfx.DrawLine(PenFooter, margin, yLine, w - margin, yLine);
+            gfx.DrawString(leftText, fFoot, BrushSlateMuted,
+                new XRect(margin, yLine + 4, w - 2 * margin - 120, 14), XStringFormats.TopLeft);
+            gfx.DrawString($"Trang {i + 1} / {total}", fFoot, BrushSlateMuted,
                 new XRect(w - margin - 120, yLine + 4, 120, 14), XStringFormats.TopRight);
         }
     }
@@ -325,39 +350,34 @@ public static class DmsPdfRenderer
     private static void DrawTableHeader(XGraphics gfx, double x, double y, double[] widths, double h, IReadOnlyList<string> headers, XFont font)
     {
         var curX = x;
-        var pen = new XPen(Navy, 0.5);
-        var bg = new XSolidBrush(Navy);
         for (int c = 0; c < headers.Count; c++)
         {
             var cw = widths[c];
-            gfx.DrawRectangle(pen, bg, curX, y, cw, h);
+            gfx.DrawRectangle(PenNavyCell, BrushNavy, curX, y, cw, h);
             var text = ClipToWidth(gfx, headers[c], font, cw - 6);
             gfx.DrawString(text, font, XBrushes.White, new XRect(curX + 3, y + 2, Math.Max(4, cw - 6), h - 4), XStringFormats.CenterLeft);
             curX += cw;
         }
     }
 
-    private static void DrawDataRow(XGraphics gfx, double x, double y, double[] widths, double h, IReadOnlyList<string> row, XColor bgColor, XFont font)
+    private static void DrawDataRow(XGraphics gfx, double x, double y, double[] widths, double h, IReadOnlyList<string> row, XBrush bg, XFont font)
     {
         var curX = x;
-        var pen = new XPen(BorderLight, 0.4);
-        var bg = new XSolidBrush(bgColor);
-        var fg = new XSolidBrush(SlateDark);
         for (int c = 0; c < widths.Length; c++)
         {
             var cw = widths[c];
-            gfx.DrawRectangle(pen, bg, curX, y, cw, h);
+            gfx.DrawRectangle(PenCell, bg, curX, y, cw, h);
             var raw = c < row.Count ? (row[c] ?? "") : "";
             var text = ClipToWidth(gfx, raw, font, cw - 6);
-            gfx.DrawString(text, font, fg, new XRect(curX + 3, y + 1.5, Math.Max(4, cw - 6), h - 3), XStringFormats.CenterLeft);
+            gfx.DrawString(text, font, BrushSlateDark, new XRect(curX + 3, y + 1.5, Math.Max(4, cw - 6), h - 3), XStringFormats.CenterLeft);
             curX += cw;
         }
     }
 
     private static void DrawEmptyRow(XGraphics gfx, double x, double y, double w, double h, string text, XFont font)
     {
-        gfx.DrawRectangle(new XPen(BorderLight, 0.5), XBrushes.White, x, y, w, h);
-        gfx.DrawString(text, font, new XSolidBrush(SlateMuted), new XRect(x, y, w, h), XStringFormats.Center);
+        gfx.DrawRectangle(PenFooter, XBrushes.White, x, y, w, h);
+        gfx.DrawString(text, font, BrushSlateMuted, new XRect(x, y, w, h), XStringFormats.Center);
     }
 
     private static void DrawSignatureBlock(XGraphics gfx, double x, double y, double contentW, DateTime exportedAt)
@@ -366,7 +386,7 @@ public static class DmsPdfRenderer
         var fRole = MakeFont(8, XFontStyle.Bold);
         var fHint = MakeFont(7.2, XFontStyle.Italic);
 
-        gfx.DrawString($"Ngày {exportedAt:dd} tháng {exportedAt:MM} năm {exportedAt:yyyy}", fDate, new XSolidBrush(SlateMuted),
+        gfx.DrawString($"Ngày {exportedAt:dd} tháng {exportedAt:MM} năm {exportedAt:yyyy}", fDate, BrushSlateMuted,
             new XRect(x, y, contentW, 14), XStringFormats.TopRight);
 
         var colW = contentW / 3.0;
@@ -379,14 +399,15 @@ public static class DmsPdfRenderer
         for (int i = 0; i < 3; i++)
         {
             var rx = x + i * colW;
-            gfx.DrawString(roles[i].Item1, fRole, new XSolidBrush(Navy), new XRect(rx, y + 18, colW, 13), XStringFormats.TopCenter);
-            gfx.DrawString(roles[i].Item2, fHint, new XSolidBrush(SlateMuted), new XRect(rx, y + 31, colW, 12), XStringFormats.TopCenter);
+            gfx.DrawString(roles[i].Item1, fRole, BrushNavy, new XRect(rx, y + 18, colW, 13), XStringFormats.TopCenter);
+            gfx.DrawString(roles[i].Item2, fHint, BrushSlateMuted, new XRect(rx, y + 31, colW, 12), XStringFormats.TopCenter);
         }
     }
 
     private static string ClipToWidth(XGraphics gfx, string text, XFont font, double maxWidth)
     {
         if (string.IsNullOrEmpty(text) || maxWidth <= 8) return "";
+        if (text.Length * font.Size * 0.85 <= maxWidth) return text;
         if (gfx.MeasureString(text, font).Width <= maxWidth) return text;
         var lo = 0;
         var hi = text.Length;

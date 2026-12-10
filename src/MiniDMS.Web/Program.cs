@@ -142,6 +142,7 @@ builder.Services.AddAuthorization(o =>
 });
 
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddHostedService<MediaGarbageCollectorService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IExcelService, ExcelService>();
