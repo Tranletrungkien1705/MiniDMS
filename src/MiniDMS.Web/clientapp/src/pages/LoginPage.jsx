@@ -56,7 +56,7 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
         )}
 
         <p className="muted" style={{ margin: '0 0 18px', lineHeight: 1.55, fontSize: 13 }}>
-          Hệ thống sử dụng <strong>MiniSSO Tập trung</strong> (OAuth2 / OIDC PKCE) để quản trị Tài khoản &amp; Tổ chức dùng chung cho toàn bộ hệ sinh thái VinaCore.
+          Hệ thống sử dụng <strong>MiniSSO Tập trung</strong> (đăng nhập một lần qua MiniSSO) để quản lý Tài khoản &amp; Tổ chức dùng chung cho toàn bộ hệ sinh thái VinaCore.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -89,7 +89,7 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
                 type="email"
                 required
                 autoComplete="username"
-                placeholder="admin@minidms.com"
+                placeholder="ten@congty.vn"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
               />

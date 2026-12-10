@@ -180,7 +180,7 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
 function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
   const [form, setForm] = useState({
     paymentNo: '', dealerCode: '', companyName: '', companyAddress: '', paymentType: 'PMT', funds: '1',
-    bankLending: '', bankCodeSend: '', bankCodeReceive: 'VCB', bankAccountReceive: '190012345678', remark: ''
+    bankLending: '', bankCodeSend: '', bankCodeReceive: '', bankAccountReceive: '', remark: ''
   })
   const [lines, setLines] = useState([{ carId: '', dlrCtrNo: '', amount: 150000000 }])
   const [deals, setDeals] = useState([])
@@ -739,7 +739,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
 
 function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
   const [form, setForm] = useState({
-    htcInvoiceCode: '', dealerCode: '', buyer_Name: '', buyer_Company: '', buyer_Address: '', buyer_Tax: '0101234567',
+    htcInvoiceCode: '', dealerCode: '', buyer_Name: '', buyer_Company: '', buyer_Address: '', buyer_Tax: '',
     buyer_Payment: 'CK', flagNotCheckDocReq: '1'
   })
   const [lines, setLines] = useState([{ vin: '', modelCode: '', specCode: '', htcUnitPrice: 600000000, htcVat: 10 }])
@@ -797,7 +797,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
         buyer_Name: deal.buyerName || '',
         buyer_Company: deal.buyerCompany || deal.buyerName || dealerCompany || '',
         buyer_Address: buyerAddr || dealerAddress || '',
-        buyer_Tax: (deal.buyerTax || dealerTax || '0101234567').trim(),
+        buyer_Tax: (deal.buyerTax || dealerTax || '').trim(),
         flagNotCheckDocReq: nextFlagNotCheckDocReq
       }))
 
@@ -843,6 +843,8 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
     e.preventDefault(); setErr('')
     if (!form.dealerCode.trim()) return setErr('Vui lòng chọn Đại lý.')
     if (!form.buyer_Company.trim()) return setErr('Vui lòng nhập Công ty / Đơn vị mua.')
+    const taxTrim = (form.buyer_Tax || '').trim()
+    if (!/^(\d{10}|\d{10}-\d{3}|\d{12})$/.test(taxTrim)) return setErr('Vui lòng nhập Mã số thuế / CCCD hợp lệ của bên mua (10, 13 hoặc 12 chữ số).')
     const valid = lines.filter(l => l.vin.trim() && Number(l.htcUnitPrice) > 0)
     if (valid.length === 0) return setErr('Cần ít nhất 1 dòng VIN có đơn giá > 0.')
     setSaving(true)
@@ -850,7 +852,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
       const res = await api.vatHtcCreate({
         ...form,
         dealerCode: form.dealerCode.trim().toUpperCase(),
-        buyer_Tax: (form.buyer_Tax || '0101234567').trim(),
+        buyer_Tax: taxTrim,
         details: valid.map(l => ({
           vin: l.vin.trim(),
           modelCode: l.modelCode || undefined,
@@ -914,7 +916,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
               dealerCode: getPropCI(r, 'dealerCode') || f.dealerCode,
               buyer_Company: f.buyer_Company || getPropCI(r, 'companyName') || getPropCI(r, 'dealerName') || '',
               buyer_Address: f.buyer_Address || getPropCI(r, 'companyAddress') || '',
-              buyer_Tax: f.buyer_Tax && f.buyer_Tax !== '0101234567' ? f.buyer_Tax : (getPropCI(r, 'taxCode') || f.buyer_Tax)
+              buyer_Tax: f.buyer_Tax ?f.buyer_Tax : (getPropCI(r, 'taxCode') || f.buyer_Tax)
             }))}
           />
           <div>
@@ -926,7 +928,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
             </div>
           </div>
           <div><label>Người mua</label><input value={form.buyer_Name} onChange={e => setForm({ ...form, buyer_Name: e.target.value })} placeholder="Họ tên người mua" /></div>
-          <div><label>Mã số thuế</label><input value={form.buyer_Tax} onChange={e => setForm({ ...form, buyer_Tax: e.target.value })} placeholder="0101234567" /></div>
+          <div><label>Mã số thuế</label><input value={form.buyer_Tax} onChange={e => setForm({ ...form, buyer_Tax: e.target.value })} placeholder="Nhập MST (bắt buộc)" required /></div>
           <div><label>Địa chỉ</label><input value={form.buyer_Address} onChange={e => setForm({ ...form, buyer_Address: e.target.value })} placeholder="Địa chỉ xuất hóa đơn" /></div>
           <div>
             <label>Hình thức thanh toán</label>
@@ -1022,7 +1024,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
                 buyer_Name: name,
                 buyer_Company: name || f.buyer_Company,
                 buyer_Address: addr || f.buyer_Address,
-                buyer_Tax: idCard || f.buyer_Tax || '0101234567'
+                buyer_Tax: idCard || f.buyer_Tax || ''
               }))
             } else {
               const dCode = getPropCI(row, 'dealerCode') || ''
@@ -1034,7 +1036,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
                 dealerCode: dCode || f.dealerCode,
                 buyer_Company: comp || f.buyer_Company,
                 buyer_Address: addr || f.buyer_Address,
-                buyer_Tax: tax || f.buyer_Tax || '0101234567'
+                buyer_Tax: tax || f.buyer_Tax || ''
               }))
             }
           }}

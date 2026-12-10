@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import './vinacore-ui/styles/vinacore-responsive.css'
-import { VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui'
+import { VinaLanguageSwitcher, VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -318,7 +318,7 @@ function Shell({ user, session, onLogout }) {
 
   const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com'
   const ssoPortalUrl = session?.ssoPortalUrl || `${ssoAuthority}/portal`
-  const tenantName = session?.tenant || user?.tenant || 'VinaCore'
+  const tenantName = session?.tenant || user?.tenant || ''
   const displayName = user?.userName || session?.name || user?.email || session?.email || 'Tài khoản'
   const totalNavCount = OVERVIEW_PROCESS_TIERS.reduce((s, t) => s + t.items.length, 0) + CATALOG_REGISTRY.length + REPORTS_CATALOG.length
 
@@ -385,6 +385,7 @@ function Shell({ user, session, onLogout }) {
             <Icon name="users" size={13} />
             <span>{`[${tenantName}] ${displayName}`}</span>
           </button>
+          <VinaLanguageSwitcher />
           <button type="button" onClick={onLogout} className="dms-top-btn" title={`Đăng xuất (${user?.email || session?.email || ''})`}>
             <span>Đăng xuất</span>
           </button>
@@ -623,7 +624,7 @@ function Shell({ user, session, onLogout }) {
           )}
         >
           <div className="dl">
-            <div className="dl-item"><span className="k">Tổ chức (Tenant)</span><span className="v"><b>{tenantName}</b></span></div>
+            <div className="dl-item"><span className="k">Tổ chức</span><span className="v"><b>{tenantName}</b></span></div>
             <div className="dl-item"><span className="k">Người dùng</span><span className="v">{displayName}</span></div>
             <div className="dl-item"><span className="k">Email</span><span className="v">{user?.email || session?.email || '—'}</span></div>
             <div className="dl-item"><span className="k">Vai trò</span><span className="v mono">{(user?.roles || session?.roles || []).join(', ') || 'Dealer'}</span></div>
@@ -696,18 +697,19 @@ export default function App() {
       .then(([ssoRes, meRes]) => {
         if (!active) return
         if (ssoRes) setSession(prev => ({ ...prev, ...ssoRes }))
-        if (ssoRes?.authenticated) {
+        if (ssoRes?.authenticated && !ssoRes.tenant) {
+          console.error('SSO claim thiếu tổ chức (tenant); từ chối đăng nhập.')
+          setUser(null)
+        } else if (ssoRes?.authenticated) {
           const u = meRes?.authenticated && meRes.user ? meRes.user : {}
           setUser({
             ...u,
             email: ssoRes.email || u.email || 'user',
             userName: ssoRes.name || u.userName || ssoRes.email || 'user',
-            tenant: ssoRes.tenant || 'VinaCore',
+            tenant: ssoRes.tenant,
             roles: (ssoRes.roles && ssoRes.roles.length > 0) ? ssoRes.roles : (u.roles || []),
             authSource: 'sso',
           })
-        } else if (meRes?.authenticated) {
-          setUser({ ...(meRes.user || { email: 'user' }), tenant: 'VinaCore', authSource: 'local' })
         } else {
           setUser(null)
         }
