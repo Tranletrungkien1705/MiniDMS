@@ -12239,6 +12239,14 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "imageUrl",
+        "csName": "ImageUrl",
+        "label": "Ảnh xe",
+        "type": "text",
+        "required": false,
+        "defaultVal": ""
       }
     ]
   },

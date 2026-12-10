@@ -507,6 +507,10 @@ public class MstCarModel : IOrgOwned
     [Required, MaxLength(5)]
     public string FlagActive { get; set; } = "1";
 
+    /// <summary>Ảnh mẫu xe: URL /api/v1/media/{id} (bảng MediaAssets).</summary>
+    [MaxLength(300)]
+    public string? ImageUrl { get; set; }
+
     public DateTime LogLUDateTime { get; set; } = DateTime.UtcNow;
     [MaxLength(100)]
     public string? LogLUBy { get; set; }

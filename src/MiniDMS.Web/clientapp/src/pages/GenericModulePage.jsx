@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile, fetchAllPages } from '../api'
 import { CATALOG_REGISTRY, viActionLabel, viFieldLabel, viStatus } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, getPropCI } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui'
+import { useVinaPageExport, VinaAvatar, VinaImageUploader } from '../vinacore-ui'
 
 const EXPORT_MAX_ROWS = 50000
 
@@ -342,6 +342,9 @@ export default function GenericModulePage() {
                   if (isStatusCol(c)) {
                     return <td key={c}><StatusPill col={c} value={val} /></td>
                   }
+                  if (c.toLowerCase() === 'imageurl') {
+                    return <td key={c}><VinaAvatar src={val} name={row.modelName || row.modelCode || 'Xe'} size={44} shape="rounded" /></td>
+                  }
                   const formatted = formatCellValue(c, val)
                   return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{formatted}</td>
                 })}
@@ -574,6 +577,20 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                   value={form[f.name]}
                   onChange={v => setForm(prev => ({ ...prev, [f.name]: v }))}
                 />
+              )
+            }
+            if (f.name.toLowerCase() === 'imageurl') {
+              return (
+                <div key={f.name}>
+                  <VinaImageUploader
+                    label={label}
+                    value={form[f.name] || ''}
+                    uploadEndpoint="/api/v1/media/upload"
+                    ownerType="vehicle"
+                    ownerId={form.modelCode || ''}
+                    onChange={url => setForm(prev => ({ ...prev, [f.name]: url }))}
+                  />
+                </div>
               )
             }
             if (f.name.toLowerCase() === 'flagactive') {

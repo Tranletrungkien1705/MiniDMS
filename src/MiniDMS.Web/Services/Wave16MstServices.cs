@@ -2010,6 +2010,7 @@ public class MstCarModelCreateReq
     public int QuotaDate { get; set; } = 30;
     public string? FlagBusinessPlan { get; set; } = "1";
     public string? FlagActive { get; set; } = "1";
+    public string? ImageUrl { get; set; }
 }
 
 public class MstCarModelUpdateReq
@@ -2020,6 +2021,7 @@ public class MstCarModelUpdateReq
     public int? QuotaDate { get; set; }
     public string? FlagBusinessPlan { get; set; }
     public string? FlagActive { get; set; }
+    public string? ImageUrl { get; set; }
 }
 
 public interface IMstCarModelService
@@ -2091,7 +2093,7 @@ public class MstCarModelService(AppDbContext db) : IMstCarModelService
         var e = new MstCarModel
         {
             ModelCode = mc, ModelProductionCode = mpc, ModelName = mn, SegmentType = req.SegmentType?.Trim(),
-            QuotaDate = req.QuotaDate, FlagBusinessPlan = fbp, FlagActive = fa, LogLUDateTime = DateTime.UtcNow, LogLUBy = user
+            QuotaDate = req.QuotaDate, FlagBusinessPlan = fbp, FlagActive = fa, ImageUrl = req.ImageUrl?.Trim(), LogLUDateTime = DateTime.UtcNow, LogLUBy = user
         };
         db.MstCarModels.Add(e);
         await db.SaveChangesAsync();
@@ -2116,6 +2118,7 @@ public class MstCarModelService(AppDbContext db) : IMstCarModelService
             e.ModelName = req.ModelName.Trim();
         }
         if (req.SegmentType is not null) e.SegmentType = req.SegmentType.Trim();
+        if (req.ImageUrl is not null) e.ImageUrl = req.ImageUrl.Trim();
         if (req.QuotaDate is not null) e.QuotaDate = req.QuotaDate.Value;
         if (req.FlagBusinessPlan is not null)
         {

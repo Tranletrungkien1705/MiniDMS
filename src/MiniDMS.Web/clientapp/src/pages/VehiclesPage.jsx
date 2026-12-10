@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui'
+import { useVinaPageExport, VinaAvatar } from '../vinacore-ui'
 
 export default function VehiclesPage() {
   const [tab, setTab] = useState('cars')
@@ -28,6 +28,10 @@ function CarCarTab() {
   const [showCreate, setShowCreate] = useState(false)
   const [mapCar, setMapCar] = useState(null)
   const [detailCarId, setDetailCarId] = useState(null)
+  const [modelImg, setModelImg] = useState({})
+  useEffect(() => {
+    api.models().then(l => setModelImg(Object.fromEntries((l?.items || []).map(m => [m.modelCode, m.imageUrl])))).catch(() => {})
+  }, [])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
   const load = async (f = filter) => {
@@ -105,6 +109,7 @@ function CarCarTab() {
           <thead>
             <tr>
               <th style={{ width: 34 }}>Chọn</th>
+              <th>Ảnh xe</th>
               <th>Mã xe</th>
               <th>VIN đã ghép</th>
               <th>Đại lý</th>
@@ -116,7 +121,7 @@ function CarCarTab() {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có xe.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 20 }}>Chưa có xe.</td></tr>}
             {rows.map(r => {
               const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
               return (
@@ -125,6 +130,7 @@ function CarCarTab() {
                   <input type="checkbox" checked={Boolean(selected[r.carId])}
                     onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
                 </td>
+                <td><VinaAvatar src={modelImg[r.modelCode]} name={r.modelCode} size={44} shape="rounded" /></td>
                 <td className="mono"><b>{r.carId}</b></td>
                 <td className="mono">{vinStr || <span className="muted">Chưa ghép</span>}</td>
                 <td>{r.dealerCode}</td>

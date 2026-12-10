@@ -3985,6 +3985,7 @@ public partial class DbSeeder(
         await SeedWave18Async();
         await SeedWave19Async();
         await SeedRichEnterpriseDataAsync();
+        await SeedCarModelImagesAsync();
         await SeedBiFisAndThiOnlineAsync();
     }
 
@@ -5293,6 +5294,7 @@ public partial class DbSeeder(
                 db.Model.FindEntityType(typeof(MstCardType)),
                 db.Model.FindEntityType(typeof(MstCarInvoice)),
                 db.Model.FindEntityType(typeof(MstCarModel)),
+                db.Model.FindEntityType(typeof(MediaAsset)),
                 db.Model.FindEntityType(typeof(MstCarOCN)),
                 db.Model.FindEntityType(typeof(MstCarPrice)),
                 db.Model.FindEntityType(typeof(MstCarSpec)),
@@ -5665,6 +5667,8 @@ public partial class DbSeeder(
             "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"PartnerCode\" varchar(60)",
             "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"FlagHQ\" varchar(5)",
             "ALTER TABLE minidms.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ZoneCode\" varchar(60)",
+            "ALTER TABLE minidms.\"MstCarModels\" ADD COLUMN IF NOT EXISTS \"ImageUrl\" varchar(300)",
+            "CREATE TABLE IF NOT EXISTS minidms.\"MediaAssets\" (\"Id\" varchar(64) PRIMARY KEY, \"OwnerType\" varchar(40) NOT NULL, \"OwnerId\" varchar(80) NOT NULL, \"ContentType\" varchar(80) NOT NULL, \"Base64Data\" text NOT NULL, \"UpdatedAtUtc\" timestamp NOT NULL)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

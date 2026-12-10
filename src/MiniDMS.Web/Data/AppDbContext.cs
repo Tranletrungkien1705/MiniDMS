@@ -228,6 +228,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<MstCardType> MstCardTypes => Set<MstCardType>();
     public DbSet<MstCarInvoice> MstCarInvoices => Set<MstCarInvoice>();
     public DbSet<MstCarModel> MstCarModels => Set<MstCarModel>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<MstCarOCN> MstCarOCNs => Set<MstCarOCN>();
     public DbSet<MstCarPrice> MstCarPrices => Set<MstCarPrice>();
     public DbSet<MstCarSpec> MstCarSpecs => Set<MstCarSpec>();
