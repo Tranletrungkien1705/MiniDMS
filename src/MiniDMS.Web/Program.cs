@@ -69,7 +69,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     };
 });
 
-var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com";
 // Không hardcode secret: đọc từ env SSO_CLIENT_SECRET (rỗng → endpoint legacy password-grant sẽ bị từ chối ở phía SSO).
 var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? string.Empty;
 var disableDemoSeed = string.Equals(Environment.GetEnvironmentVariable("DISABLE_DEMO_SEED"), "true", StringComparison.OrdinalIgnoreCase);
@@ -482,7 +482,7 @@ builder.Services.AddControllers();
 var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseFleetObs();
-FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com", "minidms");
+FleetObs.ReportLicense(ssoAuthority, "minidms");
 
 static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
 {
