@@ -10,6 +10,7 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
+  const [showPw, setShowPw] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -95,15 +96,26 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
             </div>
             <div>
               <label htmlFor="login-password">Mật khẩu *</label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-              />
+              <div className="pw-wrap">
+                <input
+                  id="login-password"
+                  type={showPw ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="pw-eye"
+                  onClick={() => setShowPw(s => !s)}
+                  aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showPw ? '🙈' : '👁'}
+                </button>
+              </div>
             </div>
             <label className="login-remember">
               <input

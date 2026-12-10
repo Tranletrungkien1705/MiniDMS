@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import './vinacore-ui/styles/vinacore-responsive.css'
-import { VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui'
+import { VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -335,6 +335,8 @@ function Shell({ user, session, onLogout }) {
   const totalNavCount = OVERVIEW_PROCESS_TIERS.reduce((s, t) => s + t.items.length, 0) + CATALOG_REGISTRY.length + REPORTS_CATALOG.length
 
   return (
+    <div className="dms-root">
+    <VinaAppRail activeKey="DMS" />
     <div className={`dms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="dms-topbar">
         <div className="dms-topbar-brand-group">
@@ -367,11 +369,11 @@ function Shell({ user, session, onLogout }) {
         </div>
 
         <div className="vc-top-context">
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {breadcrumb.group}
           </span>
-          <span style={{ color: 'rgba(255,255,255,0.4)' }}>/</span>
-          <strong style={{ fontSize: 13, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ color: '#94a3b8' }}>/</span>
+          <strong style={{ fontSize: 13, color: '#0e223d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {breadcrumb.title}
           </strong>
         </div>
@@ -660,6 +662,7 @@ function Shell({ user, session, onLogout }) {
           window.dispatchEvent(new CustomEvent('minidms:copilot-confirmed'))
         }}
       />
+    </div>
     </div>
   )
 }
