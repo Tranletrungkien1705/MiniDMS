@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { lookups } from '../api'
+import { viFieldLabel } from '../data/catalogRegistry'
 
 export function Flash({ msg, onClose }) {
   if (!msg) return null
@@ -440,4 +441,20 @@ export function PickerField({ label, type, value, onChange, onPickRow, placehold
       )}
     </div>
   )
+}
+
+// Nhấp đúp một dòng bảng -> modal chi tiết (chỉ đọc). Dùng: const [rowProps, detailModal] = useRowDetail(); <tr {...rowProps(r)}> ... {detailModal}
+export function useRowDetail(title = 'Chi tiết') {
+  const [row, setRow] = useState(null)
+  const rowProps = (r) => ({ className: 'clickable', title: 'Nhấp đúp để xem chi tiết', onDoubleClick: () => setRow(r) })
+  const modal = row && (
+    <Modal title={title} onClose={() => setRow(null)} footer={<button type="button" className="btn gray" onClick={() => setRow(null)}>Đóng</button>}>
+      <table><tbody>
+        {Object.entries(row).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+          <tr key={k}><th style={{ width: '35%' }}>{viFieldLabel(k)}</th><td>{v === null || v === '' ? '—' : String(v)}</td></tr>
+        ))}
+      </tbody></table>
+    </Modal>
+  )
+  return [rowProps, modal]
 }

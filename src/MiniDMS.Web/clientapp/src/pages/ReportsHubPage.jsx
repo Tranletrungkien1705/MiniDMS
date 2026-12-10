@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { viFieldLabel, viStatus } from '../data/catalogRegistry'
-import { Flash, Pager, PickerField } from '../components/UiKit'
+import { useRowDetail, Flash, Pager, PickerField } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
 function detectRptPicker(name = '') {
@@ -22,6 +22,7 @@ function detectRptPicker(name = '') {
 }
 
 export default function ReportsHubPage() {
+  const [rowProps, detailModal] = useRowDetail()
   const [searchParams, setSearchParams] = useSearchParams()
   const [hubMode, setHubMode] = useState(() => (searchParams.get('tab') === 'templates' ? 'templates' : 'rpt'))
 
@@ -308,7 +309,7 @@ export default function ReportsHubPage() {
               </thead>
               <tbody>
                 {pagedTemplates.map((tpl, idx) => (
-                  <tr key={tpl.slug}>
+                  <tr key={tpl.slug} {...rowProps(tpl)}>
                     <td>{(tplPage - 1) * tplPageSize + idx + 1}</td>
                     <td className="mono">{tpl.slug}</td>
                     <td className="mono">{tpl.sourceFileName}</td>
@@ -463,7 +464,7 @@ export default function ReportsHubPage() {
                         </td></tr>
                       )}
                       {pagedRows.map((r, i) => (
-                        <tr key={i}>
+                        <tr key={i} {...rowProps(r)}>
                           {cols.map(c => <td key={c}>{r[c] === null || r[c] === undefined ? '—' : String(r[c])}</td>)}
                         </tr>
                       ))}
@@ -482,6 +483,7 @@ export default function ReportsHubPage() {
           </div>
         </div>
       )}
+      {detailModal}
     </div>
   )
 }

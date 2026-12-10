@@ -78,7 +78,7 @@ export default function DeliveryOrdersPage() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Chưa có lệnh xuất xe.</td></tr>}
             {rows.map(r => (
-              <tr key={r.deliveryOrderNo} className="clickable" onClick={() => setOpenNo(r.deliveryOrderNo)}>
+              <tr key={r.deliveryOrderNo} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setOpenNo(r.deliveryOrderNo)}>
                 <td className="mono"><b>{r.deliveryOrderNo}</b></td>
                 <td><b>{r.dealerCode}</b> {r.md_DealerName ? `· ${r.md_DealerName}` : ''}</td>
                 <td>{r.deliveryAddress || '—'}</td>

@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney, fmtNum } from '../api'
-import { Flash, Pager, PickerField, StatusBadge } from '../components/UiKit'
+import { useRowDetail, Flash, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -12,6 +12,7 @@ import { useVinaPageExport } from '../vinacore-ui'
  * Trang Báo cáo Pivot Dự kiến có Lệnh xuất xe (port 1:1 FrmPivotDuKienCoLXX.cs).
  */
 export default function PivotLxxExpectPage() {
+  const [rowProps, detailModal] = useRowDetail()
   const [filter, setFilter] = useState({
     DealerCode: '',
     ModelCode: '',
@@ -248,7 +249,7 @@ export default function PivotLxxExpectPage() {
                   <tr><td colSpan={8} className="center muted" style={{ padding: 22 }}>Không có xe dự kiến xuất kho khớp điều kiện lọc.</td></tr>
                 )}
                 {!loading && monthRows.map((m, i) => (
-                  <tr key={i}>
+                  <tr key={i} {...rowProps(m)}>
                     <td className="mono"><b>{m.month}</b></td>
                     <td><b>{m.dealerCode}</b> · {m.dealerName}</td>
                     <td className="mono"><b>{m.modelCode}</b></td>
@@ -285,7 +286,7 @@ export default function PivotLxxExpectPage() {
                   <tr><td colSpan={10} className="center muted" style={{ padding: 22 }}>Không có xe dự kiến xuất kho khớp điều kiện lọc.</td></tr>
                 )}
                 {!loading && matrixRows.map((m, i) => (
-                  <tr key={i}>
+                  <tr key={i} {...rowProps(m)}>
                     <td><b>{m.dealerCode}</b> · {m.dealerName}</td>
                     <td className="mono"><b>{m.modelCode}</b></td>
                     <td>{m.specDescription || m.specCode}</td>
@@ -327,7 +328,7 @@ export default function PivotLxxExpectPage() {
                     <tr><td colSpan={12} className="center muted" style={{ padding: 22 }}>Chưa có dữ liệu chi tiết.</td></tr>
                   )}
                   {!loading && details.map((d, i) => (
-                    <tr key={d.carId || i}>
+                    <tr key={d.carId || i} {...rowProps(d)}>
                       <td className="mono"><b>{d.carId}</b></td>
                       <td className="mono">{d.vin || '—'}</td>
                       <td><b>{d.dealerCode}</b> · {d.dealerName}</td>
@@ -351,6 +352,7 @@ export default function PivotLxxExpectPage() {
           </>
         )}
       </div>
+      {detailModal}
     </div>
   )
 }

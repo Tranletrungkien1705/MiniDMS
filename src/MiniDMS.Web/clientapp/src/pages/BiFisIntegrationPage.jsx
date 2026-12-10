@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { api, fmtDate, fmtMoney, fmtNum } from '../api'
-import { Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
+import { useRowDetail, Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -164,6 +164,7 @@ function IndicatorModal({ initial, onClose, onSaved }) {
 }
 
 export default function BiFisIntegrationPage() {
+  const [rowProps, detailModal] = useRowDetail()
   const [subTab, setSubTab] = useState('indicators') // indicators | feeds | logs
   const [overview, setOverview] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -399,7 +400,7 @@ export default function BiFisIntegrationPage() {
                   {loadingInd && <tr><td colSpan={14} className="center muted">Đang tải chỉ tiêu BI FIS...</td></tr>}
                   {!loadingInd && indData.items.length === 0 && <tr><td colSpan={14} className="center muted">Chưa có chỉ tiêu phù hợp.</td></tr>}
                   {!loadingInd && indData.items.map(it => (
-                    <tr key={it.id}>
+                    <tr key={it.id} {...rowProps(it)}>
                       <td className="mono">{it.indicatorCode}</td>
                       <td><span className="pill">{it.domainCode}</span></td>
                       <td className="mono">{it.reportGroup}</td>
@@ -508,7 +509,7 @@ export default function BiFisIntegrationPage() {
                   {loadingLogs && <tr><td colSpan={9} className="center muted">Đang tải nhật ký...</td></tr>}
                   {!loadingLogs && logData.items.length === 0 && <tr><td colSpan={9} className="center muted">Chưa có nhật ký đồng bộ.</td></tr>}
                   {!loadingLogs && logData.items.map(lg => (
-                    <tr key={lg.id}>
+                    <tr key={lg.id} {...rowProps(lg)}>
                       <td className="mono">{lg.id}</td>
                       <td className="mono">{lg.batchCode}</td>
                       <td><span className="pill">{lg.domainCode}</span></td>
@@ -540,6 +541,7 @@ export default function BiFisIntegrationPage() {
           }}
         />
       )}
+      {detailModal}
     </div>
   )
 }

@@ -545,3 +545,10 @@ tbody tr.clickable { cursor: pointer; }
   .modal { box-shadow: none !important; border: none !important; width: 100% !important; max-height: none !important; }
   .invoice-preview-box { border: none !important; padding: 0 !important; }
 }
+
+/* Nhóm menu: vùng bấm đóng/mở lớn, rõ ràng (>= 38px) */
+.dms-subsec { min-height: 38px; padding: 6px 10px; font-size: 12px; cursor: pointer; border-radius: 8px; }
+.dms-subsec:hover { background: #f1f5f9; }
+.dms-subsec > .dms-group-btn { min-height: 38px; font-size: 12px; font-weight: 700; }
+.dms-subsec > .dms-group-btn > span:last-child, .dms-subsec > span:last-child { font-size: 16px; min-width: 24px; text-align: center; }
+tbody tr.clickable[title]:hover { background: #f1f5f9; }

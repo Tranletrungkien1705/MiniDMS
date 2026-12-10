@@ -125,7 +125,7 @@ function CarCarTab() {
             {rows.map(r => {
               const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
               return (
-              <tr key={r.carId} className="clickable" onClick={() => setDetailCarId(r.carId)}>
+              <tr key={r.carId} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailCarId(r.carId)}>
                 <td className="center" onClick={e => e.stopPropagation()}>
                   <input type="checkbox" checked={Boolean(selected[r.carId])}
                     onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
@@ -338,7 +338,7 @@ function CarVinTab() {
           <thead><tr><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.vin} className="clickable" onClick={() => setDetailVin(r.vin)}>
+              <tr key={r.vin} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailVin(r.vin)}>
                 <td className="mono"><b>{r.vin}</b></td>
                 <td className="mono">{r.engineNo || '—'}</td>
                 <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>

@@ -139,7 +139,7 @@ function PaymentsTab({ initialDealNo = '', onClearDeal }) {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có phiếu thanh toán.</td></tr>}
             {rows.map(r => (
-              <tr key={r.paymentNo} className="clickable" onClick={() => setDetailNo(r.paymentNo)}>
+              <tr key={r.paymentNo} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailNo(r.paymentNo)}>
                 <td className="mono"><b>{r.paymentNo}</b></td>
                 <td>{r.dealerCode}</td>
                 <td><span className="pill">{r.paymentType}</span></td>
@@ -450,7 +450,7 @@ function GuaranteesTab() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 18 }}>Chưa có bảo lãnh.</td></tr>}
             {rows.map(r => (
-              <tr key={r.guaranteeNo} className="clickable" onClick={() => setDetailNo(r.guaranteeNo)}>
+              <tr key={r.guaranteeNo} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailNo(r.guaranteeNo)}>
                 <td className="mono"><b>{r.guaranteeNo}</b></td>
                 <td className="mono">{r.bankGuaranteeNo}</td>
                 <td>{r.dealerCode}</td>
@@ -693,7 +693,7 @@ function VatHtcTab({ initialDealNo = '', onClearDeal }) {
             {rows.map(r => {
               const d0 = r.details?.[0]
               return (
-                <tr key={r.htcInvoiceCode} className="clickable" onClick={() => setDetailCode(r.htcInvoiceCode)}>
+                <tr key={r.htcInvoiceCode} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailCode(r.htcInvoiceCode)}>
                   <td className="mono"><b>{r.htcInvoiceCode}</b></td>
                   <td><b>{r.dealerCode}</b></td>
                   <td>
@@ -1215,7 +1215,7 @@ function DocReqTab() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={6} className="center muted" style={{ padding: 18 }}>Chưa có đề nghị giấy tờ.</td></tr>}
             {rows.map(r => (
-              <tr key={r.drListCode} className="clickable" onClick={() => setDetailCode(r.drListCode)}>
+              <tr key={r.drListCode} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailCode(r.drListCode)}>
                 <td className="mono"><b>{r.drListCode}</b></td>
                 <td><span className="pill">{r.typeCRR}</span></td>
                 <td>{r.letterRepresentationNo || '—'}</td>

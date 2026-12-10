@@ -84,7 +84,7 @@ export default function DealsPage() {
               const status = r.dealStatus || d0?.deliveryStatus || 'P'
               const sumPrice = (r.details || []).reduce((s, x) => s + (Number(x.price) || 0), 0)
               return (
-                <tr key={r.dealNo} className="clickable" onClick={() => setOpenNo(r.dealNo)}>
+                <tr key={r.dealNo} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setOpenNo(r.dealNo)}>
                   <td className="mono"><b>{r.dealNo}</b></td>
                   <td><b>{r.dealerCode}</b></td>
                   <td><span className="pill">{r.salesType}</span></td>

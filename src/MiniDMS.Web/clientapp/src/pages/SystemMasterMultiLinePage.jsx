@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { addDaysIso, api, exportTableFile, fmtMoney, todayIso } from '../api'
-import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useRowDetail, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
 export default function SystemMasterMultiLinePage() {
@@ -22,6 +22,7 @@ export default function SystemMasterMultiLinePage() {
 }
 
 function PaymentTermTab() {
+  const [rowProps, detailModal] = useRowDetail()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', Page: 1, PageSize: 15 })
@@ -67,7 +68,7 @@ function PaymentTermTab() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có điều khoản thanh toán.</td></tr>}
             {rows.map(r => (
-              <tr key={r.pmTermNo}>
+              <tr key={r.pmTermNo} {...rowProps(r)}>
                 <td className="mono"><b>{r.pmTermNo}</b></td>
                 <td>{r.effectiveDateFrom}</td><td>{r.effectiveDateTo}</td>
                 <td className="right">{r.depositPercent}%</td><td className="right">{r.guaranteePercent}%</td><td className="right">{r.guaranteeDays}</td>
@@ -79,6 +80,7 @@ function PaymentTermTab() {
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <PaymentTermCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo ĐKTT ${res?.pmTermNo || ''}`); load(filter) }} />}
+      {detailModal}
     </div>
   )
 }
@@ -192,6 +194,7 @@ function PaymentTermCreateModal({ onClose, onSaved }) {
 }
 
 function TranspFeeTab() {
+  const [rowProps, detailModal] = useRowDetail()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', FlagActive: '', Page: 1, PageSize: 15 })
@@ -237,7 +240,7 @@ function TranspFeeTab() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={5} className="center muted" style={{ padding: 18 }}>Chưa có biểu phí vận chuyển.</td></tr>}
             {rows.map(r => (
-              <tr key={r.tfvCode}>
+              <tr key={r.tfvCode} {...rowProps(r)}>
                 <td className="mono"><b>{r.tfvCode}</b></td>
                 <td>{r.createdDate || '—'}</td>
                 <td>{(r.details || []).length}</td>
@@ -250,6 +253,7 @@ function TranspFeeTab() {
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <TranspFeeCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo biểu phí ${res?.tfvCode || ''}`); load(filter) }} />}
+      {detailModal}
     </div>
   )
 }
@@ -310,6 +314,7 @@ function TranspFeeCreateModal({ onClose, onSaved }) {
 }
 
 function SysGroupTab() {
+  const [rowProps, detailModal] = useRowDetail()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', Page: 1, PageSize: 15 })
@@ -354,7 +359,7 @@ function SysGroupTab() {
           <thead><tr><th>Mã nhóm</th><th>Tên nhóm</th><th>Loại user</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.groupCode}>
+              <tr key={r.groupCode} {...rowProps(r)}>
                 <td className="mono"><b>{r.groupCode}</b></td>
                 <td>{r.groupName}</td>
                 <td>{r.bizUserType || '—'}</td>
@@ -367,6 +372,7 @@ function SysGroupTab() {
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <SysGroupCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo nhóm ${res?.groupCode || ''}`); load(filter) }} />}
+      {detailModal}
     </div>
   )
 }
@@ -425,6 +431,7 @@ function SysGroupCreateModal({ onClose, onSaved }) {
 }
 
 function SysUserTab() {
+  const [rowProps, detailModal] = useRowDetail()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', Page: 1, PageSize: 15 })
@@ -470,7 +477,7 @@ function SysUserTab() {
           <thead><tr><th>UserCode</th><th>Họ tên</th><th>Email</th><th>Đại lý</th><th>Zone / Partner</th><th>HQ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.userCode}>
+              <tr key={r.userCode} {...rowProps(r)}>
                 <td className="mono"><b>{r.userCode}</b></td>
                 <td>{r.userName}</td>
                 <td>{r.email || '—'}</td>
@@ -492,6 +499,7 @@ function SysUserTab() {
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <SysUserCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo user ${res?.userCode || ''}`); load(filter) }} />}
       {pwdUser && <ChangePwdModal userCode={pwdUser} onClose={() => setPwdUser(null)} onDone={() => { setPwdUser(null); flash(true, `Đã đổi mật khẩu cho ${pwdUser}`) }} />}
+      {detailModal}
     </div>
   )
 }

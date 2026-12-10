@@ -84,6 +84,7 @@ export default function GenericModulePage() {
   const [exporting, setExporting] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null) // { mode: 'create'|'edit', row: {} }
+  const [viewRow, setViewRow] = useState(null)
   const [confirmDel, setConfirmDel] = useState(null) // row cần xóa
   const [rejectDlg, setRejectDlg] = useState(null) // { row, act }
   const [busy, setBusy] = useState(false)
@@ -336,7 +337,7 @@ export default function GenericModulePage() {
             {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
-              <tr key={getRowKey(row) + '_' + idx}>
+              <tr key={getRowKey(row) + '_' + idx} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setViewRow(row)}>
                 {cols.map(c => {
                   const val = getCellValue(row, c)
                   if (isStatusCol(c)) {
@@ -387,6 +388,23 @@ export default function GenericModulePage() {
           onClose={() => setEditModal(null)}
           onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters, pageSize) }}
         />
+      )}
+
+      {viewRow && (
+        <Modal
+          title="Chi tiết"
+          onClose={() => setViewRow(null)}
+          footer={<button type="button" className="btn gray" onClick={() => setViewRow(null)}>Đóng</button>}
+        >
+          <table>
+            <tbody>
+              {cols.map(c => {
+                const val = getCellValue(viewRow, c)
+                return <tr key={c}><th style={{ width: '35%' }}>{getColLabel(c)}</th><td>{formatCellValue(c, val) ?? ''}</td></tr>
+              })}
+            </tbody>
+          </table>
+        </Modal>
       )}
 
       {confirmDel && (

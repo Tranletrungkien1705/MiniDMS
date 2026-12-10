@@ -103,7 +103,7 @@ export default function DealerContractsPage() {
               {loading && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Chưa có hợp đồng.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.dlrCtrNo || r.id} className="clickable" onClick={() => setOpenNo(r.dlrCtrNo)}>
+                <tr key={r.dlrCtrNo || r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setOpenNo(r.dlrCtrNo)}>
                   <td className="mono"><b>{r.dlrCtrNo}</b></td>
                   <td><b>{r.dealerCode}</b></td>
                   <td><span className="pill">{r.dcpType || '—'}</span></td>

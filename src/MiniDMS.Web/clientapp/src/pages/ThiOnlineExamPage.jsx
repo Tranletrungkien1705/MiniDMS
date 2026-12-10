@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { api, fmtDate, fmtNum } from '../api'
-import { Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
+import { useRowDetail, Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -162,6 +162,7 @@ function QuestionModal({ subjectCode, onClose, onSaved }) {
 }
 
 export default function ThiOnlineExamPage() {
+  const [rowProps, detailModal] = useRowDetail()
   const [tab, setTab] = useState('exam') // exam | candidates | scores | itest
   const [overview, setOverview] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -445,7 +446,7 @@ export default function ThiOnlineExamPage() {
                 </thead>
                 <tbody>
                   {subjData.items.map(s => (
-                    <tr key={s.subjectCode} style={{ background: selectedSubject === s.subjectCode ? '#f8fafc' : undefined }}>
+                    <tr key={s.subjectCode} {...rowProps(s)} style={{ background: selectedSubject === s.subjectCode ? '#f8fafc' : undefined }}>
                       <td className="mono">{s.subjectCode}</td>
                       <td style={{ fontWeight: 600 }}>{s.subjectName}</td>
                       <td>{s.category}</td>
@@ -481,7 +482,7 @@ export default function ThiOnlineExamPage() {
                     </thead>
                     <tbody>
                       {questions.map(q => (
-                        <tr key={q.id}>
+                        <tr key={q.id} {...rowProps(q)}>
                           <td className="mono">{q.questionCode}</td>
                           <td style={{ maxWidth: 320 }}>{q.questionText}</td>
                           <td>{q.optionA}</td>
@@ -546,7 +547,7 @@ export default function ThiOnlineExamPage() {
                 </thead>
                 <tbody>
                   {candData.items.map(c => (
-                    <tr key={c.id}>
+                    <tr key={c.id} {...rowProps(c)}>
                       <td className="mono">{c.smCode}</td>
                       <td className="mono">{c.identityCardNo}</td>
                       <td style={{ fontWeight: 600 }}>{c.fullName}</td>
@@ -577,7 +578,7 @@ export default function ThiOnlineExamPage() {
                 </thead>
                 <tbody>
                   {attData.items.map(a => (
-                    <tr key={a.testId}>
+                    <tr key={a.testId} {...rowProps(a)}>
                       <td className="mono">{a.testId}</td>
                       <td className="mono">{a.testGid}</td>
                       <td className="mono">{a.smCode}</td>
@@ -608,7 +609,7 @@ export default function ThiOnlineExamPage() {
                 </thead>
                 <tbody>
                   {sessData.items.map(ss => (
-                    <tr key={ss.id}>
+                    <tr key={ss.id} {...rowProps(ss)}>
                       <td className="mono">{ss.testGid}</td>
                       <td>{ss.sessionName}</td>
                       <td className="mono">{ss.subjectCode}</td>
@@ -652,7 +653,7 @@ export default function ThiOnlineExamPage() {
                 <thead><tr><th>ID</th><th>Thao tác</th><th>Quy tắc</th><th>SMCode</th><th>CMND</th><th>Đại lý</th><th>KQ</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
                 <tbody>
                   {logData.items.map(lg => (
-                    <tr key={lg.id}>
+                    <tr key={lg.id} {...rowProps(lg)}>
                       <td className="mono">{lg.id}</td>
                       <td className="mono">{lg.operation}</td>
                       <td className="mono">{lg.ruleCode}</td>
@@ -687,6 +688,7 @@ export default function ThiOnlineExamPage() {
           onSaved={(text) => { setQModalSubj(null); flash(true, text); loadOverview(); loadQuestions(selectedSubject) }}
         />
       )}
+      {detailModal}
     </div>
   )
 }

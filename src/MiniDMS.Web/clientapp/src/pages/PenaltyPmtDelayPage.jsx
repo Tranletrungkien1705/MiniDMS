@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, exportTableFile, fmtDate, fmtMoney } from '../api'
-import { Flash, Pager, PickerField } from '../components/UiKit'
+import { useRowDetail, Flash, Pager, PickerField } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -12,6 +12,7 @@ import { useVinaPageExport } from '../vinacore-ui'
  * Trang Báo cáo tính phạt chậm thanh toán (port 1:1 FrmRptPenaltyPmtDelay.cs).
  */
 export default function PenaltyPmtDelayPage() {
+  const [rowProps, detailModal] = useRowDetail()
   const [filter, setFilter] = useState({
     ApprovedDate2From: '',
     ApprovedDate2To: '',
@@ -209,7 +210,7 @@ export default function PenaltyPmtDelayPage() {
                     <tr><td colSpan={12} className="center muted" style={{ padding: 22 }}>Không có đơn hàng phát sinh dữ liệu phạt chậm thanh toán theo bộ lọc.</td></tr>
                   )}
                   {!loading && masterRows.map((r, i) => (
-                    <tr key={r.socode || r.SOCODE || i} className="clickable" onClick={() => setTab('detail')}>
+                    <tr key={r.socode || r.SOCODE || i} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setTab('detail')}>
                       <td><b>{r.dealercode || r.DEALERCODE}</b> · {r.dealername || r.DEALERNAME}</td>
                       <td className="mono"><b>{r.socode || r.SOCODE}</b></td>
                       <td className="mono">{fmtDate(r.osO_APPROVEDDATE2 || r.OSO_APPROVEDDATE2)}</td>
@@ -258,7 +259,7 @@ export default function PenaltyPmtDelayPage() {
                     <tr><td colSpan={13} className="center muted" style={{ padding: 22 }}>Chưa có chi tiết xe phát sinh.</td></tr>
                   )}
                   {!loading && detailRows.map((d, i) => (
-                    <tr key={d.carId || i}>
+                    <tr key={d.carId || i} {...rowProps(d)}>
                       <td className="mono"><b>{d.carId}</b></td>
                       <td className="mono">{d.vin || '—'}</td>
                       <td className="mono">{d.soCode}</td>
@@ -283,6 +284,7 @@ export default function PenaltyPmtDelayPage() {
           </>
         )}
       </div>
+      {detailModal}
     </div>
   )
 }

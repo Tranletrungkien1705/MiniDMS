@@ -128,7 +128,7 @@ export default function SalesOrdersPage() {
               {loading && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có đơn đặt hàng.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.sorCode || r.id} className="clickable" onClick={() => setOpenCode(r.sorCode)}>
+                <tr key={r.sorCode || r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setOpenCode(r.sorCode)}>
                   <td className="mono"><b>{r.sorCode}</b></td>
                   <td><span className="pill">{r.soType}</span></td>
                   <td><b>{r.dealerCode}</b> {r.dealerName ? `· ${r.dealerName}` : ''}</td>

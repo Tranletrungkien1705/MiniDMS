@@ -32,56 +32,56 @@ import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
 const OVERVIEW_PROCESS_TIERS = [
   {
     key: 'tier-1',
-    title: '1. Đầu vào & Kế hoạch (B1–B2)',
+    title: '1. Đầu vào & Kế hoạch',
     items: [
       { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
-      { to: '/catalog/ord-order-plan-htmvs', label: 'Kế hoạch đặt hàng HTMV', icon: 'layers' },
+      { to: '/catalog/ord-order-plan-htmvs', label: 'Kế hoạch đặt hàng', icon: 'layers' },
       { to: '/catalog/business-plans', label: 'Kế hoạch kinh doanh năm', icon: 'chart' },
-      { to: '/sales-orders', label: 'Đơn hàng Đại lý (SOR)', icon: 'order' },
-      { to: '/pivot-du-kien-co-lxx', label: 'Pivot Dự kiến có LXX', icon: 'pivot' },
+      { to: '/sales-orders', label: 'Đơn hàng đại lý', icon: 'order' },
+      { to: '/pivot-du-kien-co-lxx', label: 'Xe dự kiến xuất kho', icon: 'pivot' },
     ],
   },
   {
     key: 'tier-2',
-    title: '2. Điều phối, VIN & Kho vận (B4–B5)',
+    title: '2. Điều phối & Kho vận',
     items: [
-      { to: '/vehicles', label: 'Phân bổ & Ghép số VIN', icon: 'car' },
-      { to: '/delivery-orders', label: 'Lệnh xuất xe (LXX / DO)', icon: 'truck' },
+      { to: '/vehicles', label: 'Phân bổ & ghép số khung', icon: 'car' },
+      { to: '/delivery-orders', label: 'Lệnh xuất xe', icon: 'truck' },
       { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe', icon: 'contract' },
-      { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển NB', icon: 'truck' },
+      { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển nội bộ', icon: 'truck' },
     ],
   },
   {
     key: 'tier-3',
-    title: '3. Tài chính, Bảo lãnh & Bàn giao (B3, B6–B7)',
+    title: '3. Tài chính, Bảo lãnh & Bàn giao',
     items: [
       { to: '/finance?tab=guarantees', label: 'Phê duyệt & Bảo lãnh NH', icon: 'shield' },
-      { to: '/finance?tab=payments', label: 'Thanh toán (Pmt_Payment)', icon: 'finance' },
-      { to: '/dealer-contracts', label: 'Hợp đồng đại lý (DC)', icon: 'contract' },
-      { to: '/finance?tab=vat', label: 'Hóa đơn VAT HTC', icon: 'order' },
+      { to: '/finance?tab=payments', label: 'Thanh toán', icon: 'finance' },
+      { to: '/dealer-contracts', label: 'Hợp đồng đại lý', icon: 'contract' },
+      { to: '/finance?tab=vat', label: 'Hóa đơn VAT', icon: 'order' },
       { to: '/deals', label: 'Bàn giao xe & Hồ sơ ĐK', icon: 'deal' },
-      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán (TTC)', icon: 'alert' },
+      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán', icon: 'alert' },
     ],
   },
   {
     key: 'tier-4',
-    title: '4. Master Data, KPI & Báo cáo BI (B8)',
+    title: '4. Danh mục & Báo cáo',
     items: [
-      { to: '/reports', label: 'Trung tâm 89/89 Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
-      { to: '/reports?tab=templates', label: 'Mẫu in & 18 Biểu mẫu Gốc', icon: 'printer', count: 18 },
-      { to: '/bi-fis', label: 'Tích hợp BI FIS (4 phân hệ)', icon: 'chart' },
-      { to: '/thi-online', label: 'Thi Online CSKH & TVBH', icon: 'users' },
-      { to: '/system-master', label: 'ĐKTT · Phí VC · Phân quyền', icon: 'settings' },
-      { to: '/catalog/mst-dealers', label: 'Đại lý (Mst_Dealer)', icon: 'users' },
-      { to: '/catalog/mst-car-models', label: 'Dòng xe (Mst_CarModel)', icon: 'car' },
-      { to: '/catalog/mst-car-specs', label: 'Spec xe (Mst_CarSpec)', icon: 'layers' },
-      { to: '/catalog/mst-car-colors', label: 'Màu xe (Mst_CarColor)', icon: 'layers' },
-      { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành (Mst_Province)', icon: 'layers' },
-      { to: '/catalog/mst-districts', label: 'Quận / Huyện (Mst_District)', icon: 'layers' },
-      { to: '/catalog/dls-dealer-customers', label: 'Khách hàng (Dls_Customer)', icon: 'users' },
-      { to: '/catalog/mst-storages', label: 'Kho xe (Mst_Storage)', icon: 'warehouse' },
-      { to: '/catalog/mst-banks', label: 'Ngân hàng (Mst_Bank)', icon: 'finance' },
-      { to: '/catalog/mst-areas', label: 'Khu vực (Mst_Area)', icon: 'layers' },
+      { to: '/reports', label: 'Trung tâm báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
+      { to: '/reports?tab=templates', label: 'Mẫu in & biểu mẫu', icon: 'printer', count: 18 },
+      { to: '/bi-fis', label: 'Tích hợp báo cáo BI', icon: 'chart' },
+      { to: '/thi-online', label: 'Thi trực tuyến', icon: 'users' },
+      { to: '/system-master', label: 'Thiết lập hệ thống', icon: 'settings' },
+      { to: '/catalog/mst-dealers', label: 'Đại lý', icon: 'users' },
+      { to: '/catalog/mst-car-models', label: 'Dòng xe', icon: 'car' },
+      { to: '/catalog/mst-car-specs', label: 'Spec xe', icon: 'layers' },
+      { to: '/catalog/mst-car-colors', label: 'Màu xe', icon: 'layers' },
+      { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành', icon: 'layers' },
+      { to: '/catalog/mst-districts', label: 'Quận / Huyện', icon: 'layers' },
+      { to: '/catalog/dls-dealer-customers', label: 'Khách hàng', icon: 'users' },
+      { to: '/catalog/mst-storages', label: 'Kho xe', icon: 'warehouse' },
+      { to: '/catalog/mst-banks', label: 'Ngân hàng', icon: 'finance' },
+      { to: '/catalog/mst-areas', label: 'Khu vực', icon: 'layers' },
     ],
   },
 ]
@@ -151,12 +151,8 @@ function Shell({ user, session, onLogout }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [subQuery, setSubQuery] = useState('')
-  const [openGroups, setOpenGroups] = useState(() => {
-    const keys = resolveActiveGroupKeys(loc.pathname, loc.search)
-    const init = {}
-    ;(keys.length ? keys : ['tier-1']).forEach(k => { init[k] = true })
-    return init
-  })
+  // Mặc định ĐÓNG tất cả nhóm menu khi mới vào.
+  const [openGroups, setOpenGroups] = useState({})
   const [cmdOpen, setCmdOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState('')
@@ -164,14 +160,6 @@ function Shell({ user, session, onLogout }) {
 
   useEffect(() => {
     setMobileNavOpen(false)
-    const activeKeys = resolveActiveGroupKeys(loc.pathname, loc.search)
-    if (activeKeys.length) {
-      setOpenGroups(prev => {
-        const next = { ...prev }
-        activeKeys.forEach(k => { next[k] = true })
-        return next
-      })
-    }
     setExportErr('')
   }, [loc.pathname, loc.search])
 
@@ -292,7 +280,7 @@ function Shell({ user, session, onLogout }) {
     }
     if (path === '/reports' && activeRptCode) {
       const rpt = REPORTS_CATALOG.find(r => r.code.toLowerCase() === activeRptCode.toLowerCase())
-      if (rpt) return { group: 'Trung tâm 89 Báo cáo', title: `${rpt.code} — ${rpt.title}` }
+      if (rpt) return { group: 'Trung tâm báo cáo', title: `${rpt.code} — ${rpt.title}` }
     }
     for (const tier of OVERVIEW_PROCESS_TIERS) {
       const hit = tier.items.find(it => isSidebarLinkActive(it.to, loc.pathname === it.to.split('?')[0]))
@@ -301,9 +289,9 @@ function Shell({ user, session, onLogout }) {
     if (path.startsWith('/catalog/')) {
       const id = path.replace('/catalog/', '')
       const mod = CATALOG_REGISTRY.find(m => m.id === id)
-      if (mod) return { group: mod.group || 'Danh mục Master', title: mod.title }
+      if (mod) return { group: mod.group || 'Danh mục dùng chung', title: mod.title }
     }
-    return { group: 'Hyundai DMS Pro', title: 'Hệ thống Quản trị DMS Pro' }
+    return { group: 'Hyundai DMS Pro', title: 'Hệ thống quản trị bán xe' }
   }, [loc.pathname, loc.search, activeRptCode])
 
   async function handleTopExport(kind) {
@@ -413,7 +401,7 @@ function Shell({ user, session, onLogout }) {
         )}
         <aside className={`dms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu điều hướng DMS">
           <div className="dms-sidebar-head">
-            <span className="dms-sidebar-title">Điều hướng DMS Pro</span>
+            <span className="dms-sidebar-title">Điều hướng</span>
             <div className="row" style={{ gap: 6 }}>
               <button
                 type="button"
@@ -438,7 +426,7 @@ function Shell({ user, session, onLogout }) {
           <div className="dms-sidebar-search">
             <input
               type="search"
-              placeholder="Lọc phân hệ, Mst_*, Rpt*..."
+              placeholder="Tìm chức năng, danh mục, báo cáo..."
               value={subQuery}
               onChange={e => setSubQuery(e.target.value)}
               aria-label="Lọc nhanh menu DMS"
@@ -484,7 +472,7 @@ function Shell({ user, session, onLogout }) {
               onClick={() => toggleGroup('master')}
               aria-expanded={isGroupOpen('master')}
             >
-              <span>5. Danh mục Master ({CATALOG_REGISTRY.length})</span>
+              <span>5. Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
               <span>{isGroupOpen('master') ? '▾' : '▸'}</span>
             </button>
             {isGroupOpen('master') && visibleCatalogGroups.map(grp => (
@@ -515,7 +503,7 @@ function Shell({ user, session, onLogout }) {
               onClick={() => toggleGroup('reports')}
               aria-expanded={isGroupOpen('reports')}
             >
-              <span>6. Báo cáo Rpt* ({REPORTS_CATALOG.length})</span>
+              <span>6. Báo cáo ({REPORTS_CATALOG.length})</span>
               <span>{isGroupOpen('reports') ? '▾' : '▸'}</span>
             </button>
             {isGroupOpen('reports') && visibleReports.map(r => {
@@ -542,7 +530,7 @@ function Shell({ user, session, onLogout }) {
           </nav>
 
           <div className="dms-sidebar-foot">
-            <a href={ssoPortalUrl} target="_blank" rel="noreferrer">← Cổng 39 App</a>
+            <a href={ssoPortalUrl} target="_blank" rel="noreferrer">← Cổng ứng dụng</a>
             <span>{totalNavCount} mục</span>
           </div>
         </aside>
