@@ -92,14 +92,20 @@ export async function downloadFile(path, fallbackName = 'MiniDMS_Export') {
 
   const blob = await res.blob()
   const objUrl = URL.createObjectURL(blob)
+  const finalName = resolvedName || fallbackName
+  const isPdf = /\.pdf(\?|$)/i.test(finalName || '') || /\.pdf(\?|$)/i.test(path || '') || blob.type === 'application/pdf'
+  if (isPdf && typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
+    window.__VINACORE_OPEN_PDF_PREVIEW__({ url: objUrl, title: finalName, fileName: finalName, revokeOnClose: true })
+    return finalName
+  }
   const a = document.createElement('a')
   a.href = objUrl
-  a.download = resolvedName || fallbackName
+  a.download = finalName
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
   setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
-  return resolvedName
+  return finalName
 }
 
 export function downloadCsv(path, params = {}) {
@@ -126,9 +132,14 @@ export async function exportTableFile(format, { title, sheetName, columns, rows,
   if (!res.ok) throw new Error(await res.text() || `Lỗi xuất tệp (${res.status})`)
   const blob = await res.blob()
   const objUrl = URL.createObjectURL(blob)
+  const outName = fileName || `MiniDMS_Export.${isPdf ? 'pdf' : 'xlsx'}`
+  if (isPdf && typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
+    window.__VINACORE_OPEN_PDF_PREVIEW__({ url: objUrl, title: title || outName, fileName: outName, revokeOnClose: true })
+    return
+  }
   const a = document.createElement('a')
   a.href = objUrl
-  a.download = fileName || `MiniDMS_Export.${isPdf ? 'pdf' : 'xlsx'}`
+  a.download = outName
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
