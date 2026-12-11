@@ -223,6 +223,10 @@ function normFilter(f = {}, kwKey) {
 }
 
 export const api = {
+  models: lookups.models,
+  dealers: lookups.dealers,
+  specs: lookups.specs,
+  colors: lookups.colors,
   // Auth (MiniSSO OIDC + React SPA JSON Identity)
   ssoSession: () => apiFetch('/api/auth/session', { skipAuthEvent: true }),
   ssoLogout: () => apiFetch('/api/auth/logout', { method: 'POST', skipAuthEvent: true }),

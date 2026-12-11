@@ -35,7 +35,7 @@ function CarCarTab() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
   const load = async (f = filter) => {
-    try { const r = await api.cars(f); setRows(r.items); setTotal(r.total) }
+    try { const r = await api.cars(f); setRows(Array.isArray(r?.items) ? r.items : []); setTotal(Number(r?.total || 0)) }
     catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
