@@ -1,5 +1,5 @@
 /**
- * App.jsx — Vỏ ứng dụng 1-Sidebar + Topbar Hub chuẩn VinaCore UI/UX Pro Max cho Hyundai Thành Công · DMS Pro.
+ * App.jsx — Vỏ ứng dụng 1-Sidebar + Topbar Hub chuẩn VinaCore UI/UX Pro Max cho VinaCore DMS Pro.
  * - Clean White Sticky Topbar (.dms-topbar, 56px): Toggle + VinaAppSwitcherButton + Brand + Context Breadcrumb + Ctrl+K + VinaNotifBell + VinaLanguageSwitcher + User/Logout
  * - Single Collapsible Left Sidebar (.dms-sidebar, 256px) mặc định ĐÓNG toàn bộ nhóm + Mobile Slide-Over Drawer (390x844)
  * - Global VinaRowDetailHost + Command Palette (Ctrl+K) tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo.
@@ -341,7 +341,7 @@ function Shell({ user, session, onLogout }) {
       const mod = CATALOG_REGISTRY.find(m => m.id === id)
       if (mod) return { group: mod.group || 'Danh mục dùng chung', title: mod.title }
     }
-    return { group: 'Hyundai DMS Pro', title: 'Hệ thống quản trị bán xe' }
+    return { group: 'VinaCore DMS Pro', title: 'Hệ thống quản trị bán xe' }
   }, [loc.pathname, loc.search, activeRptCode])
 
   async function handleTopExport(kind) {
@@ -400,8 +400,8 @@ function Shell({ user, session, onLogout }) {
           <NavLink to="/" className="dms-brand" onClick={() => { setSubQuery(''); setMobileNavOpen(false) }}>
             <div className="dms-brand-mark">HTC</div>
             <div className="dms-brand-copy">
-              <div className="dms-brand-name">Hyundai DMS Pro</div>
-              <div className="dms-brand-sub">Thành Công · DMS Pro</div>
+              <div className="dms-brand-name">VinaCore DMS Pro</div>
+              <div className="dms-brand-sub">VinaCore · DMS Pro</div>
             </div>
           </NavLink>
         </div>
@@ -630,7 +630,7 @@ function Shell({ user, session, onLogout }) {
         <div className="dms-main">
           <div className="dms-subbar">
             <div className="breadcrumb">
-              <span>Hyundai Thành Công</span>
+              <span>VinaCore DMS</span>
               <span>›</span>
               <span>{breadcrumb.group}</span>
               <span>›</span>
@@ -730,7 +730,7 @@ function Shell({ user, session, onLogout }) {
         ssoLoginUrl="/api/auth/sso/login"
         roleLabel={(user?.roles || session?.roles || []).join(', ') || 'Dealer / Sales / Finance / Admin'}
         providerLabel="Gemini 3.5 Flash AI"
-        welcomeMessage="Xin chào! Tôi là DmsDealerCopilot của Hyundai DMS Pro. Tôi có thể tra cứu hạn mức & bảo lãnh ngân hàng, tồn kho Car_VIN/Car_Car, trạng thái LXX, KPI BI FIS/ThiOnline và lập nháp đơn SOR (luôn xác nhận trước khi ghi DB)."
+        welcomeMessage="Xin chào! Tôi là DmsDealerCopilot của VinaCore DMS Pro. Tôi có thể tra cứu hạn mức & bảo lãnh ngân hàng, tồn kho xe VIN, trạng thái LXX, KPI BI FIS/ThiOnline và lập nháp đơn SOR (luôn xác nhận trước khi ghi DB)."
         suggestedPrompts={[
           'Kiểm tra hạn mức tín dụng và bảo lãnh DL001',
           'Tìm số VIN và tồn kho xe Tucson',
@@ -747,7 +747,7 @@ function Shell({ user, session, onLogout }) {
 }
 
 /**
- * Thành phần gốc định tuyến toàn bộ ứng dụng Hyundai Thành Công DMS Pro (100% React SPA).
+ * Thành phần gốc định tuyến toàn bộ ứng dụng VinaCore DMS Pro (100% React SPA).
  */
 export default function App() {
   const [user, setUser] = useState(null)
@@ -855,7 +855,7 @@ export default function App() {
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 16 }}>
         <div className="login-card" style={{ textAlign: 'center' }}>
           <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
-          <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>Hyundai DMS Pro</div>
+          <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>VinaCore DMS Pro</div>
           <p className="muted" style={{ marginBottom: 16 }}>{ssoError}</p>
           <button type="button" className="btn login-submit" onClick={startSsoLogin}>
             Đăng nhập tập trung qua MiniSSO
