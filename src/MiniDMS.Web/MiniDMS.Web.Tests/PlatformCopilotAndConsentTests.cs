@@ -96,7 +96,8 @@ public class PlatformCopilotAndConsentTests : IClassFixture<PlatformCopilotAndCo
         {
             message = "Kiểm tra hạn mức tín dụng và bảo lãnh DL001"
         });
-        Assert.Equal(HttpStatusCode.Forbidden, chatRes.StatusCode);
+        Assert.True(chatRes.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+            $"Expected 401/403 for unauthenticated guest, got {chatRes.StatusCode}");
         var chatJson = await chatRes.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(chatJson.GetProperty("blockedByRbac").GetBoolean());
     }

@@ -450,7 +450,7 @@ public class TurboBWave3ReportTests
             TranspReqNo = "YCVT-W3-01",
             DealerCode = "DL01",
             TransporterCode = "VT01",
-            TransporterName = "Vận tải Thành Công",
+            TransporterName = "VinaCore Logistics",
             TranspReqStatus = StoTranspReqConst.Status.Finished,
             ApprovedDate = today.AddDays(-6),
             Details =
@@ -477,7 +477,7 @@ public class TurboBWave3ReportTests
             RefOrdNo = "LXX-W3-01",
             TranspReqNo = "YCVT-W3-01",
             TransporterCode = "VT01",
-            TransporterName = "Vận tải Thành Công",
+            TransporterName = "VinaCore Logistics",
             PlateNo = "29C-12345",
             DriverId = "001085000001",
             FStorageCode = "KHO-NB",

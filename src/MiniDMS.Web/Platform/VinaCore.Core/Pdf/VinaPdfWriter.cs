@@ -14,7 +14,9 @@ public sealed record VinaPdfSignOff(
     string LeftName = "Nhân viên nghiệp vụ",
     string RightRole = "Thủ trưởng đơn vị",
     string RightName = "Giám đốc / Quản lý",
-    string? DateLabel = null);
+    string? DateLabel = null,
+    string? CenterRole = null,
+    string? CenterName = null);
 
 public sealed class VinaPdfDocumentRequest
 {
@@ -270,16 +272,31 @@ public static class VinaPdfWriter
 
             if (request.MetaLines.Count > 0)
             {
-                var metaText = string.Join("   •   ", request.MetaLines.Where(m => !string.IsNullOrWhiteSpace(m)));
-                if (!string.IsNullOrEmpty(metaText))
+                var nonEmptyMeta = request.MetaLines.Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+                var joined = string.Join("   •   ", nonEmptyMeta);
+                if (nonEmptyMeta.Count == 1 || (nonEmptyMeta.Count == 2 && current.gfx.MeasureString(joined, fontFoot).Width <= contentW))
                 {
                     current.gfx.DrawString(
-                        ClipText(current.gfx, metaText, fontFoot, contentW),
+                        ClipText(current.gfx, joined, fontFoot, contentW),
                         fontFoot,
                         BrushBodyText,
                         new XRect(margin, y, contentW, 13),
                         XStringFormats.TopLeft);
                     y += 15;
+                }
+                else if (nonEmptyMeta.Count > 0)
+                {
+                    foreach (var line in nonEmptyMeta)
+                    {
+                        current.gfx.DrawString(
+                            ClipText(current.gfx, line, fontFoot, contentW),
+                            fontFoot,
+                            BrushBodyText,
+                            new XRect(margin, y, contentW, 13),
+                            XStringFormats.TopLeft);
+                        y += 14;
+                    }
+                    y += 4;
                 }
             }
 
@@ -412,41 +429,95 @@ public static class VinaPdfWriter
                 var dateText = request.SignOff.DateLabel
                     ?? $"Ngày {DateTime.UtcNow.AddHours(7):dd} tháng {DateTime.UtcNow.AddHours(7):MM} năm {DateTime.UtcNow.AddHours(7):yyyy}";
 
-                var halfW = contentW / 2;
-                current.gfx.DrawString(
-                    dateText,
-                    fontFoot,
-                    BrushMutedText,
-                    new XRect(margin + halfW, y, halfW, 13),
-                    XStringFormats.TopCenter);
-                y += 14;
+                var hasCenter = !string.IsNullOrWhiteSpace(request.SignOff.CenterRole);
+                if (hasCenter)
+                {
+                    var thirdW = contentW / 3.0;
+                    current.gfx.DrawString(
+                        dateText,
+                        fontFoot,
+                        BrushMutedText,
+                        new XRect(margin + thirdW * 2, y, thirdW, 13),
+                        XStringFormats.TopCenter);
+                    y += 14;
 
-                current.gfx.DrawString(
-                    request.SignOff.LeftRole,
-                    fontTh,
-                    BrushPrimaryNavy,
-                    new XRect(margin, y, halfW, 15),
-                    XStringFormats.TopCenter);
-                current.gfx.DrawString(
-                    request.SignOff.RightRole,
-                    fontTh,
-                    BrushPrimaryNavy,
-                    new XRect(margin + halfW, y, halfW, 15),
-                    XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.LeftRole,
+                        fontTh,
+                        BrushPrimaryNavy,
+                        new XRect(margin, y, thirdW, 15),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.CenterRole!,
+                        fontTh,
+                        BrushPrimaryNavy,
+                        new XRect(margin + thirdW, y, thirdW, 15),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.RightRole,
+                        fontTh,
+                        BrushPrimaryNavy,
+                        new XRect(margin + thirdW * 2, y, thirdW, 15),
+                        XStringFormats.TopCenter);
 
-                y += 42;
-                current.gfx.DrawString(
-                    request.SignOff.LeftName,
-                    fontSubtitle,
-                    BrushBodyText,
-                    new XRect(margin, y, halfW, 14),
-                    XStringFormats.TopCenter);
-                current.gfx.DrawString(
-                    request.SignOff.RightName,
-                    fontSubtitle,
-                    BrushBodyText,
-                    new XRect(margin + halfW, y, halfW, 14),
-                    XStringFormats.TopCenter);
+                    y += 42;
+                    current.gfx.DrawString(
+                        request.SignOff.LeftName,
+                        fontSubtitle,
+                        BrushBodyText,
+                        new XRect(margin, y, thirdW, 14),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.CenterName ?? string.Empty,
+                        fontSubtitle,
+                        BrushBodyText,
+                        new XRect(margin + thirdW, y, thirdW, 14),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.RightName,
+                        fontSubtitle,
+                        BrushBodyText,
+                        new XRect(margin + thirdW * 2, y, thirdW, 14),
+                        XStringFormats.TopCenter);
+                }
+                else
+                {
+                    var halfW = contentW / 2;
+                    current.gfx.DrawString(
+                        dateText,
+                        fontFoot,
+                        BrushMutedText,
+                        new XRect(margin + halfW, y, halfW, 13),
+                        XStringFormats.TopCenter);
+                    y += 14;
+
+                    current.gfx.DrawString(
+                        request.SignOff.LeftRole,
+                        fontTh,
+                        BrushPrimaryNavy,
+                        new XRect(margin, y, halfW, 15),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.RightRole,
+                        fontTh,
+                        BrushPrimaryNavy,
+                        new XRect(margin + halfW, y, halfW, 15),
+                        XStringFormats.TopCenter);
+
+                    y += 42;
+                    current.gfx.DrawString(
+                        request.SignOff.LeftName,
+                        fontSubtitle,
+                        BrushBodyText,
+                        new XRect(margin, y, halfW, 14),
+                        XStringFormats.TopCenter);
+                    current.gfx.DrawString(
+                        request.SignOff.RightName,
+                        fontSubtitle,
+                        BrushBodyText,
+                        new XRect(margin + halfW, y, halfW, 14),
+                        XStringFormats.TopCenter);
+                }
             }
 
             activeGfx?.Dispose();

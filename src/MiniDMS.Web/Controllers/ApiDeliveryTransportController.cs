@@ -78,6 +78,21 @@ public class ApiDeliveryTransportController(
     public async Task<IActionResult> ConfirmDeliveryEnd(string deliveryOrderNo, [FromBody] CarDeliveryOrderConfirmEndReq req)
         => await ExecAsync(async () => Ok(await deliveryService.ConfirmDeliveryEndAsync(deliveryOrderNo, req, CurrentUser)));
 
+    [Authorize(Policy = "HqOps")]
+    [HttpPost("delivery-orders/{deliveryOrderNo}/details/{detailId:int}/confirm")]
+    public async Task<IActionResult> ConfirmDeliveryDetail(string deliveryOrderNo, int detailId, [FromBody] CarDeliveryOrderDetailConfirmReq? req = null)
+        => await ExecAsync(async () => Ok(await deliveryService.ConfirmDeliveryDetailAsync(deliveryOrderNo, detailId, req, CurrentUser)));
+
+    [HttpGet("delivery-orders/{deliveryOrderNo}/pdf")]
+    public async Task<IActionResult> GetDeliveryOrderPdf(string deliveryOrderNo)
+        => await ExecAsync(async () =>
+        {
+            var bytes = await deliveryService.GeneratePdfAsync(deliveryOrderNo);
+            var safeNo = deliveryOrderNo.Trim();
+            Response.Headers.ContentDisposition = $"inline; filename=\"LenhXuatXe_{safeNo}.pdf\"";
+            return File(bytes, "application/pdf");
+        });
+
     [HttpPost("delivery-orders/{deliveryOrderNo}/cancel")]
     public async Task<IActionResult> CancelDeliveryOrderHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.CancelHQAsync(deliveryOrderNo, CurrentUser)));
@@ -178,6 +193,10 @@ public class ApiDeliveryTransportController(
         catch (CarDomainException ex)
         {
             return StatusCode(ex.StatusCode, new { errorCode = ex.ErrorCode, error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
         }
     }
 }

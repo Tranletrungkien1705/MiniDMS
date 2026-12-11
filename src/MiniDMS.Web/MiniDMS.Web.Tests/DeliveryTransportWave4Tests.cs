@@ -124,7 +124,7 @@ public class DeliveryTransportWave4Tests
                 DeliveryOrderNo = "2612LXX00002",
                 DealerCode = "VS058",
                 DeliveryAddress = "48B Đại lộ Bình Dương",
-                TransportCompanyName = "TC-TRANS",
+                TransportCompanyName = "VC-TRANS",
                 TransportCompanyPhoneNo = "024-39998888",
                 Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-CKD-02", DeliveryRemark = "Ghi chú ban đầu" }]
             }, "hq");
@@ -139,7 +139,7 @@ public class DeliveryTransportWave4Tests
                 DeliveryAddress = "Số 99 Thuận An, Bình Dương"
             }, "hq");
             Assert.Equal("Số 99 Thuận An, Bình Dương", patched.DeliveryAddress);
-            Assert.Equal("TC-TRANS", patched.TransportCompanyName);
+            Assert.Equal("VC-TRANS", patched.TransportCompanyName);
             Assert.Equal("024-39998888", patched.TransportCompanyPhoneNo);
 
             // Không thể Approve2 khi còn ở P
@@ -160,7 +160,7 @@ public class DeliveryTransportWave4Tests
             {
                 TranspReqNo = "2612YCVT00001",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990002", CarId = "CAR-CKD-02", RefOrdNo = "2612LXX00002" }]
             }, "hq");
 
@@ -232,7 +232,7 @@ public class DeliveryTransportWave4Tests
             {
                 TranspReqNo = "2612YCVT00005",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990004", CarId = "CAR-CKD-04", RefOrdNo = "2612LXX00005" }]
             }, "hq"));
             Assert.Equal("ErridNDMSSales.Car_TransportReq_Create_InvalidDeliveryDtlStatus_orInvalidDate", exNotA2.ErrorCode);
@@ -246,7 +246,7 @@ public class DeliveryTransportWave4Tests
             {
                 TranspReqNo = "YCV1",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990004", CarId = "CAR-CKD-04", RefOrdNo = "2612LXX00005" }]
             }, "hq"));
             Assert.Equal("ErridNDMSSales.Sto_RearrangeTranspReq_Create_InvalidSRTReqNo", exShort.ErrorCode);
@@ -256,8 +256,8 @@ public class DeliveryTransportWave4Tests
             {
                 TranspReqNo = "2612YCVT00005",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
-                TransporterName = "TC Transport",
+                TransporterCode = "VCTRANS",
+                TransporterName = "VinaCore Logistics",
                 TransportContractNo = "HDVT-99",
                 Remark = "YCVT gốc",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990004", CarId = "CAR-CKD-04", RefOrdNo = "2612LXX00005" }]
@@ -270,7 +270,7 @@ public class DeliveryTransportWave4Tests
             {
                 TranspReqNo = "2612YCVT00006",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990004", CarId = "CAR-CKD-04", RefOrdNo = "2612LXX00005" }]
             }, "hq"));
             Assert.Equal("ErridNDMSSales.Car_TransportReq_Create_CarIdInUse_CDOD", exInUse.ErrorCode);
@@ -278,7 +278,7 @@ public class DeliveryTransportWave4Tests
             // Partial PUT chỉ đổi Remark → KHÔNG wipe TransporterName / TransportContractNo
             var patched = await ycvtSvc.UpdateHQAsync("2612YCVT00005", new StoTranspReqUpdateReq { Remark = "Ghi chú mới" }, "hq");
             Assert.Equal("Ghi chú mới", patched.Remark);
-            Assert.Equal("TC Transport", patched.TransporterName);
+            Assert.Equal("VinaCore Logistics", patched.TransporterName);
             Assert.Equal("HDVT-99", patched.TransportContractNo);
 
             // LoadForBBGN trước khi Approve → chặn InvalidTranspReqStatus
@@ -303,6 +303,86 @@ public class DeliveryTransportWave4Tests
             var rej = await ycvtSvc.RejectHQAsync("2612YCVT00005", "hq");
             Assert.Equal("R", rej.TranspReqStatus);
             Assert.Equal("R", rej.Details[0].TranspReqDtlStatus);
+        }
+    }
+
+    [Fact]
+    public async Task CarDeliveryOrder_UpdateDetails_ConfirmByDetailId_And_GeneratePdf()
+    {
+        var (_, vinSvc, carSvc, lxxSvc, _, conn) = NewEnv();
+        using (conn)
+        {
+            await SeedCarAndVinAsync(vinSvc, carSvc, "RLUGT41DBST990010", "CAR-CKD-10", "VS058", "CKD", cqStart: DateTime.Today.AddDays(-2));
+            var created = await lxxSvc.CreateHQAsync(new CarDeliveryOrderCreateReq
+            {
+                DeliveryOrderNo = "2612LXX00010",
+                DealerCode = "VS058",
+                md_DealerName = "Đại lý Bình Dương 3S",
+                md_DealerPhoneNo = "0274-3888-999",
+                DeliveryAddress = "48B Đại lộ Bình Dương",
+                TransportCompanyName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
+                TransportCompanyPhoneNo = "024-3999-8888",
+                TransportCompanyFaxNo = "024-3999-8889",
+                Details = [new CarDeliveryOrderDetailInputItem { CarId = "CAR-CKD-10", DeliveryRemark = "Ghi chú gốc" }]
+            }, "dieuphoi@vinacore.vn");
+
+            var detailId = created.Details[0].Id;
+
+            // Duyệt cấp 1 (P → A1) — vẫn cho phép PUT cập nhật header + từng dòng chi tiết
+            await lxxSvc.Approve1ConfirmHQAsync("2612LXX00010", "truongphong@vinacore.vn");
+
+            var outDate = DateTime.Today.AddDays(1);
+            var expDate = DateTime.Today.AddDays(3);
+            var updated = await lxxSvc.UpdateHQAsync("2612LXX00010", new CarDeliveryOrderUpdateReq
+            {
+                DeliveryAddress = "Số 88 Đại lộ Bình Dương, Thuận An",
+                TransportCompanyName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
+                TransportCompanyPhoneNo = "024-3999-7777",
+                TransportCompanyFaxNo = "024-3999-7778",
+                Details =
+                [
+                    new CarDeliveryOrderDetailUpdateItem
+                    {
+                        Id = detailId,
+                        StorageCode = "KHO-MN",
+                        DeliveryOutDate = outDate,
+                        DeliveryExpectedDate = expDate,
+                        DeliveryRemark = "Đã cập nhật lịch giao xe ưu tiên"
+                    }
+                ]
+            }, "dieuphoi2@vinacore.vn");
+
+            Assert.Equal("Số 88 Đại lộ Bình Dương, Thuận An", updated.DeliveryAddress);
+            Assert.Equal("024-3999-7777", updated.TransportCompanyPhoneNo);
+            Assert.Equal("024-3999-7778", updated.TransportCompanyFaxNo);
+            Assert.Equal("dieuphoi2@vinacore.vn", updated.LogLUBy);
+            Assert.Equal("KHO-MN", updated.Details[0].StorageCode);
+            Assert.Equal(outDate, updated.Details[0].DeliveryOutDate);
+            Assert.Equal(expDate, updated.Details[0].DeliveryExpectedDate);
+            Assert.Equal("Đã cập nhật lịch giao xe ưu tiên", updated.Details[0].DeliveryRemark);
+
+            // Sinh PDF A4 Lệnh Xuất Xe qua VinaPdfWriter — kiểm tra chữ ký %PDF- & dung lượng hợp lệ
+            var pdfBytes = await lxxSvc.GeneratePdfAsync("2612LXX00010");
+            Assert.NotNull(pdfBytes);
+            Assert.True(pdfBytes.Length > 2000, $"PDF quá nhỏ ({pdfBytes.Length} bytes)");
+            var pdfHeader = System.Text.Encoding.ASCII.GetString(pdfBytes, 0, 5);
+            Assert.Equal("%PDF-", pdfHeader);
+
+            // 404 khi xuất PDF cho LXX không tồn tại
+            var exPdf404 = await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.GeneratePdfAsync("NO-SUCH-LXX"));
+            Assert.Equal(404, exPdf404.StatusCode);
+
+            // Duyệt cấp 2 (A1 → A2) → không còn cho phép PUT sửa
+            await lxxSvc.Approve2ConfirmHQAsync("2612LXX00010", "giamdoc@vinacore.vn");
+            var exPutAfterA2 = await Assert.ThrowsAsync<CarDomainException>(() => lxxSvc.UpdateHQAsync("2612LXX00010", new CarDeliveryOrderUpdateReq { DeliveryAddress = "Blocked" }, "dieuphoi@vinacore.vn"));
+            Assert.Equal(409, exPutAfterA2.StatusCode);
+
+            // Xác nhận giao xe theo detailId → tự động chuyển LXX sang Hoàn tất (F)
+            var confirmed = await lxxSvc.ConfirmDeliveryDetailAsync("2612LXX00010", detailId, new CarDeliveryOrderDetailConfirmReq(DateTime.Now, "Đại lý đã nhận đủ xe"), "kho.vs058@vinacore.vn");
+            Assert.Equal("F", confirmed.DeliveryOrderStatus);
+            Assert.Equal("F", confirmed.Details[0].ConfirmStatus);
+            Assert.Equal("kho.vs058@vinacore.vn", confirmed.Details[0].ConfirmBy);
+            Assert.NotNull(confirmed.Details[0].ConfirmDate);
         }
     }
 }

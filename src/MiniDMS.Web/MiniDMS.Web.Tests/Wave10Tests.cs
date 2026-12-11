@@ -289,7 +289,7 @@ public class Wave10Tests
             var exNotAppr = await Assert.ThrowsAsync<CarDomainException>(() => transpReqDTSvc.CreateHQAsync(new StoTranspReqDTCreateReq
             {
                 TranspReqNo = "2606VTDT99000",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDTDtlInput { VIN = "RLUW1000000000001", RefOrdNo = "2606DCB99001" }]
             }, "hq"));
             Assert.Equal("ErridNDMSSales.CommonAppData_RearCBStatusNotMatched", exNotAppr.ErrorCode);
@@ -313,7 +313,7 @@ public class Wave10Tests
             var ycvt = await transpReqDTSvc.CreateHQAsync(new StoTranspReqDTCreateReq
             {
                 TranspReqNo = "2606VTDT99001",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDTDtlInput { VIN = "RLUW1000000000001", RefOrdNo = "2606DCB99001" }]
             }, "hq");
             Assert.Equal(StoTranspReqConst.TranspReqType.StorageRearrCB, ycvt.TranspReqType);

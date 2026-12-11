@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { api, downloadCsv, exportTableFile, fetchAllPages, fmtDate, todayIso } from '../api'
+import { AlertTriangle, Ban, Building2, Check, CheckCircle2, FileText, Pencil, Save, ShieldCheck, Trash2, Truck, X } from 'lucide-react'
+import { api, downloadCsv, exportTableFile, fetchAllPages, fmtDate, fmtDateTime, fmtMoney, todayIso } from '../api'
 import { viStatus } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui'
+import { openVinaPdfPreview, useVinaPageExport } from '../vinacore-ui'
 
 const emptyLine = () => ({ carId: '', storageCode: '', deliveryOutDate: todayIso(), deliveryExpectedDate: todayIso(), deliveryRemark: '' })
 
@@ -208,12 +209,38 @@ function DoCreateModal({ onClose, onSaved }) {
   )
 }
 
+function toDateInputVal(s) {
+  if (!s) return ''
+  const str = String(s)
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10)
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 function DoDetailModal({ no, onClose, onChanged }) {
   const [d, setD] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
-  const load = () => api.deliveryOrderGet(no).then(setD).catch(e => setMsg({ ok: false, text: e.message }))
-  useEffect(() => { load() }, [no])
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [editHdr, setEditHdr] = useState({ deliveryAddress: '', transportCompanyName: '', transportCompanyPhoneNo: '', transportCompanyFaxNo: '' })
+  const [editLines, setEditLines] = useState([])
+
+  const load = async () => {
+    try {
+      const res = await api.deliveryOrderGet(no)
+      setD(res)
+      return res
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+      return null
+    }
+  }
+
+  useEffect(() => { setEditing(false); load() }, [no])
+
   const act = async (fn, t) => {
     setBusy(true); setMsg(null)
     try { await fn(); setMsg({ ok: true, text: t }); await load(); onChanged(t) }
@@ -221,35 +248,400 @@ function DoDetailModal({ no, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const startEdit = () => {
+    if (!d) return
+    setEditHdr({
+      deliveryAddress: d.deliveryAddress || '',
+      transportCompanyName: d.transportCompanyName || '',
+      transportCompanyPhoneNo: d.transportCompanyPhoneNo || '',
+      transportCompanyFaxNo: d.transportCompanyFaxNo || ''
+    })
+    setEditLines((d.details || []).map(x => ({
+      id: x.id,
+      carId: x.carId || '',
+      storageCode: x.storageCode || '',
+      deliveryOutDate: toDateInputVal(x.deliveryOutDate),
+      deliveryExpectedDate: toDateInputVal(x.deliveryExpectedDate),
+      deliveryRemark: x.deliveryRemark || ''
+    })))
+    setMsg(null)
+    setEditing(true)
+  }
+
+  const saveEdit = async () => {
+    setBusy(true); setMsg(null)
+    try {
+      await api.deliveryOrderUpdate(no, {
+        deliveryAddress: editHdr.deliveryAddress,
+        transportCompanyName: editHdr.transportCompanyName,
+        transportCompanyPhoneNo: editHdr.transportCompanyPhoneNo,
+        transportCompanyFaxNo: editHdr.transportCompanyFaxNo,
+        details: editLines.map(l => ({
+          id: l.id,
+          carId: l.carId,
+          storageCode: l.storageCode,
+          deliveryOutDate: l.deliveryOutDate || null,
+          deliveryExpectedDate: l.deliveryExpectedDate || null,
+          deliveryRemark: l.deliveryRemark
+        }))
+      })
+      setEditing(false)
+      setMsg({ ok: true, text: `Đã cập nhật Lệnh xuất xe ${no}` })
+      await load()
+      onChanged(`Đã cập nhật LXX ${no}`)
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const previewPdf = async () => {
+    setPdfBusy(true); setMsg(null)
+    try {
+      const url = api.deliveryOrderPdfUrl(no)
+      const res = await fetch(url, { credentials: 'same-origin' })
+      if (!res.ok) {
+        let errTxt = `Lỗi xuất PDF (${res.status})`
+        try {
+          const j = await res.json()
+          if (j?.error) errTxt = j.error
+        } catch { /* ignore */ }
+        throw new Error(errTxt)
+      }
+      const blob = await res.blob()
+      openVinaPdfPreview(blob, `Lệnh xuất xe ${no}`, `LenhXuatXe_${no}.pdf`)
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   const st = String(d?.deliveryOrderStatus || '').toUpperCase()
+  const details = d?.details || []
+  const totalValue = details.reduce((acc, x) => acc + (Number(x.unitPriceActual) || 0), 0)
+  const confirmedCount = details.filter(x => String(x.confirmStatus || '').toUpperCase() === 'F').length
+  const primaryStorages = [...new Set(details.map(x => x.storageCode).filter(Boolean))].join(', ') || '—'
+  const canEdit = st === 'P' || st === 'A1'
+
+  const stepLevel = st === 'F' ? 4 : st === 'A2' ? 3 : st === 'A1' ? 2 : st === 'P' ? 1 : 0
+  const isTerminated = st === 'R' || st === 'C'
+
+  const steps = [
+    { idx: 1, label: '1. Khởi tạo (P)', meta: d?.createdBy ? `${d.createdBy} · ${fmtDateTime(d.createdDate)}` : fmtDateTime(d?.createdDate) },
+    { idx: 2, label: '2. Duyệt cấp 1 (A1)', meta: d?.approvedBy1 ? `${d.approvedBy1} · ${fmtDateTime(d.approvedDate1)}` : (d?.approvedDate1 ? fmtDateTime(d.approvedDate1) : 'Chờ Trưởng phòng duyệt') },
+    { idx: 3, label: '3. Duyệt cấp 2 (A2)', meta: d?.approvedBy2 ? `${d.approvedBy2} · ${fmtDateTime(d.approvedDate2)}` : (d?.approvedDate2 ? fmtDateTime(d.approvedDate2) : 'Chờ Giám đốc phê duyệt') },
+    { idx: 4, label: '4. Hoàn tất giao xe (F)', meta: details.length > 0 ? `Đã xác nhận ${confirmedCount}/${details.length} xe` : 'Chờ đại lý nhận xe' }
+  ]
+
+  const footer = d ? (
+    <div className="lxx-footer-bar no-print">
+      <div className="lxx-footer-group">
+        <button type="button" className="btn ghost sm" disabled={pdfBusy} onClick={previewPdf}>
+          <FileText size={14} /> {pdfBusy ? 'Đang tạo PDF...' : 'Xem trước & In PDF LXX'}
+        </button>
+        {!editing && canEdit && (
+          <button type="button" className="btn ghost sm" disabled={busy} onClick={startEdit}>
+            <Pencil size={14} /> Chỉnh sửa LXX
+          </button>
+        )}
+        {editing && (
+          <>
+            <button type="button" className="btn sm" disabled={busy} onClick={saveEdit}>
+              <Save size={14} /> {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
+            </button>
+            <button type="button" className="btn gray sm" disabled={busy} onClick={() => setEditing(false)}>
+              <X size={14} /> Hủy sửa
+            </button>
+          </>
+        )}
+      </div>
+
+      {!editing && (
+        <div className="lxx-footer-group">
+          {st === 'P' && (
+            <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove1(no), 'Đã duyệt cấp 1 LXX')}>
+              <CheckCircle2 size={14} /> Duyệt cấp 1
+            </button>
+          )}
+          {st === 'A1' && (
+            <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove2(no), 'Đã duyệt cấp 2 LXX')}>
+              <CheckCircle2 size={14} /> Duyệt cấp 2
+            </button>
+          )}
+          {(st === 'P' || st === 'A1' || st === 'A2') && (
+            <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.deliveryOrderCancel(no), 'Đã hủy LXX')}>
+              <Ban size={14} /> Hủy LXX
+            </button>
+          )}
+          {(st === 'P' || st === 'R' || st === 'C') && (
+            <button type="button" className="btn danger sm" disabled={busy} onClick={async () => { await act(() => api.deliveryOrderDelete(no), `Đã xóa LXX ${no}`); onClose() }}>
+              <Trash2 size={14} /> Xóa LXX
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  ) : null
 
   return (
-    <Modal title={`Lệnh xuất xe: ${no}`} size="wide" onClose={onClose}>
+    <Modal title={`Lệnh xuất xe: ${no}`} size="xl" onClose={onClose} footer={footer}>
       <Flash msg={msg} onClose={() => setMsg(null)} />
-      {!d ? <div className="muted">Đang tải...</div> : (
+      {!d ? <div className="muted" style={{ padding: 20 }}>Đang tải chi tiết Lệnh xuất xe...</div> : (
         <>
-          <div className="dl">
-            <div className="dl-item"><span className="k">Số LXX</span><span className="v mono">{d.deliveryOrderNo}</span></div>
-            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={d.deliveryOrderStatus} /></span></div>
-            <div className="dl-item"><span className="k">Đại lý</span><span className="v">{d.dealerCode}</span></div>
-            <div className="dl-item"><span className="k">ĐV vận chuyển</span><span className="v">{d.transportCompanyName || '—'}</span></div>
+          {/* 1. 4-Step Visual Workflow Stepper */}
+          {isTerminated && (
+            <div className="lxx-alert-banner">
+              <AlertTriangle size={16} />
+              <span>
+                {st === 'R' ? 'Lệnh xuất xe đã bị TỪ CHỐI (R)' : 'Lệnh xuất xe đã bị HỦY (C)'}
+                {d.logLUBy ? ` bởi ${d.logLUBy}` : ''} · {fmtDateTime(d.logLUDateTime)}
+              </span>
+            </div>
+          )}
+
+          <div className="lxx-stepper" aria-label="Tiến trình phê duyệt Lệnh xuất xe">
+            {steps.map(s => {
+              const isDone = !isTerminated && (st === 'F' ? true : s.idx <= stepLevel)
+              const isActive = !isTerminated && st !== 'F' && s.idx === stepLevel + 1
+              const stateCls = isDone ? 'done' : (isActive ? 'active' : 'upcoming')
+              return (
+                <div key={s.idx} className={`lxx-step ${stateCls}`}>
+                  <div className="lxx-step-dot">{isDone ? <Check size={14} strokeWidth={3} /> : s.idx}</div>
+                  <div className="lxx-step-title">{s.label}</div>
+                  <div className="lxx-step-meta">{s.meta}</div>
+                </div>
+              )
+            })}
           </div>
+
+          {/* 2. 3-Column Commercial Info Grid */}
+          <div className="lxx-info-grid">
+            {/* Card 1: Lệnh & Đại lý nhận xe */}
+            <div className="lxx-card">
+              <div className="lxx-card-head">
+                <Building2 size={15} style={{ color: '#2563eb' }} />
+                <span>Thông tin Lệnh & Đại lý nhận xe</span>
+              </div>
+              <div className="lxx-kv-row">
+                <span className="lxx-k">Số LXX</span>
+                <span className="lxx-v mono">{d.deliveryOrderNo}</span>
+              </div>
+              <div className="lxx-kv-row">
+                <span className="lxx-k">Trạng thái</span>
+                <span><StatusBadge value={d.deliveryOrderStatus} /></span>
+              </div>
+              <div className="lxx-kv">
+                <span className="lxx-k">Đại lý nhận xe</span>
+                <span className="lxx-v">{d.dealerCode} {d.md_DealerName ? `· ${d.md_DealerName}` : ''}</span>
+              </div>
+              <div className="lxx-kv-row">
+                <span className="lxx-k">ĐT / Fax đại lý</span>
+                <span className="lxx-v">{d.md_DealerPhoneNo || '—'}{d.md_DealerFaxNo ? ` · Fax: ${d.md_DealerFaxNo}` : ''}</span>
+              </div>
+              <div className="lxx-kv">
+                <span className="lxx-k">Địa chỉ giao xe</span>
+                {editing ? (
+                  <input className="lxx-edit-input" value={editHdr.deliveryAddress} onChange={e => setEditHdr(p => ({ ...p, deliveryAddress: e.target.value }))} placeholder="Nhập địa chỉ giao xe..." />
+                ) : (
+                  <span className="lxx-v">{d.deliveryAddress || '—'}</span>
+                )}
+              </div>
+              <div className="lxx-kv-row" style={{ borderTop: '1px solid #f1f5f9', paddingTop: 6, marginTop: 2 }}>
+                <span className="lxx-k">Tổng số xe & Giá trị</span>
+                <span className="lxx-v" style={{ color: '#1d4ed8' }}>{details.length} xe · {fmtMoney(totalValue)}</span>
+              </div>
+            </div>
+
+            {/* Card 2: Đơn vị vận chuyển */}
+            <div className="lxx-card">
+              <div className="lxx-card-head">
+                <Truck size={15} style={{ color: '#059669' }} />
+                <span>Đơn vị vận chuyển & Kho xuất</span>
+              </div>
+              <div className="lxx-kv">
+                <span className="lxx-k">Tên ĐV vận chuyển</span>
+                {editing ? (
+                  <input className="lxx-edit-input" value={editHdr.transportCompanyName} onChange={e => setEditHdr(p => ({ ...p, transportCompanyName: e.target.value }))} placeholder="Tên công ty vận tải..." />
+                ) : (
+                  <span className="lxx-v">{d.transportCompanyName || '—'}</span>
+                )}
+              </div>
+              <div className="lxx-kv">
+                <span className="lxx-k">SĐT vận chuyển</span>
+                {editing ? (
+                  <input className="lxx-edit-input" value={editHdr.transportCompanyPhoneNo} onChange={e => setEditHdr(p => ({ ...p, transportCompanyPhoneNo: e.target.value }))} placeholder="Số điện thoại ĐVVC..." />
+                ) : (
+                  <span className="lxx-v mono">{d.transportCompanyPhoneNo || '—'}</span>
+                )}
+              </div>
+              <div className="lxx-kv">
+                <span className="lxx-k">Fax vận chuyển</span>
+                {editing ? (
+                  <input className="lxx-edit-input" value={editHdr.transportCompanyFaxNo} onChange={e => setEditHdr(p => ({ ...p, transportCompanyFaxNo: e.target.value }))} placeholder="Số fax ĐVVC..." />
+                ) : (
+                  <span className="lxx-v mono">{d.transportCompanyFaxNo || '—'}</span>
+                )}
+              </div>
+              <div className="lxx-kv-row" style={{ borderTop: '1px solid #f1f5f9', paddingTop: 6, marginTop: 'auto' }}>
+                <span className="lxx-k">Kho xuất chính</span>
+                <span className="lxx-v mono">{primaryStorages}</span>
+              </div>
+            </div>
+
+            {/* Card 3: Nhật ký Người thực hiện & Phê duyệt */}
+            <div className="lxx-card">
+              <div className="lxx-card-head">
+                <ShieldCheck size={15} style={{ color: '#7c3aed' }} />
+                <span>Nhật ký Người thực hiện & Phê duyệt</span>
+              </div>
+              <div className="lxx-audit-row">
+                <div>
+                  <div className="lxx-audit-role">Người tạo (Lập LXX)</div>
+                  <div className="lxx-audit-actor">{d.createdBy || '—'}</div>
+                </div>
+                <div className="lxx-audit-time">{fmtDateTime(d.createdDate)}</div>
+              </div>
+              <div className="lxx-audit-row">
+                <div>
+                  <div className="lxx-audit-role">Duyệt cấp 1 (A1)</div>
+                  <div className="lxx-audit-actor">{d.approvedBy1 || <span className="muted">Chưa duyệt</span>}</div>
+                </div>
+                <div className="lxx-audit-time">{d.approvedDate1 ? fmtDateTime(d.approvedDate1) : '—'}</div>
+              </div>
+              <div className="lxx-audit-row">
+                <div>
+                  <div className="lxx-audit-role">Duyệt cấp 2 (A2)</div>
+                  <div className="lxx-audit-actor">{d.approvedBy2 || <span className="muted">Chưa duyệt</span>}</div>
+                </div>
+                <div className="lxx-audit-time">{d.approvedDate2 ? fmtDateTime(d.approvedDate2) : '—'}</div>
+              </div>
+              <div className="lxx-audit-row">
+                <div>
+                  <div className="lxx-audit-role">Cập nhật gần nhất</div>
+                  <div className="lxx-audit-actor">{d.logLUBy || '—'}</div>
+                </div>
+                <div className="lxx-audit-time">{fmtDateTime(d.logLUDateTime)}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Full Vehicle Detail Table */}
+          <div className="section-h" style={{ marginTop: 4 }}>
+            <span>Chi tiết danh sách xe xuất kho ({details.length} xe · Tổng {fmtMoney(totalValue)})</span>
+            {editing && <span className="badge info">Đang ở chế độ chỉnh sửa trực tiếp</span>}
+          </div>
+
           <div className="table-wrap">
-            <table>
-              <thead><tr><th>Mã xe</th><th>Kho</th><th>Ngày xuất</th><th>Ngày giao DK</th><th>Xác nhận</th></tr></thead>
+            <table className="lxx-table">
+              <thead>
+                <tr>
+                  <th className="center">#</th>
+                  <th>Mã xe &amp; VIN</th>
+                  <th>Dòng xe · Đặc tả · Màu</th>
+                  <th>Số máy</th>
+                  <th>Kho &amp; Vị trí</th>
+                  <th>SO &amp; Bảo lãnh NH</th>
+                  <th className="right">Giá &amp; % TT/BL</th>
+                  <th>Xuất / Giao DK</th>
+                  <th>Ghi chú</th>
+                  <th>Xác nhận &amp; Người XN</th>
+                </tr>
+              </thead>
               <tbody>
-                {(d.details || []).map((x, i) => (
-                  <tr key={i}><td className="mono">{x.carId}</td><td>{x.storageCode || '—'}</td><td>{fmtDate(x.deliveryOutDate)}</td><td>{fmtDate(x.deliveryExpectedDate)}</td><td><StatusBadge value={x.confirmStatus} /></td></tr>
-                ))}
+                {details.length === 0 && (
+                  <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có xe trong lệnh xuất.</td></tr>
+                )}
+                {details.map((x, i) => {
+                  const vinColor = getPropCI(x, 'VIN_Color_VN_Combined') || getPropCI(x, 'colorCode') || '—'
+                  const engineNo = getPropCI(x, 'CVEngineNo') || '—'
+                  const location = getPropCI(x, 'CVLocation') || ''
+                  const soCode = getPropCI(x, 'OSOSOCode') || '—'
+                  const bankCode = getPropCI(x, 'BankCode') || ''
+                  const grtNo = getPropCI(x, 'PMGBankGuaranteeNo') || ''
+                  const specDesc = getPropCI(x, 'SpecDescription') || getPropCI(x, 'AC_SpecDescription') || ''
+                  const lineEdit = editLines[i]
+                  const lineSt = String(x.confirmStatus || '').toUpperCase()
+                  const canConfirmLine = !editing && st === 'A2' && lineSt !== 'F'
+
+                  return (
+                    <tr key={x.id || x.carId || i}>
+                      <td className="center">{i + 1}</td>
+                      <td>
+                        <div className="mono" style={{ fontWeight: 700, fontSize: 12 }}>{x.carId}</div>
+                        <div className="mono muted" style={{ fontSize: 11.5 }}>{x.deliveryVIN || '—'}</div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, fontSize: 12.5 }}>{x.modelCode || '—'}{specDesc ? ` · ${specDesc}` : ''}</div>
+                        <div className="muted" style={{ fontSize: 11.5 }}>Màu: {vinColor}</div>
+                      </td>
+                      <td className="mono" style={{ fontSize: 12 }}>{engineNo}</td>
+                      <td>
+                        {editing && lineEdit ? (
+                          <input className="lxx-edit-input" style={{ width: 92 }} value={lineEdit.storageCode} onChange={e => setEditLines(prev => prev.map((it, idx) => idx === i ? { ...it, storageCode: e.target.value } : it))} />
+                        ) : (
+                          <>
+                            <div className="mono" style={{ fontWeight: 600 }}>{x.storageCode || '—'}</div>
+                            {location && <div className="muted" style={{ fontSize: 11.5 }}>{location}</div>}
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <div className="mono" style={{ fontSize: 12 }}>{soCode}</div>
+                        {grtNo ? (
+                          <div className="muted" style={{ fontSize: 11.5 }}>{bankCode ? `${bankCode} · ` : ''}{grtNo}</div>
+                        ) : (
+                          <div className="muted" style={{ fontSize: 11.5 }}>Không bảo lãnh NH</div>
+                        )}
+                      </td>
+                      <td className="right">
+                        <div style={{ fontWeight: 700, fontSize: 12.5 }}>{fmtMoney(x.unitPriceActual)}</div>
+                        <div className="muted" style={{ fontSize: 11.5 }}>TT {Number(x.paymentPercent || 0)}% · BL {Number(x.guaranteePercent || 0)}%</div>
+                      </td>
+                      <td style={{ fontSize: 12 }}>
+                        {editing && lineEdit ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <input type="date" className="lxx-edit-input" value={lineEdit.deliveryOutDate} onChange={e => setEditLines(prev => prev.map((it, idx) => idx === i ? { ...it, deliveryOutDate: e.target.value } : it))} title="Ngày xuất kho" />
+                            <input type="date" className="lxx-edit-input" value={lineEdit.deliveryExpectedDate} onChange={e => setEditLines(prev => prev.map((it, idx) => idx === i ? { ...it, deliveryExpectedDate: e.target.value } : it))} title="Ngày giao dự kiến" />
+                          </div>
+                        ) : (
+                          <>
+                            <div>Xuất: <b>{fmtDate(x.deliveryOutDate)}</b></div>
+                            <div className="muted">DK: {fmtDate(x.deliveryExpectedDate)}</div>
+                            {x.deliveryEndDate && <div style={{ color: '#059669', fontWeight: 600 }}>Thực tế: {fmtDate(x.deliveryEndDate)}</div>}
+                          </>
+                        )}
+                      </td>
+                      <td style={{ maxWidth: 190, fontSize: 12 }}>
+                        {editing && lineEdit ? (
+                          <input className="lxx-edit-input" value={lineEdit.deliveryRemark} onChange={e => setEditLines(prev => prev.map((it, idx) => idx === i ? { ...it, deliveryRemark: e.target.value } : it))} placeholder="Ghi chú giao xe..." />
+                        ) : (
+                          <span>{x.deliveryRemark || '—'}</span>
+                        )}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                          <StatusBadge value={x.confirmStatus} />
+                          {x.confirmBy && <span style={{ fontSize: 11.5, fontWeight: 600 }}>{x.confirmBy}</span>}
+                          {x.confirmDate && <span className="muted" style={{ fontSize: 11 }}>{fmtDateTime(x.confirmDate)}</span>}
+                          {canConfirmLine && (
+                            <button
+                              type="button"
+                              className="btn success xs"
+                              disabled={busy}
+                              onClick={() => act(() => api.deliveryOrderConfirmDetail(no, x.id, { deliveryEndDate: new Date().toISOString(), confirmRemark: 'Xác nhận đã giao xe cho đại lý' }), `Đã xác nhận giao xe ${x.carId}`)}
+                            >
+                              Xác nhận đã giao
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
-          </div>
-          <div className="row no-print" style={{ marginTop: 14, flexWrap: 'wrap' }}>
-            <button type="button" className="btn ghost sm" onClick={() => window.print()}>In LXX</button>
-            {st === 'P' && <button className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove1(no), 'Đã duyệt cấp 1 LXX')}>Duyệt 1</button>}
-            {st === 'A1' && <button className="btn success sm" disabled={busy} onClick={() => act(() => api.deliveryOrderApprove2(no), 'Đã duyệt cấp 2 LXX')}>Duyệt 2</button>}
-            {(st === 'P' || st === 'A1' || st === 'A2') && <button className="btn warning sm" disabled={busy} onClick={() => act(() => api.deliveryOrderCancel(no), 'Đã hủy LXX')}>Hủy LXX</button>}
-            {(st === 'P' || st === 'R' || st === 'C') && <button className="btn danger sm" disabled={busy} style={{ marginLeft: 'auto' }} onClick={async () => { await act(() => api.deliveryOrderDelete(no), `Đã xóa LXX ${no}`); onClose() }}>Xóa</button>}
           </div>
         </>
       )}

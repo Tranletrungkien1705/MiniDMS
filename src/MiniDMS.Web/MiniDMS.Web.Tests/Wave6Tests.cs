@@ -190,7 +190,7 @@ public class Wave6Tests
             {
                 TranspReqNo = "2612YCVT99001",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST990002", CarId = "CAR-W5F-02", RefOrdNo = "2612LXX99001" }]
             }, "hq");
             await ycvtSvc.ApproveHQAsync("2612YCVT99001", "hq");
@@ -203,7 +203,7 @@ public class Wave6Tests
                 VIN = "RLUGT41DBST990002",
                 RefOrdNo = "2612LXX99001",
                 TranspReqNo = "2612YCVT99001",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 PlateNo = "30H-999.01",
                 DriverId = "037090009999",
                 DlvStartDate = startDate,
@@ -218,7 +218,7 @@ public class Wave6Tests
                 VIN = "RLUGT41DBST990002",
                 RefOrdNo = "2612LXX99001",
                 TranspReqNo = "2612YCVT99001",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 PlateNo = "30H-999.01",
                 DriverId = "037090009999",
                 DlvStartDate = startDate,

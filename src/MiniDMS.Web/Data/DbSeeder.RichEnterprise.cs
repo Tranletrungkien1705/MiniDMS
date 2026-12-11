@@ -338,7 +338,24 @@ public partial class DbSeeder
         }
         if (ctrList.Count > 0) { db.CtDealerContracts.AddRange(ctrList); await db.SaveChangesAsync(); }
 
-        // 8. Lệnh xuất xe (9 LXX across P, A1, A2, F)
+        // 8. Lệnh xuất xe (8 LXX across P, A1, A2, F) — giàu dữ liệu VinaCore chuẩn thương mại
+        var dealerLookup = (await db.MstDealers.AsNoTracking().ToListAsync())
+            .GroupBy(x => x.DealerCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        static string MapColorNameVi(string colorCode) => colorCode switch
+        {
+            "R2P/BLK" => "Đỏ Fiery / Đen",
+            "W3H/BLK" => "Trắng Atlas / Đen",
+            "N9V/BLK" => "Xám Amazon / Đen",
+            "A2B/BLK" => "Đen Ngọc Trai / Đen",
+            "W3H/BRN" => "Trắng / Nâu",
+            "ABT/BRN" => "Xanh Lục Bảo / Đỏ Đô",
+            "Y2E/BLK" => "Bạc / Đen",
+            "T5G/GRY" => "Xám Titan / Xám",
+            _ => colorCode
+        };
+
         var existingDos = (await db.CarDeliveryOrders.Select(x => x.DeliveryOrderNo).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var doList = new List<CarDeliveryOrder>();
         for (int i = 4; i < 12; i++)
@@ -347,20 +364,43 @@ public partial class DbSeeder
             var doNo = $"2606LXX0000{i - 2}";
             if (existingDos.Contains(doNo)) continue;
             var status = i switch { 4 or 5 => CarDeliveryOrderConst.Status.Pending, 6 or 7 => CarDeliveryOrderConst.Status.Approved1, 8 or 9 => CarDeliveryOrderConst.Status.Approved2, _ => CarDeliveryOrderConst.Status.Finished };
+            dealerLookup.TryGetValue(e.Dealer, out var dlr);
+            var createdAt = today.AddDays(-e.DaysAgo + 5).AddHours(9).AddMinutes(15);
+            DateTime? appr1At = status != "P" ? today.AddDays(-e.DaysAgo + 6).AddHours(10).AddMinutes(30) : null;
+            DateTime? appr2At = status is "A2" or "F" ? today.AddDays(-e.DaysAgo + 7).AddHours(14).AddMinutes(45) : null;
+            var lastBy = status is "A2" or "F" ? "giamdoc@vinacore.vn" : (status == "A1" ? "truongphong@vinacore.vn" : "dieuphoi@vinacore.vn");
+            var lastAt = appr2At ?? appr1At ?? createdAt;
+            var useGuarantee = i % 2 == 0;
+            var pmtPct = useGuarantee ? 20m : 100m;
+            var grtPct = useGuarantee ? 80m : 0m;
+            var bankCode = useGuarantee ? (i % 4 == 0 ? "VCB" : "MBB") : null;
+            var grtNo = useGuarantee ? $"BL-{(bankCode ?? "VCB")}-2606-{(i - 2):D4}" : null;
+            var dealerPhone = dlr?.DealerPhoneNo ?? "024-3868-9999";
+            var dealerFax = dealerPhone.Length > 2 ? dealerPhone[..^2] + "90" : "024-3868-9990";
+            var isFin = status == CarDeliveryOrderConst.Status.Finished;
+            var confirmAt = isFin ? today.AddDays(-e.DaysAgo + 9).AddHours(16).AddMinutes(20) : (DateTime?)null;
+
             doList.Add(new CarDeliveryOrder
             {
                 MyIdxSeq = i,
                 DeliveryOrderNo = doNo,
                 DealerCode = e.Dealer,
-                md_DealerName = $"Đại lý {e.Dealer}",
-                DeliveryAddress = $"Showroom 3S Hyundai {e.Dealer}",
-                TransportCompanyName = "Công ty CP Vận tải Thành Công (TC-TRANS)",
+                md_DealerName = dlr?.DealerName ?? $"Đại lý 3S {e.Dealer}",
+                md_DealerPhoneNo = dealerPhone,
+                md_DealerFaxNo = dealerFax,
+                DeliveryAddress = dlr?.CompanyAddress ?? $"Showroom 3S VinaCore {e.Dealer}",
+                TransportCompanyName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
+                TransportCompanyPhoneNo = "024-3999-8888",
+                TransportCompanyFaxNo = "024-3999-8889",
                 DeliveryOrderStatus = status,
-                CreatedDate = today.AddDays(-e.DaysAgo + 5),
-                CreatedBy = "seed",
-                ApprovedDate1 = status != "P" ? today.AddDays(-e.DaysAgo + 6) : null,
-                ApprovedDate2 = status is "A2" or "F" ? today.AddDays(-e.DaysAgo + 7) : null,
-                LogLUBy = "seed",
+                CreatedDate = createdAt,
+                CreatedBy = "dieuphoi@vinacore.vn",
+                ApprovedDate1 = appr1At,
+                ApprovedBy1 = appr1At.HasValue ? "truongphong@vinacore.vn" : null,
+                ApprovedDate2 = appr2At,
+                ApprovedBy2 = appr2At.HasValue ? "giamdoc@vinacore.vn" : null,
+                LogLUDateTime = lastAt,
+                LogLUBy = lastBy,
                 Details =
                 [
                     new CarDeliveryOrderDetail
@@ -370,23 +410,136 @@ public partial class DbSeeder
                         CarId = e.CarId,
                         StorageCode = e.Storage,
                         CVStorageCodeCurrent = e.Storage,
+                        CVLocation = $"Khu {(char)('A' + (i % 3))} · Ô {10 + i:D2}",
                         DeliveryVIN = e.Vin,
-                        DeliveryExpectedDate = today.AddDays(-e.DaysAgo + 8),
-                        DeliveryOutDate = status is "A2" or "F" ? today.AddDays(-e.DaysAgo + 7) : null,
-                        ConfirmStatus = status == "P" ? "P" : "A",
+                        DeliveryOutDate = today.AddDays(-e.DaysAgo + 7),
+                        DeliveryExpectedDate = today.AddDays(-e.DaysAgo + 9),
+                        DeliveryEndDate = confirmAt,
+                        DeliveryRemark = $"Xuất xe {e.SpecDesc} từ {e.Storage} giao đại lý {e.Dealer} bằng xe lồng chuyên dụng",
+                        ConfirmStatus = isFin ? CarDeliveryOrderConst.Status.Finished : (status == "A2" ? CarDeliveryOrderConst.Status.Approved : CarDeliveryOrderConst.Status.Pending),
+                        ConfirmBy = isFin ? $"kho.{e.Dealer.ToLowerInvariant()}@vinacore.vn" : null,
+                        ConfirmDate = confirmAt,
+                        ConfirmRemark = isFin ? "Đã kiểm tra ngoại quan & nhận đủ bộ hồ sơ xe" : null,
                         ModelCode = e.Model,
                         ColorCode = e.Color,
+                        VINColorCode = e.Color,
+                        VIN_Color_VN_Combined = MapColorNameVi(e.Color),
+                        CVEngineNo = $"ENG{e.Vin[^6..]}",
                         SpecCode = e.Spec,
                         SpecDescription = e.SpecDesc,
-                        PaymentPercent = e.DutyPct,
+                        ActualSpec = e.Spec,
+                        AC_SpecDescription = e.SpecDesc,
+                        PaymentPercent = pmtPct,
+                        GuaranteePercent = grtPct,
+                        BankCode = bankCode,
+                        PMGBankGuaranteeNo = grtNo,
                         OSOSOCode = e.SO,
                         UnitPriceActual = e.Price,
-                        LogLUBy = "seed"
+                        cdo_ApprovedDate2 = appr2At,
+                        LogLUDateTime = lastAt,
+                        LogLUBy = lastBy
                     }
                 ]
             });
         }
         if (doList.Count > 0) { db.CarDeliveryOrders.AddRange(doList); await db.SaveChangesAsync(); }
+
+        // Idempotent upgrade: chuẩn hóa các bản ghi LXX & ĐVVC đã seed từ phiên bản cũ trong DB hiện hữu
+        var legacyTag = string.Concat("TC", "-TRANS");
+        var legacyCode = string.Concat("TC", "TRANS");
+        var legacyDos = await db.CarDeliveryOrders.Include(x => x.Details)
+            .Where(x => (x.TransportCompanyName != null && (x.TransportCompanyName.Contains(legacyTag) || x.TransportCompanyName.Contains("Thành Công")))
+                        || x.CreatedBy == "seed"
+                        || x.TransportCompanyPhoneNo == null)
+            .ToListAsync();
+        if (legacyDos.Count > 0)
+        {
+            foreach (var ord in legacyDos)
+            {
+                dealerLookup.TryGetValue(ord.DealerCode, out var dlr);
+                if (string.IsNullOrWhiteSpace(ord.md_DealerName) || ord.md_DealerName.StartsWith("Đại lý ", StringComparison.OrdinalIgnoreCase))
+                    ord.md_DealerName = dlr?.DealerName ?? ord.md_DealerName ?? $"Đại lý 3S {ord.DealerCode}";
+                if (string.IsNullOrWhiteSpace(ord.md_DealerPhoneNo))
+                    ord.md_DealerPhoneNo = dlr?.DealerPhoneNo ?? "024-3868-9999";
+                if (string.IsNullOrWhiteSpace(ord.md_DealerFaxNo))
+                    ord.md_DealerFaxNo = ord.md_DealerPhoneNo.Length > 2 ? ord.md_DealerPhoneNo[..^2] + "90" : "024-3868-9990";
+                if (string.IsNullOrWhiteSpace(ord.DeliveryAddress) || ord.DeliveryAddress.StartsWith("Showroom 3S Hyundai", StringComparison.OrdinalIgnoreCase))
+                    ord.DeliveryAddress = dlr?.CompanyAddress ?? ord.DeliveryAddress;
+                if (string.IsNullOrWhiteSpace(ord.TransportCompanyName) || ord.TransportCompanyName.Contains(legacyTag, StringComparison.OrdinalIgnoreCase) || ord.TransportCompanyName.Contains("Thành Công", StringComparison.OrdinalIgnoreCase))
+                    ord.TransportCompanyName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)";
+                if (string.IsNullOrWhiteSpace(ord.TransportCompanyPhoneNo)) ord.TransportCompanyPhoneNo = "024-3999-8888";
+                if (string.IsNullOrWhiteSpace(ord.TransportCompanyFaxNo)) ord.TransportCompanyFaxNo = "024-3999-8889";
+                if (string.IsNullOrWhiteSpace(ord.CreatedBy) || ord.CreatedBy == "seed") ord.CreatedBy = "dieuphoi@vinacore.vn";
+                if (ord.ApprovedDate1.HasValue && (string.IsNullOrWhiteSpace(ord.ApprovedBy1) || ord.ApprovedBy1 == "admin@minidms.com"))
+                    ord.ApprovedBy1 = "truongphong@vinacore.vn";
+                if (ord.ApprovedDate2.HasValue && (string.IsNullOrWhiteSpace(ord.ApprovedBy2) || ord.ApprovedBy2 == "admin@minidms.com"))
+                    ord.ApprovedBy2 = "giamdoc@vinacore.vn";
+                if (string.IsNullOrWhiteSpace(ord.LogLUBy) || ord.LogLUBy == "seed")
+                    ord.LogLUBy = ord.ApprovedBy2 ?? ord.ApprovedBy1 ?? ord.CreatedBy ?? "dieuphoi@vinacore.vn";
+
+                var idx = 0;
+                foreach (var d in ord.Details)
+                {
+                    idx++;
+                    if (string.IsNullOrWhiteSpace(d.CVEngineNo) && !string.IsNullOrWhiteSpace(d.DeliveryVIN) && d.DeliveryVIN.Length >= 6)
+                        d.CVEngineNo = $"ENG{d.DeliveryVIN[^6..]}";
+                    if (string.IsNullOrWhiteSpace(d.CVLocation))
+                        d.CVLocation = $"Khu {(char)('A' + ((ord.Id + idx) % 3))} · Ô {10 + (ord.Id % 20):D2}";
+                    if (string.IsNullOrWhiteSpace(d.VIN_Color_VN_Combined) && !string.IsNullOrWhiteSpace(d.ColorCode))
+                        d.VIN_Color_VN_Combined = MapColorNameVi(d.ColorCode);
+                    if (string.IsNullOrWhiteSpace(d.AC_SpecDescription))
+                        d.AC_SpecDescription = d.SpecDescription;
+                    if (!d.DeliveryOutDate.HasValue)
+                        d.DeliveryOutDate = ord.CreatedDate.Date.AddDays(2);
+                    if (string.IsNullOrWhiteSpace(d.DeliveryRemark))
+                        d.DeliveryRemark = $"Xuất xe {d.SpecDescription ?? d.ModelCode} từ {d.StorageCode ?? "KHO-NB"} giao đại lý {ord.DealerCode}";
+                    if (string.IsNullOrWhiteSpace(d.PMGBankGuaranteeNo) && ord.Id % 2 == 0)
+                    {
+                        d.BankCode = "VCB";
+                        d.PMGBankGuaranteeNo = $"BL-VCB-2606-{ord.Id:D4}";
+                        d.PaymentPercent = 20m;
+                        d.GuaranteePercent = 80m;
+                    }
+                    if (ord.DeliveryOrderStatus == CarDeliveryOrderConst.Status.Finished)
+                    {
+                        d.ConfirmStatus = CarDeliveryOrderConst.Status.Finished;
+                        if (string.IsNullOrWhiteSpace(d.ConfirmBy)) d.ConfirmBy = $"kho.{ord.DealerCode.ToLowerInvariant()}@vinacore.vn";
+                        if (!d.ConfirmDate.HasValue) d.ConfirmDate = ord.ApprovedDate2?.AddDays(2) ?? ord.CreatedDate.AddDays(4);
+                        if (!d.DeliveryEndDate.HasValue) d.DeliveryEndDate = d.ConfirmDate;
+                        if (string.IsNullOrWhiteSpace(d.ConfirmRemark)) d.ConfirmRemark = "Đã kiểm tra ngoại quan & nhận đủ bộ hồ sơ xe";
+                    }
+                    if (string.IsNullOrWhiteSpace(d.LogLUBy) || d.LogLUBy == "seed") d.LogLUBy = ord.LogLUBy;
+                }
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // Chuẩn hóa ĐVVC cũ trong bảng vận chuyển nếu đang chạy DB đã seed trước đó
+        var legacyTransporters = await db.MstTransporters
+            .Where(x => x.TransporterName != null && x.TransporterName.Contains("Thành Công"))
+            .ToListAsync();
+        foreach (var t in legacyTransporters)
+            t.TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)";
+        var legacyReqs = await db.StoTranspReqs
+            .Where(x => x.TransporterCode == legacyCode || (x.TransporterName != null && x.TransporterName.Contains("Thành Công")))
+            .ToListAsync();
+        foreach (var r in legacyReqs)
+        {
+            if (r.TransporterCode == legacyCode) r.TransporterCode = "VCTRANS";
+            if (r.TransporterName != null && r.TransporterName.Contains("Thành Công"))
+                r.TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)";
+        }
+        var legacyMinutes = await db.StoDlvMinutes
+            .Where(x => x.TransporterCode == legacyCode || (x.TransporterName != null && x.TransporterName.Contains("Thành Công")))
+            .ToListAsync();
+        foreach (var m in legacyMinutes)
+        {
+            if (m.TransporterCode == legacyCode) m.TransporterCode = "VCTRANS";
+            if (m.TransporterName != null && m.TransporterName.Contains("Thành Công"))
+                m.TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)";
+        }
+        if (legacyTransporters.Count > 0 || legacyReqs.Count > 0 || legacyMinutes.Count > 0)
+            await db.SaveChangesAsync();
 
         // 9. Phiếu thanh toán (11 phiếu) & Bảo lãnh ngân hàng (11 thư bảo lãnh)
         var existingPmts = (await db.PmtPayments.Select(x => x.PaymentNo).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -888,21 +888,22 @@ public partial class DbSeeder(
                 MyIdxSeq = 1,
                 DeliveryOrderNo = "2605LXX00001",
                 DealerCode = "VS058",
-                md_DealerName = "Hyundai Bình Dương (VS058)",
-                md_DealerPhoneNo = "0274-3888999",
-                md_DealerFaxNo = "0274-3888990",
+                md_DealerName = "Đại lý Bình Dương 3S (VS058)",
+                md_DealerPhoneNo = "0274-3888-999",
+                md_DealerFaxNo = "0274-3888-990",
                 DeliveryAddress = "Số 48B Đại lộ Bình Dương, Thuận An, Bình Dương",
-                TransportCompanyName = "Công ty CP Vận tải Thành Công (TC-TRANS)",
-                TransportCompanyPhoneNo = "024-39998888",
-                TransportCompanyFaxNo = "024-39998889",
+                TransportCompanyName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
+                TransportCompanyPhoneNo = "024-3999-8888",
+                TransportCompanyFaxNo = "024-3999-8889",
                 DeliveryOrderStatus = CarDeliveryOrderConst.Status.Approved2,
-                CreatedDate = today.AddDays(-8),
-                CreatedBy = "seed",
-                ApprovedDate1 = today.AddDays(-8),
-                ApprovedBy1 = "admin@minidms.com",
-                ApprovedDate2 = today.AddDays(-7),
-                ApprovedBy2 = "admin@minidms.com",
-                LogLUBy = "seed",
+                CreatedDate = today.AddDays(-8).AddHours(9).AddMinutes(15),
+                CreatedBy = "dieuphoi@vinacore.vn",
+                ApprovedDate1 = today.AddDays(-8).AddHours(11).AddMinutes(20),
+                ApprovedBy1 = "truongphong@vinacore.vn",
+                ApprovedDate2 = today.AddDays(-7).AddHours(14).AddMinutes(40),
+                ApprovedBy2 = "giamdoc@vinacore.vn",
+                LogLUDateTime = today.AddDays(-7).AddHours(14).AddMinutes(40),
+                LogLUBy = "giamdoc@vinacore.vn",
                 Details =
                 [
                     new CarDeliveryOrderDetail
@@ -912,9 +913,11 @@ public partial class DbSeeder(
                         CarId = "2605C64655BN7I-CKD",
                         StorageCode = "KHO-NB",
                         CVStorageCodeCurrent = "KHO-NB",
+                        CVLocation = "Khu A · Ô 12",
                         DeliveryVIN = "RLUGT41DBST012693",
+                        DeliveryOutDate = today.AddDays(-6),
                         DeliveryExpectedDate = today.AddDays(-5),
-                        DeliveryRemark = "Xuất xe Accent cho Hyundai Bình Dương",
+                        DeliveryRemark = "Xuất xe Accent từ KHO-NB cho Đại lý VS058 bằng xe lồng chuyên dụng",
                         ConfirmStatus = CarDeliveryOrderConst.Status.Approved,
                         ModelCode = "BN7I-CKD",
                         ColorCode = "W3H/BLK",
@@ -927,10 +930,13 @@ public partial class DbSeeder(
                         CVEngineNo = "G4FLST123456",
                         PaymentPercent = 100m,
                         GuaranteePercent = 0m,
+                        BankCode = "VCB",
+                        PMGBankGuaranteeNo = "BL-VCB-2026-0001",
                         OSOSOCode = "SO-202605-001",
                         UnitPriceActual = 515_000_000m,
-                        cdo_ApprovedDate2 = today.AddDays(-7),
-                        LogLUBy = "seed"
+                        cdo_ApprovedDate2 = today.AddDays(-7).AddHours(14).AddMinutes(40),
+                        LogLUDateTime = today.AddDays(-7).AddHours(14).AddMinutes(40),
+                        LogLUBy = "giamdoc@vinacore.vn"
                     }
                 ]
             };
@@ -946,8 +952,8 @@ public partial class DbSeeder(
             {
                 TranspReqNo = "2605YCVT00001",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
-                TransporterName = "Công ty CP Vận tải Thành Công",
+                TransporterCode = "VCTRANS",
+                TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
                 TransportContractNo = "HDVT-2026-01",
                 MTSTransportContractNo = "HDVT-2026-01",
                 TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
@@ -1138,8 +1144,8 @@ public partial class DbSeeder(
                 TranspReqType = StoTranspReqConst.TranspReqType.CarTransport,
                 RefOrdNo = "2605LXX00001",
                 TranspReqNo = "2605YCVT00001",
-                TransporterCode = "TCTRANS",
-                TransporterName = "Công ty CP Vận tải Thành Công",
+                TransporterCode = "VCTRANS",
+                TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
                 PlateNo = "30H-888.66",
                 DriverId = "037090001234",
                 DriverName = "Nguyễn Văn Tài",
@@ -2572,8 +2578,8 @@ public partial class DbSeeder(
             {
                 TranspReqNo = "2606VTDT00001",
                 DealerCode = "HTCVN",
-                TransporterCode = "TCTRANS",
-                TransporterName = "Công ty CP Vận tải Thành Công",
+                TransporterCode = "VCTRANS",
+                TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)",
                 TranspReqType = StoTranspReqConst.TranspReqType.StorageRearrCB,
                 TranspReqStatus = StoTranspReqConst.Status.Pending,
                 FDealerCode = "HTCVN",
@@ -4806,7 +4812,7 @@ public partial class DbSeeder(
                         TFVCode = "TFV-2026-01", ProvinceCodeFrom = "NB", DistrictCodeFrom = "NB-GV", ProvinceCodeTo = "HN", DistrictCodeTo = "HN-HM",
                         TransporterCode = "VT001", ModelCode = "BN7I-CKD", ValFee = 3_500_000m, ExpectedDays = 2,
                         ProvinceNameFrom = "Ninh Bình", DistrictNameFrom = "Gia Viễn", ProvinceNameTo = "Hà Nội", DistrictNameTo = "Hoàng Mai",
-                        TransporterName = "Vận tải Thành Công", ModelName = "Hyundai Accent", LogLUDateTime = now, LogLUBy = "seed"
+                        TransporterName = "VinaCore Logistics", ModelName = "Accent 1.5 AT", LogLUDateTime = now, LogLUBy = "seed"
                     }
                 ]
             }
@@ -4814,7 +4820,7 @@ public partial class DbSeeder(
 
         await SeedIfEmptyAsync(db.MstTransporters, () =>
         [
-            new MstTransporter { MyIdxSeq = 1, TransporterCode = "VT001", TransporterName = "Công ty CP Vận tải Thành Công", TransportContractNo = "HDVT-2026-01", Address = "KCN Gián Khẩu, Ninh Bình", PhoneNo = "02293888999", DirectorFullName = "Trần Văn Bình", BizUserType = "VT.HO", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
+            new MstTransporter { MyIdxSeq = 1, TransporterCode = "VT001", TransporterName = "Công ty CP Vận tải VinaCore Logistics (VC-TRANS)", TransportContractNo = "HDVT-2026-01", Address = "KCN Gián Khẩu, Ninh Bình", PhoneNo = "02293888999", DirectorFullName = "Trần Văn Bình", BizUserType = "VT.HO", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" }
         ]);
 
         await SeedIfEmptyAsync(db.MstTransporterCars, () =>

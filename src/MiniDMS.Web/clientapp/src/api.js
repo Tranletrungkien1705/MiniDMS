@@ -182,6 +182,14 @@ export function fmtDate(s) {
   return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('vi-VN')
 }
 
+export function fmtDateTime(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return String(s)
+  const pad = n => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export function todayIso() {
   return new Date().toISOString().slice(0, 10)
 }
@@ -297,10 +305,14 @@ export const api = {
   deliveryOrderSeq: () => apiFetch('/delivery-orders/seq'),
   deliveryOrderGet: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`),
   deliveryOrderCreate: (b) => apiFetch('/delivery-orders', { method: 'POST', body: b }),
+  deliveryOrderUpdate: (no, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { method: 'PUT', body: b }),
   deliveryOrderApprove1: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve1`, { method: 'POST' }),
   deliveryOrderApprove2: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve2`, { method: 'POST' }),
+  deliveryOrderConfirmDetail: (no, detailId, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/details/${encodeURIComponent(detailId)}/confirm`, { method: 'POST', body: b || {} }),
+  deliveryOrderConfirmEnd: (no, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/confirm-end`, { method: 'POST', body: b }),
   deliveryOrderCancel: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/cancel`, { method: 'POST' }),
   deliveryOrderDelete: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { method: 'DELETE' }),
+  deliveryOrderPdfUrl: (no) => `${BASE}/delivery-orders/${encodeURIComponent(no)}/pdf`,
 
   // 5. Deals (Dls_Deal)
   deals: (f) => apiFetch('/dls-deals' + qs(normFilter(f, 'DealNo'))).then(extractList),

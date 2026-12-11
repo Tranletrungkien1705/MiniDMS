@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
 using OfficeOpenXml;
+using VinaCore.Core.Pdf;
 
 namespace MiniDMS.Services;
 
@@ -46,6 +47,17 @@ public class CarDeliveryOrderCreateReq
     public List<CarDeliveryOrderDetailInputItem> Details { get; set; } = [];
 }
 
+/// <summary>DTO cập nhật từng dòng chi tiết xe trong Lệnh xuất xe.</summary>
+public class CarDeliveryOrderDetailUpdateItem
+{
+    public int? Id { get; set; }
+    public string? CarId { get; set; }
+    public string? StorageCode { get; set; }
+    public DateTime? DeliveryOutDate { get; set; }
+    public DateTime? DeliveryExpectedDate { get; set; }
+    public string? DeliveryRemark { get; set; }
+}
+
 /// <summary>DTO cập nhật từng phần Car_DeliveryOrder (nullable chống wipe cột khi partial PUT / MVC Edit).</summary>
 public class CarDeliveryOrderUpdateReq
 {
@@ -57,9 +69,11 @@ public class CarDeliveryOrderUpdateReq
     public string? md_DealerPhoneNo { get; set; }
     public string? md_DealerFaxNo { get; set; }
     public string? DeliveryRemark { get; set; }
+    public List<CarDeliveryOrderDetailUpdateItem>? Details { get; set; }
 }
 
 public record CarDeliveryOrderConfirmEndReq(string CarId, DateTime DeliveryEndDate, string? ConfirmRemark);
+public record CarDeliveryOrderDetailConfirmReq(DateTime? DeliveryEndDate = null, string? ConfirmRemark = null);
 
 public interface ICarDeliveryOrderService
 {
@@ -74,11 +88,13 @@ public interface ICarDeliveryOrderService
     Task<CarDeliveryOrder> Approve2ConfirmHQAsync(string deliveryOrderNo, string user);
     Task<CarDeliveryOrder> Approve2RejectHQAsync(string deliveryOrderNo, string user);
     Task<CarDeliveryOrder> ConfirmDeliveryEndAsync(string deliveryOrderNo, CarDeliveryOrderConfirmEndReq req, string user);
+    Task<CarDeliveryOrder> ConfirmDeliveryDetailAsync(string deliveryOrderNo, int detailId, CarDeliveryOrderDetailConfirmReq? req, string user);
     Task<CarDeliveryOrder> CancelHQAsync(string deliveryOrderNo, string user);
     Task DeleteHQAsync(string deliveryOrderNo, string user);
     Task DeleteDetailHQAsync(string deliveryOrderNo, string carId, string user);
     Task<byte[]> ExportExcelAsync(CarDeliveryOrderSearchFilter filter);
     Task<byte[]> ExportForHcareExcelAsync(CarDeliveryOrderSearchFilter filter);
+    Task<byte[]> GeneratePdfAsync(string deliveryOrderNo);
 }
 
 public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
@@ -413,6 +429,28 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
                 d.LogLUBy = user;
             }
         }
+        if (req.Details != null && req.Details.Count > 0)
+        {
+            foreach (var item in req.Details)
+            {
+                CarDeliveryOrderDetail? dtl = null;
+                if (item.Id.HasValue && item.Id.Value > 0)
+                    dtl = entity.Details.FirstOrDefault(d => d.Id == item.Id.Value);
+                if (dtl == null && !string.IsNullOrWhiteSpace(item.CarId))
+                {
+                    var cid = item.CarId.Trim();
+                    dtl = entity.Details.FirstOrDefault(d => string.Equals(d.CarId, cid, StringComparison.OrdinalIgnoreCase));
+                }
+                if (dtl == null) continue;
+
+                if (item.StorageCode != null) dtl.StorageCode = item.StorageCode.Trim();
+                if (item.DeliveryOutDate.HasValue) dtl.DeliveryOutDate = item.DeliveryOutDate;
+                if (item.DeliveryExpectedDate.HasValue) dtl.DeliveryExpectedDate = item.DeliveryExpectedDate;
+                if (item.DeliveryRemark != null) dtl.DeliveryRemark = item.DeliveryRemark.Trim();
+                dtl.LogLUDateTime = now;
+                dtl.LogLUBy = user;
+            }
+        }
         entity.LogLUDateTime = now;
         entity.LogLUBy = user;
 
@@ -663,6 +701,26 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         entity.LogLUBy = user;
         await db.SaveChangesAsync();
         return (await GetByDeliveryOrderNoAsync(key))!;
+    }
+
+    public async Task<CarDeliveryOrder> ConfirmDeliveryDetailAsync(string deliveryOrderNo, int detailId, CarDeliveryOrderDetailConfirmReq? req, string user)
+    {
+        var key = deliveryOrderNo.Trim();
+        var entity = await db.CarDeliveryOrders.Include(x => x.Details).FirstOrDefaultAsync(x => x.DeliveryOrderNo == key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        var dtl = entity.Details.FirstOrDefault(d => d.Id == detailId);
+        if (dtl == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderDetailNotFound", $"Không tìm thấy dòng chi tiết #{detailId} trong LXX '{key}'.", 404);
+
+        return await ConfirmDeliveryEndAsync(
+            key,
+            new CarDeliveryOrderConfirmEndReq(
+                dtl.CarId,
+                req?.DeliveryEndDate ?? DateTime.Now,
+                string.IsNullOrWhiteSpace(req?.ConfirmRemark) ? "Xác nhận đã giao xe cho đại lý" : req!.ConfirmRemark),
+            user);
     }
 
     public async Task DeleteDetailHQAsync(string deliveryOrderNo, string carId, string user)
@@ -957,5 +1015,85 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         }
         ws.Cells.AutoFitColumns();
         return pkg.GetAsByteArray();
+    }
+
+    public async Task<byte[]> GeneratePdfAsync(string deliveryOrderNo)
+    {
+        var key = (deliveryOrderNo ?? "").Trim();
+        var entity = await GetByDeliveryOrderNoAsync(key);
+        if (entity == null)
+            throw new CarDomainException("ErridNDMSSales.CommonAppData_CarDeliveryOrderNotFound", $"Không tìm thấy lệnh xuất xe '{key}'.", 404);
+
+        static string FmtDt(DateTime? dt) => dt.HasValue ? dt.Value.ToString("dd/MM/yyyy HH:mm") : "—";
+        static string FmtD(DateTime? dt) => dt.HasValue ? dt.Value.ToString("dd/MM/yyyy") : "—";
+
+        var details = entity.Details ?? [];
+        var totalValue = details.Sum(x => x.UnitPriceActual);
+        var storages = string.Join(", ", details.Select(x => x.StorageCode).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
+        if (string.IsNullOrWhiteSpace(storages)) storages = "—";
+        var confirmedCount = details.Count(x => string.Equals(x.ConfirmStatus, CarDeliveryOrderConst.Status.Finished, StringComparison.OrdinalIgnoreCase));
+
+        var rows = details.Select((d, idx) => (IReadOnlyList<string>)
+        [
+            (idx + 1).ToString(),
+            $"{d.CarId} / {d.DeliveryVIN ?? "—"}",
+            $"{d.ModelCode ?? ""} · {d.SpecDescription ?? d.AC_SpecDescription ?? "—"}",
+            d.VIN_Color_VN_Combined ?? d.ColorCode ?? "—",
+            d.CVEngineNo ?? "—",
+            string.IsNullOrWhiteSpace(d.CVLocation) ? (d.StorageCode ?? "—") : $"{d.StorageCode ?? "—"} ({d.CVLocation})",
+            string.IsNullOrWhiteSpace(d.PMGBankGuaranteeNo) ? (d.OSOSOCode ?? "—") : $"{d.OSOSOCode ?? "—"} / {d.BankCode ?? ""} {d.PMGBankGuaranteeNo}".Trim(),
+            $"{d.UnitPriceActual:N0} đ",
+            $"{d.PaymentPercent:0.##}% / {d.GuaranteePercent:0.##}%",
+            $"{FmtD(d.DeliveryOutDate)} → {FmtD(d.DeliveryExpectedDate)}",
+            $"{CarDeliveryOrderConst.Status.Get(d.ConfirmStatus)}{(string.IsNullOrWhiteSpace(d.ConfirmBy) ? "" : $" ({d.ConfirmBy})")}"
+        ]).ToList();
+
+        var docReq = new VinaPdfDocumentRequest
+        {
+            Title = $"LỆNH XUẤT XE (LXX) — {entity.DeliveryOrderNo}",
+            Subtitle = $"Đại lý nhận xe: {entity.DealerCode} — {entity.md_DealerName ?? entity.DealerCode}  •  Trạng thái: {CarDeliveryOrderConst.Status.Get(entity.DeliveryOrderStatus)}",
+            SystemName = "VinaCore DMS Pro · Điều vận & Xuất kho",
+            DocumentCode = entity.DeliveryOrderNo,
+            Landscape = true,
+            MetaLines =
+            [
+                $"Đại lý nhận xe: {entity.DealerCode} · {entity.md_DealerName ?? "—"}  |  ĐT: {entity.md_DealerPhoneNo ?? "—"}  |  Fax: {entity.md_DealerFaxNo ?? "—"}  |  Địa chỉ giao: {entity.DeliveryAddress ?? "—"}",
+                $"Đơn vị vận chuyển: {entity.TransportCompanyName ?? "—"}  |  ĐT ĐVVC: {entity.TransportCompanyPhoneNo ?? "—"}  |  Fax ĐVVC: {entity.TransportCompanyFaxNo ?? "—"}  |  Kho xuất: {storages}",
+                $"Nhật ký phê duyệt — Lập lệnh: {entity.CreatedBy ?? "—"} ({FmtDt(entity.CreatedDate)})  |  Duyệt C1: {entity.ApprovedBy1 ?? "Chưa duyệt"} ({FmtDt(entity.ApprovedDate1)})  |  Duyệt C2: {entity.ApprovedBy2 ?? "Chưa duyệt"} ({FmtDt(entity.ApprovedDate2)})  |  Cập nhật: {entity.LogLUBy ?? "—"} ({FmtDt(entity.LogLUDateTime)})"
+            ],
+            Kpis =
+            [
+                new VinaPdfKpi("Số lượng xe xuất", $"{details.Count} xe"),
+                new VinaPdfKpi("Tổng giá trị xe", $"{totalValue:N0} đ"),
+                new VinaPdfKpi("Kho xuất chính", storages),
+                new VinaPdfKpi("Tiến độ bàn giao", $"{confirmedCount} / {details.Count} xe đã XN")
+            ],
+            Columns =
+            [
+                new VinaPdfColumn("STT", 0.35),
+                new VinaPdfColumn("Mã xe / Số khung VIN", 1.75),
+                new VinaPdfColumn("Dòng xe & Đặc tả", 1.55),
+                new VinaPdfColumn("Màu sắc", 0.85),
+                new VinaPdfColumn("Số máy", 0.9),
+                new VinaPdfColumn("Kho & Vị trí bãi", 1.05),
+                new VinaPdfColumn("Số SO / Bảo lãnh NH", 1.3),
+                new VinaPdfColumn("Giá xe (VNĐ)", 1.0, AlignRight: true),
+                new VinaPdfColumn("% TT / BL", 0.75, AlignRight: true),
+                new VinaPdfColumn("Ngày xuất → DK", 1.15),
+                new VinaPdfColumn("Xác nhận giao", 1.1)
+            ],
+            Rows = rows,
+            SignOff = new VinaPdfSignOff(
+                LeftRole: "NGƯỜI LẬP LỆNH",
+                LeftName: entity.CreatedBy ?? "Nhân viên điều phối",
+                RightRole: "GIÁM ĐỐC DUYỆT C2",
+                RightName: entity.ApprovedBy2 ?? "(Chưa duyệt cấp 2)",
+                DateLabel: $"Ngày {DateTime.Now:dd} tháng {DateTime.Now:MM} năm {DateTime.Now:yyyy}",
+                CenterRole: "TRƯỞNG PHÒNG DUYỆT C1",
+                CenterName: entity.ApprovedBy1 ?? "(Chưa duyệt cấp 1)"),
+            FooterNote = $"VinaCore DMS Pro • Lệnh xuất xe {entity.DeliveryOrderNo} • Xuất lúc {DateTime.Now:dd/MM/yyyy HH:mm}"
+        };
+
+        return VinaPdfWriter.Generate(docReq);
     }
 }

@@ -124,7 +124,7 @@ public class Wave5Tests
             {
                 TranspReqNo = "2612YCVT88002",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST880002", CarId = "CAR-W4-02", RefOrdNo = "2612LXX88002" }]
             }, "hq");
 
@@ -147,7 +147,7 @@ public class Wave5Tests
             // Fix #3: StoTranspReq Search IN trên TransporterCode, RefOrdNo, CarId + TranspReqType mặc định CARTRANSPORT
             var ycvtSearch = await ycvtSvc.SearchAsync(new StoTranspReqSearchFilter
             {
-                TransporterCode = "TCTRANS,VT2",
+                TransporterCode = "VCTRANS,VT2",
                 RefOrdNo = "2612LXX88002,OTHER",
                 CarId = "CAR-W4-02,OTHER"
             });
@@ -289,7 +289,7 @@ public class Wave5Tests
             {
                 TranspReqNo = "2612YCVT66001",
                 DealerCode = "VS058",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 Details = [new StoTranspReqDtlInputItem { VIN = "RLUGT41DBST660001", CarId = "CAR-BBGN-01", RefOrdNo = "2612LXX66001" }]
             }, "hq");
             await ycvtSvc.ApproveHQAsync("2612YCVT66001", "hq");
@@ -302,7 +302,7 @@ public class Wave5Tests
                 VIN = "RLUGT41DBST660001",
                 RefOrdNo = "2612LXX66001",
                 TranspReqNo = "2612YCVT66001",
-                TransporterCode = "TCTRANS",
+                TransporterCode = "VCTRANS",
                 PlateNo = "30H-666.88",
                 DriverId = "037090006666",
                 DlvStartDate = DateTime.Today.AddDays(-1),
