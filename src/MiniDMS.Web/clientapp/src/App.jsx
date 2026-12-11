@@ -1,18 +1,57 @@
 /**
- * App.jsx — Vỏ ứng dụng 1 menu thống nhất cho Hyundai Thành Công · DMS Pro.
- * - Solid Navy Top Navbar (.dms-topbar, 56px): Brand + Context Breadcrumb + Context-Aware Excel/PDF Export + Ctrl+K + MiniSSO User/Logout
- * - Clean Light White Collapsible Left Sidebar (.dms-sidebar, 248px) + Mobile Slide-Over Drawer (390x844)
- *   hiển thị toàn bộ 4 tầng quy trình lõi, Phân hệ & Danh mục Mst_* (189+) và 89 Báo cáo Rpt*.
- * - Command Palette (Ctrl+K) tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo.
+ * App.jsx — Vỏ ứng dụng 1-Sidebar + Topbar Hub chuẩn VinaCore UI/UX Pro Max cho Hyundai Thành Công · DMS Pro.
+ * - Clean White Sticky Topbar (.dms-topbar, 56px): Toggle + VinaAppSwitcherButton + Brand + Context Breadcrumb + Ctrl+K + VinaNotifBell + VinaLanguageSwitcher + User/Logout
+ * - Single Collapsible Left Sidebar (.dms-sidebar, 256px) mặc định ĐÓNG toàn bộ nhóm + Mobile Slide-Over Drawer (390x844)
+ * - Global VinaRowDetailHost + Command Palette (Ctrl+K) tìm nhanh toàn bộ 189+ phân hệ & 89 báo cáo.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BarChart3,
+  Building2,
+  Car,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  CreditCard,
+  FileCheck2,
+  FileSpreadsheet,
+  FileText,
+  FolderKanban,
+  Handshake,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Printer,
+  Search,
+  Settings,
+  ShieldCheck,
+  Table2,
+  Truck,
+  User,
+  Users,
+  Warehouse,
+  X,
+} from 'lucide-react'
 import { api } from './api'
 import './vinacore-ui/styles/vinacore-responsive.css'
-import { VinaLanguageSwitcher, VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui'
+import {
+  VinaAppSwitcherButton,
+  VinaNotifBell,
+  VinaRowDetailHost,
+  VinaLanguageSwitcher,
+  VinaCopilotDrawer,
+  VinaPageExportProvider,
+  useVinaPageExportContext,
+} from './vinacore-ui'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
-import { CommandPalette, Icon } from './components/EnterprisePrimitives'
+import { CommandPalette } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
 import DashboardPage from './pages/DashboardPage'
 import SalesOrdersPage from './pages/SalesOrdersPage'
@@ -29,59 +68,68 @@ import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
 import BiFisIntegrationPage from './pages/BiFisIntegrationPage'
 import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
 
+const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
+const DEFAULT_SSO_ORIGIN =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SSO_ORIGIN) ||
+  'https://minisso-pw2f.onrender.com'
+
 const OVERVIEW_PROCESS_TIERS = [
   {
     key: 'tier-1',
     title: '1. Đầu vào & Kế hoạch',
+    icon: FolderKanban,
     items: [
-      { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
-      { to: '/catalog/ord-order-plan-htmvs', label: 'Kế hoạch đặt hàng', icon: 'layers' },
-      { to: '/catalog/business-plans', label: 'Kế hoạch kinh doanh năm', icon: 'chart' },
-      { to: '/sales-orders', label: 'Đơn hàng đại lý', icon: 'order' },
-      { to: '/pivot-du-kien-co-lxx', label: 'Xe dự kiến xuất kho', icon: 'pivot' },
+      { to: '/', label: 'Tổng quan Điều hành', icon: LayoutDashboard, end: true },
+      { to: '/catalog/ord-order-plan-htmvs', label: 'Kế hoạch đặt hàng', icon: Layers },
+      { to: '/catalog/business-plans', label: 'Kế hoạch kinh doanh năm', icon: BarChart3 },
+      { to: '/sales-orders', label: 'Đơn hàng đại lý', icon: FileText },
+      { to: '/pivot-du-kien-co-lxx', label: 'Xe dự kiến xuất kho', icon: Table2 },
     ],
   },
   {
     key: 'tier-2',
     title: '2. Điều phối & Kho vận',
+    icon: Truck,
     items: [
-      { to: '/vehicles', label: 'Phân bổ & ghép số khung', icon: 'car' },
-      { to: '/delivery-orders', label: 'Lệnh xuất xe', icon: 'truck' },
-      { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe', icon: 'contract' },
-      { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển nội bộ', icon: 'truck' },
+      { to: '/vehicles', label: 'Phân bổ & ghép số khung', icon: Car },
+      { to: '/delivery-orders', label: 'Lệnh xuất xe', icon: Truck },
+      { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe', icon: FileCheck2 },
+      { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển nội bộ', icon: Truck },
     ],
   },
   {
     key: 'tier-3',
     title: '3. Tài chính, Bảo lãnh & Bàn giao',
+    icon: CreditCard,
     items: [
-      { to: '/finance?tab=guarantees', label: 'Phê duyệt & Bảo lãnh NH', icon: 'shield' },
-      { to: '/finance?tab=payments', label: 'Thanh toán', icon: 'finance' },
-      { to: '/dealer-contracts', label: 'Hợp đồng đại lý', icon: 'contract' },
-      { to: '/finance?tab=vat', label: 'Hóa đơn VAT', icon: 'order' },
-      { to: '/deals', label: 'Bàn giao xe & Hồ sơ ĐK', icon: 'deal' },
-      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán', icon: 'alert' },
+      { to: '/finance?tab=guarantees', label: 'Phê duyệt & Bảo lãnh NH', icon: ShieldCheck },
+      { to: '/finance?tab=payments', label: 'Thanh toán', icon: CreditCard },
+      { to: '/dealer-contracts', label: 'Hợp đồng đại lý', icon: ClipboardCheck },
+      { to: '/finance?tab=vat', label: 'Hóa đơn VAT', icon: FileText },
+      { to: '/deals', label: 'Bàn giao xe & Hồ sơ ĐK', icon: Handshake },
+      { to: '/penalty-pmt-delay', label: 'Phạt chậm thanh toán', icon: AlertTriangle },
     ],
   },
   {
     key: 'tier-4',
     title: '4. Danh mục & Báo cáo',
+    icon: BarChart3,
     items: [
-      { to: '/reports', label: 'Trung tâm báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
-      { to: '/reports?tab=templates', label: 'Mẫu in & biểu mẫu', icon: 'printer', count: 18 },
-      { to: '/bi-fis', label: 'Tích hợp báo cáo BI', icon: 'chart' },
-      { to: '/thi-online', label: 'Thi trực tuyến', icon: 'users' },
-      { to: '/system-master', label: 'Thiết lập hệ thống', icon: 'settings' },
-      { to: '/catalog/mst-dealers', label: 'Đại lý', icon: 'users' },
-      { to: '/catalog/mst-car-models', label: 'Dòng xe', icon: 'car' },
-      { to: '/catalog/mst-car-specs', label: 'Spec xe', icon: 'layers' },
-      { to: '/catalog/mst-car-colors', label: 'Màu xe', icon: 'layers' },
-      { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành', icon: 'layers' },
-      { to: '/catalog/mst-districts', label: 'Quận / Huyện', icon: 'layers' },
-      { to: '/catalog/dls-dealer-customers', label: 'Khách hàng', icon: 'users' },
-      { to: '/catalog/mst-storages', label: 'Kho xe', icon: 'warehouse' },
-      { to: '/catalog/mst-banks', label: 'Ngân hàng', icon: 'finance' },
-      { to: '/catalog/mst-areas', label: 'Khu vực', icon: 'layers' },
+      { to: '/reports', label: 'Trung tâm báo cáo', icon: BarChart3, count: REPORTS_CATALOG.length },
+      { to: '/reports?tab=templates', label: 'Mẫu in & biểu mẫu', icon: Printer, count: 18 },
+      { to: '/bi-fis', label: 'Tích hợp báo cáo BI', icon: BarChart3 },
+      { to: '/thi-online', label: 'Thi trực tuyến', icon: Users },
+      { to: '/system-master', label: 'Thiết lập hệ thống', icon: Settings },
+      { to: '/catalog/mst-dealers', label: 'Đại lý', icon: Building2 },
+      { to: '/catalog/mst-car-models', label: 'Dòng xe', icon: Car },
+      { to: '/catalog/mst-car-specs', label: 'Spec xe', icon: Layers },
+      { to: '/catalog/mst-car-colors', label: 'Màu xe', icon: Layers },
+      { to: '/catalog/mst-provinces', label: 'Tỉnh / Thành', icon: Layers },
+      { to: '/catalog/mst-districts', label: 'Quận / Huyện', icon: Layers },
+      { to: '/catalog/dls-dealer-customers', label: 'Khách hàng', icon: Users },
+      { to: '/catalog/mst-storages', label: 'Kho xe', icon: Warehouse },
+      { to: '/catalog/mst-banks', label: 'Ngân hàng', icon: CreditCard },
+      { to: '/catalog/mst-areas', label: 'Khu vực', icon: Layers },
     ],
   },
 ]
@@ -108,11 +156,11 @@ const SYSTEM_PINNED_IDS = [
 
 function resolveGroupIcon(groupName = '') {
   const g = groupName.toLowerCase()
-  if (g.includes('kho') || g.includes('vận chuyển') || g.includes('pdi')) return 'warehouse'
-  if (g.includes('hợp đồng') || g.includes('đại lý') || g.includes('bán hàng')) return 'contract'
-  if (g.includes('thanh toán') || g.includes('tài chính') || g.includes('hoa hồng')) return 'finance'
-  if (g.includes('báo cáo') || g.includes('pivot')) return 'pivot'
-  return 'layers'
+  if (g.includes('kho') || g.includes('vận chuyển') || g.includes('pdi')) return Warehouse
+  if (g.includes('hợp đồng') || g.includes('đại lý') || g.includes('bán hàng')) return ClipboardCheck
+  if (g.includes('thanh toán') || g.includes('tài chính') || g.includes('hoa hồng')) return CreditCard
+  if (g.includes('báo cáo') || g.includes('pivot')) return Table2
+  return Layers
 }
 
 /** Màn hình KHÔNG phải dạng bảng/báo cáo → tuyệt đối không hiển thị nút xuất file. */
@@ -316,17 +364,16 @@ function Shell({ user, session, onLogout }) {
   const exportAllowed = !NON_EXPORT_PATHS.includes(loc.pathname)
   const hasPageExport = exportAllowed && Boolean(pageExport?.onExportExcel || pageExport?.onExportPdf)
 
-  const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com'
+  const ssoAuthority = session?.ssoAuthority || DEFAULT_SSO_ORIGIN
   const ssoPortalUrl = session?.ssoPortalUrl || `${ssoAuthority}/portal`
   const tenantName = session?.tenant || user?.tenant || ''
   const displayName = user?.userName || session?.name || user?.email || session?.email || 'Tài khoản'
   const totalNavCount = OVERVIEW_PROCESS_TIERS.reduce((s, t) => s + t.items.length, 0) + CATALOG_REGISTRY.length + REPORTS_CATALOG.length
 
   return (
-    <div className="dms-root">
-    <VinaAppRail activeKey="DMS" />
     <div className={`dms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <header className="dms-topbar">
+      <VinaRowDetailHost />
+      <header className="dms-topbar vc-topbar">
         <div className="dms-topbar-brand-group">
           <button
             type="button"
@@ -335,21 +382,22 @@ function Shell({ user, session, onLogout }) {
             aria-label="Mở menu điều hướng"
             aria-expanded={mobileNavOpen}
           >
-            ☰
+            <Menu {...IC} />
           </button>
           <button
             type="button"
-            className="dms-top-btn dms-sidebar-toggle-btn"
+            className="vc-tb-btn vc-tb-icon dms-sidebar-toggle-btn"
             onClick={() => setSidebarCollapsed(c => !c)}
             title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
             aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             aria-pressed={sidebarCollapsed}
           >
-            {sidebarCollapsed ? '☰' : '⇄'}
+            {sidebarCollapsed ? <PanelLeftOpen {...IC} /> : <PanelLeftClose {...IC} />}
           </button>
+          <VinaAppSwitcherButton />
           <NavLink to="/" className="dms-brand" onClick={() => { setSubQuery(''); setMobileNavOpen(false) }}>
             <div className="dms-brand-mark">HTC</div>
-            <div>
+            <div className="dms-brand-copy">
               <div className="dms-brand-name">Hyundai DMS Pro</div>
               <div className="dms-brand-sub">Thành Công · DMS Pro</div>
             </div>
@@ -357,37 +405,42 @@ function Shell({ user, session, onLogout }) {
         </div>
 
         <div className="vc-top-context">
-          <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {breadcrumb.group}
-          </span>
-          <span style={{ color: '#94a3b8' }}>/</span>
-          <strong style={{ fontSize: 13, color: '#0e223d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {breadcrumb.title}
-          </strong>
+          <span className="dms-ctx-group">{breadcrumb.group}</span>
+          <span className="dms-ctx-sep">/</span>
+          <strong className="dms-ctx-title">{breadcrumb.title}</strong>
         </div>
 
         <div className="dms-top-right">
           <button
             type="button"
-            className="dms-top-btn"
+            className="vc-tb-btn dms-cmd-trigger"
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh toàn hệ thống (Ctrl+K)"
+            aria-label="Tìm nhanh toàn hệ thống"
           >
-            <Icon name="search" size={13} />
+            <Search {...IC} />
             <span className="dms-kbd">Ctrl+K</span>
           </button>
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
           <button
             type="button"
-            className="dms-top-btn"
+            className="vc-tb-btn dms-user-btn"
             onClick={() => setSessionModalOpen(true)}
             title={`Tổ chức: ${tenantName} · ${user?.email || session?.email || ''}`}
           >
-            <Icon name="users" size={13} />
-            <span>{`[${tenantName}] ${displayName}`}</span>
+            <User {...IC} />
+            <span className="dms-user-text">{tenantName ? `[${tenantName}] ` : ''}{displayName}</span>
           </button>
-          <VinaLanguageSwitcher />
-          <button type="button" onClick={onLogout} className="dms-top-btn" title={`Đăng xuất (${user?.email || session?.email || ''})`}>
-            <span>Đăng xuất</span>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="vc-tb-btn dms-logout-btn"
+            title={`Đăng xuất (${user?.email || session?.email || ''})`}
+            aria-label="Đăng xuất"
+          >
+            <LogOut {...IC} />
+            <span className="dms-logout-label">Đăng xuất</span>
           </button>
         </div>
       </header>
@@ -411,7 +464,7 @@ function Shell({ user, session, onLogout }) {
                 title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
                 aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
               >
-                {sidebarCollapsed ? '»' : '«'}
+                {sidebarCollapsed ? <PanelLeftOpen {...IC} /> : <PanelLeftClose {...IC} />}
               </button>
               <button
                 type="button"
@@ -419,7 +472,7 @@ function Shell({ user, session, onLogout }) {
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Đóng menu"
               >
-                ✕
+                <X {...IC} />
               </button>
             </div>
           </div>
@@ -435,93 +488,126 @@ function Shell({ user, session, onLogout }) {
           </div>
 
           <nav className="dms-subnav">
-            {visibleTiers.map(tier => (
-              <React.Fragment key={tier.key}>
-                <div className="dms-subsec">
+            {visibleTiers.map(tier => {
+              const TierIcon = tier.icon || Layers
+              const expanded = isGroupOpen(tier.key)
+              return (
+                <div key={tier.key} className="dms-nav-group">
                   <button
                     type="button"
-                    className="dms-group-btn"
-                    aria-expanded={isGroupOpen(tier.key)}
+                    className="dms-subsec dms-group-btn"
+                    aria-expanded={expanded}
                     onClick={() => toggleGroup(tier.key)}
                   >
-                    <span>{tier.title}</span>
-                    <span>{isGroupOpen(tier.key) ? '▾' : '▸'}</span>
+                    <span className="dms-group-label">
+                      <span className="dms-nav-ico"><TierIcon {...IC} /></span>
+                      <span className="dms-group-text">{tier.title}</span>
+                    </span>
+                    <span className="dms-group-meta">
+                      <span className="dms-group-count">{tier.items.length}</span>
+                      <span className="dms-group-chev" aria-hidden="true">
+                        {expanded ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                      </span>
+                    </span>
                   </button>
-                  <span>{tier.items.length}</span>
+                  {expanded && tier.items.map(it => {
+                    const ItemIcon = it.icon || Layers
+                    return (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        end={it.end}
+                        title={it.label}
+                        onClick={() => setMobileNavOpen(false)}
+                        className={({ isActive }) => `dms-sublink ${isSidebarLinkActive(it.to, isActive) || (it.to === '/finance?tab=payments' && loc.pathname === '/payments') ? 'active' : ''}`}
+                      >
+                        <span className="dms-nav-ico"><ItemIcon {...IC} /></span>
+                        <span className="dms-sublink-label">{it.label}</span>
+                        {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
+                      </NavLink>
+                    )
+                  })}
                 </div>
-                {isGroupOpen(tier.key) && tier.items.map(it => (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    end={it.end}
-                    title={it.label}
-                    onClick={() => setMobileNavOpen(false)}
-                    className={({ isActive }) => `dms-sublink ${isSidebarLinkActive(it.to, isActive) || (it.to === '/finance?tab=payments' && loc.pathname === '/payments') ? 'active' : ''}`}
-                  >
-                    <Icon name={it.icon || 'layers'} size={15} />
-                    <span className="dms-sublink-label">{it.label}</span>
-                    {it.count !== undefined && <span className="dms-sublink-badge">{it.count}</span>}
-                  </NavLink>
-                ))}
-              </React.Fragment>
-            ))}
-
-            <button
-              type="button"
-              className="dms-subsec"
-              style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', marginTop: 8 }}
-              onClick={() => toggleGroup('master')}
-              aria-expanded={isGroupOpen('master')}
-            >
-              <span>5. Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
-              <span>{isGroupOpen('master') ? '▾' : '▸'}</span>
-            </button>
-            {isGroupOpen('master') && visibleCatalogGroups.map(grp => (
-              <React.Fragment key={grp.group}>
-                <div className="dms-subsec" style={{ paddingLeft: 14, opacity: 0.85 }}>
-                  <span>{grp.group}</span>
-                  <span>{grp.items.length}</span>
-                </div>
-                {grp.items.map(it => (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    title={`${it.label} (${it.sub})`}
-                    onClick={() => setMobileNavOpen(false)}
-                    className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
-                  >
-                    <Icon name={it.icon || 'layers'} size={14} />
-                    <span className="dms-sublink-label">{it.label}</span>
-                  </NavLink>
-                ))}
-              </React.Fragment>
-            ))}
-
-            <button
-              type="button"
-              className="dms-subsec"
-              style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', marginTop: 8 }}
-              onClick={() => toggleGroup('reports')}
-              aria-expanded={isGroupOpen('reports')}
-            >
-              <span>6. Báo cáo ({REPORTS_CATALOG.length})</span>
-              <span>{isGroupOpen('reports') ? '▾' : '▸'}</span>
-            </button>
-            {isGroupOpen('reports') && visibleReports.map(r => {
-              const isActiveRpt = loc.pathname === '/reports' && activeRptCode.toLowerCase() === r.code.toLowerCase()
-              return (
-                <NavLink
-                  key={r.id}
-                  to={`/reports?code=${encodeURIComponent(r.code)}`}
-                  title={`${r.code} — ${r.title}`}
-                  onClick={() => setMobileNavOpen(false)}
-                  className={`dms-sublink ${isActiveRpt ? 'active' : ''}`}
-                >
-                  <Icon name="chart" size={14} />
-                  <span className="dms-sublink-label">{r.title === r.code ? r.code : r.title}</span>
-                </NavLink>
               )
             })}
+
+            <div className="dms-nav-group">
+              <button
+                type="button"
+                className="dms-subsec dms-group-btn"
+                onClick={() => toggleGroup('master')}
+                aria-expanded={isGroupOpen('master')}
+              >
+                <span className="dms-group-label">
+                  <span className="dms-nav-ico"><Layers {...IC} /></span>
+                  <span className="dms-group-text">5. Danh mục dùng chung</span>
+                </span>
+                <span className="dms-group-meta">
+                  <span className="dms-group-count">{CATALOG_REGISTRY.length}</span>
+                  <span className="dms-group-chev" aria-hidden="true">
+                    {isGroupOpen('master') ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                  </span>
+                </span>
+              </button>
+              {isGroupOpen('master') && visibleCatalogGroups.map(grp => (
+                <React.Fragment key={grp.group}>
+                  <div className="dms-subcat-label">
+                    <span>{grp.group}</span>
+                    <span className="dms-group-count">{grp.items.length}</span>
+                  </div>
+                  {grp.items.map(it => {
+                    const ItemIcon = it.icon || Layers
+                    return (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        title={`${it.label} (${it.sub})`}
+                        onClick={() => setMobileNavOpen(false)}
+                        className={({ isActive }) => `dms-sublink ${isActive ? 'active' : ''}`}
+                      >
+                        <span className="dms-nav-ico"><ItemIcon {...IC} /></span>
+                        <span className="dms-sublink-label">{it.label}</span>
+                      </NavLink>
+                    )
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+
+            <div className="dms-nav-group">
+              <button
+                type="button"
+                className="dms-subsec dms-group-btn"
+                onClick={() => toggleGroup('reports')}
+                aria-expanded={isGroupOpen('reports')}
+              >
+                <span className="dms-group-label">
+                  <span className="dms-nav-ico"><BarChart3 {...IC} /></span>
+                  <span className="dms-group-text">6. Báo cáo</span>
+                </span>
+                <span className="dms-group-meta">
+                  <span className="dms-group-count">{REPORTS_CATALOG.length}</span>
+                  <span className="dms-group-chev" aria-hidden="true">
+                    {isGroupOpen('reports') ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                  </span>
+                </span>
+              </button>
+              {isGroupOpen('reports') && visibleReports.map(r => {
+                const isActiveRpt = loc.pathname === '/reports' && activeRptCode.toLowerCase() === r.code.toLowerCase()
+                return (
+                  <NavLink
+                    key={r.id}
+                    to={`/reports?code=${encodeURIComponent(r.code)}`}
+                    title={`${r.code} — ${r.title}`}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`dms-sublink ${isActiveRpt ? 'active' : ''}`}
+                  >
+                    <span className="dms-nav-ico"><BarChart3 {...IC} /></span>
+                    <span className="dms-sublink-label">{r.title === r.code ? r.code : r.title}</span>
+                  </NavLink>
+                )
+              })}
+            </div>
 
             {visibleTiers.length === 0 && visibleCatalogGroups.length === 0 && visibleReports.length === 0 && (
               <div className="muted center" style={{ padding: '18px 10px' }}>
@@ -531,7 +617,10 @@ function Shell({ user, session, onLogout }) {
           </nav>
 
           <div className="dms-sidebar-foot">
-            <a href={ssoPortalUrl} target="_blank" rel="noreferrer">← Cổng ứng dụng</a>
+            <a href={ssoPortalUrl} target="_blank" rel="noreferrer" className="dms-foot-link">
+              <ArrowLeft size={15} strokeWidth={1.85} aria-hidden="true" />
+              <span>Cổng ứng dụng</span>
+            </a>
             <span>{totalNavCount} mục</span>
           </div>
         </aside>
@@ -564,7 +653,7 @@ function Shell({ user, session, onLogout }) {
                     onClick={() => handleTopExport('xlsx')}
                     title={`Xuất Excel (.xlsx) · ${pageExport?.title || breadcrumb.title}`}
                   >
-                    <Icon name="order" size={13} />
+                    <FileSpreadsheet size={15} strokeWidth={1.85} aria-hidden="true" />
                     <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
                   </button>
                 )}
@@ -576,7 +665,7 @@ function Shell({ user, session, onLogout }) {
                     onClick={() => handleTopExport('pdf')}
                     title={`In / Tải PDF · ${pageExport?.title || breadcrumb.title}`}
                   >
-                    <Icon name="printer" size={13} />
+                    <Printer size={15} strokeWidth={1.85} aria-hidden="true" />
                     <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
                   </button>
                 )}
@@ -652,7 +741,6 @@ function Shell({ user, session, onLogout }) {
         }}
       />
     </div>
-    </div>
   )
 }
 
@@ -664,10 +752,10 @@ export default function App() {
   const [session, setSession] = useState({
     authenticated: false,
     checked: false,
-    ssoAuthority: 'https://minisso.onrender.com',
+    ssoAuthority: DEFAULT_SSO_ORIGIN,
     ssoLoginUrl: '/api/auth/sso/login',
-    ssoRegisterUrl: 'https://minisso.onrender.com/register',
-    ssoPortalUrl: 'https://minisso.onrender.com/portal',
+    ssoRegisterUrl: `${DEFAULT_SSO_ORIGIN}/register`,
+    ssoPortalUrl: `${DEFAULT_SSO_ORIGIN}/portal`,
   })
   const [ssoError, setSsoError] = useState('')
 
@@ -771,7 +859,7 @@ export default function App() {
             Đăng nhập tập trung qua MiniSSO
           </button>
           <div className="login-foot">
-            <a href={session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'} target="_blank" rel="noreferrer">
+            <a href={session?.ssoRegisterUrl || `${DEFAULT_SSO_ORIGIN}/register`} target="_blank" rel="noreferrer">
               Đăng ký tài khoản mới
             </a>
           </div>

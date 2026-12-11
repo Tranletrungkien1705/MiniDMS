@@ -1,7 +1,11 @@
 import React, { useState } from 'react'
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { api } from '../api'
 import { Flash } from '../components/UiKit'
-import { Icon } from '../components/EnterprisePrimitives'
+
+const DEFAULT_SSO_ORIGIN =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SSO_ORIGIN) ||
+  'https://minisso-pw2f.onrender.com'
 
 /**
  * Màn hình Đăng nhập tập trung qua MiniSSO (OAuth2/OIDC + PKCE) — 0 checkbox NĐ 13 trên màn Login.
@@ -14,8 +18,8 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
-  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'
-  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal'
+  const ssoRegisterUrl = session?.ssoRegisterUrl || `${DEFAULT_SSO_ORIGIN}/register`
+  const ssoPortalUrl = session?.ssoPortalUrl || `${DEFAULT_SSO_ORIGIN}/portal`
 
   const handleLocalLogin = async (e) => {
     e.preventDefault()
@@ -65,7 +69,7 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
             className="btn login-submit"
             onClick={onStartSsoLogin}
           >
-            <Icon name="shield" size={16} />
+            <ShieldCheck size={18} strokeWidth={1.85} aria-hidden="true" />
             <span>Đăng nhập tập trung qua MiniSSO</span>
           </button>
           <a
@@ -113,7 +117,7 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
                   aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   title={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 >
-                  {showPw ? '🙈' : '👁'}
+                  {showPw ? <EyeOff size={18} strokeWidth={1.85} aria-hidden="true" /> : <Eye size={18} strokeWidth={1.85} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -132,8 +136,9 @@ export default function LoginPage({ session, ssoError, onClearSsoError, onStartS
         </details>
 
         <div className="login-foot">
-          <a href={ssoPortalUrl} className="muted" style={{ textDecoration: 'underline', fontSize: 12.5 }}>
-            ← Quay lại Cổng 39 Ứng dụng VinaCore
+          <a href={ssoPortalUrl} className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'underline', fontSize: 12.5 }}>
+            <ArrowLeft size={15} strokeWidth={1.85} aria-hidden="true" />
+            <span>Quay lại Cổng Ứng dụng VinaCore</span>
           </a>
         </div>
       </div>
