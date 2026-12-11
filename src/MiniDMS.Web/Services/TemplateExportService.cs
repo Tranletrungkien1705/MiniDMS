@@ -582,14 +582,23 @@ public class TemplateExportService(
     public async Task<(byte[] Content, string FileName)> ExportVietinBankXlsxAsync(string? dealerCode = null)
     {
         var rows = await BuildVietinBankRowsAsync(dealerCode);
+        var floorplanRows = await BuildVietinBankFloorplanRowsAsync(dealerCode);
         using var pkg = new ExcelPackage();
         var ws1 = pkg.Workbook.Worksheets.Add("Danh sách thanh toán");
         ApiExportPdfController.WriteStyledTableSheet(
             ws1,
             "BẢNG KÊ SỬ DỤNG VỐN VAY VIETINBANK — DANH SÁCH THANH TOÁN",
-            $"Chuẩn mẫu Bang ke su dung von vay template_final.xls · Tổng số khoản chi: {rows.Count}",
+            $"Chuẩn mẫu Bang ke su dung von vay template_final.xlsx · Tổng số khoản chi: {rows.Count}",
             ["STT", "Tên người hưởng (*)", "Tên chi nhánh Ngân hàng thụ hưởng (*)", "TK hưởng (*)", "Số Hoá đơn (hợp đồng)", "Ngày", "Mặt hàng/Mục đích", "Số tiền trên hóa đơn (HĐ)", "Loại tiền (HĐ)", "Số tiền nhận nợ (*)", "Loại tiền (NN)"],
             rows);
+
+        var wsFloorplan = pkg.Workbook.Worksheets.Add("Bảng kê Floorplan VIN");
+        ApiExportPdfController.WriteStyledTableSheet(
+            wsFloorplan,
+            "BẢNG KÊ GIẢI NGÂN VỐN VAY FLOORPLAN THEO VIN (VIETINBANK)",
+            $"Chi tiết số VIN, số khế ước/bảo lãnh, lãi suất vay và hạn mức tín dụng · Tổng dòng: {floorplanRows.Count}",
+            ["STT", "Số VIN", "Mã đại lý", "Tên đại lý", "Dòng xe", "Số khế ước / Bảo lãnh", "Ngân hàng", "Hạn mức tín dụng (VNĐ)", "Dư nợ giải ngân (VNĐ)", "Lãi suất (%/năm)", "Ngày giải ngân", "Ngày đáo hạn", "Trạng thái"],
+            floorplanRows);
 
         var ws2 = pkg.Workbook.Worksheets.Add("Ngân hàng trong nước");
         ApiExportPdfController.WriteStyledTableSheet(
@@ -600,6 +609,68 @@ public class TemplateExportService(
             DomesticBanksVietin.Select(b => (IReadOnlyList<string>)[b]).ToList());
 
         return (pkg.GetAsByteArray(), $"BangKeVonVay_VietinBank_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+    }
+
+    private async Task<List<IReadOnlyList<string>>> BuildVietinBankFloorplanRowsAsync(string? dealerCode)
+    {
+        var dc = string.IsNullOrWhiteSpace(dealerCode) ? null : dealerCode.Trim();
+        var dealers = await db.MstDealers.AsNoTracking().ToDictionaryAsync(x => x.DealerCode, x => x.DealerName, StringComparer.OrdinalIgnoreCase);
+        var bankDealers = await db.MstBankDealers.AsNoTracking()
+            .Where(b => b.FlagActive == "1" && (dc == null || b.DealerCode == dc))
+            .ToListAsync();
+        var guarantees = await db.PmtGuarantees.AsNoTracking()
+            .Where(g => g.GuaranteeStatus != "C" && (dc == null || g.DealerCode == dc))
+            .OrderByDescending(g => g.DateOpen).Take(60).ToListAsync();
+        var cars = await db.CarCars.AsNoTracking()
+            .Where(c => c.FlagActive == "1" && !string.IsNullOrWhiteSpace(c.VIN) && (dc == null || c.DealerCode == dc))
+            .OrderByDescending(c => c.CreatedDate).Take(60).ToListAsync();
+        var vins = await db.CarVins.AsNoTracking().OrderByDescending(v => v.StoreDate ?? v.InStorageDate).Take(60).ToListAsync();
+
+        var carByVin = cars.GroupBy(c => c.VIN!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var rows = new List<IReadOnlyList<string>>();
+        var stt = 1;
+        foreach (var v in vins)
+        {
+            carByVin.TryGetValue(v.VIN, out var car);
+            var dCode = car?.DealerCode ?? guarantees.FirstOrDefault()?.DealerCode ?? "DL001";
+            if (dc != null && !string.Equals(dCode, dc, StringComparison.OrdinalIgnoreCase)) continue;
+            var dName = dealers.TryGetValue(dCode, out var dn) ? dn : dCode;
+            var bd = bankDealers.FirstOrDefault(b => string.Equals(b.DealerCode, dCode, StringComparison.OrdinalIgnoreCase))
+                     ?? bankDealers.FirstOrDefault();
+            var grt = guarantees.FirstOrDefault(g => string.Equals(g.DealerCode, dCode, StringComparison.OrdinalIgnoreCase))
+                      ?? guarantees.FirstOrDefault();
+
+            var bankCode = !string.IsNullOrWhiteSpace(v.MortageBankCode) ? v.MortageBankCode! : (grt?.BankCode ?? bd?.BankCode ?? "VIETINBANK");
+            var kheUoc = grt?.BankGuaranteeNo ?? bd?.CreditContractNo ?? $"KU-VTB-{dCode}-{stt:D3}";
+            var creditLimit = bd?.CreditAmount > 0 ? bd.CreditAmount : 20_000_000_000m;
+            var disbursed = car?.UnitPriceActual > 0 ? car.UnitPriceActual : (v.TInvoicePrice ?? v.TCGUnitPrice ?? 780_000_000m);
+            var interestRate = grt?.Fee is > 0 and <= 20m ? grt.Fee.Value : 7.50m;
+            var openDate = (v.MortageStartDate ?? grt?.DateOpen ?? v.StoreDate ?? DateTime.Today).ToString("dd/MM/yyyy");
+            var dueDate = (v.MortageEndDate ?? grt?.DateExpired ?? DateTime.Today.AddDays(90)).ToString("dd/MM/yyyy");
+            var status = v.MortageEndDate.HasValue ? "Đã giải chấp" : "Đang dư nợ";
+
+            rows.Add([
+                (stt++).ToString(),
+                v.VIN,
+                dCode,
+                dName,
+                v.ModelCode ?? car?.ModelCode ?? "HYUNDAI",
+                kheUoc,
+                bankCode,
+                creditLimit.ToString("N0"),
+                disbursed.ToString("N0"),
+                $"{interestRate:N2}%",
+                openDate,
+                dueDate,
+                status
+            ]);
+        }
+
+        if (rows.Count == 0)
+            rows.Add(EmptyRow(13));
+        return rows;
     }
 
     public async Task<(byte[] Content, string FileName)> ExportVietinBankPdfAsync(string? dealerCode = null)

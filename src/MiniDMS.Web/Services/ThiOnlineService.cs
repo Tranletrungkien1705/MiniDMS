@@ -141,9 +141,77 @@ public sealed record ThiOnlineOverviewRes(
     decimal PassRatePercent,
     int TotalSyncLogs);
 
+public sealed record ThiOnlineExamItemDto(
+    string SubjectCode,
+    string SubjectName,
+    string Category,
+    int DurationMinutes,
+    decimal PassScore,
+    decimal MaxScore,
+    string? CertificateCode,
+    int QuestionCount,
+    int OpenSessions,
+    int TotalAttempts,
+    decimal PassRatePercent,
+    string FlagActive,
+    List<ExamQuestionPublicDto> SampleQuestions);
+
+public sealed record ThiOnlineExamListRes(
+    DateTime GeneratedAt,
+    int TotalExams,
+    List<ThiOnlineExamItemDto> Items);
+
+public sealed record ThiOnlineResultItemDto(
+    string TestId,
+    string TestGid,
+    string SubjectCode,
+    string SubjectName,
+    string SMCode,
+    string FullName,
+    string DealerCode,
+    string DealerName,
+    decimal NumericScore,
+    decimal MaxScore,
+    string ScoreText,
+    string Status,
+    bool Passed,
+    string? IssuedCertificateNo,
+    DateTime StartedAt,
+    DateTime? SubmittedAt);
+
+public sealed record ThiOnlineResultListRes(
+    DateTime GeneratedAt,
+    int TotalCount,
+    int PassedCount,
+    int FailedCount,
+    decimal PassRatePercent,
+    int CertificatesIssued,
+    int Page,
+    int PageSize,
+    List<ThiOnlineResultItemDto> Items);
+
+public class IntegrationExamAnswerItem
+{
+    public int? QuestionId { get; set; }
+    public string? QuestionCode { get; set; }
+    public string SelectedOption { get; set; } = "";
+}
+
+public class IntegrationSubmitExamReq
+{
+    public string? TestId { get; set; }
+    public string? SubjectCode { get; set; }
+    public string? SMCode { get; set; }
+    public string? TestGid { get; set; }
+    public List<IntegrationExamAnswerItem> Answers { get; set; } = [];
+}
+
 public interface IThiOnlineService
 {
     Task<ThiOnlineOverviewRes> GetOverviewAsync();
+    Task<ThiOnlineExamListRes> GetIntegrationExamsAsync(string? category = null, string? keyword = null);
+    Task<ThiOnlineResultListRes> GetIntegrationResultsAsync(string? dealerCode = null, string? subjectCode = null, string? smCode = null, bool? passed = null, int page = 1, int pageSize = 20);
+    Task<SubmitExamRes> SubmitIntegrationExamAsync(IntegrationSubmitExamReq req, string user);
     Task<PagedResult<ThiOnlineSubject>> SearchSubjectsAsync(ThiOnlineFilter filter);
     Task<ThiOnlineSubject> CreateSubjectAsync(ThiOnlineSubjectUpsertReq req, string user);
     Task<ThiOnlineSubject> UpdateSubjectAsync(string subjectCode, ThiOnlineSubjectUpsertReq req, string user);
@@ -1362,5 +1430,164 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
             kpis,
             sections,
             landscape: true);
+    }
+
+    public async Task<ThiOnlineExamListRes> GetIntegrationExamsAsync(string? category = null, string? keyword = null)
+    {
+        var q = db.ThiOnlineSubjects.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(category) && !string.Equals(category, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim();
+            q = q.Where(x => EF.Functions.Like(x.Category, $"%{cat}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var pat = $"%{keyword.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.SubjectCode, pat) || EF.Functions.Like(x.SubjectName, pat));
+        }
+
+        var subjects = await q.OrderBy(x => x.SubjectCode).ToListAsync();
+        var questions = await db.ThiOnlineQuestions.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.QuestionCode).ToListAsync();
+        var sessions = await db.ThiOnlineExamSessions.AsNoTracking().ToListAsync();
+        var attempts = await db.ThiOnlineAttempts.AsNoTracking().ToListAsync();
+
+        var items = subjects.Select(s =>
+        {
+            var sq = questions.Where(x => string.Equals(x.SubjectCode, s.SubjectCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            var ss = sessions.Count(x => string.Equals(x.SubjectCode, s.SubjectCode, StringComparison.OrdinalIgnoreCase) && x.Status == "OPEN");
+            var sa = attempts.Where(x => string.Equals(x.SubjectCode, s.SubjectCode, StringComparison.OrdinalIgnoreCase) && (x.Status is "PASSED" or "FAILED")).ToList();
+            var passRate = sa.Count > 0 ? Math.Round(sa.Count(a => a.Passed) * 100m / sa.Count, 1) : 0m;
+            var pubQ = sq.Take(10).Select(x => new ExamQuestionPublicDto(
+                x.Id, x.QuestionCode, x.QuestionText, x.OptionA, x.OptionB, x.OptionC, x.OptionD, x.Points, x.Difficulty)).ToList();
+            return new ThiOnlineExamItemDto(
+                s.SubjectCode,
+                s.SubjectName,
+                s.Category,
+                s.DurationMinutes,
+                s.PassScore,
+                s.MaxScore,
+                s.CertificateCode,
+                sq.Count,
+                ss,
+                sa.Count,
+                passRate,
+                s.FlagActive,
+                pubQ);
+        }).ToList();
+
+        return new ThiOnlineExamListRes(DateTime.UtcNow, items.Count, items);
+    }
+
+    public async Task<ThiOnlineResultListRes> GetIntegrationResultsAsync(
+        string? dealerCode = null, string? subjectCode = null, string? smCode = null,
+        bool? passed = null, int page = 1, int pageSize = 20)
+    {
+        var q = db.ThiOnlineAttempts.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(dealerCode))
+        {
+            var dc = dealerCode.Trim();
+            q = q.Where(x => x.DealerCode != null && EF.Functions.Like(x.DealerCode, $"%{dc}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(subjectCode))
+        {
+            var sc = subjectCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.SubjectCode == sc);
+        }
+        if (!string.IsNullOrWhiteSpace(smCode))
+        {
+            var sm = smCode.Trim();
+            q = q.Where(x => EF.Functions.Like(x.SMCode, $"%{sm}%"));
+        }
+        if (passed.HasValue)
+            q = q.Where(x => x.Passed == passed.Value);
+
+        var allRows = await q.OrderByDescending(x => x.SubmittedAt ?? x.StartedAt).ToListAsync();
+        var subjects = await db.ThiOnlineSubjects.AsNoTracking()
+            .ToDictionaryAsync(x => x.SubjectCode, x => x.SubjectName, StringComparer.OrdinalIgnoreCase);
+        var dealers = await db.MstDealers.AsNoTracking()
+            .ToDictionaryAsync(x => x.DealerCode, x => x.DealerName, StringComparer.OrdinalIgnoreCase);
+
+        var p = page < 1 ? 1 : page;
+        var sz = pageSize <= 0 ? 20 : Math.Min(pageSize, 200);
+        var total = allRows.Count;
+        var passedCnt = allRows.Count(x => x.Passed);
+        var failedCnt = allRows.Count(x => x.Status == "FAILED");
+        var certs = allRows.Count(x => !string.IsNullOrWhiteSpace(x.IssuedCertificateNo));
+        var passRate = (passedCnt + failedCnt) > 0 ? Math.Round(passedCnt * 100m / (passedCnt + failedCnt), 1) : 0m;
+
+        var paged = allRows.Skip((p - 1) * sz).Take(sz).Select(a => new ThiOnlineResultItemDto(
+            a.TestId,
+            a.TestGid,
+            a.SubjectCode,
+            subjects.TryGetValue(a.SubjectCode, out var sn) ? sn : a.SubjectCode,
+            a.SMCode,
+            a.FullName ?? a.SMCode,
+            a.DealerCode ?? "-",
+            dealers.TryGetValue(a.DealerCode ?? "", out var dn) ? dn : (a.DealerCode ?? "-"),
+            a.NumericScore,
+            a.MaxScore,
+            a.ScoreText,
+            a.Status,
+            a.Passed,
+            a.IssuedCertificateNo,
+            a.StartedAt,
+            a.SubmittedAt)).ToList();
+
+        return new ThiOnlineResultListRes(
+            DateTime.UtcNow,
+            total,
+            passedCnt,
+            failedCnt,
+            passRate,
+            certs,
+            p,
+            sz,
+            paged);
+    }
+
+    public async Task<SubmitExamRes> SubmitIntegrationExamAsync(IntegrationSubmitExamReq req, string user)
+    {
+        if (req == null)
+            throw new CarDomainException("ErrDMS.ThiOnline_InvalidSubmit", "Dữ liệu nộp bài thi không hợp lệ.");
+
+        string testId;
+        string subjectCode;
+        if (!string.IsNullOrWhiteSpace(req.TestId))
+        {
+            testId = req.TestId.Trim();
+            var existing = await db.ThiOnlineAttempts.AsNoTracking().FirstOrDefaultAsync(x => x.TestId == testId)
+                ?? throw new CarDomainException("ErrDMS.ThiOnline_AttemptNotFound", $"Không tìm thấy bài thi '{testId}'.", 404);
+            subjectCode = existing.SubjectCode;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(req.SubjectCode) || string.IsNullOrWhiteSpace(req.SMCode))
+                throw new CarDomainException("ErrDMS.ThiOnline_MissingExamInfo", "Cần cung cấp TestId hoặc (SubjectCode + SMCode) để nộp bài thi.");
+            var started = await StartExamAsync(new StartExamReq
+            {
+                SubjectCode = req.SubjectCode,
+                SMCode = req.SMCode,
+                TestGid = req.TestGid
+            }, user);
+            testId = started.Attempt.TestId;
+            subjectCode = started.Subject.SubjectCode;
+        }
+
+        var questions = await db.ThiOnlineQuestions.AsNoTracking()
+            .Where(x => x.SubjectCode == subjectCode && x.FlagActive == "1")
+            .ToListAsync();
+        var codeToId = questions.ToDictionary(x => x.QuestionCode, x => x.Id, StringComparer.OrdinalIgnoreCase);
+
+        var mappedAnswers = new List<ExamAnswerItem>();
+        foreach (var ans in req.Answers ?? [])
+        {
+            var qid = ans.QuestionId ?? 0;
+            if (qid <= 0 && !string.IsNullOrWhiteSpace(ans.QuestionCode) && codeToId.TryGetValue(ans.QuestionCode.Trim(), out var resolved))
+                qid = resolved;
+            if (qid > 0)
+                mappedAnswers.Add(new ExamAnswerItem { QuestionId = qid, SelectedOption = ans.SelectedOption });
+        }
+
+        return await SubmitExamAsync(testId, new SubmitExamReq { Answers = mappedAnswers }, user);
     }
 }

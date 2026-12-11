@@ -67,6 +67,7 @@ import PivotLxxExpectPage from './pages/PivotLxxExpectPage'
 import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
 import BiFisIntegrationPage from './pages/BiFisIntegrationPage'
 import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
+import IntegrationsTemplatesHubPage from './pages/IntegrationsTemplatesHubPage'
 
 const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
 const DEFAULT_SSO_ORIGIN =
@@ -115,6 +116,7 @@ const OVERVIEW_PROCESS_TIERS = [
     title: '4. Danh mục & Báo cáo',
     icon: BarChart3,
     items: [
+      { to: '/integrations-hub', label: 'Tích hợp BI FIS · Thi Online · Mẫu in DMS', icon: FileSpreadsheet },
       { to: '/reports', label: 'Trung tâm báo cáo', icon: BarChart3, count: REPORTS_CATALOG.length },
       { to: '/reports?tab=templates', label: 'Mẫu in & biểu mẫu', icon: Printer, count: 18 },
       { to: '/bi-fis', label: 'Tích hợp báo cáo BI', icon: BarChart3 },
@@ -885,6 +887,7 @@ export default function App() {
           <Route path="/penalty-pmt-delay" element={<PenaltyPmtDelayPage />} />
           <Route path="/bi-fis" element={<BiFisIntegrationPage />} />
           <Route path="/thi-online" element={<ThiOnlineExamPage />} />
+          <Route path="/integrations-hub" element={<IntegrationsTemplatesHubPage />} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />

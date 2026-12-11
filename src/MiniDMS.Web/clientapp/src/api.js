@@ -93,7 +93,7 @@ export async function downloadFile(path, fallbackName = 'MiniDMS_Export') {
   const blob = await res.blob()
   const objUrl = URL.createObjectURL(blob)
   const finalName = resolvedName || fallbackName
-  const isPdf = /\.pdf(\?|$)/i.test(finalName || '') || /\.pdf(\?|$)/i.test(path || '') || blob.type === 'application/pdf'
+  const isPdf = /\.pdf(\?|$)/i.test(finalName || '') || /(\.pdf|\/pdf)(\?|$)/i.test(path || '') || blob.type === 'application/pdf'
   if (isPdf && typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
     window.__VINACORE_OPEN_PDF_PREVIEW__({ url: objUrl, title: finalName, fileName: finalName, revokeOnClose: true })
     return finalName
@@ -448,5 +448,31 @@ export const api = {
     downloadCancelPlhd: (idOrNo, fmt = 'pdf') => downloadFile(`/api/v1/export/thoa-thuan-huy-plhd/${encodeURIComponent(idOrNo)}.${fmt}`, `ThoaThuanHuyPLHD_${idOrNo}.${fmt}`),
     downloadVietinBank: (fmt = 'xlsx', dealerCode = '') => downloadFile(`/api/v1/export/bang-ke-von-vay-vietinbank.${fmt}` + qs({ dealerCode }), `BangKeVonVay_VietinBank.${fmt}`),
     downloadLegacy: (slug, fmt = 'xlsx', dealerCode = '') => downloadFile(`/api/v1/export/legacy/${encodeURIComponent(slug)}.${fmt}` + qs({ dealerCode }), `${slug}.${fmt}`),
+  },
+
+  // 14. Canonical Integrations (API.BI.FIS & API.ThiOnline) + Official 6 Templates (/api/v1/templates/*)
+  integrations: {
+    biFisSalesSummary: (f = {}) => apiFetch('/integrations/bi-fis/sales-summary' + qs(f)),
+    biFisInventoryAging: (f = {}) => apiFetch('/integrations/bi-fis/inventory-aging' + qs(f)),
+    biFisDealerKpi: (f = {}) => apiFetch('/integrations/bi-fis/dealer-kpi' + qs(f)),
+    biFisSync: (b = {}) => apiFetch('/integrations/bi-fis/sync', { method: 'POST', body: b }),
+    thiOnlineExams: (f = {}) => apiFetch('/integrations/thi-online/exams' + qs(f)),
+    thiOnlineResults: (f = {}) => apiFetch('/integrations/thi-online/results' + qs(f)),
+    thiOnlineSubmit: (b) => apiFetch('/integrations/thi-online/submit', { method: 'POST', body: b }),
+  },
+
+  templates: {
+    mauInHeThongXlsx: () => downloadFile('/api/v1/templates/mau-in-he-thong.xlsx', 'MauInHeThong.xlsx'),
+    mauInHeThongPdf: () => downloadFile('/api/v1/templates/mau-in-he-thong.pdf', 'MauInHeThong.pdf'),
+    vietinBankXlsx: (dealerCode = '') => downloadFile('/api/v1/templates/bang-ke-von-vay-vietinbank.xlsx' + qs({ dealerCode }), 'Bang_ke_von_vay_VietinBank.xlsx'),
+    vietinBankPdf: (dealerCode = '') => downloadFile('/api/v1/templates/bang-ke-von-vay-vietinbank.pdf' + qs({ dealerCode }), 'Bang_ke_von_vay_VietinBank.pdf'),
+    thoaThuanHuyPlhdPdf: (id = '') => downloadFile('/api/v1/templates/thoa-thuan-huy-plhd/pdf' + qs({ id }), 'ThoaThuanHuyPLHD.pdf'),
+    thoaThuanHuyPlhdDocx: (id = '') => downloadFile('/api/v1/templates/thoa-thuan-huy-plhd/docx' + qs({ id }), 'ThoaThuanHuyPLHD.docx'),
+    pivotHdBanLeXlsx: (dealerCode = '') => downloadFile('/api/v1/templates/pivot-hd-ban-le.xlsx' + qs({ dealerCode }), 'Bao_cao_Pivot_HD_Ban_le.xlsx'),
+    pivotHdBanLePdf: (dealerCode = '') => downloadFile('/api/v1/templates/pivot-hd-ban-le.pdf' + qs({ dealerCode }), 'Bao_cao_Pivot_HD_Ban_le.pdf'),
+    hrSalesmanOfMonthXlsx: (dealerCode = '') => downloadFile('/api/v1/templates/hr-salesman-of-month.xlsx' + qs({ dealerCode }), 'Rpt_HR_SalesMan_Of_Month.xlsx'),
+    hrSalesmanOfMonthPdf: (dealerCode = '') => downloadFile('/api/v1/templates/hr-salesman-of-month.pdf' + qs({ dealerCode }), 'Rpt_HR_SalesMan_Of_Month.pdf'),
+    thongTinKhGiaoXeXlsx: (dealerCode = '') => downloadFile('/api/v1/templates/thong-tin-kh-giao-xe.xlsx' + qs({ dealerCode }), 'Thong_tin_KH_giao_xe.xlsx'),
+    thongTinKhGiaoXePdf: (dealerCode = '') => downloadFile('/api/v1/templates/thong-tin-kh-giao-xe.pdf' + qs({ dealerCode }), 'Thong_tin_KH_giao_xe.pdf'),
   },
 }

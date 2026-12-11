@@ -712,6 +712,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3067,6 +3079,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3145,6 +3169,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -3645,6 +3681,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -4029,6 +4077,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -5465,6 +5525,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -8339,6 +8411,18 @@ export const CATALOG_REGISTRY = [
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -10066,6 +10150,18 @@ export const CATALOG_REGISTRY = [
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -10144,6 +10240,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -12150,6 +12258,18 @@ export const CATALOG_REGISTRY = [
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -12750,6 +12870,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -13131,6 +13263,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -14594,6 +14738,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -15218,6 +15374,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -15491,6 +15659,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -15901,6 +16081,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -16937,6 +17129,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -17518,6 +17722,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -17930,6 +18146,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -18003,6 +18231,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -18429,6 +18669,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -18714,6 +18966,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -18900,6 +19164,18 @@ export const CATALOG_REGISTRY = [
         "type": "number",
         "required": true,
         "defaultVal": ""
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -19711,6 +19987,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -19895,6 +20183,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -20079,6 +20379,18 @@ export const CATALOG_REGISTRY = [
         "type": "text",
         "required": false,
         "defaultVal": "1"
+      },
+      {
+        "name": "createdDate",
+        "label": "Ngày tạo",
+        "type": "date",
+        "readOnly": true
+      },
+      {
+        "name": "createdBy",
+        "label": "Người tạo",
+        "type": "text",
+        "readOnly": true
       }
     ]
   },
@@ -21026,6 +21338,16 @@ export const CATALOG_REGISTRY = [
 /** Từ điển tên trường (khóa đã chuẩn hóa: chữ thường, bỏ ký tự đặc biệt) → nhãn tiếng Việt */
 const VI_EXACT = {
   retrieveorderno: 'Số lệnh thu hồi', dealercode: 'Mã đại lý', dealercodeinput: 'Mã đại lý', dealer: 'Đại lý',
+  bankbillmnno: 'Số biên bản hối phiếu', bankbilldate: 'Ngày lập hối phiếu', bankbillrecivedate: 'Ngày nhận hối phiếu',
+  autoid: 'Mã tự động', caissuer: 'Đơn vị cấp chứng thư số (CA)', casubject: 'Chủ thể chứng thư số',
+  fnexppercent: 'Tỷ lệ chi phí tài chính (%)', pmtdstcgpercent: 'Tỷ lệ chiết khấu thanh toán TCG (%)',
+  vehiclestype: 'Loại phương tiện', numberofseats: 'Số chỗ ngồi', businessplancode: 'Mã kế hoạch kinh doanh',
+  htcstaffincharge: 'Nhân viên HTC phụ trách', productionmonth: 'Tháng sản xuất', pmtmonth: 'Kỳ thanh toán (Tháng)',
+  pmtmonthview: 'Tháng hiển thị thanh toán', transportinsno: 'Số chứng từ bảo hiểm vận tải',
+  paymentbdno: 'Số chứng từ thanh toán BD', arearootcode: 'Mã vùng gốc', flagautopl: 'Tự động tạo Packing List',
+  ordcategorytype: 'Phân loại danh mục đơn hàng', ordtype: 'Loại đơn đặt hàng', ordmonth: 'Tháng đơn hàng',
+  pmtperiodstartdtime: 'Ngày bắt đầu kỳ thanh toán', pmtperiodenddtime: 'Ngày kết thúc kỳ thanh toán',
+  termprevfrom: 'Kỳ hạn trước (từ ngày)', termprevto: 'Kỳ hạn trước (đến ngày)',
   modelcode: 'Mã dòng xe', speccode: 'Mã phiên bản', colorcode: 'Mã màu', deliveryorderno: 'Số lệnh xuất xe',
   guaranteeno: 'Số bảo lãnh', grtno: 'Số bảo lãnh', dealno: 'Số hợp đồng bán lẻ', invoiceno: 'Số hóa đơn',
   fromdate: 'Từ ngày', todate: 'Đến ngày', flagactive: 'Trạng thái hoạt động', createby: 'Người tạo',

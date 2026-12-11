@@ -89,6 +89,81 @@ public sealed record BiFisDomainFeedRes(
     DateTime GeneratedAt,
     List<BiFisFeedSection> Sections);
 
+public sealed record BiFisSalesSummaryItem(
+    string PeriodCode,
+    string DealerCode,
+    string DealerName,
+    string ModelCode,
+    int WholesaleUnits,
+    decimal WholesaleRevenue,
+    int RetailUnits,
+    decimal RetailRevenue,
+    int DeliveredUnits,
+    decimal RetailToWholesaleRatio);
+
+public sealed record BiFisSalesSummaryRes(
+    DateTime GeneratedAt,
+    string PeriodCode,
+    int TotalWholesaleUnits,
+    decimal TotalWholesaleRevenue,
+    int TotalRetailUnits,
+    decimal TotalRetailRevenue,
+    int TotalDeliveredUnits,
+    List<BiFisSalesSummaryItem> Items);
+
+public sealed record BiFisAgingBucket(
+    string BucketCode,
+    string BucketLabel,
+    int VinCount,
+    int MortgagedCount,
+    decimal EstimatedValue);
+
+public sealed record BiFisVinAgingRow(
+    string VIN,
+    string ModelCode,
+    string SpecCode,
+    string StorageCode,
+    string DealerCode,
+    string DealerName,
+    string MortageBankCode,
+    string StoreDate,
+    int AgingDays,
+    string AgingBucket,
+    decimal UnitPrice,
+    string GuaranteeStatus);
+
+public sealed record BiFisInventoryAgingRes(
+    DateTime GeneratedAt,
+    int TotalVins,
+    int MortgagedVins,
+    decimal AvgAgingDays,
+    decimal TotalGuaranteeExposure,
+    decimal TotalCreditLimit,
+    List<BiFisAgingBucket> Buckets,
+    List<BiFisVinAgingRow> Items);
+
+public sealed record BiFisDealerKpiRow(
+    int Rank,
+    string DealerCode,
+    string DealerName,
+    string AreaCode,
+    string PeriodCode,
+    decimal TargetUnits,
+    decimal ActualUnits,
+    decimal FulfillmentPercent,
+    decimal WholesaleRevenue,
+    int RetailUnits,
+    int ActiveSalesMen,
+    int IssuedCertificates,
+    string Tier);
+
+public sealed record BiFisDealerKpiRes(
+    DateTime GeneratedAt,
+    string PeriodCode,
+    int TotalDealers,
+    decimal AvgFulfillmentPercent,
+    List<BiFisDealerKpiRow> Items);
+
 public interface IBiFisService
 {
     Task<BiFisOverviewRes> GetOverviewAsync();
@@ -98,6 +173,9 @@ public interface IBiFisService
     Task<BiFisIndicator> UpdateIndicatorAsync(int id, BiFisIndicatorUpsertReq req, string user);
     Task DeleteIndicatorAsync(int id);
     Task<BiFisDomainFeedRes> GetDomainFeedAsync(string domainCode, string? dealerCode = null, string? periodCode = null);
+    Task<BiFisSalesSummaryRes> GetSalesSummaryAsync(string? dealerCode = null, string? modelCode = null, string? periodCode = null);
+    Task<BiFisInventoryAgingRes> GetInventoryAgingAsync(string? dealerCode = null, string? bankCode = null);
+    Task<BiFisDealerKpiRes> GetDealerKpiAsync(string? dealerCode = null, string? periodCode = null);
     Task<BiFisSyncLog> RunSyncAsync(BiFisSyncReq? req, string user);
     Task<PagedResult<BiFisSyncLog>> SearchLogsAsync(int? page, int pageIndex, int pageSize);
     Task<byte[]> ExportExcelAsync(string? domainCode = null, string? periodCode = null);
@@ -813,5 +891,226 @@ public class BiFisService(AppDbContext db) : IBiFisService
             kpis,
             sections,
             landscape: true);
+    }
+
+    public async Task<BiFisSalesSummaryRes> GetSalesSummaryAsync(string? dealerCode = null, string? modelCode = null, string? periodCode = null)
+    {
+        var dc = string.IsNullOrWhiteSpace(dealerCode) ? null : dealerCode.Trim();
+        var mc = string.IsNullOrWhiteSpace(modelCode) ? null : modelCode.Trim();
+        var period = string.IsNullOrWhiteSpace(periodCode) ? DateTime.Today.ToString("yyyy-MM") : periodCode.Trim();
+
+        var dealers = await db.MstDealers.AsNoTracking()
+            .ToDictionaryAsync(x => x.DealerCode, x => x.DealerName, StringComparer.OrdinalIgnoreCase);
+
+        var carQ = db.CarCars.AsNoTracking().Where(c => c.FlagActive == "1");
+        if (dc != null) carQ = carQ.Where(c => c.DealerCode == dc);
+        if (mc != null) carQ = carQ.Where(c => c.ModelCode == mc);
+        var cars = await carQ.ToListAsync();
+
+        var dealDetails = await db.DlsDealDetails.AsNoTracking().Include(d => d.Deal)
+            .Where(d => d.Deal != null
+                && (dc == null || d.Deal.DealerCode == dc)
+                && (mc == null || d.ModelCode == mc))
+            .ToListAsync();
+
+        var wholesaleGroups = cars
+            .GroupBy(c => new
+            {
+                Dealer = string.IsNullOrWhiteSpace(c.DealerCode) ? "ALL" : c.DealerCode,
+                Model = string.IsNullOrWhiteSpace(c.ModelCode) ? "HYUNDAI" : c.ModelCode
+            })
+            .ToDictionary(
+                g => $"{g.Key.Dealer}|{g.Key.Model}",
+                g => (Units: g.Count(), Revenue: g.Sum(x => x.UnitPriceActual > 0 ? x.UnitPriceActual : x.UnitPriceInit), Delivered: g.Count(x => x.DeliveryStatus is "A" or "F")),
+                StringComparer.OrdinalIgnoreCase);
+
+        var retailGroups = dealDetails
+            .GroupBy(d => new
+            {
+                Dealer = d.Deal?.DealerCode ?? "ALL",
+                Model = string.IsNullOrWhiteSpace(d.ModelCode) ? "HYUNDAI" : d.ModelCode!
+            })
+            .ToDictionary(
+                g => $"{g.Key.Dealer}|{g.Key.Model}",
+                g => (Units: g.Count(), Revenue: g.Sum(x => x.Price > 0 ? x.Price : 0m)),
+                StringComparer.OrdinalIgnoreCase);
+
+        var allKeys = wholesaleGroups.Keys.Union(retailGroups.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(k => k).ToList();
+        var items = new List<BiFisSalesSummaryItem>(allKeys.Count);
+        foreach (var k in allKeys)
+        {
+            var parts = k.Split('|');
+            var dCode = parts[0];
+            var mCode = parts.Length > 1 ? parts[1] : "HYUNDAI";
+            wholesaleGroups.TryGetValue(k, out var w);
+            retailGroups.TryGetValue(k, out var r);
+            var ratio = w.Units > 0 ? Math.Round(r.Units * 100m / w.Units, 1) : (r.Units > 0 ? 100m : 0m);
+            items.Add(new BiFisSalesSummaryItem(
+                period,
+                dCode,
+                dealers.TryGetValue(dCode, out var dn) ? dn : dCode,
+                mCode,
+                w.Units,
+                w.Revenue,
+                r.Units,
+                r.Revenue,
+                w.Delivered,
+                ratio));
+        }
+
+        return new BiFisSalesSummaryRes(
+            DateTime.UtcNow,
+            period,
+            items.Sum(i => i.WholesaleUnits),
+            items.Sum(i => i.WholesaleRevenue),
+            items.Sum(i => i.RetailUnits),
+            items.Sum(i => i.RetailRevenue),
+            items.Sum(i => i.DeliveredUnits),
+            items);
+    }
+
+    public async Task<BiFisInventoryAgingRes> GetInventoryAgingAsync(string? dealerCode = null, string? bankCode = null)
+    {
+        var dc = string.IsNullOrWhiteSpace(dealerCode) ? null : dealerCode.Trim();
+        var bc = string.IsNullOrWhiteSpace(bankCode) ? null : bankCode.Trim();
+        var today = DateTime.Today;
+
+        var dealers = await db.MstDealers.AsNoTracking()
+            .ToDictionaryAsync(x => x.DealerCode, x => x.DealerName, StringComparer.OrdinalIgnoreCase);
+        var carsByVin = (await db.CarCars.AsNoTracking()
+            .Where(c => c.FlagActive == "1" && !string.IsNullOrWhiteSpace(c.VIN))
+            .ToListAsync())
+            .GroupBy(c => c.VIN!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var vins = await db.CarVins.AsNoTracking().OrderByDescending(v => v.StoreDate ?? v.InStorageDate).ToListAsync();
+        var grts = await db.PmtGuarantees.AsNoTracking()
+            .Where(g => g.GuaranteeStatus != "C" && (dc == null || g.DealerCode == dc) && (bc == null || g.BankCode == bc))
+            .ToListAsync();
+        var bankDealers = await db.MstBankDealers.AsNoTracking()
+            .Where(b => b.FlagActive == "1" && (dc == null || b.DealerCode == dc) && (bc == null || b.BankCode == bc))
+            .ToListAsync();
+
+        var rows = new List<BiFisVinAgingRow>();
+        foreach (var v in vins)
+        {
+            carsByVin.TryGetValue(v.VIN, out var car);
+            var dCode = car?.DealerCode ?? "HQ";
+            if (dc != null && !string.Equals(dCode, dc, StringComparison.OrdinalIgnoreCase)) continue;
+            var bank = v.MortageBankCode ?? "";
+            if (bc != null && !string.Equals(bank, bc, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var storeDt = v.StoreDate ?? v.InStorageDate ?? today;
+            var aging = Math.Max(0, (today - storeDt.Date).Days);
+            var bucket = aging <= 30 ? "0-30" : aging <= 60 ? "31-60" : aging <= 90 ? "61-90" : ">90";
+            var price = car?.UnitPriceActual > 0 ? car.UnitPriceActual : (v.TInvoicePrice ?? v.TCGUnitPrice ?? 750_000_000m);
+            var gStatus = string.IsNullOrWhiteSpace(bank)
+                ? "Không thế chấp"
+                : (v.MortageEndDate.HasValue ? "Đã giải chấp" : "Đang thế chấp NH");
+
+            rows.Add(new BiFisVinAgingRow(
+                v.VIN,
+                v.ModelCode ?? car?.ModelCode ?? "-",
+                v.SpecCode ?? car?.SpecCode ?? "-",
+                v.StorageCodeCurrent ?? v.StorageCodeInit ?? "KHO-HQ",
+                dCode,
+                dealers.TryGetValue(dCode, out var dn) ? dn : dCode,
+                string.IsNullOrWhiteSpace(bank) ? "-" : bank,
+                storeDt.ToString("dd/MM/yyyy"),
+                aging,
+                bucket,
+                price,
+                gStatus));
+        }
+
+        var bucketDefs = new[]
+        {
+            ("0-30", "0–30 ngày (Chuẩn quay vòng)"),
+            ("31-60", "31–60 ngày (Theo dõi)"),
+            ("61-90", "61–90 ngày (Cảnh báo tồn)"),
+            (">90", "Trên 90 ngày (Tồn lâu / Ưu tiên xả kho)")
+        };
+        var buckets = bucketDefs.Select(b =>
+        {
+            var matched = rows.Where(r => r.AgingBucket == b.Item1).ToList();
+            return new BiFisAgingBucket(
+                b.Item1,
+                b.Item2,
+                matched.Count,
+                matched.Count(r => r.GuaranteeStatus == "Đang thế chấp NH"),
+                matched.Sum(r => r.UnitPrice));
+        }).ToList();
+
+        var avgAging = rows.Count > 0 ? Math.Round((decimal)rows.Average(r => r.AgingDays), 1) : 0m;
+        var exposure = grts.Where(g => g.DateEnd == null).Sum(g => g.AvailableGuarantee > 0 ? g.AvailableGuarantee : g.TotalAmount);
+        var creditLimit = bankDealers.Sum(b => b.CreditAmount);
+
+        return new BiFisInventoryAgingRes(
+            DateTime.UtcNow,
+            rows.Count,
+            rows.Count(r => r.GuaranteeStatus == "Đang thế chấp NH"),
+            avgAging,
+            exposure,
+            creditLimit,
+            buckets,
+            rows);
+    }
+
+    public async Task<BiFisDealerKpiRes> GetDealerKpiAsync(string? dealerCode = null, string? periodCode = null)
+    {
+        var dc = string.IsNullOrWhiteSpace(dealerCode) ? null : dealerCode.Trim();
+        var period = string.IsNullOrWhiteSpace(periodCode) ? DateTime.Today.ToString("yyyy-MM") : periodCode.Trim();
+
+        var dealersQ = db.MstDealers.AsNoTracking().Where(d => d.FlagActive == "1");
+        if (dc != null) dealersQ = dealersQ.Where(d => d.DealerCode == dc);
+        var dealers = await dealersQ.OrderBy(d => d.DealerCode).ToListAsync();
+
+        var cars = await db.CarCars.AsNoTracking().Where(c => c.FlagActive == "1").ToListAsync();
+        var deals = await db.DlsDealDetails.AsNoTracking().Include(d => d.Deal).Where(d => d.Deal != null).ToListAsync();
+        var indicators = await db.BiFisIndicators.AsNoTracking().Where(i => i.FlagActive == "1").ToListAsync();
+        var salesmen = await db.MstSalesMen.AsNoTracking().Where(s => s.FlagActive == "1").ToListAsync();
+        var certs = await db.MstSalesManCertificates.AsNoTracking().ToListAsync();
+
+        var rawRows = dealers.Select(d =>
+        {
+            var dCars = cars.Where(c => string.Equals(c.DealerCode, d.DealerCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            var dDeals = deals.Where(x => string.Equals(x.Deal?.DealerCode, d.DealerCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            var dInds = indicators.Where(i => string.Equals(i.DealerCode, d.DealerCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            var dSm = salesmen.Where(s => string.Equals(s.DealerCode, d.DealerCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            var smCodes = dSm.Select(s => s.SMCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var dCerts = certs.Count(c => smCodes.Contains(c.SMCode));
+
+            var target = dInds.Count > 0 ? dInds.Sum(i => i.TargetValue) : Math.Max(10m, dCars.Count * 1.2m);
+            var actual = dInds.Count > 0 ? dInds.Sum(i => i.ActualValue) : (decimal)dCars.Count;
+            var pct = target > 0m ? Math.Round(actual * 100m / target, 1) : (actual > 0m ? 100m : 0m);
+            var rev = dCars.Sum(c => c.UnitPriceActual > 0 ? c.UnitPriceActual : c.UnitPriceInit);
+            var tier = pct >= 90m ? "A (Xuất sắc)" : pct >= 70m ? "B (Đạt chỉ tiêu)" : "C (Cần cải thiện)";
+
+            return new
+            {
+                d.DealerCode,
+                d.DealerName,
+                AreaCode = d.AreaCode ?? "ALL",
+                Target = Math.Round(target, 1),
+                Actual = Math.Round(actual, 1),
+                Fulfillment = pct,
+                Revenue = rev,
+                RetailUnits = dDeals.Count,
+                ActiveSalesMen = dSm.Count,
+                IssuedCertificates = dCerts,
+                Tier = tier
+            };
+        })
+        .OrderByDescending(x => x.Fulfillment)
+        .ThenByDescending(x => x.Revenue)
+        .ToList();
+
+        var ranked = rawRows.Select((x, idx) => new BiFisDealerKpiRow(
+            idx + 1, x.DealerCode, x.DealerName, x.AreaCode, period,
+            x.Target, x.Actual, x.Fulfillment, x.Revenue, x.RetailUnits,
+            x.ActiveSalesMen, x.IssuedCertificates, x.Tier)).ToList();
+
+        var avgFul = ranked.Count > 0 ? Math.Round(ranked.Average(r => r.FulfillmentPercent), 1) : 0m;
+        return new BiFisDealerKpiRes(DateTime.UtcNow, period, ranked.Count, avgFul, ranked);
     }
 }
