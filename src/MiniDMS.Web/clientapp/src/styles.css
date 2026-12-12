@@ -560,6 +560,20 @@ tbody tr.clickable { cursor: pointer; }
   .btn { min-height: 38px; }
   .login-shell { padding: 14px; }
   .login-card { padding: 20px 16px; }
+  .stepper {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 8px 12px;
+  }
+  .step-node {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .step-label {
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .step-line { display: none; }
 }
 
 @media (max-width: 480px) {
