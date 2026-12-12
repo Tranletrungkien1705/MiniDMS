@@ -21,6 +21,7 @@ public partial class DbSeeder(
     public async Task SeedAsync()
     {
         await db.Database.EnsureCreatedAsync(); // [local run] tao schema tu model (khong can migration)
+        await VinaCore.Data.VinaEfSchemaHealer.EnsureSchemaAsync(db); // tự động đồng bộ mọi bảng/cột còn thiếu trên Neon Postgres & SQLite
         await MigrateSqliteAutoAsync();         // bay #28: EnsureCreated la NO-OP tren DB cu -> tao bang/cot thieu idempotent
         await MigratePostgresAsync();           // DB cloud cu: them Orgs + cot OrgId + bang moi neu thieu
         await EnsureBiFisAndThiOnlineSchemaAsync();
