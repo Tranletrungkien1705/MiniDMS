@@ -59,6 +59,8 @@ import DealerContractsPage from './pages/DealerContractsPage'
 import VehiclesPage from './pages/VehiclesPage'
 import DeliveryOrdersPage from './pages/DeliveryOrdersPage'
 import DealsPage from './pages/DealsPage'
+import DmsDocumentDetailPage from './pages/DmsDocumentDetailPage'
+import VehicleDossierPage from './pages/VehicleDossierPage'
 import PaymentsFinancePage from './pages/PaymentsFinancePage'
 import SystemMasterMultiLinePage from './pages/SystemMasterMultiLinePage'
 import GenericModulePage from './pages/GenericModulePage'
@@ -325,6 +327,16 @@ function Shell({ user, session, onLogout }) {
 
   const breadcrumb = useMemo(() => {
     const path = loc.pathname
+    if (path === '/sales-orders/new') return { group: '1. Đầu vào & Kế hoạch', title: 'Tạo mới Đơn đặt hàng đại lý' }
+    if (path.startsWith('/sales-orders/')) return { group: '1. Đầu vào & Kế hoạch', title: `Đơn đặt hàng ${decodeURIComponent(path.replace('/sales-orders/', ''))}` }
+    if (path === '/dealer-contracts/new') return { group: '3. Tài chính, Bảo lãnh & Bàn giao', title: 'Tạo mới Hợp đồng đại lý' }
+    if (path.startsWith('/dealer-contracts/')) return { group: '3. Tài chính, Bảo lãnh & Bàn giao', title: `Hợp đồng đại lý ${decodeURIComponent(path.replace('/dealer-contracts/', ''))}` }
+    if (path === '/delivery-orders/new') return { group: '2. Điều phối & Kho vận', title: 'Tạo mới Lệnh xuất xe (LXX)' }
+    if (path.startsWith('/delivery-orders/')) return { group: '2. Điều phối & Kho vận', title: `Lệnh xuất xe ${decodeURIComponent(path.replace('/delivery-orders/', ''))}` }
+    if (path === '/deals/new') return { group: '3. Tài chính, Bảo lãnh & Bàn giao', title: 'Tạo Giao dịch bán xe' }
+    if (path.startsWith('/deals/')) return { group: '3. Tài chính, Bảo lãnh & Bàn giao', title: `Giao dịch ${decodeURIComponent(path.replace('/deals/', ''))}` }
+    if (path === '/vehicles/new') return { group: '2. Điều phối & Kho vận', title: 'Thêm mới Hồ sơ xe' }
+    if (path.startsWith('/vehicles/')) return { group: '2. Điều phối & Kho vận', title: `Hồ sơ xe ${decodeURIComponent(path.replace('/vehicles/', ''))}` }
     if (path === '/payments') {
       return { group: 'Tài chính & Thanh toán', title: 'Thanh toán · Bảo lãnh · VAT' }
     }
@@ -398,7 +410,7 @@ function Shell({ user, session, onLogout }) {
           </button>
           <VinaAppSwitcherButton />
           <NavLink to="/" className="dms-brand" onClick={() => { setSubQuery(''); setMobileNavOpen(false) }}>
-            <div className="dms-brand-mark">HTC</div>
+            <div className="dms-brand-mark">VC</div>
             <div className="dms-brand-copy">
               <div className="dms-brand-name">VinaCore DMS Pro</div>
               <div className="dms-brand-sub">VinaCore · DMS Pro</div>
@@ -637,8 +649,8 @@ function Shell({ user, session, onLogout }) {
               <strong>{breadcrumb.title}</strong>
             </div>
             <div className="row">
-              <NavLink to="/sales-orders" className="btn ghost sm">+ Đơn hàng</NavLink>
-              <NavLink to="/dealer-contracts" className="btn ghost sm">+ Hợp đồng</NavLink>
+              <NavLink to="/sales-orders/new" className="btn ghost sm">+ Đơn hàng</NavLink>
+              <NavLink to="/dealer-contracts/new" className="btn ghost sm">+ Hợp đồng</NavLink>
               <NavLink to="/reports" className="btn sm">89 Báo cáo</NavLink>
             </div>
           </div>
@@ -896,10 +908,20 @@ export default function App() {
         <Route element={<Shell user={user} session={session} onLogout={handleLogout} />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/sales-orders" element={<SalesOrdersPage />} />
+          <Route path="/sales-orders/new" element={<DmsDocumentDetailPage kind="sales-order" isNew />} />
+          <Route path="/sales-orders/:sorCode" element={<DmsDocumentDetailPage kind="sales-order" />} />
           <Route path="/dealer-contracts" element={<DealerContractsPage />} />
+          <Route path="/dealer-contracts/new" element={<DmsDocumentDetailPage kind="dealer-contract" isNew />} />
+          <Route path="/dealer-contracts/:dlrCtrNo" element={<DmsDocumentDetailPage kind="dealer-contract" />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/vehicles/new" element={<VehicleDossierPage isNew />} />
+          <Route path="/vehicles/:carId" element={<VehicleDossierPage />} />
           <Route path="/delivery-orders" element={<DeliveryOrdersPage />} />
+          <Route path="/delivery-orders/new" element={<DmsDocumentDetailPage kind="delivery-order" isNew />} />
+          <Route path="/delivery-orders/:doNo" element={<DmsDocumentDetailPage kind="delivery-order" />} />
           <Route path="/deals" element={<DealsPage />} />
+          <Route path="/deals/new" element={<DmsDocumentDetailPage kind="deal" isNew />} />
+          <Route path="/deals/:dealNo" element={<DmsDocumentDetailPage kind="deal" />} />
           <Route path="/finance" element={<PaymentsFinancePage />} />
           <Route path="/payments" element={<PaymentsFinancePage />} />
           <Route path="/system-master" element={<SystemMasterMultiLinePage />} />

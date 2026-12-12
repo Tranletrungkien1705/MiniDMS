@@ -1,4 +1,9 @@
+/**
+ * VehiclesPage.jsx — Quản lý Kho xe đặt hàng (Car_Car) & Kho số khung thực tế (Car_VIN).
+ * Mở Hồ sơ xe 4 tab toàn trang (/vehicles/:carId và /vehicles/new).
+ */
 import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport, VinaAvatar } from '../vinacore-ui'
@@ -6,13 +11,14 @@ import { useVinaPageExport, VinaAvatar } from '../vinacore-ui'
 export default function VehiclesPage() {
   const [tab, setTab] = useState('cars')
   return (
-    <div>
+    <div data-no-row-detail="true">
       <div className="tabs">
-        <button className={`tab-btn ${tab === 'cars' ? 'active' : ''}`} onClick={() => setTab('cars')}>
+        <button type="button" className={`tab-btn ${tab === 'cars' ? 'active' : ''}`} onClick={() => setTab('cars')}>
           Kho xe đặt hàng (Ghép VIN · Cập nhật trạng thái HQ)
         </button>
-        <button className={`tab-btn ${tab === 'vins' ? 'active' : ''}`} onClick={() => setTab('vins')}>
-          Kho số khung thực tế        </button>
+        <button type="button" className={`tab-btn ${tab === 'vins' ? 'active' : ''}`} onClick={() => setTab('vins')}>
+          Kho số khung thực tế
+        </button>
       </div>
       {tab === 'cars' ? <CarCarTab /> : <CarVinTab />}
     </div>
@@ -20,15 +26,15 @@ export default function VehiclesPage() {
 }
 
 function CarCarTab() {
+  const navigate = useNavigate()
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState({ KeyWord: '', DealerCode: '', ModelCode: '', Page: 1, PageSize: 15 })
   const [selected, setSelected] = useState({})
   const [msg, setMsg] = useState(null)
-  const [showCreate, setShowCreate] = useState(false)
   const [mapCar, setMapCar] = useState(null)
-  const [detailCarId, setDetailCarId] = useState(null)
   const [modelImg, setModelImg] = useState({})
+
   useEffect(() => {
     api.models().then(l => setModelImg(Object.fromEntries((l?.items || []).map(m => [m.modelCode, m.imageUrl])))).catch(() => {})
   }, [])
@@ -73,6 +79,11 @@ function CarCarTab() {
     } catch (e) { flash(false, e.message) }
   }
 
+  const openDossier = (carId) => {
+    if (!carId) return
+    navigate(`/vehicles/${encodeURIComponent(carId)}`)
+  }
+
   return (
     <div className="card">
       <div className="card-header">
@@ -81,10 +92,10 @@ function CarCarTab() {
           <div className="muted">Quản lý mã xe · Ghép / Hủy ghép số khung VIN · Cập nhật hàng loạt trạng thái HQ (đã chậm thanh toán)</div>
         </div>
         <div className="row">
-          <button className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
+          <button type="button" className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
             Đánh dấu PmtDelayDone=1 ({selectedIds.length})
           </button>
-          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo xe</button>
+          <button type="button" className="btn sm" onClick={() => navigate('/vehicles/new')}>+ Tạo xe</button>
         </div>
       </div>
 
@@ -101,7 +112,7 @@ function CarCarTab() {
         <div className="f-item" style={{ minWidth: 180 }}>
           <PickerField label="Model" type="model" value={filter.ModelCode} onChange={v => setFilter({ ...filter, ModelCode: v })} />
         </div>
-        <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
+        <button type="button" className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
       </div>
 
       <div className="table-wrap">
@@ -125,43 +136,44 @@ function CarCarTab() {
             {rows.map(r => {
               const vinStr = typeof r.vin === 'object' ? (r.vin?.vin || '') : (r.vin || '')
               return (
-              <tr key={r.carId} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailCarId(r.carId)}>
-                <td className="center" onClick={e => e.stopPropagation()}>
-                  <input type="checkbox" checked={Boolean(selected[r.carId])}
-                    onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
-                </td>
-                <td><VinaAvatar src={modelImg[r.modelCode]} name={r.modelCode} size={44} shape="rounded" /></td>
-                <td className="mono"><b>{r.carId}</b></td>
-                <td className="mono">{vinStr || <span className="muted">Chưa ghép</span>}</td>
-                <td>{r.dealerCode}</td>
-                <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>
-                <td className="right mono">{fmtMoney(r.unitPriceActual ?? r.unitPriceInit)}</td>
-                <td className="center"><StatusBadge value={r.flagPmtDelayDone || '0'} /></td>
-                <td><StatusBadge value={r.carStatus || r.flagActive} /></td>
-                <td>
-                  <div className="row">
-                    {!vinStr ? (
-                      <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setMapCar(r) }}>Ghép VIN</button>
-                    ) : (
-                      <button className="btn warning xs" onClick={async e => {
-                        e.stopPropagation()
-                        try { await api.carUnmapVin([r.carId]); flash(true, `Đã hủy ghép VIN xe ${r.carId}`); load(filter) }
-                        catch (err) { flash(false, err.message) }
-                      }}>Hủy VIN</button>
-                    )}
-                  </div>
-                </td>
-              </tr>
+                <tr key={r.carId} className="clickable" title="Nhấp đúp để mở Hồ sơ xe 4 tab toàn trang" onDoubleClick={() => openDossier(r.carId)}>
+                  <td className="center" onClick={e => e.stopPropagation()}>
+                    <input type="checkbox" checked={Boolean(selected[r.carId])}
+                      onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
+                  </td>
+                  <td><VinaAvatar src={modelImg[r.modelCode]} name={r.modelCode} size={44} shape="rounded" /></td>
+                  <td className="mono">
+                    <Link className="dms-code-link" to={`/vehicles/${encodeURIComponent(r.carId)}`} onClick={e => e.stopPropagation()}>
+                      {r.carId}
+                    </Link>
+                  </td>
+                  <td className="mono">{vinStr || <span className="muted">Chưa ghép</span>}</td>
+                  <td>{r.dealerCode}</td>
+                  <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>
+                  <td className="right mono">{fmtMoney(r.unitPriceActual ?? r.unitPriceInit)}</td>
+                  <td className="center"><StatusBadge value={r.flagPmtDelayDone || '0'} /></td>
+                  <td><StatusBadge value={r.carStatus || r.flagActive} /></td>
+                  <td>
+                    <div className="row">
+                      <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); openDossier(r.carId) }}>Xem chi tiết</button>
+                      {!vinStr ? (
+                        <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setMapCar(r) }}>Ghép VIN</button>
+                      ) : (
+                        <button type="button" className="btn warning xs" onClick={async e => {
+                          e.stopPropagation()
+                          try { await api.carUnmapVin([r.carId]); flash(true, `Đã hủy ghép VIN xe ${r.carId}`); load(filter) }
+                          catch (err) { flash(false, err.message) }
+                        }}>Hủy VIN</button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
               )
             })}
           </tbody>
         </table>
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
-
-      {showCreate && (
-        <CarCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm xe thành công!'); load(filter) }} />
-      )}
 
       {mapCar && (
         <PopupPickerModal
@@ -178,108 +190,7 @@ function CarCarTab() {
           }}
         />
       )}
-      {detailCarId && (
-        <CarDetailModal
-          carId={detailCarId}
-          onClose={() => setDetailCarId(null)}
-          onOpenMap={car => { setDetailCarId(null); setMapCar(car) }}
-          onChanged={t => { if (t) flash(true, t); load(filter) }}
-        />
-      )}
     </div>
-  )
-}
-
-function CarDetailModal({ carId, onClose, onOpenMap, onChanged }) {
-  const [data, setData] = useState(null)
-  const [msg, setMsg] = useState(null)
-  const load = () => api.carGet(carId).then(setData).catch(e => setMsg({ ok: false, text: e.message }))
-  useEffect(() => { load() }, [carId])
-
-  const car = data?.car || data
-  const vinObj = data?.vin || null
-  const vinStr = (typeof car?.vin === 'string' && car.vin) ? car.vin : (vinObj?.vin || '')
-
-  return (
-    <Modal title={`Chi tiết Xe trong kho: ${carId}`} size="xl" onClose={onClose}
-      footer={
-        <>
-          {car && !vinStr && (
-            <button type="button" className="btn sm" onClick={() => onOpenMap(car)}>Ghép VIN</button>
-          )}
-          {car && vinStr && (
-            <button type="button" className="btn warning sm" onClick={async () => {
-              try { await api.carUnmapVin([car.carId]); const t = `Đã hủy ghép VIN xe ${car.carId}`; setMsg({ ok: true, text: t }); await load(); onChanged(t) }
-              catch (e) { setMsg({ ok: false, text: e.message }) }
-            }}>Hủy ghép VIN</button>
-          )}
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
-        </>
-      }>
-      <Flash msg={msg} onClose={() => setMsg(null)} />
-      {!car ? <div className="muted">Đang tải thông tin xe...</div> : (
-        <div className="dl">
-          <div className="dl-item"><span className="k">Mã xe</span><span className="v mono">{car.carId}</span></div>
-          <div className="dl-item"><span className="k">Số khung VIN</span><span className="v mono">{vinStr || 'Chưa ghép'}</span></div>
-          <div className="dl-item"><span className="k">Đại lý</span><span className="v">{car.dealerCode}</span></div>
-          <div className="dl-item"><span className="k">Số đơn hàng (SO)</span><span className="v mono">{car.soCode || '—'}</span></div>
-          <div className="dl-item"><span className="k">Model / Spec</span><span className="v">{car.modelCode} · {car.specCode}</span></div>
-          <div className="dl-item"><span className="k">Mô tả Spec / Màu</span><span className="v">{car.specDescription || '—'} · {car.colorCode}</span></div>
-          <div className="dl-item"><span className="k">Đơn giá niêm yết</span><span className="v mono">{fmtMoney(car.unitPriceInit)}</span></div>
-          <div className="dl-item"><span className="k">Đơn giá thực tế</span><span className="v mono"><b>{fmtMoney(car.unitPriceActual)}</b></span></div>
-          <div className="dl-item"><span className="k">Thanh toán / Tỷ lệ %</span><span className="v"><StatusBadge value={car.paymentStatus} /> · {car.dutyCompletePercent ?? 0}%</span></div>
-          <div className="dl-item"><span className="k">Trạng thái giao xe / LXX</span><span className="v"><StatusBadge value={car.deliveryStatus} /> · LXX={car.flagCarDeliveryOrder || '0'}</span></div>
-          <div className="dl-item"><span className="k">PmtDelayDone / Trạng thái</span><span className="v"><StatusBadge value={car.flagPmtDelayDone || '0'} /> · <StatusBadge value={car.flagActive} /></span></div>
-          <div className="dl-item"><span className="k">Kho ghép VIN / Ngày ghép</span><span className="v">{car.mapVINStorage || vinObj?.storageCodeCurrent || '—'} · {fmtDate(car.mapVINDate)}</span></div>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
-function CarCreateModal({ onClose, onSaved }) {
-  const [f, setF] = useState({
-    carId: `CAR-${Date.now().toString().slice(-6)}`,
-    dealerCode: '', modelCode: '', specCode: '', colorCode: '',
-    soCode: '', unitPriceInit: 620000000, unitPriceActual: 620000000, deliveryStatus: 'P', flagCarDeliveryOrder: '0', flagActive: '1'
-  })
-  const [err, setErr] = useState('')
-  const [saving, setSaving] = useState(false)
-
-  const submit = async (e) => {
-    e.preventDefault(); setErr(''); setSaving(true)
-    try {
-      await api.carCreate({ ...f, unitPriceInit: Number(f.unitPriceInit), unitPriceActual: Number(f.unitPriceActual) })
-      onSaved()
-    } catch (ex) { setErr(ex.message) }
-    finally { setSaving(false) }
-  }
-
-  return (
-    <Modal title="Thêm xe mới" size="wide" onClose={onClose}
-      footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="car-form" className="btn" disabled={saving}>Lưu xe</button></>}>
-      <form id="car-form" onSubmit={submit}>
-        {err && <Flash msg={{ ok: false, text: err }} />}
-        <div className="form-grid">
-          <div><label>Mã xe *</label><input required value={f.carId} onChange={e => setF({ ...f, carId: e.target.value })} /></div>
-          <PickerField label="Đại lý" type="dealer" required value={f.dealerCode} onChange={v => setF({ ...f, dealerCode: v })} />
-          <PickerField label="Model" type="model" required value={f.modelCode} onChange={v => setF({ ...f, modelCode: v })} />
-          <PickerField label="Spec" type="spec" required value={f.specCode} onChange={v => setF({ ...f, specCode: v })}
-            onPickRow={r => setF(p => ({ ...p, modelCode: getPropCI(r, 'modelCode') || p.modelCode }))} />
-          <PickerField label="Màu" type="color" required value={f.colorCode} onChange={v => setF({ ...f, colorCode: v })} />
-          <div><label>Số SO (nếu có)</label><input value={f.soCode} onChange={e => setF({ ...f, soCode: e.target.value })} /></div>
-          <div><label>Đơn giá niêm yết</label><input type="number" value={f.unitPriceInit} onChange={e => setF({ ...f, unitPriceInit: e.target.value })} /></div>
-          <div><label>Đơn giá thực</label><input type="number" value={f.unitPriceActual} onChange={e => setF({ ...f, unitPriceActual: e.target.value })} /></div>
-          <div>
-            <label>Trạng thái giao xe</label>
-            <select value={f.deliveryStatus} onChange={e => setF({ ...f, deliveryStatus: e.target.value })}>
-              <option value="P">P — Sẵn sàng xuất kho (LXX)</option>
-              <option value="N">N — Chưa đủ ĐK xuất kho</option>
-            </select>
-          </div>
-        </div>
-      </form>
-    </Modal>
   )
 }
 
@@ -324,21 +235,21 @@ function CarVinTab() {
           <div className="muted">Quản lý số khung, số máy, ngày CQ, ngày lưu kho, kho hiện tại</div>
         </div>
         <div className="row">
-          <button className="btn sm" onClick={() => setShowCreate(true)}>+ Nhập VIN mới</button>
+          <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Nhập VIN mới</button>
         </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="filter-bar">
         <div className="f-item"><label>VIN / Số máy</label><input value={filter.KeyWord} onChange={e => setFilter({ ...filter, KeyWord: e.target.value })} /></div>
         <div className="f-item" style={{ minWidth: 180 }}><PickerField label="Model" type="model" value={filter.ModelCode} onChange={v => setFilter({ ...filter, ModelCode: v })} /></div>
-        <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
+        <button type="button" className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
       </div>
       <div className="table-wrap">
         <table>
           <thead><tr><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.vin} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailVin(r.vin)}>
+              <tr key={r.vin} className="clickable" title="Nhấp đúp để xem chi tiết VIN" onDoubleClick={() => setDetailVin(r.vin)}>
                 <td className="mono"><b>{r.vin}</b></td>
                 <td className="mono">{r.engineNo || '—'}</td>
                 <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>
@@ -364,7 +275,7 @@ function VinDetailModal({ vin, onClose }) {
   useEffect(() => { api.get('/car-vins', vin).then(setV).catch(e => setErr(e.message)) }, [vin])
 
   return (
-    <Modal title={`Chi tiết Số khung VIN: ${vin}`} size="xl" onClose={onClose}
+    <Modal title={`Chi tiết Số khung VIN: ${vin}`} size="wide" onClose={onClose}
       footer={<button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>}>
       {err && <Flash msg={{ ok: false, text: err }} />}
       {!v ? <div className="muted">Đang tải thông tin VIN...</div> : (
