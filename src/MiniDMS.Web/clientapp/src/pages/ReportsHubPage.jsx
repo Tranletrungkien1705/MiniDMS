@@ -140,6 +140,23 @@ export default function ReportsHubPage() {
     } catch (e) { setErr(e.message) }
   }
 
+  const tplCategories = useMemo(() => {
+    const cats = new Set(['ALL'])
+    for (const item of tplCatalog) if (item.category) cats.add(item.category)
+    return Array.from(cats)
+  }, [tplCatalog])
+
+  const filteredTemplates = useMemo(() => {
+    const q = tplQuery.trim().toLowerCase()
+    return tplCatalog.filter(t => {
+      if (tplCategory !== 'ALL' && t.category !== tplCategory) return false
+      if (!q) return true
+      return t.title.toLowerCase().includes(q)
+        || t.sourceFileName.toLowerCase().includes(q)
+        || t.slug.toLowerCase().includes(q)
+    })
+  }, [tplCatalog, tplQuery, tplCategory])
+
   const exportTemplatesCatalog = async (fmt) => {
     try {
       await exportTableFile(fmt, {
@@ -163,23 +180,6 @@ export default function ReportsHubPage() {
       ? () => exportTemplatesCatalog('pdf')
       : (cols.length > 0 ? () => handleExport('pdf') : null),
   }, [hubMode, active?.id, cols, rows, filteredTemplates])
-
-  const tplCategories = useMemo(() => {
-    const cats = new Set(['ALL'])
-    for (const item of tplCatalog) if (item.category) cats.add(item.category)
-    return Array.from(cats)
-  }, [tplCatalog])
-
-  const filteredTemplates = useMemo(() => {
-    const q = tplQuery.trim().toLowerCase()
-    return tplCatalog.filter(t => {
-      if (tplCategory !== 'ALL' && t.category !== tplCategory) return false
-      if (!q) return true
-      return t.title.toLowerCase().includes(q)
-        || t.sourceFileName.toLowerCase().includes(q)
-        || t.slug.toLowerCase().includes(q)
-    })
-  }, [tplCatalog, tplQuery, tplCategory])
 
   const pagedTemplates = useMemo(() => {
     const start = (tplPage - 1) * tplPageSize
