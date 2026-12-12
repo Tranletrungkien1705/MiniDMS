@@ -177,7 +177,6 @@ function Shell({ user, session, onLogout }) {
         id: `cat-${m.id}`,
         to: `/catalog/${m.id}`,
         label: m.title,
-        badge: m.code,
       }))
   }, [])
 
@@ -194,8 +193,7 @@ function Shell({ user, session, onLogout }) {
       path: `/catalog/${m.id}`,
     }))
     const rpts = REPORTS_CATALOG.map(r => ({
-      label: `${r.title} (${r.code})`,
-      code: r.code,
+      label: r.title,
       group: 'Báo cáo quản trị',
       path: `/reports?code=${encodeURIComponent(r.code)}`,
     }))
@@ -254,9 +252,8 @@ function Shell({ user, session, onLogout }) {
         },
         ...REPORTS_CATALOG.map(r => ({
           id: `rpt-${r.id}`,
-          label: r.title === r.code ? r.code : r.title,
+          label: r.title,
           to: `/reports?code=${encodeURIComponent(r.code)}`,
-          badge: r.code,
           active: loc.pathname === '/reports' && activeRptCode.toLowerCase() === r.code.toLowerCase(),
         })),
       ],
@@ -281,7 +278,7 @@ function Shell({ user, session, onLogout }) {
     }
     if (path === '/reports' && activeRptCode) {
       const rpt = REPORTS_CATALOG.find(r => r.code.toLowerCase() === activeRptCode.toLowerCase())
-      if (rpt) return { group: 'Báo cáo', title: `${rpt.code} — ${rpt.title}` }
+      if (rpt) return { group: 'Báo cáo', title: rpt.title }
     }
     for (const tier of OVERVIEW_PROCESS_TIERS) {
       const hit = tier.items.find(it => isRouteMatch(it.to, it.end))

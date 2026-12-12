@@ -13,7 +13,7 @@ export const REPORTS_CATALOG = [
     "id": "address-delivery-gps-warning-deal-retail",
     "wave": 1,
     "code": "RptWarningDealRetailForGPS",
-    "title": "RptWarningDealRetailForGPS",
+    "title": "Cảnh báo hợp đồng bán lẻ theo định vị GPS",
     "path": "/reports/address-delivery-gps/warning-deal-retail",
     "exportPath": "/reports/address-delivery-gps/warning-deal-retail/export",
     "filters": []

@@ -21365,40 +21365,131 @@ const VI_EXACT = {
   prstatus: 'Trạng thái dự kiến', flagearlycancel: 'Hủy sớm', flagconfirmtkng: 'Xác nhận TKNG',
   grtpaidstatus: 'Trạng thái đóng bảo lãnh', guaranteetype: 'Loại bảo lãnh', transpreqno: 'Số yêu cầu vận tải',
   storearcbno: 'Số điều chuyển đóng thùng',
-  tcginvoicecode: 'Số hóa đơn TCG', drtcglistcode: 'Mã bảng kê giấy tờ TCG', cbreqno: 'Số yêu cầu đóng thùng',
+  tcginvoicecode: 'Số hóa đơn xuất xưởng', drtcglistcode: 'Mã bảng kê giấy tờ', cbreqno: 'Số yêu cầu đóng thùng',
   storagerearrangeno: 'Số điều chuyển kho',
+  // Bổ sung đầy đủ các cột báo cáo tổng hợp (Rpt_BaoCaoMoi & 89 báo cáo quản trị)
+  ccdealercode: 'Mã đại lý', ccdealername: 'Tên đại lý', ccflagmapvin: 'Đã gán số khung',
+  ososocode: 'Số đơn đặt hàng', osodapproveddate: 'Ngày duyệt đơn hàng', osodapprovedmonth: 'Tháng duyệt đơn hàng',
+  cvcolorextcode: 'Mã màu ngoại thất', cvcolorextnamevn: 'Màu ngoại thất',
+  cvcolorintcode: 'Mã màu nội thất', cvcolorintnamevn: 'Màu nội thất',
+  cvcolorcode: 'Mã màu xe', cvcolorname: 'Tên màu xe', cvproductionmonth: 'Tháng sản xuất',
+  cvspeccode: 'Mã phiên bản xe', cvspecdescription: 'Mô tả phiên bản xe', cvvin: 'Số khung xe',
+  cvactualspec: 'Phiên bản thực tế', cvcodate: 'Ngày cấp xuất xưởng',
+  unitpriceactual: 'Đơn giá thực tế', pmgdguaranteevalue: 'Giá trị bảo lãnh',
+  dutydaysdeliveryenddate: 'Số ngày hoàn thành nghĩa vụ giao xe',
+  colphatsinhtrongky: 'Phát sinh trong kỳ', colthang: 'Tháng', coltoncuoichuagiao: 'Tồn cuối chưa giao', coltuan: 'Tuần',
+  conphaithu: 'Còn phải thu', amounttotalttc: 'Tổng tiền phạt chậm',
+  acgradecode: 'Mã hạng xe', acgradedescription: 'Mô tả hạng xe',
+  acocncode: 'Mã cấu hình tùy chọn', acocndescription: 'Mô tả cấu hình tùy chọn',
+  acspecdescription: 'Mô tả phiên bản', acstdoptcode: 'Mã tùy chọn tiêu chuẩn', acstdoptdescription: 'Mô tả tùy chọn tiêu chuẩn',
+  actualspec: 'Phiên bản thực tế', assemblystatus: 'Trạng thái lắp ráp', confirmstatus: 'Trạng thái xác nhận',
+  atmvno: 'Số chứng từ vận chuyển', atmvtype: 'Loại vận chuyển', bankcodemonitor: 'Ngân hàng giám sát',
+  bankguaranteeno: 'Số bảo lãnh ngân hàng', bankname: 'Tên ngân hàng',
+  carcancelby: 'Người hủy xe', carcanceldate: 'Ngày hủy xe', carcancelremark: 'Lý do hủy xe', carcanceltype: 'Loại hủy xe',
+  carqty: 'Số lượng xe', cildinvoiceno: 'Số hóa đơn bán xe', coconlycompleteddate: 'Ngày hoàn tất hồ sơ xuất xưởng',
+  colorcoderoot: 'Mã màu gốc', colorname: 'Tên màu xe', coyear: 'Năm sản xuất',
+  ctdcddealercontractnouser: 'Số hợp đồng đại lý', ctplcreatedby: 'Người lập phiếu vận chuyển',
+  ctplcreateddate: 'Ngày lập phiếu vận chuyển', ctplportcode: 'Cảng nhập khẩu',
+  ctplshippingdatestart: 'Ngày khởi hành tàu', ctplshippingdateend: 'Ngày tàu cập cảng',
+  ctplshippingdateendexpected: 'Ngày dự kiến cập cảng', customsclearancedate: 'Ngày thông quan hải quan',
+  cdoddeliveryenddate: 'Ngày hoàn tất giao xe', cdoddeliveryenddate1: 'Ngày hoàn tất giao xe đợt 1', cdoddeliveryenddate2: 'Ngày hoàn tất giao xe đợt 2',
+  cdoddeliveryoutdate: 'Ngày xuất kho giao xe', cdoddeliveryoutdate1: 'Ngày xuất kho đợt 1',
+  cdoddeliverystartdate: 'Ngày bắt đầu giao xe', cdoddeliverystartdate1: 'Ngày bắt đầu giao xe đợt 1',
+  cdodstoragecode: 'Kho xuất xe', cdodstoragecode1: 'Kho xuất xe đợt 1',
+  cdoexpecteddatedf: 'Ngày giao dự kiến mặc định', cdoexpecteddatepm: 'Ngày giao dự kiến thanh toán',
+  areacodecus: 'Mã khu vực khách hàng', areanamecus: 'Khu vực khách hàng',
+  areacodedealer: 'Mã khu vực đại lý', areanamedealer: 'Khu vực đại lý',
+  changeby: 'Người thay đổi', changedate: 'Ngày thay đổi',
 }
 
-/** Từ điển từ đơn (dịch từng thành phần của tên trường theo camelCase) */
+/** Từ điển từ đơn (dịch từng thành phần của tên trường theo camelCase & chuỗi viết liền) */
 const VI_WORDS = {
-  dealer: 'đại lý', model: 'dòng xe', spec: 'phiên bản', color: 'màu', car: 'xe', vin: 'VIN', delivery: 'giao xe',
+  dealer: 'đại lý', model: 'dòng xe', spec: 'phiên bản', color: 'màu', car: 'xe', vin: 'số khung', delivery: 'giao xe',
   order: 'đơn hàng', sales: 'bán hàng', sale: 'bán hàng', deal: 'hợp đồng bán lẻ', invoice: 'hóa đơn', guarantee: 'bảo lãnh',
   payment: 'thanh toán', pay: 'thanh toán', bank: 'ngân hàng', storage: 'kho', transporter: 'đơn vị vận tải',
   transport: 'vận tải', transp: 'vận tải', req: 'yêu cầu', request: 'yêu cầu', retrieve: 'thu hồi', create: 'tạo', created: 'tạo',
   update: 'cập nhật', updated: 'cập nhật', approve: 'duyệt', approved: 'duyệt', cancel: 'hủy', cancelled: 'hủy', reject: 'từ chối',
   customer: 'khách hàng', contract: 'hợp đồng', declaration: 'tờ khai', plan: 'kế hoạch', retail: 'bán lẻ', province: 'tỉnh/thành',
   district: 'quận/huyện', zone: 'vùng', area: 'khu vực', staff: 'nhân viên', amount: 'số tiền', price: 'giá', qty: 'số lượng',
-  quantity: 'số lượng', total: 'tổng', flag: 'cờ', active: 'hoạt động', status: 'trạng thái', type: 'loại', name: 'tên',
+  quantity: 'số lượng', total: 'tổng', flag: 'đã', active: 'hoạt động', status: 'trạng thái', type: 'loại', name: 'tên',
   code: 'mã', no: 'số', number: 'số', date: 'ngày', time: 'thời gian', datetime: 'thời điểm', dtime: 'thời điểm', by: 'người',
   from: 'từ', to: 'đến', start: 'bắt đầu', end: 'kết thúc', expected: 'dự kiến', actual: 'thực tế', remark: 'ghi chú',
   reason: 'lý do', note: 'ghi chú', first: 'đầu', last: 'cuối', current: 'hiện tại', init: 'ban đầu', id: 'mã', key: 'khóa',
   org: 'đơn vị', log: 'nhật ký', user: 'người dùng', group: 'nhóm', object: 'đối tượng', phone: 'điện thoại', address: 'địa chỉ',
-  email: 'email', tax: 'thuế', vat: 'VAT', term: 'kỳ hạn', day: 'ngày', month: 'tháng', year: 'năm', report: 'báo cáo',
+  email: 'thư điện tử', tax: 'thuế', vat: 'thuế GTGT', term: 'kỳ hạn', day: 'ngày', days: 'số ngày', month: 'tháng', year: 'năm', report: 'báo cáo',
   rpt: 'báo cáo', pivot: 'tổng hợp', detail: 'chi tiết', details: 'chi tiết', list: 'danh sách', ref: 'tham chiếu',
-  engine: 'máy', plate: 'biển số', driver: 'lái xe', test: 'thử', visit: 'thăm', insurance: 'bảo hiểm', ins: 'bảo hiểm',
+  engine: 'số máy', plate: 'biển số', driver: 'lái xe', test: 'thử', visit: 'thăm', insurance: 'bảo hiểm', ins: 'bảo hiểm',
   company: 'công ty', loan: 'vay', mortage: 'thế chấp', mortgage: 'thế chấp', document: 'giấy tờ', doc: 'giấy tờ',
   profile: 'hồ sơ', quota: 'hạn mức', policy: 'chính sách', discount: 'chiết khấu', fee: 'phí', money: 'tiền', income: 'thu',
-  salesman: 'tư vấn bán hàng', sm: 'tư vấn bán hàng', input: 'nhập', only: 'chỉ', shortage: 'thiếu', wh: 'kho', data: 'dữ liệu',
+  salesman: 'tư vấn bán hàng', sm: 'tư vấn bán hàng', input: 'nhập', output: 'xuất', out: 'xuất', in: 'nhập', only: 'chỉ', shortage: 'thiếu', wh: 'kho', data: 'dữ liệu',
   page: 'trang', index: 'chỉ số', size: 'kích thước', packing: 'đóng gói', shipping: 'vận chuyển', port: 'cảng', country: 'quốc gia',
   currency: 'tiền tệ', branch: 'chi nhánh', department: 'phòng ban', position: 'chức vụ', certificate: 'chứng chỉ',
-  training: 'đào tạo', param: 'tham số', device: 'thiết bị', insp: 'kiểm tra', pdi: 'PDI', rearrange: 'điều chuyển', cb: 'đóng thùng',
-  tcg: 'TCG', htc: 'HTC', htv: 'HTV', dl: 'đại lý', hq: 'trụ sở', md: 'MD', nb: 'nội bộ', th: 'thu hồi', dt: 'đóng thùng',
+  training: 'đào tạo', param: 'tham số', device: 'thiết bị', insp: 'kiểm tra', pdi: 'kiểm tra giao xe', rearrange: 'điều chuyển', cb: 'đóng thùng',
+  tcg: 'nhà máy', htc: 'tổng công ty', htv: 'tổng công ty', dl: 'đại lý', dlr: 'đại lý', hq: 'trụ sở', md: 'đại lý', nb: 'nội bộ', th: 'thu hồi', dt: 'đóng thùng',
   issue: 'phát hành', retrieveinv: 'thu hồi', paid: 'đã thanh toán', unpaid: 'chưa thanh toán', penalty: 'phạt', delay: 'chậm',
   interest: 'lãi', rate: 'tỷ lệ', balance: 'số dư', stock: 'tồn kho', inventory: 'tồn kho', min: 'tối thiểu', max: 'tối đa',
   seq: 'thứ tự', sort: 'sắp xếp', level: 'cấp', is: '', has: '', lu: 'cập nhật cuối', network: 'mạng lưới',
+  unit: 'đơn vị', value: 'giá trị', duty: 'nghĩa vụ', ext: 'ngoại thất', int: 'nội thất', vn: 'tiếng Việt',
+  map: 'gán', description: 'mô tả', desc: 'mô tả', grade: 'hạng', std: 'tiêu chuẩn', opt: 'tùy chọn', ocn: 'cấu hình',
+  confirm: 'xác nhận', assembly: 'lắp ráp', completed: 'hoàn tất', complete: 'hoàn tất', customs: 'hải quan', clearance: 'thông quan',
+  monitor: 'giám sát', root: 'gốc', change: 'thay đổi', production: 'sản xuất', remain: 'còn lại', remaining: 'còn lại',
+  debt: 'công nợ', debit: 'nợ', credit: 'có', sum: 'tổng', count: 'số lượng', percent: 'phần trăm', pct: 'tỷ lệ',
+  target: 'mục tiêu', kpi: 'chỉ tiêu', score: 'điểm', rating: 'đánh giá', point: 'điểm', points: 'điểm',
+  week: 'tuần', quarter: 'quý', period: 'kỳ', due: 'đến hạn', overdue: 'quá hạn', late: 'trễ hạn',
+  warehouse: 'kho', depot: 'bãi xe', showroom: 'cửa hàng', workshop: 'xưởng', service: 'dịch vụ', warranty: 'bảo hành',
+  buyer: 'người mua', seller: 'người bán', owner: 'chủ xe', contact: 'liên hệ', mobile: 'di động',
+  gps: 'định vị', lat: 'vĩ độ', lng: 'kinh độ', location: 'vị trí', place: 'địa điểm', city: 'thành phố',
+  sign: 'ký', signed: 'đã ký', send: 'gửi', sent: 'đã gửi', receive: 'nhận', received: 'đã nhận',
+  check: 'kiểm tra', checked: 'đã kiểm tra', verify: 'xác thực', verified: 'đã xác thực',
+  open: 'mở', close: 'đóng', closed: 'đã đóng', lock: 'khóa', locked: 'đã khóa',
+  old: 'cũ', new: 'mới', prev: 'trước', next: 'tiếp theo', other: 'khác', all: 'tất cả',
+  cus: 'khách hàng', grt: 'bảo lãnh', pmt: 'thanh toán', ord: 'đơn hàng', ctr: 'hợp đồng', inv: 'hóa đơn',
+  so: 'đơn hàng', do: 'lệnh xuất', pl: 'bảng kê', bl: 'bảo lãnh', hd: 'hợp đồng', kh: 'khách hàng',
 }
+const VI_SORTED_KEYS = Object.keys(VI_WORDS).filter(k => k.length >= 2).sort((a, b) => b.length - a.length)
+const SQL_ALIAS_PREFIXES = ['ctdcd', 'osod', 'cdod', 'pmgd', 'ctpl', 'cild', 'oso', 'cdo', 'pmg', 'col', 'mst', 'dlr', 'rpt', 'cc', 'cv', 'ac']
+
+function splitConcatenatedLower(word) {
+  let s = word
+  // Strip known SQL table alias prefix when followed by recognizable words
+  for (const pref of SQL_ALIAS_PREFIXES) {
+    if (s.length > pref.length + 3 && s.startsWith(pref)) {
+      const rest = s.slice(pref.length)
+      if (VI_SORTED_KEYS.some(k => rest.startsWith(k))) {
+        s = rest
+        break
+      }
+    }
+  }
+  const out = []
+  let i = 0
+  while (i < s.length) {
+    let matched = ''
+    for (const k of VI_SORTED_KEYS) {
+      if (s.startsWith(k, i)) {
+        matched = k
+        break
+      }
+    }
+    if (matched) {
+      out.push(matched)
+      i += matched.length
+    } else {
+      // Skip stray single digits/letters from legacy SQL suffixes (e.g., ...date1)
+      if (/[0-9]/.test(s[i])) {
+        let num = ''
+        while (i < s.length && /[0-9]/.test(s[i])) { num += s[i]; i++ }
+        out.push(num)
+      } else {
+        i += 1
+      }
+    }
+  }
+  return out
+}
+
 /** Danh từ trung tâm: nếu đứng cuối tên trường sẽ được đưa lên đầu (Dealer Code → Mã đại lý) */
-const VI_HEAD = new Set(['code', 'no', 'number', 'date', 'name', 'status', 'type', 'amount', 'qty', 'quantity', 'price', 'remark', 'by', 'datetime', 'dtime', 'time', 'id', 'reason', 'note'])
+const VI_HEAD = new Set(['code', 'no', 'number', 'date', 'name', 'status', 'type', 'amount', 'qty', 'quantity', 'price', 'value', 'remark', 'by', 'datetime', 'dtime', 'time', 'id', 'reason', 'note', 'description', 'desc', 'days', 'month', 'year'])
 
 export function viFieldLabel(key) {
   if (key === null || key === undefined) return ''
@@ -21413,7 +21504,20 @@ export function viFieldLabel(key) {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .split(/[\s_\-]+/).filter(Boolean).map(t => t.toLowerCase())
-  if (tokens.length === 0) return raw
+  if (tokens.length === 0) return 'Thông tin'
+
+  // Tách tiếp các chuỗi viết liền không viết hoa (vd: ccdealercode, osodapproveddate, dutydaysdeliveryenddate)
+  const expanded = []
+  for (const tok of tokens) {
+    if (VI_WORDS[tok] !== undefined) {
+      expanded.push(tok)
+    } else if (/^[a-z0-9]{4,}$/.test(tok)) {
+      const sub = splitConcatenatedLower(tok)
+      if (sub.length > 0) expanded.push(...sub)
+    }
+  }
+  tokens = expanded.length > 0 ? expanded : tokens
+
   let range = ''
   const lastTok = tokens[tokens.length - 1]
   if (tokens.length > 1 && (lastTok === 'from' || lastTok === 'to')) {
@@ -21423,7 +21527,11 @@ export function viFieldLabel(key) {
     range = tokens[0] === 'from' ? ' (từ)' : ' (đến)'
     tokens = tokens.slice(1)
   }
-  const tr = (t) => (VI_WORDS[t] !== undefined ? VI_WORDS[t] : t.toUpperCase())
+  const tr = (t) => {
+    if (VI_WORDS[t] !== undefined) return VI_WORDS[t]
+    if (/^[0-9]+$/.test(t)) return t
+    return ''
+  }
   let parts
   const last = tokens[tokens.length - 1]
   if (tokens.length > 1 && VI_HEAD.has(last)) {
@@ -21431,9 +21539,40 @@ export function viFieldLabel(key) {
   } else {
     parts = tokens.map(tr)
   }
-  const s = parts.filter(Boolean).join(' ').trim()
-  if (!s) return raw
+  // Loại bỏ từ trùng liền kề (vd: "mã mã đại lý")
+  const dedup = []
+  for (const p of parts.filter(Boolean)) {
+    if (dedup[dedup.length - 1] !== p) dedup.push(p)
+  }
+  const s = dedup.join(' ').trim()
+  if (!s) return 'Thông tin chi tiết'
   return s.charAt(0).toUpperCase() + s.slice(1) + range
+}
+
+/** Định dạng giá trị ô dữ liệu báo cáo sang tiếng Việt thân thiện (trạng thái, cờ Có/Không, ngày tháng, tiền tệ) */
+export function viCellValue(colKey, rawVal) {
+  if (rawVal === null || rawVal === undefined || rawVal === '') return '—'
+  const k = String(colKey || '').toLowerCase()
+  if (typeof rawVal === 'boolean') return rawVal ? 'Có' : 'Không'
+  const s = String(rawVal).trim()
+  if (!s) return '—'
+  if (/flag|is[a-z]/.test(k)) {
+    if (s === '1' || s.toUpperCase() === 'Y' || s.toLowerCase() === 'true') return 'Có'
+    if (s === '0' || s.toUpperCase() === 'N' || s.toLowerCase() === 'false') return 'Không'
+  }
+  if (/status/.test(k)) return String(viStatus(s))
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const d = new Date(s)
+    if (!Number.isNaN(d.getTime())) {
+      const dd = String(d.getDate()).padStart(2, '0')
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      return `${dd}/${mm}/${d.getFullYear()}`
+    }
+  }
+  if (typeof rawVal === 'number' && /price|value|amount|money|total|debt|fee|phaithu/.test(k)) {
+    return rawVal.toLocaleString('vi-VN')
+  }
+  return s
 }
 
 /** Nhãn nút thao tác tiếng Việt */

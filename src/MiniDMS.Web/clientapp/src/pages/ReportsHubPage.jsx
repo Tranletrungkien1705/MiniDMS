@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportTableFile, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { viFieldLabel, viStatus } from '../data/catalogRegistry'
+import { viCellValue, viFieldLabel, viStatus } from '../data/catalogRegistry'
 import { useRowDetail, Flash, Pager, PickerField } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -130,12 +130,12 @@ export default function ReportsHubPage() {
     if (!active) return
     try {
       await exportTableFile(fmt, {
-        title: `${active.title} (${active.code})`,
-        sheetName: active.code,
-        fileName: `MiniDMS_${active.code}.${fmt}`,
+        title: active.title,
+        sheetName: 'BaoCaoQuanTri',
+        fileName: `MiniDMS_BaoCao_${active.id}.${fmt}`,
         columns: cols.length > 0 ? cols.map(c => viFieldLabel(c)) : ['Dữ liệu'],
         // Xuất toàn bộ dòng của báo cáo (không chỉ trang đang xem)
-        rows: rows.map(r => cols.map(c => (r[c] === null || r[c] === undefined ? '' : (/status/i.test(c) ? String(viStatus(r[c])) : String(r[c])))))
+        rows: rows.map(r => cols.map(c => viCellValue(c, r[c])))
       })
     } catch (e) { setErr(e.message) }
   }
@@ -171,8 +171,8 @@ export default function ReportsHubPage() {
 
   useVinaPageExport({
     title: hubMode === 'templates'
-      ? 'Danh mục 18 Mẫu in Hệ thống & Báo cáo Gốc'
-      : (active ? `${active.title} (${active.code})` : 'Trung tâm 89 Báo cáo DMS'),
+      ? 'Danh mục 18 Biểu mẫu in & Báo cáo chuẩn'
+      : (active ? active.title : 'Trung tâm 89 Báo cáo quản trị'),
     onExportExcel: hubMode === 'templates'
       ? () => exportTemplatesCatalog('xlsx')
       : (cols.length > 0 ? () => handleExport('xlsx') : null),
@@ -220,26 +220,26 @@ export default function ReportsHubPage() {
         <div className="card-header" style={{ marginBottom: 0 }}>
           <div>
             <h1 className="card-title">
-              Trung tâm Báo cáo Rpt* (89) &amp; Mẫu in Hệ thống / Biểu mẫu Gốc (18)
+              Trung tâm Báo cáo Quản trị ({REPORTS_CATALOG.length}) &amp; Biểu mẫu in Hệ thống (18)
             </h1>
             <div className="muted">
-              Đầy đủ báo cáo quản trị, MauInHeThong, Thỏa thuận hủy PLHĐ (.docx/.pdf), Bảng kê vốn vay VietinBank &amp; 14+ mẫu Excel gốc
+              Đầy đủ báo cáo quản trị bán hàng, mẫu in hệ thống, thỏa thuận hủy phụ lục hợp đồng, bảng kê vốn vay ngân hàng &amp; biểu mẫu xuất Excel/PDF
             </div>
           </div>
           <div className="row">
             <button type="button" className={`btn sm ${hubMode === 'rpt' ? '' : 'gray'}`} onClick={() => switchMode('rpt')}>
-              89 Báo cáo Rpt*
+              89 Báo cáo quản trị
             </button>
             <button type="button" className={`btn sm ${hubMode === 'templates' ? '' : 'gray'}`} onClick={() => switchMode('templates')}>
-              Trung tâm Mẫu in &amp; 18 Biểu mẫu Gốc
+              Trung tâm 18 Biểu mẫu in
             </button>
             <button type="button" className="btn sm" style={{ background: '#059669', borderColor: '#059669' }}
               onClick={() => api.templateExports.downloadMauInHeThong('xlsx').catch(e => setErr(e.message))}>
-              Xuất MauInHeThong (.xlsx)
+              Xuất Mẫu in hệ thống (.xlsx)
             </button>
             <button type="button" className="btn sm" style={{ background: '#dc2626', borderColor: '#dc2626' }}
               onClick={() => api.templateExports.downloadMauInHeThong('pdf').catch(e => setErr(e.message))}>
-              In MauInHeThong (.pdf)
+              In Mẫu in hệ thống (.pdf)
             </button>
           </div>
         </div>
@@ -299,11 +299,9 @@ export default function ReportsHubPage() {
               <thead>
                 <tr>
                   <th>STT</th>
-                  <th>Mã / Slug</th>
-                  <th>Tên tệp gốc (2023.3.DMS.Sales)</th>
                   <th>Tên biểu mẫu / Báo cáo</th>
                   <th>Phân nhóm</th>
-                  <th>Định dạng</th>
+                  <th>Định dạng hỗ trợ</th>
                   <th>Tải xuống / In</th>
                 </tr>
               </thead>
@@ -311,8 +309,6 @@ export default function ReportsHubPage() {
                 {pagedTemplates.map((tpl, idx) => (
                   <tr key={tpl.slug} {...rowProps(tpl)}>
                     <td>{(tplPage - 1) * tplPageSize + idx + 1}</td>
-                    <td className="mono">{tpl.slug}</td>
-                    <td className="mono">{tpl.sourceFileName}</td>
                     <td style={{ fontWeight: 600 }}>{tpl.title}</td>
                     <td><span className="pill">{tpl.category}</span></td>
                     <td className="mono">{tpl.formatSupport}</td>
@@ -360,9 +356,9 @@ export default function ReportsHubPage() {
       ) : (
         <div className="dms-reports-split">
           <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column' }}>
-            <h3 className="card-title" style={{ marginBottom: 8 }}>Báo cáo Rpt* ({filteredList.length})</h3>
+            <h3 className="card-title" style={{ marginBottom: 8 }}>Danh mục Báo cáo ({filteredList.length})</h3>
             <input
-              placeholder="Tìm tên hoặc mã Rpt..."
+              placeholder="Tìm tên báo cáo..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{ marginBottom: 8 }}
@@ -375,7 +371,7 @@ export default function ReportsHubPage() {
               ))}
             </div>
             <div style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {filteredList.map(r => (
+              {filteredList.map((r, idx) => (
                 <button
                   key={r.id}
                   type="button"
@@ -387,8 +383,10 @@ export default function ReportsHubPage() {
                     cursor: 'pointer'
                   }}
                 >
-                  <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--primary)' : 'var(--ink)' }}>{r.code}</div>
-                  <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
+                  <div style={{ fontWeight: active?.id === r.id ? 700 : 600, fontSize: 12.5, color: active?.id === r.id ? 'var(--primary)' : 'var(--ink)', lineHeight: 1.35 }}>
+                    {idx + 1}. {r.title}
+                  </div>
+                  <div className="muted" style={{ fontSize: 11 }}>Nhóm báo cáo {r.wave}</div>
                 </button>
               ))}
             </div>
@@ -399,7 +397,7 @@ export default function ReportsHubPage() {
               <div className="card">
                 <div className="card-header">
                   <div>
-                    <h2 className="card-title">{active.title} <span className="pill">{active.code}</span> <span className="pill">{cols.length} cột</span></h2>
+                    <h2 className="card-title">{active.title} <span className="pill">{cols.length} cột</span></h2>
                     <div className="muted">Báo cáo quản trị · Nhóm {active.wave}</div>
                   </div>
                   <div className="row">
@@ -465,7 +463,7 @@ export default function ReportsHubPage() {
                       )}
                       {pagedRows.map((r, i) => (
                         <tr key={i} {...rowProps(r)}>
-                          {cols.map(c => <td key={c}>{r[c] === null || r[c] === undefined ? '—' : String(r[c])}</td>)}
+                          {cols.map(c => <td key={c}>{viCellValue(c, r[c])}</td>)}
                         </tr>
                       ))}
                     </tbody>
