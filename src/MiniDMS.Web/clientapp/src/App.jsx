@@ -816,12 +816,37 @@ export default function App() {
     }
   }, [])
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1'
+        } catch {
+          return false
+        }
+      })()
+  )
+
   useEffect(() => {
-    if (session.checked && !user && !ssoError) {
-      const base = session?.ssoLoginUrl || '/api/auth/sso/login'
-      window.location.assign(`${base}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    if (user) {
+      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      return
     }
-  }, [session.checked, session?.ssoLoginUrl, user, ssoError])
+    if (!session.checked) return
+    if (!ssoError) {
+      startSsoLogin()
+      return
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+          startSsoLogin()
+        }, 1200)
+        return () => clearTimeout(t)
+      }
+    } catch {}
+  }, [session.checked, user, ssoError, startSsoLogin])
 
   const handleLogout = async () => {
     const wasSso = user?.authSource === 'sso'
@@ -839,11 +864,11 @@ export default function App() {
     }
   }
 
-  if (!session.checked || (!user && !ssoError)) {
+  if (!session.checked || (!user && (!ssoError || ssoRetrying))) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
         <div style={{ textAlign: 'center', padding: 24 }}>
-          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
+          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>VC</div>
           <div style={{ fontWeight: 700, color: '#e2e8f0' }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
         </div>
       </div>
@@ -854,17 +879,12 @@ export default function App() {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 16 }}>
         <div className="login-card" style={{ textAlign: 'center' }}>
-          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>HTC</div>
+          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>VC</div>
           <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>VinaCore DMS Pro</div>
           <p className="muted" style={{ marginBottom: 16 }}>{ssoError}</p>
           <button type="button" className="btn login-submit" onClick={startSsoLogin}>
-            Đăng nhập tập trung qua MiniSSO
+            Đăng nhập qua MiniSSO
           </button>
-          <div className="login-foot">
-            <a href={session?.ssoRegisterUrl || `${DEFAULT_SSO_ORIGIN}/register`} target="_blank" rel="noreferrer">
-              Đăng ký tài khoản mới
-            </a>
-          </div>
         </div>
       </div>
     )
