@@ -5412,11 +5412,13 @@ public partial class DbSeeder(
                 if (entityType == null) continue;
                 var tableName = entityType.GetTableName();
                 if (string.IsNullOrEmpty(tableName)) continue;
+                if (!Regex.IsMatch(tableName, "^[A-Za-z0-9_]+$"))
+                    throw new InvalidOperationException($"Invalid SQLite table identifier: '{tableName}'");
 
                 var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 using (var cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = $"PRAGMA table_info(\"{tableName}\")";
+                    cmd.CommandText = string.Concat("PRAGMA table_info(\"", tableName, "\")");
                     using var rdr = await cmd.ExecuteReaderAsync();
                     while (await rdr.ReadAsync())
                         existingCols.Add(rdr.GetString(1));
@@ -5427,11 +5429,16 @@ public partial class DbSeeder(
                 {
                     var colName = prop.GetColumnName();
                     if (string.IsNullOrEmpty(colName) || existingCols.Contains(colName)) continue;
+                    if (!Regex.IsMatch(colName, "^[A-Za-z0-9_]+$"))
+                        throw new InvalidOperationException($"Invalid SQLite column identifier: '{colName}'");
                     var colType = prop.GetColumnType();
+                    if (string.IsNullOrWhiteSpace(colType) || colType.Contains(';') || colType.Contains("--") || colType.Contains("/*"))
+                        throw new InvalidOperationException($"Invalid SQLite column type: '{colType}'");
                     var defaultClause = prop.IsNullable ? "" : (colType.Contains("INT", StringComparison.OrdinalIgnoreCase) || colType.Contains("REAL", StringComparison.OrdinalIgnoreCase) || colType.Contains("NUM", StringComparison.OrdinalIgnoreCase) ? " NOT NULL DEFAULT 0" : " NOT NULL DEFAULT ''");
+                    var alterSql = string.Concat("ALTER TABLE \"", tableName, "\" ADD COLUMN \"", colName, "\" ", colType, defaultClause);
                     try
                     {
-                        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{tableName}\" ADD COLUMN \"{colName}\" {colType}{defaultClause}");
+                        await db.Database.ExecuteSqlRawAsync(alterSql);
                     }
                     catch { }
                 }
@@ -5461,12 +5468,15 @@ public partial class DbSeeder(
                 if (!string.IsNullOrWhiteSpace(efCreate) && smCertType != null)
                 {
                     var tmpCreate = Regex.Replace(efCreate, @"""?MstSalesManCertificates""?", "\"MstSalesManCertificates__tmp\"", RegexOptions.IgnoreCase);
-                    var colList = string.Join(", ", smCertCols.Select(c => $"\"{c}\""));
+                    if (smCertCols.Any(c => !Regex.IsMatch(c, "^[A-Za-z0-9_]+$")))
+                        throw new InvalidOperationException("Invalid SQLite column identifier in MstSalesManCertificates.");
+                    var colList = string.Join(", ", smCertCols.Select(c => string.Concat("\"", c, "\"")));
+                    var copySql = string.Concat("INSERT INTO \"MstSalesManCertificates__tmp\" (", colList, ") SELECT ", colList, " FROM \"MstSalesManCertificates\";");
                     try
                     {
                         await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=OFF;");
                         await db.Database.ExecuteSqlRawAsync(tmpCreate);
-                        await db.Database.ExecuteSqlRawAsync($"INSERT INTO \"MstSalesManCertificates__tmp\" ({colList}) SELECT {colList} FROM \"MstSalesManCertificates\";");
+                        await db.Database.ExecuteSqlRawAsync(copySql);
                         await db.Database.ExecuteSqlRawAsync("DROP TABLE \"MstSalesManCertificates\";");
                         await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"MstSalesManCertificates__tmp\" RENAME TO \"MstSalesManCertificates\";");
                         await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstSalesManCertificates_OrgId_SMCerNo\" ON \"MstSalesManCertificates\" (\"OrgId\", \"SMCerNo\");");

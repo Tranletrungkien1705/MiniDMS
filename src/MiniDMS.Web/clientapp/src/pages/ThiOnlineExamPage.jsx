@@ -532,8 +532,8 @@ export default function ThiOnlineExamPage() {
                 <label>Trạng thái thí sinh</label>
                 <select value={candStatus} onChange={e => setCandStatus(e.target.value)}>
                   <option value="">Tất cả</option>
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="INACTIVE">INACTIVE (Nhóm Xóa)</option>
+                  <option value="ACTIVE">Đang hoạt động</option>
+                  <option value="INACTIVE">Ngừng hoạt động (Nhóm Xóa)</option>
                 </select>
               </div>
               <button type="button" className="btn sm" onClick={() => { setCandPage(1); loadCandidates(1, candPageSize) }}>Lọc thí sinh</button>
