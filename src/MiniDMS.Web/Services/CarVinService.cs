@@ -13,6 +13,7 @@ namespace MiniDMS.Services;
 /// </summary>
 public class CarVinSearchFilter
 {
+    public string? KeyWord { get; set; }
     public string? VIN { get; set; }
     public string? PackingListNo { get; set; }
     public string? DeclarationNo { get; set; }
@@ -207,6 +208,14 @@ public class CarVinService(AppDbContext db) : ICarVinService
     public async Task<PagedResult<CarVin>> SearchAsync(CarVinSearchFilter f)
     {
         var q = db.CarVins.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(f.KeyWord))
+        {
+            var pattern = $"%{f.KeyWord.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.VIN, pattern)
+                || (x.EngineNo != null && EF.Functions.Like(x.EngineNo, pattern))
+                || (x.ModelCode != null && EF.Functions.Like(x.ModelCode, pattern)));
+        }
 
         if (!string.IsNullOrWhiteSpace(f.VIN))
         {

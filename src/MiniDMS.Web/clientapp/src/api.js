@@ -289,14 +289,14 @@ export const api = {
   cancelBankMdBankReject: (no, remark) => apiFetch(`/dlr-ctr-cancel-bank-mds/${encodeURIComponent(no)}/bank-reject`, { method: 'POST', body: { remark } }),
 
   // 3. Cars & VINs
-  cars: (f = {}) => apiFetch('/car-cars' + qs(normFilter(f, 'CarId'))).then(extractList),
+  cars: (f = {}) => apiFetch('/car-cars' + qs(normFilter(f))).then(extractList),
   carGet: (carId) => apiFetch(`/car-cars/${encodeURIComponent(carId)}`),
   carCreate: (b) => apiFetch('/car-cars', { method: 'POST', body: b }),
   carUpdate: (carId, b) => apiFetch(`/car-cars/${encodeURIComponent(carId)}`, { method: 'PUT', body: b }),
   carMapVin: (pairs) => apiFetch('/car-cars/map-vin', { method: 'POST', body: pairs }),
   carUnmapVin: (carIds) => apiFetch('/car-cars/unmap-vin', { method: 'POST', body: carIds }),
   carUpdateStatusHq: (b) => apiFetch('/ord-sales-orders/update-status-hq', { method: 'POST', body: b }),
-  vins: (f) => apiFetch('/car-vins' + qs(normFilter(f, 'VIN'))).then(extractList),
+  vins: (f) => apiFetch('/car-vins' + qs(normFilter(f))).then(extractList),
   vinCreate: (b) => apiFetch('/car-vins', { method: 'POST', body: b }),
   vinUpdate: (vin, b) => apiFetch(`/car-vins/${encodeURIComponent(vin)}`, { method: 'PUT', body: b }),
 

@@ -100,7 +100,7 @@ builder.Services.AddAuthentication(options =>
     o.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
-        ValidIssuer = ssoAuthority,
+        ValidIssuers = new[] { ssoAuthority, "https://vinacore-minisso.vercel.app", "https://minisso-pw2f.onrender.com" },
         ValidateAudience = false,
         ValidateLifetime = true,
         NameClaimType = "name",

@@ -11,6 +11,7 @@ namespace MiniDMS.Services;
 /// </summary>
 public class CarCarSearchFilter
 {
+    public string? KeyWord { get; set; }
     public string? CarId { get; set; }
     public string? VIN { get; set; }
     public string? ModelCode { get; set; }
@@ -141,6 +142,15 @@ public class CarCarService(AppDbContext db) : ICarCarService
     public async Task<PagedResult<CarCarJoinedRow>> SearchAsync(CarCarSearchFilter f)
     {
         var q = db.CarCars.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(f.KeyWord))
+        {
+            var p = $"%{f.KeyWord.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.CarId, p)
+                || (x.VIN != null && EF.Functions.Like(x.VIN, p))
+                || (x.SOCode != null && EF.Functions.Like(x.SOCode, p))
+                || EF.Functions.Like(x.DealerCode, p));
+        }
 
         if (!string.IsNullOrWhiteSpace(f.CarId))
         {
@@ -535,6 +545,8 @@ public class CarCarService(AppDbContext db) : ICarCarService
             car.MapVINStorage = vin.StorageCodeCurrent;
             car.MapVINType = "MANUAL";
             car.FlagMapVIN = CarVinConst.Flag.Active;
+            if (string.IsNullOrWhiteSpace(car.DeliveryStatus) || car.DeliveryStatus == CarCarConst.Stage.Null)
+                car.DeliveryStatus = CarCarConst.Stage.Pending;
             car.LogLUDateTime = now;
             car.LogLUBy = user;
         }

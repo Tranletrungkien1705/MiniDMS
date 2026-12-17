@@ -134,7 +134,7 @@ export default function VehicleDossierPage({ isNew = false }) {
     if (!vinStr || !moveStorageCode.trim()) return
     setBusy(true); setMsg(null)
     try {
-      await api.vinMoveStorage([{ vin: vinStr, storageCodeNew: moveStorageCode.trim() }])
+      await api.vinMoveStorage([{ vin: vinStr, storageCodeTo: moveStorageCode.trim() }])
       flash(true, `Đã chuyển kho VIN ${vinStr} sang ${moveStorageCode.trim()}`)
       await loadDetail()
     } catch (e) {

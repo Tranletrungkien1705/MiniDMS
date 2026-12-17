@@ -982,6 +982,8 @@ public class PmtPaymentService(AppDbContext db, IPmtGuaranteeService guaranteeSe
             {
                 car.PaymentStatus = CarCarConst.Stage.Finished;
                 car.TotalCompletedDate = completedDate ?? now.Date;
+                if (string.IsNullOrWhiteSpace(car.DeliveryStatus) || car.DeliveryStatus == CarCarConst.Stage.Null)
+                    car.DeliveryStatus = CarCarConst.Stage.Pending;
             }
             else
             {

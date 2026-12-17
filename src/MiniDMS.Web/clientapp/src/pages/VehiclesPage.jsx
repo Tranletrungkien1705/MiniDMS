@@ -93,7 +93,7 @@ function CarCarTab() {
         </div>
         <div className="row">
           <button type="button" className="btn ghost sm" disabled={selectedIds.length === 0} onClick={() => batchFlagPmtDelay('1')}>
-            Đánh dấu PmtDelayDone=1 ({selectedIds.length})
+            Đánh dấu chậm thanh toán ({selectedIds.length})
           </button>
           <button type="button" className="btn sm" onClick={() => navigate('/vehicles/new')}>+ Tạo xe</button>
         </div>
@@ -126,7 +126,7 @@ function CarCarTab() {
               <th>Đại lý</th>
               <th>Model / Spec / Màu</th>
               <th className="right">Đơn giá thực</th>
-              <th>PmtDelayDone</th>
+              <th>Chậm thanh toán</th>
               <th>Trạng thái</th>
               <th>Thao tác</th>
             </tr>
@@ -248,6 +248,7 @@ function CarVinTab() {
         <table>
           <thead><tr><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
           <tbody>
+            {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Chưa có số khung nào phù hợp bộ lọc.</td></tr>}
             {rows.map(r => (
               <tr key={r.vin} className="clickable" title="Nhấp đúp để xem chi tiết VIN" onDoubleClick={() => setDetailVin(r.vin)}>
                 <td className="mono"><b>{r.vin}</b></td>

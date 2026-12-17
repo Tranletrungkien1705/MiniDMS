@@ -50,7 +50,7 @@ const ApprovalMatrixPage = React.lazy(() => import('./pages/ApprovalMatrixPage')
 const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
 const DEFAULT_SSO_ORIGIN =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SSO_ORIGIN) ||
-  'https://minisso-pw2f.onrender.com'
+  'https://vinacore-minisso.vercel.app'
 
 const OVERVIEW_PROCESS_TIERS = [
   {
@@ -532,7 +532,11 @@ export default function App() {
     ])
       .then(([ssoRes, meRes]) => {
         if (!active) return
-        if (ssoRes) setSession(prev => ({ ...prev, ...ssoRes }))
+        if (ssoRes) {
+          setSession(prev => ({ ...prev, ...ssoRes, unreachable: false }))
+        } else {
+          setSession(prev => ({ ...prev, unreachable: true }))
+        }
         if (ssoRes?.authenticated && !ssoRes.tenant) {
           console.error('SSO claim thiếu tổ chức (tenant); từ chối đăng nhập.')
           setUser(null)
@@ -578,7 +582,7 @@ export default function App() {
       try { sessionStorage.removeItem('vc_sso_retried') } catch {}
       return
     }
-    if (!session.checked) return
+    if (!session.checked || session.unreachable) return
     if (!ssoError) {
       startSsoLogin()
       return
