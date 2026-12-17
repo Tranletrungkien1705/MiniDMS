@@ -1035,22 +1035,25 @@ public class RptQuotaForDealerService(AppDbContext db) : IRptQuotaForDealerServi
             q = q.Where(x => x.FlagActive == fl);
         }
 
-        return await q.OrderBy(x => x.DealerCode).ThenBy(x => x.SpecCode)
-            .Select(x => new Rpt_QuotaForDealerDto
-            {
-                DealerCode = x.DealerCode,
-                md_DealerName = x.md_DealerName ?? x.DealerCode,
-                SpecCode = x.SpecCode,
-                mcm_ModelCode = x.mcm_ModelCode,
-                mcm_ModelName = x.mcm_ModelName,
-                mcs_SpecDescription = x.mcs_SpecDescription,
-                QtyQuota = x.QtyQuota,
-                FlagActive = x.FlagActive,
-                UpdateBy = x.UpdateBy,
-                UpdateDTime = x.UpdateDTime,
-                LogLUDateTime = x.LogLUDateTime,
-                LogLUBy = x.LogLUBy
-            }).ToListAsync();
+        var rows = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.SpecCode)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return rows.Select(x => new Rpt_QuotaForDealerDto
+        {
+            DealerCode = x.DealerCode,
+            md_DealerName = x.md_DealerName ?? x.DealerCode,
+            SpecCode = x.SpecCode,
+            mcm_ModelCode = x.mcm_ModelCode,
+            mcm_ModelName = x.mcm_ModelName,
+            mcs_SpecDescription = x.mcs_SpecDescription,
+            QtyQuota = x.QtyQuota,
+            FlagActive = x.FlagActive,
+            UpdateBy = x.UpdateBy,
+            UpdateDTime = x.UpdateDTime,
+            LogLUDateTime = x.LogLUDateTime,
+            LogLUBy = x.LogLUBy
+        }).ToList();
     }
 
     public async Task<PagedResult<Rpt_QuotaForDealerDto>> SearchAsync(RptQuotaForDealerSearchFilter filter)

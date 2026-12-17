@@ -19,7 +19,9 @@ function writeVehicleMedia(carId, val) {
   try {
     if (val) window.localStorage.setItem(`minidms_vehicle_media_${carId}`, val)
     else window.localStorage.removeItem(`minidms_vehicle_media_${carId}`)
-  } catch {}
+  } catch (err) {
+    console.warn('Không thể lưu ảnh xe vào localStorage:', err)
+  }
 }
 
 export default function VehiclesPage() {

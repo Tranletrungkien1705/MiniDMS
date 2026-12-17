@@ -16,7 +16,9 @@ function writeCatalogMedia(modId, rowKey, val) {
   try {
     if (val) window.localStorage.setItem(`minidms_cat_media_${modId}_${rowKey}`, val)
     else window.localStorage.removeItem(`minidms_cat_media_${modId}_${rowKey}`)
-  } catch {}
+  } catch (err) {
+    console.warn('Không thể lưu ảnh danh mục vào localStorage:', err)
+  }
 }
 
 const EXPORT_MAX_ROWS = 50000
