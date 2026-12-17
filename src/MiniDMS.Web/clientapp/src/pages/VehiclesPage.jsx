@@ -6,7 +6,21 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, exportTableFile, fmtDate, fmtMoney, todayIso } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { useVinaPageExport, VinaAvatar } from '../vinacore-ui'
+import { useVinaPageExport } from '../vinacore-ui'
+import { InlineMediaPicker, InlineMediaPreview, buildVehicleSvgDataUrl } from '../utils/mediaHelpers'
+
+function readVehicleMedia(carId) {
+  if (!carId) return ''
+  try { return window.localStorage.getItem(`minidms_vehicle_media_${carId}`) || '' } catch { return '' }
+}
+
+function writeVehicleMedia(carId, val) {
+  if (!carId) return
+  try {
+    if (val) window.localStorage.setItem(`minidms_vehicle_media_${carId}`, val)
+    else window.localStorage.removeItem(`minidms_vehicle_media_${carId}`)
+  } catch {}
+}
 
 export default function VehiclesPage() {
   const [tab, setTab] = useState('cars')
@@ -33,6 +47,8 @@ function CarCarTab() {
   const [selected, setSelected] = useState({})
   const [msg, setMsg] = useState(null)
   const [mapCar, setMapCar] = useState(null)
+  const [mediaCar, setMediaCar] = useState(null)
+  const [mediaVal, setMediaVal] = useState('')
   const [modelImg, setModelImg] = useState({})
 
   useEffect(() => {
@@ -141,7 +157,14 @@ function CarCarTab() {
                     <input type="checkbox" checked={Boolean(selected[r.carId])}
                       onChange={e => setSelected({ ...selected, [r.carId]: e.target.checked })} />
                   </td>
-                  <td><VinaAvatar src={modelImg[r.modelCode]} name={r.modelCode} size={44} shape="rounded" /></td>
+                  <td>
+                    <InlineMediaPreview
+                      value={[modelImg[r.modelCode], readVehicleMedia(r.carId)].filter(Boolean).join('\n')}
+                      fallbackCode={r.modelCode || r.carId}
+                      fallbackSub={r.colorCode || ''}
+                      compact
+                    />
+                  </td>
                   <td className="mono">
                     <Link className="dms-code-link" to={`/vehicles/${encodeURIComponent(r.carId)}`} onClick={e => e.stopPropagation()}>
                       {r.carId}
@@ -156,6 +179,7 @@ function CarCarTab() {
                   <td>
                     <div className="row">
                       <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); openDossier(r.carId) }}>Xem chi tiết</button>
+                      <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setMediaCar(r); setMediaVal(readVehicleMedia(r.carId) || modelImg[r.modelCode] || '') }}>Media</button>
                       {!vinStr ? (
                         <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setMapCar(r) }}>Ghép VIN</button>
                       ) : (
@@ -190,6 +214,31 @@ function CarCarTab() {
           }}
         />
       )}
+
+      {mediaCar && (
+        <Modal
+          title={`Thư viện Ảnh / Video / PDF — Xe ${mediaCar.carId} (${mediaCar.modelCode})`}
+          size="wide"
+          onClose={() => setMediaCar(null)}
+          footer={
+            <>
+              <button type="button" className="btn gray sm" onClick={() => setMediaCar(null)}>Đóng</button>
+              <button type="button" className="btn sm" onClick={() => {
+                writeVehicleMedia(mediaCar.carId, mediaVal)
+                flash(true, `Đã lưu media cho xe ${mediaCar.carId}.`)
+                setMediaCar(null)
+              }}>Lưu Media</button>
+            </>
+          }
+        >
+          <InlineMediaPicker
+            label="Ảnh, Video (.mp4/.webm) hoặc PDF hồ sơ xe (URL hoặc chọn tệp data: URI)"
+            value={mediaVal}
+            fallbackCode={mediaCar.modelCode || mediaCar.carId}
+            onChange={setMediaVal}
+          />
+        </Modal>
+      )}
     </div>
   )
 }
@@ -201,6 +250,11 @@ function CarVinTab() {
   const [showCreate, setShowCreate] = useState(false)
   const [detailVin, setDetailVin] = useState(null)
   const [msg, setMsg] = useState(null)
+  const [modelImg, setModelImg] = useState({})
+
+  useEffect(() => {
+    api.models().then(l => setModelImg(Object.fromEntries((l?.items || []).map(m => [m.modelCode, m.imageUrl])))).catch(() => {})
+  }, [])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
   const load = async (f = filter) => {
@@ -246,11 +300,21 @@ function CarVinTab() {
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
+          <thead><tr><th>Ảnh xe</th><th>VIN</th><th>Số máy</th><th>Model / Spec / Màu</th><th>Kho hiện tại</th><th>Ngày lưu kho</th><th>Ngày CQ</th><th>Trạng thái</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Chưa có số khung nào phù hợp bộ lọc.</td></tr>}
-            {rows.map(r => (
+            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có số khung nào phù hợp bộ lọc.</td></tr>}
+            {rows.map(r => {
+              const fallback = buildVehicleSvgDataUrl(r.modelCode, r.colorCode)
+              return (
               <tr key={r.vin} className="clickable" title="Nhấp đúp để xem chi tiết VIN" onDoubleClick={() => setDetailVin(r.vin)}>
+                <td>
+                  <img
+                    src={modelImg[r.modelCode] || fallback}
+                    alt={r.modelCode || r.vin}
+                    style={{ width: 52, height: 34, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', display: 'block' }}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallback }}
+                  />
+                </td>
                 <td className="mono"><b>{r.vin}</b></td>
                 <td className="mono">{r.engineNo || '—'}</td>
                 <td><b>{r.modelCode}</b> · {r.specCode} · {r.colorCode}</td>
@@ -259,7 +323,8 @@ function CarVinTab() {
                 <td>{fmtDate(r.cqStartDate)}</td>
                 <td><StatusBadge value={r.flagActive} /></td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>

@@ -159,6 +159,10 @@ export default function DashboardPage() {
         status: sorPending > 0 ? 'warn' : undefined,
         countLabel: stats ? 'đơn' : '',
         to: '/sales-orders',
+        passLabel: 'Đã duyệt → Ghép số VIN',
+        passRoute: '/vehicles',
+        failLabel: 'Chờ/Trả đơn → Danh sách ĐH',
+        failRoute: '/sales-orders',
       },
       {
         id: 'dms-b3',
@@ -172,6 +176,10 @@ export default function DashboardPage() {
         status: (creditBi?.overdueGuarantees ?? 0) > 0 ? 'danger' : grtPending > 0 ? 'warn' : undefined,
         countLabel: stats ? 'BL' : '',
         to: '/finance?tab=guarantees',
+        passLabel: 'Đủ hạn mức → Ghép số VIN',
+        passRoute: '/vehicles',
+        failLabel: 'Quá hạn BL → Phạt chậm TT',
+        failRoute: '/penalty-pmt-delay',
       },
       {
         id: 'dms-b4',
@@ -185,6 +193,10 @@ export default function DashboardPage() {
         status: (carStage?.pending ?? 0) > 0 ? 'warn' : undefined,
         countLabel: stats ? 'xe' : '',
         to: '/vehicles',
+        passLabel: 'Đủ ĐK → Lệnh xuất xe',
+        passRoute: '/delivery-orders',
+        failLabel: 'Chưa ghép VIN → Kho VIN',
+        failRoute: '/vehicles',
       },
       {
         id: 'dms-b5',
@@ -209,6 +221,10 @@ export default function DashboardPage() {
         pendingCount: ctrStage?.pending,
         countLabel: stats ? 'CT' : '',
         to: '/finance?tab=vat',
+        passLabel: 'Đã xuất VAT → Bàn giao xe',
+        passRoute: '/deals',
+        failLabel: 'Chậm TT → Phạt chậm TT',
+        failRoute: '/penalty-pmt-delay',
       },
       {
         id: 'dms-b7',
@@ -279,7 +295,10 @@ export default function DashboardPage() {
         subtitle="Theo dõi số lượng chứng từ thực tế theo từng công đoạn phân phối, lọc theo vai trò phụ trách và bấm để mở trực tiếp màn hình thao tác."
         steps={workflowSteps}
         activeStepId="dms-b1"
-        onSelectStep={(step) => step?.to && nav(step.to)}
+        onSelectStep={(step) => {
+          const target = step?.route || step?.to
+          if (target) nav(target)
+        }}
       />
 
       <div className="kpi-grid">

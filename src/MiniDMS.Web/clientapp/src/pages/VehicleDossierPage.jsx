@@ -24,7 +24,20 @@ import {
 } from 'lucide-react'
 import { api, fmtDate, fmtDateTime, fmtMoney } from '../api'
 import { Flash, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { VinaAvatar } from '../vinacore-ui'
+import { InlineMediaPicker, buildVehicleSvgDataUrl } from '../utils/mediaHelpers'
+
+function readVehicleMedia(carId) {
+  if (!carId) return ''
+  try { return window.localStorage.getItem(`minidms_vehicle_media_${carId}`) || '' } catch { return '' }
+}
+
+function writeVehicleMedia(carId, val) {
+  if (!carId) return
+  try {
+    if (val) window.localStorage.setItem(`minidms_vehicle_media_${carId}`, val)
+    else window.localStorage.removeItem(`minidms_vehicle_media_${carId}`)
+  } catch {}
+}
 
 export default function VehicleDossierPage({ isNew = false }) {
   const { carId: rawCarId } = useParams()
@@ -39,6 +52,7 @@ export default function VehicleDossierPage({ isNew = false }) {
   // Detail state
   const [data, setData] = useState(null)
   const [modelImg, setModelImg] = useState('')
+  const [mediaUrls, setMediaUrls] = useState('')
   const [mapModalOpen, setMapModalOpen] = useState(false)
   const [moveStorageCode, setMoveStorageCode] = useState('')
   const [linkedPayments, setLinkedPayments] = useState([])
@@ -78,6 +92,12 @@ export default function VehicleDossierPage({ isNew = false }) {
       if (modelsRes.status === 'fulfilled') {
         const hit = (modelsRes.value?.items || []).find(m => m.modelCode === car?.modelCode)
         if (hit?.imageUrl) setModelImg(hit.imageUrl)
+      }
+      const savedMedia = readVehicleMedia(carId)
+      if (savedMedia) setMediaUrls(savedMedia)
+      else if (modelsRes.status === 'fulfilled') {
+        const hit = (modelsRes.value?.items || []).find(m => m.modelCode === car?.modelCode)
+        setMediaUrls(hit?.imageUrl || buildVehicleSvgDataUrl(car?.modelCode || carId, car?.colorCode || ''))
       }
       if (pmtRes.status === 'fulfilled') setLinkedPayments(pmtRes.value?.items || [])
       if (vatRes.status === 'fulfilled') setLinkedVats(vatRes.value?.items || [])
@@ -163,9 +183,17 @@ export default function VehicleDossierPage({ isNew = false }) {
             <button type="button" className="btn ghost sm" onClick={() => navigate('/vehicles')}>
               <ArrowLeft size={15} /> Kho xe &amp; VIN
             </button>
-            {!isNew && car && (
-              <VinaAvatar src={modelImg} name={car.modelCode || car.carId} size={46} shape="rounded" />
-            )}
+            {!isNew && car && (() => {
+              const thumbFallback = buildVehicleSvgDataUrl(car.modelCode || car.carId, car.colorCode || '')
+              return (
+                <img
+                  src={modelImg || thumbFallback}
+                  alt={car.modelCode || car.carId}
+                  style={{ width: 64, height: 44, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', flexShrink: 0 }}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = thumbFallback }}
+                />
+              )
+            })()}
             <div className="dms-doc-title-wrap">
               <div className="dms-doc-title-row">
                 <h1 className="dms-doc-title">
@@ -302,6 +330,18 @@ export default function VehicleDossierPage({ isNew = false }) {
                     <div className="lxx-kv-row"><span className="lxx-k">Đơn giá thực tế</span><span className="lxx-v mono" style={{ color: 'var(--brand)' }}>{fmtMoney(car.unitPriceActual)}</span></div>
                     <div className="lxx-kv-row"><span className="lxx-k">Thanh toán / Hoàn thành</span><span className="lxx-v"><StatusBadge value={car.paymentStatus} /> · {car.dutyCompletePercent ?? 0}%</span></div>
                     <div className="lxx-kv-row"><span className="lxx-k">PmtDelayDone / Active</span><span className="lxx-v"><StatusBadge value={car.flagPmtDelayDone || '0'} /> <StatusBadge value={car.flagActive} /></span></div>
+                  </div>
+                  <div className="lxx-card" style={{ gridColumn: '1 / -1' }}>
+                    <div className="lxx-card-head"><Car size={15} style={{ color: '#00703c' }} /><span>Thư viện Ảnh, Video &amp; Tài liệu PDF Xe</span></div>
+                    <InlineMediaPicker
+                      label="Đính kèm Ảnh / Video (.mp4/.webm) / PDF hồ sơ xe (URL hoặc Chọn tệp data: URI)"
+                      value={mediaUrls}
+                      fallbackCode={car.modelCode || car.carId}
+                      onChange={(nextVal) => {
+                        setMediaUrls(nextVal)
+                        writeVehicleMedia(car.carId, nextVal)
+                      }}
+                    />
                   </div>
                 </div>
               ) : (

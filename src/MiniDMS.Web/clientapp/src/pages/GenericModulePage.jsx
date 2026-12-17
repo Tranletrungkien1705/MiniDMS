@@ -4,6 +4,20 @@ import { api, downloadCsv, exportTableFile, fetchAllPages } from '../api'
 import { CATALOG_REGISTRY, viActionLabel, viFieldLabel, viStatus } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, getPropCI } from '../components/UiKit'
 import { useVinaPageExport, VinaAvatar, VinaImageUploader } from '../vinacore-ui'
+import { InlineMediaPicker, InlineMediaPreview, buildVehicleSvgDataUrl, splitMediaUrls } from '../utils/mediaHelpers'
+
+function readCatalogMedia(modId, rowKey) {
+  if (!modId || !rowKey) return ''
+  try { return window.localStorage.getItem(`minidms_cat_media_${modId}_${rowKey}`) || '' } catch { return '' }
+}
+
+function writeCatalogMedia(modId, rowKey, val) {
+  if (!modId || !rowKey) return
+  try {
+    if (val) window.localStorage.setItem(`minidms_cat_media_${modId}_${rowKey}`, val)
+    else window.localStorage.removeItem(`minidms_cat_media_${modId}_${rowKey}`)
+  } catch {}
+}
 
 const EXPORT_MAX_ROWS = 50000
 
@@ -344,7 +358,18 @@ export default function GenericModulePage() {
                     return <td key={c}><StatusPill col={c} value={val} /></td>
                   }
                   if (c.toLowerCase() === 'imageurl') {
-                    return <td key={c}><VinaAvatar src={val} name={row.modelName || row.modelCode || 'Xe'} size={44} shape="rounded" /></td>
+                    const localExtra = readCatalogMedia(mod.id, getRowKey(row))
+                    const mergedMedia = [val, localExtra].filter(Boolean).join('\n')
+                    return (
+                      <td key={c}>
+                        <InlineMediaPreview
+                          value={mergedMedia}
+                          fallbackCode={row.modelCode || row.modelName || 'XE'}
+                          fallbackSub={row.segmentType || ''}
+                          compact
+                        />
+                      </td>
+                    )
                   }
                   const formatted = formatCellValue(c, val)
                   return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{formatted}</td>
@@ -400,6 +425,16 @@ export default function GenericModulePage() {
             <tbody>
               {cols.map(c => {
                 const val = getCellValue(viewRow, c)
+                if (c.toLowerCase() === 'imageurl') {
+                  const localExtra = readCatalogMedia(mod.id, getRowKey(viewRow))
+                  const mergedMedia = [val, localExtra].filter(Boolean).join('\n')
+                  return (
+                    <tr key={c}>
+                      <th style={{ width: '35%' }}>{getColLabel(c)}</th>
+                      <td><InlineMediaPreview value={mergedMedia} fallbackCode={viewRow.modelCode || 'XE'} fallbackSub={viewRow.modelName || ''} /></td>
+                    </tr>
+                  )
+                }
                 return <tr key={c}><th style={{ width: '35%' }}>{getColLabel(c)}</th><td>{formatCellValue(c, val) ?? ''}</td></tr>
               })}
             </tbody>
@@ -495,6 +530,12 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
     })
     return obj
   })
+  const [inlineMedia, setInlineMedia] = useState(() => {
+    const keyVal = editKey || getPropCI(initialRow, mod.keyParam) || ''
+    const baseImg = getPropCI(initialRow, 'imageUrl') || ''
+    const extra = readCatalogMedia(mod.id, keyVal)
+    return [baseImg, extra].filter(Boolean).join('\n')
+  })
   const [details, setDetails] = useState(() => (detailFields.length ? [emptyDetail(detailFields)] : []))
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
@@ -532,9 +573,19 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
         } else if (f.type === 'checkbox') {
           payload[f.name] = raw === 'true' || raw === true
         } else {
-          if (raw !== '' || f.required) payload[f.name] = raw ?? ''
+          if (f.name.toLowerCase() === 'imageurl') {
+            const firstShort = splitMediaUrls(raw).find(u => !u.startsWith('data:') && u.length <= 290)
+            if (firstShort) payload[f.name] = firstShort
+          } else if (raw !== '' || f.required) {
+            payload[f.name] = raw ?? ''
+          }
         }
       })
+      const savedKey = editKey || payload[mod.keyParam] || form[mod.keyParam] || ''
+      if (savedKey && inlineMedia !== undefined) {
+        const extraUrls = splitMediaUrls(inlineMedia).filter(u => u !== payload.imageUrl)
+        writeCatalogMedia(mod.id, savedKey, extraUrls.join('\n'))
+      }
       if (detailFields.length > 0) {
         const used = details.filter(r => detailFields.some(f => String(r[f.name] ?? '').trim() !== ''))
         const reqField = detailFields.find(f => f.required)
@@ -598,15 +649,30 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
               )
             }
             if (f.name.toLowerCase() === 'imageurl') {
+              const firstImg = splitMediaUrls(form[f.name]).find(u => !/^data:(video|application\/pdf)/i.test(u)) || ''
               return (
-                <div key={f.name}>
+                <div key={f.name} style={{ gridColumn: '1 / -1', display: 'grid', gap: 10 }}>
                   <VinaImageUploader
                     label={label}
-                    value={form[f.name] || ''}
+                    value={firstImg}
                     uploadEndpoint="/api/v1/media/upload"
                     ownerType="vehicle"
                     ownerId={form.modelCode || ''}
-                    onChange={url => setForm(prev => ({ ...prev, [f.name]: url }))}
+                    onChange={url => {
+                      setForm(prev => ({ ...prev, [f.name]: url }))
+                      const rest = splitMediaUrls(inlineMedia).filter(u => u !== firstImg && u !== url)
+                      setInlineMedia([url, ...rest].filter(Boolean).join('\n'))
+                    }}
+                  />
+                  <InlineMediaPicker
+                    label="Media bổ sung (URL Ảnh / Video / PDF hoặc Chọn tệp data: URI)"
+                    value={inlineMedia}
+                    fallbackCode={form.modelCode || 'XE'}
+                    onChange={nextVal => {
+                      setInlineMedia(nextVal)
+                      const firstShort = splitMediaUrls(nextVal).find(u => !u.startsWith('data:') && u.length <= 290) || ''
+                      if (firstShort) setForm(prev => ({ ...prev, [f.name]: firstShort }))
+                    }}
                   />
                 </div>
               )
