@@ -75,7 +75,7 @@ public class DlrMstDealerContractFormPrintService(AppDbContext db) : IDlrMstDeal
         var items = await q.OrderBy(x => x.TempPrint)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<DlrMstDealerContractFormPrint>(items, total, f.PageIndex, f.PageSize);
     }
 

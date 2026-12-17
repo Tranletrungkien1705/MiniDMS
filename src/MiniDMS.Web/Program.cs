@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniDMS.Data;
+using MiniDMS.Endpoints;
 using MiniDMS.Services;
 using Serilog;
 using VinaCore.Core;
@@ -580,6 +581,7 @@ app.MapVinaSsoAuthEndpoints(o =>
 });
 
 app.MapControllers();
+app.MapApprovalMatrixEndpoints(conn);
 app.UseVinaCorePlatform();
 app.MapGet("/healthz", () => "ok");
 

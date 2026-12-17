@@ -32,7 +32,7 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
         if (categoryId.HasValue)
             q = q.Where(p => p.CategoryId == categoryId.Value);
 
-        var products = await q.ToListAsync();
+        var products = await q.AsNoTracking().ToListAsync();
         var productIds = products.Select(p => p.Id).ToList();
 
         var txGroups = await db.StockTransactions
@@ -65,7 +65,7 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
             .Where(t => t.ProductId == productId)
             .OrderByDescending(t => t.CreatedAt)
             .Take(take)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
     public async Task<int> StockInAsync(int productId, int qty, string? note, string? refNo, string user)
     {

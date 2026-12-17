@@ -108,7 +108,7 @@ public class HRSalesManViolateService(AppDbContext db) : IHRSalesManViolateServi
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<HRSalesManViolate>(items, total, f.PageIndex, f.PageSize);
     }
 

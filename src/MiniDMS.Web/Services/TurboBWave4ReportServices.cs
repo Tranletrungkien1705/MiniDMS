@@ -190,7 +190,7 @@ public class RptPmtGuaranteeBankMarketSum01Service(AppDbContext db) : IRptPmtGua
         }
 
         var flagHtc = TurboBWave4ReportHelper.MapFlagHtc(f.FlagHTC);
-        var guarantees = await q.OrderBy(g => g.DateOpen).ThenBy(g => g.BankCode).ToListAsync();
+        var guarantees = await q.OrderBy(g => g.DateOpen).ThenBy(g => g.BankCode).AsNoTracking().ToListAsync();
 
         var carIds = guarantees.SelectMany(g => g.Details.Where(d => d.GuaranteeDetailStatus == CarCarConst.Stage.Approved).Select(d => d.CarId)).Distinct().ToList();
         var carHtcMap = carIds.Count == 0
@@ -324,7 +324,7 @@ public class RptPmtPaymentDtlByDealerService(AppDbContext db) : IRptPmtPaymentDt
         if (!string.IsNullOrEmpty(flagHtc))
             carQ = carQ.Where(c => c.FlagisHTC == flagHtc);
 
-        var cars = await carQ.OrderBy(c => c.DealerCode).ThenBy(c => c.CarId).ToListAsync();
+        var cars = await carQ.OrderBy(c => c.DealerCode).ThenBy(c => c.CarId).AsNoTracking().ToListAsync();
         if (cars.Count == 0) return [];
 
         var carIds = cars.Select(c => c.CarId).ToList();
@@ -555,7 +555,7 @@ public class RptPmtPaymentLoanBankMarketSum01Service(AppDbContext db) : IRptPmtP
         }
 
         var flagHtc = TurboBWave4ReportHelper.MapFlagHtc(f.FlagHTC);
-        var payments = await q.OrderBy(p => p.PaymentEndDate).ToListAsync();
+        var payments = await q.OrderBy(p => p.PaymentEndDate).AsNoTracking().ToListAsync();
 
         var carIds = payments.SelectMany(p => p.Details.Select(d => d.CarId)).Distinct().ToList();
         var carHtcMap = carIds.Count == 0
@@ -703,7 +703,7 @@ public class RptPrincipleContractService(AppDbContext db) : IRptPrincipleContrac
             q = q.Where(c => c.DlrSignStatus == st);
         }
 
-        var items = await q.OrderBy(c => c.DlrCtrNo).ToListAsync();
+        var items = await q.OrderBy(c => c.DlrCtrNo).AsNoTracking().ToListAsync();
         var caMap = await db.DlrCAs.AsNoTracking()
             .Where(ca => ca.FlagActive == "1")
             .GroupBy(ca => ca.DealerCode)
@@ -813,7 +813,7 @@ public class RptProfileGuaranteeEffectService(AppDbContext db) : IRptProfileGuar
             carQ = carQ.Where(c => c.ApprovedDate <= dTo);
         }
 
-        var cars = await carQ.OrderBy(c => c.CarId).ToListAsync();
+        var cars = await carQ.OrderBy(c => c.CarId).AsNoTracking().ToListAsync();
         if (cars.Count == 0) return [];
 
         var carIds = cars.Select(c => c.CarId).ToList();
@@ -1103,7 +1103,7 @@ public class RptReportCarDocReqService(AppDbContext db) : IRptReportCarDocReqSer
             q = q.Where(v => EF.Functions.Like(v.VIN, pat, "\\"));
         }
 
-        var vinList = await q.OrderBy(v => v.VIN).ToListAsync();
+        var vinList = await q.OrderBy(v => v.VIN).AsNoTracking().ToListAsync();
         if (vinList.Count == 0) return [];
 
         var vins = vinList.Select(v => v.VIN).ToList();
@@ -1241,7 +1241,7 @@ public class RptRevenueHTCInvoiceService(AppDbContext db) : IRptRevenueHTCInvoic
                         && d.Invoice != null
                         && d.Invoice.VatHTCStatus == VatHtcInvoiceConst.Status.Finished
                         && d.Invoice.HTCInvoiceDate >= dFrom && d.Invoice.HTCInvoiceDate <= dTo)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var vins = dtls.Select(d => d.VIN).Distinct().ToList();
         var vinMap = vins.Count == 0
@@ -1764,7 +1764,7 @@ public class RptSalesCtmCare01Service(AppDbContext db) : IRptSalesCtmCare01Servi
             q = q.Where(d => d.Deal!.CtmCareUpdDate <= dt);
         }
 
-        var dtls = await q.OrderByDescending(d => d.DeliveryDate).ToListAsync();
+        var dtls = await q.OrderByDescending(d => d.DeliveryDate).AsNoTracking().ToListAsync();
         if (dtls.Count == 0) return [];
 
         var carIds = dtls.Select(d => d.CarId).Distinct().ToList();
@@ -1917,7 +1917,7 @@ public class RptSalesDelivery01Service(AppDbContext db) : IRptSalesDelivery01Ser
             carQ = carQ.Where(c => c.DealerCode == dc);
         }
 
-        var cars = await carQ.ToListAsync();
+        var cars = await carQ.AsNoTracking().ToListAsync();
         if (string.Equals(typeRpt, "Model", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(f.Area))
         {
             var ar = f.Area.Trim();
@@ -2106,7 +2106,7 @@ public class RptSalesExpectedTargetService(AppDbContext db) : IRptSalesExpectedT
             q = q.Where(b => b.CreatedDTime <= dt);
         }
 
-        var plans = await q.OrderBy(b => b.BusinessPlanCode).ToListAsync();
+        var plans = await q.OrderBy(b => b.BusinessPlanCode).AsNoTracking().ToListAsync();
         var deals = await db.DlsDealDetails.AsNoTracking().Include(d => d.Deal)
             .Where(d => d.Deal != null && d.Deal.DealerCodeBuyer == null && (d.DeliveryStatus == "A" || d.DeliveryStatus == "F"))
             .ToListAsync();
@@ -2295,7 +2295,7 @@ public class RptSalesPeriod01Service(AppDbContext db) : IRptSalesPeriod01Service
                         && d.SalesOrderRoot.CreateDTime >= dtFrom && d.SalesOrderRoot.CreateDTime <= dtTo
                         && (d.SalesOrderRoot.SORStatus == OrdSalesOrderRootConst.Status.Approved || d.SalesOrderRoot.SORStatus == OrdSalesOrderRootConst.Status.Finished));
         if (dealerFilter != null) ordQ = ordQ.Where(d => d.SalesOrderRoot!.DealerCode == dealerFilter);
-        var ords = await ordQ.ToListAsync();
+        var ords = await ordQ.AsNoTracking().ToListAsync();
 
         List<RptSales_Period_01Dto> summary;
         if (string.Equals(rptType, "Dealer", StringComparison.OrdinalIgnoreCase))

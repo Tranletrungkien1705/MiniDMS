@@ -132,7 +132,7 @@ public class PmtTransportInsService(AppDbContext db) : IPmtTransportInsService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<PmtTransportIns>(items, total, pageIndex, pageSize);
     }

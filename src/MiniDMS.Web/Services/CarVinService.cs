@@ -317,7 +317,7 @@ public class CarVinService(AppDbContext db) : ICarVinService
         var pageIndex = Math.Max(0, f.PageIndex);
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 500);
         var items = await q.OrderByDescending(x => x.LogLUDateTime).ThenBy(x => x.VIN)
-            .Skip(pageIndex * pageSize).Take(pageSize).ToListAsync();
+            .Skip(pageIndex * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
 
         return new PagedResult<CarVin>(items, total, pageIndex, pageSize);
     }

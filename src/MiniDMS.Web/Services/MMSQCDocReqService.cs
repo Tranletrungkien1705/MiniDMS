@@ -161,7 +161,7 @@ public class MMSQCDocReqService(AppDbContext db) : IMMSQCDocReqService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<MMSQCDocReq>(items, total, f.PageIndex, f.PageSize);
     }
 

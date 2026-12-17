@@ -194,7 +194,7 @@ public class CtDealerContractService(AppDbContext db) : ICtDealerContractService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<CtDealerContract>(items, total, pageIndex, pageSize);
     }

@@ -97,7 +97,7 @@ public class DlrContractDtlHisService(AppDbContext db) : IDlrContractDtlHisServi
 
     public async Task<PagedResult<DlrContractHisGroupDto>> SearchAsync(DlrContractDtlHisSearchFilter f)
     {
-        var all = await ApplyFilter(f).OrderByDescending(x => x.VersionDTimeCurr).ThenBy(x => x.DlrContractNo).ToListAsync();
+        var all = await ApplyFilter(f).OrderByDescending(x => x.VersionDTimeCurr).ThenBy(x => x.DlrContractNo).AsNoTracking().ToListAsync();
         var grouped = all
             .GroupBy(x => new { x.VersionDTimeCurr, x.DlrContractNo, x.UpdateBy })
             .Select(g =>
@@ -197,7 +197,7 @@ public class DlrContractDtlHisService(AppDbContext db) : IDlrContractDtlHisServi
 
     public async Task<byte[]> ExportExcelAsync(DlrContractDtlHisSearchFilter filter)
     {
-        var details = await ApplyFilter(filter).OrderByDescending(x => x.VersionDTimeCurr).ThenBy(x => x.DlrContractNo).Take(5000).ToListAsync();
+        var details = await ApplyFilter(filter).OrderByDescending(x => x.VersionDTimeCurr).ThenBy(x => x.DlrContractNo).Take(5000).AsNoTracking().ToListAsync();
         var masters = (await SearchAsync(new DlrContractDtlHisSearchFilter
         {
             DealerCode = filter.DealerCode,

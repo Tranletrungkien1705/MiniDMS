@@ -56,7 +56,7 @@ public class MstAreaService(AppDbContext db) : IMstAreaService
         if (!string.IsNullOrWhiteSpace(f.Level)) { var lv = f.Level.Trim(); q = q.Where(x => x.Level == lv); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AreaCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AreaCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstArea>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -216,7 +216,7 @@ public class MstProvinceService(AppDbContext db) : IMstProvinceService
         if (!string.IsNullOrWhiteSpace(f.AreaCode)) { var ac = f.AreaCode.Trim(); q = q.Where(x => x.AreaCode == ac); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstProvince>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -383,7 +383,7 @@ public class MstBankService(AppDbContext db) : IMstBankService
         if (!string.IsNullOrWhiteSpace(f.FlagMortageBank)) { var fmo = f.FlagMortageBank.Trim(); q = q.Where(x => x.FlagMortageBank == fmo); }
         if (!string.IsNullOrWhiteSpace(f.FlagMonitorBank)) { var fm = f.FlagMonitorBank.Trim(); q = q.Where(x => x.FlagMonitorBank == fm); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstBank>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -623,7 +623,7 @@ public class MstBankAccountService(AppDbContext db) : IMstBankAccountService
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) { var dc = f.DealerCode.Trim(); q = q.Where(x => x.DealerCode == dc); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.BankCode).ThenBy(x => x.AccountNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.BankCode).ThenBy(x => x.AccountNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstBankAccount>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -809,7 +809,7 @@ public class MstBankDealerService(AppDbContext db) : IMstBankDealerService
         if (!string.IsNullOrWhiteSpace(f.FlagBankPmt)) { var fp = f.FlagBankPmt.Trim(); q = q.Where(x => x.FlagBankPmt == fp); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.BankCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstBankDealer>(items, total, f.PageIndex, f.PageSize);
     }
 

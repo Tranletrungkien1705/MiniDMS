@@ -74,7 +74,7 @@ public class DlrCtrPaymentTypeService(AppDbContext db) : IDlrCtrPaymentTypeServi
         var items = await q.OrderBy(x => x.DCPType)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<DlrCtrPaymentType>(items, total, f.PageIndex, f.PageSize);
     }
 

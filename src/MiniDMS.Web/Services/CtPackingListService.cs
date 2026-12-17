@@ -136,7 +136,7 @@ public class CtPackingListService(AppDbContext db) : ICtPackingListService
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
         var idx = Math.Max(0, f.PageIndex);
         var items = await q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id)
-            .Skip(idx * size).Take(size).ToListAsync();
+            .Skip(idx * size).Take(size).AsNoTracking().ToListAsync();
         return new PagedResult<CtPackingList>(items, total, idx, size);
     }
 
@@ -144,7 +144,7 @@ public class CtPackingListService(AppDbContext db) : ICtPackingListService
     {
         var pl = await db.CtPackingLists.FirstOrDefaultAsync(x => x.Id == id);
         if (pl == null) return null;
-        var vins = await db.CarVins.Where(v => v.PackingListNo == pl.PackingListNo).OrderBy(v => v.VIN).ToListAsync();
+        var vins = await db.CarVins.Where(v => v.PackingListNo == pl.PackingListNo).OrderBy(v => v.VIN).AsNoTracking().ToListAsync();
         return new CtPackingListDetailDto { PackingList = pl, Vins = vins };
     }
 
@@ -153,7 +153,7 @@ public class CtPackingListService(AppDbContext db) : ICtPackingListService
         var key = (packingListNo ?? "").Trim();
         var pl = await db.CtPackingLists.FirstOrDefaultAsync(x => x.PackingListNo == key);
         if (pl == null) return null;
-        var vins = await db.CarVins.Where(v => v.PackingListNo == pl.PackingListNo).OrderBy(v => v.VIN).ToListAsync();
+        var vins = await db.CarVins.Where(v => v.PackingListNo == pl.PackingListNo).OrderBy(v => v.VIN).AsNoTracking().ToListAsync();
         return new CtPackingListDetailDto { PackingList = pl, Vins = vins };
     }
 

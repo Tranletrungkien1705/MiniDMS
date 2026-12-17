@@ -87,7 +87,7 @@ public class MngQuotaService(AppDbContext db) : IMngQuotaService
         var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.SpecCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<MngQuota>(items, total, f.PageIndex, f.PageSize);
     }
 

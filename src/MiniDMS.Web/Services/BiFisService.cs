@@ -310,7 +310,7 @@ public class BiFisService(AppDbContext db) : IBiFisService
         var (idx, sz) = ResolvePaging(f.Page, f.PageIndex, f.PageSize);
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.DomainCode).ThenBy(x => x.IndicatorCode).ThenBy(x => x.DealerCode)
-            .Skip(idx * sz).Take(sz).ToListAsync();
+            .Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<BiFisIndicator>(items, total, idx, sz);
     }
 
@@ -800,7 +800,7 @@ public class BiFisService(AppDbContext db) : IBiFisService
         if (!string.IsNullOrWhiteSpace(periodCode))
             q = q.Where(x => x.PeriodCode == periodCode.Trim());
 
-        var indicators = await q.OrderBy(x => x.DomainCode).ThenBy(x => x.IndicatorCode).ToListAsync();
+        var indicators = await q.OrderBy(x => x.DomainCode).ThenBy(x => x.IndicatorCode).AsNoTracking().ToListAsync();
         var logs = await db.BiFisSyncLogs.AsNoTracking().OrderByDescending(x => x.SyncedAt).Take(50).ToListAsync();
 
         using var pkg = new ExcelPackage();
@@ -857,7 +857,7 @@ public class BiFisService(AppDbContext db) : IBiFisService
         }
         if (!string.IsNullOrWhiteSpace(periodCode))
             q = q.Where(x => x.PeriodCode == periodCode.Trim());
-        var indicators = await q.OrderBy(x => x.DomainCode).ThenBy(x => x.IndicatorCode).Take(80).ToListAsync();
+        var indicators = await q.OrderBy(x => x.DomainCode).ThenBy(x => x.IndicatorCode).Take(80).AsNoTracking().ToListAsync();
 
         var kpis = new List<DmsPdfRenderer.PdfKpiCard>
         {

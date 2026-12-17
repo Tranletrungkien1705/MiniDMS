@@ -187,7 +187,7 @@ public class RptStatisticHTCStock01NotMapVinService(AppDbContext db) : IRptStati
             qVins = qVins.Where(v => v.StorageCodeCurrent != null && EF.Functions.Like(v.StorageCodeCurrent, pat, "\\"));
         }
 
-        var vins = await qVins.ToListAsync();
+        var vins = await qVins.AsNoTracking().ToListAsync();
         var plMap = (await db.CtPackingLists.AsNoTracking().ToListAsync())
             .GroupBy(p => p.PackingListNo, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -336,7 +336,7 @@ public class RptStatisticHTCStock02Service(AppDbContext db) : IRptStatisticHTCSt
                 || (v.ActualSpec != null && EF.Functions.Like(v.ActualSpec, pat, "\\")));
         }
 
-        foreach (var v in await qVins.ToListAsync())
+        foreach (var v in await qVins.AsNoTracking().ToListAsync())
         {
             if (mappedVins.Contains(v.VIN)) continue;
             CtPackingList? pl = null;
@@ -422,7 +422,7 @@ public class RptStatisticHTCStock02Service(AppDbContext db) : IRptStatisticHTCSt
             qPdi = qPdi.Where(p => EF.Functions.Like(p.SpecCode, pat, "\\"));
         }
 
-        foreach (var pv in await qPdi.ToListAsync())
+        foreach (var pv in await qPdi.AsNoTracking().ToListAsync())
         {
             if (rows.Any(r => string.Equals(r.VIN, pv.VIN, StringComparison.OrdinalIgnoreCase)))
                 continue;
@@ -566,7 +566,7 @@ public class RptStatisticHTCStock03Service(AppDbContext db) : IRptStatisticHTCSt
                      && (d.Guarantee.GuaranteeStatus == CarCarConst.Stage.Approved || d.Guarantee.GuaranteeStatus == CarCarConst.Stage.Finished)
                      && d.GuaranteeDetailStatus != CarCarConst.Stage.Cancel
                      && d.GuaranteeDetailStatus != CarCarConst.Stage.Rejected)
-            .ToListAsync())
+            .AsNoTracking().ToListAsync())
             .GroupBy(d => d.CarId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Guarantee!, StringComparer.OrdinalIgnoreCase);
 
@@ -722,7 +722,7 @@ public class RptStatisticHTCStockOut01Service(AppDbContext db) : IRptStatisticHT
         if (f.CDOCreatedDateTo.HasValue)
             qDtl = qDtl.Where(d => d.DeliveryOrder!.CreatedDate <= f.CDOCreatedDateTo.Value.Date.AddDays(1).AddTicks(-1));
 
-        var dtls = await qDtl.ToListAsync();
+        var dtls = await qDtl.AsNoTracking().ToListAsync();
         if (dtls.Count == 0) return [];
 
         var carsById = (await db.CarCars.AsNoTracking()
@@ -750,7 +750,7 @@ public class RptStatisticHTCStockOut01Service(AppDbContext db) : IRptStatisticHT
                      && (g.Guarantee.GuaranteeStatus == CarCarConst.Stage.Approved || g.Guarantee.GuaranteeStatus == CarCarConst.Stage.Finished)
                      && g.GuaranteeDetailStatus != CarCarConst.Stage.Cancel
                      && g.GuaranteeDetailStatus != CarCarConst.Stage.Rejected)
-            .ToListAsync())
+            .AsNoTracking().ToListAsync())
             .GroupBy(g => g.CarId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Guarantee!, StringComparer.OrdinalIgnoreCase);
 
@@ -1039,7 +1039,7 @@ public class RptStatisticHTCStockOutOnWayService(AppDbContext db) : IRptStatisti
             qDtl = qDtl.Where(d => EF.Functions.Like(d.DeliveryOrder!.DealerCode, pat, "\\"));
         }
 
-        var dtls = await qDtl.ToListAsync();
+        var dtls = await qDtl.AsNoTracking().ToListAsync();
         if (dtls.Count == 0) return [];
 
         var carsById = (await db.CarCars.AsNoTracking().ToListAsync())
@@ -1569,7 +1569,7 @@ public class RptStockInHTCService(AppDbContext db) : IRptStockInHTCService
             qCars = qCars.Where(c => EF.Functions.Like(c.SpecCode, pat, "\\"));
         }
 
-        var cars = (await qCars.ToListAsync())
+        var cars = (await qCars.AsNoTracking().ToListAsync())
             .Where(c => !outCarIds.Contains(c.CarId))
             .ToList();
 
@@ -1662,7 +1662,7 @@ public class RptTheoDoiKiemTraDatHangService(AppDbContext db) : IRptTheoDoiKiemT
             var pat = TurboBWave6ReportHelper.ExactLikePat(dealerFilter);
             qEst = qEst.Where(e => EF.Functions.Like(e.DealerCode, pat, "\\"));
         }
-        var estHeaders = await qEst.ToListAsync();
+        var estHeaders = await qEst.AsNoTracking().ToListAsync();
 
         var qOrd = db.OrdSalesOrderRoots.AsNoTracking()
             .Include(o => o.Details)
@@ -1672,7 +1672,7 @@ public class RptTheoDoiKiemTraDatHangService(AppDbContext db) : IRptTheoDoiKiemT
             var pat = TurboBWave6ReportHelper.ExactLikePat(dealerFilter);
             qOrd = qOrd.Where(o => EF.Functions.Like(o.DealerCode, pat, "\\"));
         }
-        var ordHeaders = await qOrd.ToListAsync();
+        var ordHeaders = await qOrd.AsNoTracking().ToListAsync();
 
         var map = new Dictionary<(string Model, string Spec), Rpt_TheoDoiKiemTraDatHangDto>(MSComparer.Instance);
         Rpt_TheoDoiKiemTraDatHangDto GetOrAdd(string model, string spec, string? desc)
@@ -1814,7 +1814,7 @@ public class RptTheoDoiKiemTraDatHangService(AppDbContext db) : IRptTheoDoiKiemT
             qBpl = qBpl.Where(b => EF.Functions.Like(b.DealerCode, pat, "\\"));
         }
 
-        var plans = await qBpl.ToListAsync();
+        var plans = await qBpl.AsNoTracking().ToListAsync();
         var byModel = new Dictionary<string, Rpt_TheoDoiKiemTraDatHangPlanDto>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in plans)
         {
@@ -2128,7 +2128,7 @@ public class RptTonHoSoNganHangService(AppDbContext db) : IRptTonHoSoNganHangSer
             qVins = qVins.Where(v => v.MortageBankCode != null && EF.Functions.Like(v.MortageBankCode, pat, "\\"));
         }
 
-        var vins = await qVins.ToListAsync();
+        var vins = await qVins.AsNoTracking().ToListAsync();
         if (vins.Count == 0) return ([], []);
 
         var pls = (await db.CtPackingLists.AsNoTracking().ToListAsync())
@@ -2284,7 +2284,7 @@ public class RptUpdSalesManByDelearService(AppDbContext db) : IRptUpdSalesManByD
             q = q.Where(s => EF.Functions.Like(s.DealerCode, pat, "\\"));
         }
 
-        var salesMen = await q.ToListAsync();
+        var salesMen = await q.AsNoTracking().ToListAsync();
         return salesMen
             .GroupBy(s => s.DealerCode, StringComparer.OrdinalIgnoreCase)
             .Select(g =>

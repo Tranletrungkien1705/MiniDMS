@@ -265,7 +265,7 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
         var idx = Math.Max(0, f.PageIndex);
         var items = await q.OrderByDescending(x => x.LogLUDateTime).ThenBy(x => x.SMCode)
-            .Skip(idx * size).Take(size).ToListAsync();
+            .Skip(idx * size).Take(size).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesMan>(items, total, idx, size);
     }
 
@@ -629,7 +629,7 @@ public class MstSalesManService(AppDbContext db) : IMstSalesManService
         var idx = Math.Max(0, f.PageIndex);
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.CreateDateTime).ThenBy(x => x.SMCerNo)
-            .Skip(idx * size).Take(size).ToListAsync();
+            .Skip(idx * size).Take(size).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesManCertificate>(items, total, idx, size);
     }
 

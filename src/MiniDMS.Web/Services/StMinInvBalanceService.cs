@@ -111,7 +111,7 @@ public class StMinInvBalanceService(AppDbContext db) : IStMinInvBalanceService
         var items = await q.OrderByDescending(x => x.StMinInvNo)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<StMinInvBalance>(items, total, f.PageIndex, f.PageSize);
     }
 

@@ -192,7 +192,7 @@ public class RQBankingTransactionsService(AppDbContext db) : IRQBankingTransacti
         var items = await q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<RQBankingTransaction>(items, total, f.PageIndex, f.PageSize);
     }
 

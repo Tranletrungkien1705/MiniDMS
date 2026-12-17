@@ -79,7 +79,7 @@ public class AutoMapVINDistributionSumRateService(AppDbContext db) : IAutoMapVIN
         var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).ThenBy(x => x.ColorExtCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<AutoMapVINDistributionSumRate>(items, total, f.PageIndex, f.PageSize);
     }
 

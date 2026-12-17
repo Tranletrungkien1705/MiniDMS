@@ -27,7 +27,7 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
         if (from.HasValue)   q = q.Where(o => o.OrderDate >= from.Value);
         if (to.HasValue)     q = q.Where(o => o.OrderDate <= to.Value);
         if (status.HasValue) q = q.Where(o => o.Status == status.Value);
-        return q.OrderByDescending(o => o.OrderDate).ToListAsync();
+        return q.OrderByDescending(o => o.OrderDate).AsNoTracking().ToListAsync();
     }
 
     public Task<Order?> GetByIdAsync(int id) =>
@@ -81,7 +81,7 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
             if (r is { Ok: true, DocCode: { } dc })
                 o.Note = ((o.Note ?? "") + $" | Xuất kho WMS {dc} ({r.Warehouse})").Trim(' ', '|');
         }
-        catch { /* best-effort */ }
+        catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] OrderService WMS sync skipped: {ex.Message}"); }
         await db.SaveChangesAsync();
     }
 
@@ -118,7 +118,7 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
                 ? q.Where(c => EF.Functions.ILike(c.Name, pat) || EF.Functions.ILike(c.Code, pat))
                 : q.Where(c => EF.Functions.Like(c.Name, pat) || EF.Functions.Like(c.Code, pat));
         }
-        return await q.OrderBy(c => c.Name).ToListAsync();
+        return await q.OrderBy(c => c.Name).AsNoTracking().ToListAsync();
     }
 
     public async Task<int> CreateCustomerAsync(Customer customer)

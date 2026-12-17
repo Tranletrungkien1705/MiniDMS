@@ -284,7 +284,7 @@ public class CarCarService(AppDbContext db) : ICarCarService
         var pageIndex = Math.Max(0, f.PageIndex);
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 500);
         var cars = await q.OrderByDescending(x => x.CreatedDate).ThenBy(x => x.CarId)
-            .Skip(pageIndex * pageSize).Take(pageSize).ToListAsync();
+            .Skip(pageIndex * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
 
         var vinKeys = cars.Where(c => !string.IsNullOrEmpty(c.VIN)).Select(c => c.VIN!).Distinct().ToList();
         var vinMap = vinKeys.Count == 0

@@ -108,7 +108,7 @@ public class PmtPaymentAVNService(AppDbContext db) : IPmtPaymentAVNService
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.CreateDTime).ThenByDescending(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<PmtPaymentAVN>(items, total, f.PageIndex, f.PageSize);
     }
 

@@ -86,7 +86,7 @@ public class PivotKHSXService(AppDbContext db) : IPivotKHSXService
 
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.SHOPCCCODEIDX).ThenBy(x => x.LOTIDX).ThenBy(x => x.DATE).ThenBy(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<PivotKHSXItem>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -223,7 +223,7 @@ public class PivotMnfPlanMnfSummaryService(AppDbContext db) : IPivotMnfPlanMnfSu
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.EFFDATE).ThenBy(x => x.LOTNO).ThenBy(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<PivotMnfPlanMnfSummaryItem>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -353,13 +353,13 @@ public class PivotPDIService(AppDbContext db) : IPivotPDIService
         var q = BuildQuery(f);
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<PdiVin>(items, total, f.PageIndex, f.PageSize);
     }
 
     public async Task<List<PivotPDISummaryRow>> SummaryAsync(PivotPDIFilter f)
     {
-        var rows = await BuildQuery(f).ToListAsync();
+        var rows = await BuildQuery(f).AsNoTracking().ToListAsync();
         return rows.GroupBy(x => new { x.ModelCode, x.SpecCode, Month = x.OrdMonthMMSDelivery ?? "", x.PDIStorageStatus })
             .Select(g => new PivotPDISummaryRow
             {
@@ -375,7 +375,7 @@ public class PivotPDIService(AppDbContext db) : IPivotPDIService
 
     public async Task<byte[]> ExportDetailAsync(PivotPDIFilter f)
     {
-        var items = await BuildQuery(f).OrderByDescending(x => x.Id).Take(5000).ToListAsync();
+        var items = await BuildQuery(f).OrderByDescending(x => x.Id).Take(5000).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("PDI_VIN",
             ["VIN", "Model", "Spec", "Màu", "ĐH SX", "ĐH Giao", "Tháng giao", "Trạng thái PDI"],
             items,
@@ -491,7 +491,7 @@ public class ReportPivotRetailContractService(AppDbContext db) : IReportPivotRet
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<ReportPivotRetailContractItem>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -634,7 +634,7 @@ public class ReportPivotRevenueBySpecService(AppDbContext db) : IReportPivotReve
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.RptYear).ThenBy(x => x.DEALERCODE).ThenBy(x => x.ACTUALSPEC)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<ReportPivotRevenueBySpecItem>(items, total, f.PageIndex, f.PageSize);
     }
 

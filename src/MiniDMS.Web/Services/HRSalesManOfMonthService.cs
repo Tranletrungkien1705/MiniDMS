@@ -138,7 +138,7 @@ public class HRSalesManOfMonthService(AppDbContext db) : IHRSalesManOfMonthServi
         var items = await q.OrderByDescending(x => x.HRMonth).ThenBy(x => x.DealerCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<HRSalesManOfMonth>(items, total, f.PageIndex, f.PageSize);
     }
 

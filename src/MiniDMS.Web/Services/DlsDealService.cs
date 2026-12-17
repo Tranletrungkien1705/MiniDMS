@@ -320,7 +320,7 @@ public class DlsDealService(AppDbContext db) : IDlsDealService
         var pageIndex = Math.Max(0, f.PageIndex);
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 500);
         var items = await q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id)
-            .Skip(pageIndex * pageSize).Take(pageSize).ToListAsync();
+            .Skip(pageIndex * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
 
         return new PagedResult<DlsDeal>(items, total, pageIndex, pageSize);
     }

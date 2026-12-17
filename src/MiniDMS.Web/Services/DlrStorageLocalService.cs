@@ -77,7 +77,7 @@ public class DlrStorageLocalService(AppDbContext db) : IDlrStorageLocalService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<DlrStorageLocal>(items, total, pageIndex, pageSize);
     }
@@ -90,7 +90,7 @@ public class DlrStorageLocalService(AppDbContext db) : IDlrStorageLocalService
             var dc = dealerCode.Trim();
             q = q.Where(x => x.DealerCode == dc);
         }
-        return q.OrderBy(x => x.DealerCode).ThenBy(x => x.StorageCode).ToListAsync();
+        return q.OrderBy(x => x.DealerCode).ThenBy(x => x.StorageCode).AsNoTracking().ToListAsync();
     }
 
     public Task<DlrStorageLocal?> GetByIdAsync(int id)

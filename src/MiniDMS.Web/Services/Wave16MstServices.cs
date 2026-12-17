@@ -58,7 +58,7 @@ public class MstAmplitudeApprOrdService(AppDbContext db) : IMstAmplitudeApprOrdS
             q = q.Where(x => EF.Functions.Like(x.DealerCode, pat, "\\") || EF.Functions.Like(x.ModelCode, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstAmplitudeApprOrd>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -214,7 +214,7 @@ public class MstATMVNewSpecService(AppDbContext db) : IMstATMVNewSpecService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.CreateDTime).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.CreateDTime).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstATMVNewSpec>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -398,7 +398,7 @@ public class MstAVMService(AppDbContext db) : IMstAVMService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AVMCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AVMCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstAVM>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -530,7 +530,7 @@ public class MstAVMSpecService(AppDbContext db) : IMstAVMSpecService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstAVMSpec>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -657,7 +657,7 @@ public class MstAVNService(AppDbContext db) : IMstAVNService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AVNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AVNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstAVN>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -791,7 +791,7 @@ public class MstCabinCertificateService(AppDbContext db) : IMstCabinCertificateS
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CabinCertificateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CabinCertificateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCabinCertificate>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -925,7 +925,7 @@ public class MstCalendarService(AppDbContext db) : IMstCalendarService
             q = q.Where(x => string.Compare(x.Date, start) >= 0 && string.Compare(x.Date, end) <= 0);
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.Date).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.Date).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCalendar>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1049,7 +1049,7 @@ public class MstCarAllocationByAreaService(AppDbContext db) : IMstCarAllocationB
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarAllocationByArea>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1190,7 +1190,7 @@ public class MstCarCancelTypeService(AppDbContext db) : IMstCarCancelTypeService
             q = q.Where(x => EF.Functions.Like(x.CarCancelType, pat, "\\") || EF.Functions.Like(x.CarCancelTypeName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CarCancelType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CarCancelType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarCancelType>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1340,7 +1340,7 @@ public class MstCarColorService(AppDbContext db) : IMstCarColorService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarColor>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1561,7 +1561,7 @@ public class MstCarDriverTestService(AppDbContext db) : IMstCarDriverTestService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DrvTestPlateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DrvTestPlateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarDriverTest>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1783,7 +1783,7 @@ public class MstCardTypeService(AppDbContext db) : IMstCardTypeService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.IDCardType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.IDCardType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCardType>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -1910,7 +1910,7 @@ public class MstCarInvoiceService(AppDbContext db) : IMstCarInvoiceService
             q = q.Where(x => EF.Functions.Like(x.SpecCode, pat, "\\") || (x.CarType != null && EF.Functions.Like(x.CarType, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarInvoice>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2049,7 +2049,7 @@ public class MstCarModelService(AppDbContext db) : IMstCarModelService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarModel>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2200,7 +2200,7 @@ public class MstCarOCNService(AppDbContext db) : IMstCarOCNService
             q = q.Where(x => EF.Functions.Like(x.ModelCode, pat, "\\") || EF.Functions.Like(x.OCNCode, pat, "\\") || EF.Functions.Like(x.OCNDescription, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.OCNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.OCNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarOCN>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2336,7 +2336,7 @@ public class MstCarPriceService(AppDbContext db) : IMstCarPriceService
         if (!string.IsNullOrWhiteSpace(f.WSPriceGroupCode)) { var s = f.WSPriceGroupCode.Trim(); q = q.Where(x => x.WSPriceGroupCode == s); }
         if (f.ProductionYear is not null) { var y = f.ProductionYear.Value; q = q.Where(x => x.ProductionYear == y); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.EffectiveDate).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.EffectiveDate).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarPrice>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2527,7 +2527,7 @@ public class MstCarSpecService(AppDbContext db) : IMstCarSpecService
         if (!string.IsNullOrWhiteSpace(f.AssemblyStatus)) { var a = f.AssemblyStatus.Trim(); q = q.Where(x => x.AssemblyStatus == a); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarSpec>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2731,7 +2731,7 @@ public class MstCarStdOptService(AppDbContext db) : IMstCarStdOptService
             q = q.Where(x => EF.Functions.Like(x.StdOptDescription, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.StdOptCode).ThenBy(x => x.GradeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.StdOptCode).ThenBy(x => x.GradeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCarStdOpt>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2854,7 +2854,7 @@ public class MstContractUpdateTypeService(AppDbContext db) : IMstContractUpdateT
             q = q.Where(x => EF.Functions.Like(x.ContractUpdateType, pat, "\\") || EF.Functions.Like(x.ContractUpdateTypeName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ContractUpdateType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ContractUpdateType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstContractUpdateType>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -2970,7 +2970,7 @@ public class MstCostTypeService(AppDbContext db) : IMstCostTypeService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CostTypeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CostTypeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCostType>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -3096,7 +3096,7 @@ public class MstCtmRangeAgeService(AppDbContext db) : IMstCtmRangeAgeService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.RangeAgeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.RangeAgeCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCtmRangeAge>(items, total, f.PageIndex, f.PageSize);
     }
 
@@ -3226,7 +3226,7 @@ public class MstCtrCancelTypeDtlService(AppDbContext db) : IMstCtrCancelTypeDtlS
         if (!string.IsNullOrWhiteSpace(f.CtrCType)) { var ct = f.CtrCType.Trim(); q = q.Where(x => x.CtrCType == ct); }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) { var fa = f.FlagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CtrCType).ThenBy(x => x.CtrCTDNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CtrCType).ThenBy(x => x.CtrCTDNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstCtrCancelTypeDtl>(items, total, f.PageIndex, f.PageSize);
     }
 

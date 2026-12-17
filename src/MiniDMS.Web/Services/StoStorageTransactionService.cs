@@ -91,7 +91,7 @@ public class StoStorageTransactionService(AppDbContext db) : IStoStorageTransact
         var items = await q.OrderByDescending(x => x.CreatedDTime).ThenByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<StoStorageTransaction>(items, total, f.PageIndex, f.PageSize);
     }
 

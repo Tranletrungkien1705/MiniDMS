@@ -264,7 +264,7 @@ public class PmtPaymentService(AppDbContext db, IPmtGuaranteeService guaranteeSe
         var pageIndex = Math.Max(0, f.PageIndex);
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 500);
         var items = await q.OrderByDescending(x => x.CreatedDate).ThenBy(x => x.PaymentNo)
-            .Skip(pageIndex * pageSize).Take(pageSize).ToListAsync();
+            .Skip(pageIndex * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
 
         return new PagedResult<PmtPayment>(items, total, pageIndex, pageSize);
     }

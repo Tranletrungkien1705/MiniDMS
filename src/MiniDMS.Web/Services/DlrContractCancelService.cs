@@ -150,7 +150,7 @@ public class DlrContractCancelService(AppDbContext db) : IDlrContractCancelServi
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<DlrContractCancel>(items, total, pageIndex, pageSize);
     }

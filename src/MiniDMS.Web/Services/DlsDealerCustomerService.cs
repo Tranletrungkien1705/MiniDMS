@@ -163,7 +163,7 @@ public partial class DlsDealerCustomerService(AppDbContext db) : IDlsDealerCusto
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<DlsDealerCustomer>(items, total, pageIndex, pageSize);
     }
@@ -187,7 +187,7 @@ public partial class DlsDealerCustomerService(AppDbContext db) : IDlsDealerCusto
             var idc = idCardNo.Trim();
             q = q.Where(x => x.IDCardNo == idc);
         }
-        return await q.OrderByDescending(x => x.Id).ToListAsync();
+        return await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public Task<DlsDealerCustomer?> GetByIdAsync(int id)

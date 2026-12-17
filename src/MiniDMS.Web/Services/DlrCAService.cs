@@ -84,7 +84,7 @@ public class DlrCAService(AppDbContext db) : IDlrCAService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<DlrCA>(items, total, pageIndex, pageSize);
     }

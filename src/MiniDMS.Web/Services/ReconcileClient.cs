@@ -25,6 +25,7 @@ public sealed class ReconcileClient(HttpClient http, IConfiguration config) : IR
             amount = order.TotalAmount, refNo = order.OrderNo,
             note = "Công nợ đơn hàng " + order.OrderNo
         };
-        try { await http.PostAsJsonAsync($"{BaseUrl}/api/ext/ledger", body, ct); } catch { /* best-effort */ }
+        try { await http.PostAsJsonAsync($"{BaseUrl}/api/ext/ledger", body, ct); }
+        catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] ReconcileClient ledger sync skipped: {ex.Message}"); }
     }
 }

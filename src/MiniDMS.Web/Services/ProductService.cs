@@ -22,7 +22,7 @@ public class ProductService(AppDbContext db) : IProductService
     {
         var q = db.Products.Include(p => p.Category).AsQueryable();
         if (activeOnly) q = q.Where(p => p.IsActive);
-        return await q.OrderBy(p => p.Category.Name).ThenBy(p => p.SKU).ToListAsync();
+        return await q.OrderBy(p => p.Category.Name).ThenBy(p => p.SKU).AsNoTracking().ToListAsync();
     }
 
     public Task<Product?> GetByIdAsync(int id) =>
@@ -32,7 +32,7 @@ public class ProductService(AppDbContext db) : IProductService
         db.Products.FirstOrDefaultAsync(p => p.SKU == sku && p.IsActive);
 
     public Task<List<ProductCategory>> GetCategoriesAsync() =>
-        db.ProductCategories.OrderBy(c => c.Name).ToListAsync();
+        db.ProductCategories.OrderBy(c => c.Name).AsNoTracking().ToListAsync();
 
     public async Task<int> CreateAsync(Product product)
     {

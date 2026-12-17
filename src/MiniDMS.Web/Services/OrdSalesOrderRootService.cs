@@ -240,7 +240,7 @@ public class OrdSalesOrderRootService(AppDbContext db) : IOrdSalesOrderRootServi
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<OrdSalesOrderRoot>(items, total, pageIndex, pageSize);
     }

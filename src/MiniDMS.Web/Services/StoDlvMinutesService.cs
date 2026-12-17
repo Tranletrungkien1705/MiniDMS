@@ -334,7 +334,7 @@ public class StoDlvMinutesService(AppDbContext db) : IStoDlvMinutesService
         var pageSize = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
         var pageIndex = Math.Max(0, f.PageIndex);
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(pageIndex * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(pageIndex * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new PagedResult<StoDlvMinutes>(items, total, pageIndex, pageSize);
     }
 

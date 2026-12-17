@@ -101,7 +101,7 @@ public class DlrCtmVisitService(AppDbContext db) : IDlrCtmVisitService
         var items = await q.OrderByDescending(x => x.VisitDTime).ThenBy(x => x.CtmVisitCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<DlrCtmVisit>(items, total, f.PageIndex, f.PageSize);
     }
 

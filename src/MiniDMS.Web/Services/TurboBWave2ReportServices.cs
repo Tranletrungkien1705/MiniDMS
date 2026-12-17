@@ -167,7 +167,7 @@ public class RptDlrContractInstockService(AppDbContext db) : IRptDlrContractInst
             q = q.Where(c => c.CreatedDate <= dt);
         }
 
-        var contracts = await q.OrderBy(c => c.CreatedDate).ToListAsync();
+        var contracts = await q.OrderBy(c => c.CreatedDate).AsNoTracking().ToListAsync();
         var ctrNos = contracts.Select(c => c.DlrContractNo).Distinct().ToList();
         var cancelDtls = ctrNos.Count == 0
             ? []
@@ -330,7 +330,7 @@ public class RptDLSDealDetailLoanEUBankMarketSum01Service(AppDbContext db) : IRp
             q = q.Where(d => d.Deal!.DealDate <= dt);
         }
 
-        var list = await q.OrderByDescending(d => d.Deal!.DealDate).ToListAsync();
+        var list = await q.OrderByDescending(d => d.Deal!.DealDate).AsNoTracking().ToListAsync();
         var carIds = list.Select(x => x.CarId).Distinct().ToList();
         var cars = await db.CarCars.AsNoTracking()
             .Where(c => carIds.Contains(c.CarId))
@@ -436,7 +436,7 @@ public class RptDLSDealLoanEUBankMarketSum01Service(AppDbContext db) : IRptDLSDe
             q = q.Where(d => d.Deal!.DealDate <= dt);
         }
 
-        var items = await q.ToListAsync();
+        var items = await q.AsNoTracking().ToListAsync();
         var byMonthTotal = items
             .GroupBy(x => x.Deal!.DealDate.ToString("yyyy-MM-01", CultureInfo.InvariantCulture))
             .ToDictionary(g => g.Key, g => g.Count());
@@ -540,7 +540,7 @@ public class RptDMS40OrdSalesOrderRootService(AppDbContext db) : IRptDMS40OrdSal
             q = q.Where(d => d.SalesOrderRoot!.LUDTime <= dt);
         }
 
-        var items = await q.OrderByDescending(d => d.SalesOrderRoot!.LUDTime).ToListAsync();
+        var items = await q.OrderByDescending(d => d.SalesOrderRoot!.LUDTime).AsNoTracking().ToListAsync();
         if (!string.IsNullOrEmpty(mFrom))
             items = items.Where(d => string.CompareOrdinal(d.SalesOrderRoot!.OrderMonth ?? d.SalesOrderRoot.MonthOrder ?? "", mFrom) >= 0).ToList();
         if (!string.IsNullOrEmpty(mTo))
@@ -661,7 +661,7 @@ public class RptDuBaoDatHang5THTMVService(AppDbContext db) : IRptDuBaoDatHang5TH
             q = q.Where(d => d.Header!.PeriodDate <= dt);
         }
 
-        var planDetails = await q.OrderByDescending(d => d.Header!.PeriodDate).ThenBy(d => d.ModelCode).ToListAsync();
+        var planDetails = await q.OrderByDescending(d => d.Header!.PeriodDate).ThenBy(d => d.ModelCode).AsNoTracking().ToListAsync();
         var today = DateTime.Today;
         var deals = await db.DlsDealDetails.AsNoTracking()
             .Include(x => x.Deal)
@@ -801,7 +801,7 @@ public class RptDuKienDongTienTTService(AppDbContext db) : IRptDuKienDongTienTTS
             q = q.Where(d => (d.DateEnd ?? d.DateExpired) <= dt);
         }
 
-        var gDetails = await q.OrderBy(d => d.DateEnd ?? d.DateExpired).ToListAsync();
+        var gDetails = await q.OrderBy(d => d.DateEnd ?? d.DateExpired).AsNoTracking().ToListAsync();
         var carIds = gDetails.Select(x => x.CarId).Distinct().ToList();
         var cars = await db.CarCars.AsNoTracking().Where(c => carIds.Contains(c.CarId)).ToDictionaryAsync(c => c.CarId);
         var vins = gDetails.Where(x => !string.IsNullOrEmpty(x.VIN)).Select(x => x.VIN!).Distinct().ToList();
@@ -960,7 +960,7 @@ public class RptEstimateDeliveryPlanService(AppDbContext db) : IRptEstimateDeliv
             q = q.Where(c => (c.MapVINDate ?? c.ApprovedDate ?? c.CreatedDate) <= dt);
         }
 
-        var cars = await q.ToListAsync();
+        var cars = await q.AsNoTracking().ToListAsync();
         var orders = await db.OrdSalesOrderRoots.AsNoTracking().ToDictionaryAsync(o => o.SORCode);
 
         return cars.GroupBy(c => new
@@ -1055,7 +1055,7 @@ public class RptGoiYDatHangService(AppDbContext db) : IRptGoiYDatHangService
             var mc = f.ModelCode.Trim();
             carsQ = carsQ.Where(c => c.ModelCode == mc);
         }
-        var cars = await carsQ.ToListAsync();
+        var cars = await carsQ.AsNoTracking().ToListAsync();
         var deals = await db.DlsDealDetails.AsNoTracking().Include(d => d.Deal).Where(d => d.Deal != null && d.Deal.DealerCodeBuyer == null).ToListAsync();
         var contractsQ = db.DlrContractDtls.AsNoTracking().Include(d => d.Header)
             .Where(d => d.Header != null && d.Header.DealerCodeBuyer == null && d.Header.DlrCtrStatus == DlrContractConst.Status.Approved);
@@ -1074,7 +1074,7 @@ public class RptGoiYDatHangService(AppDbContext db) : IRptGoiYDatHangService
             contractsQ = contractsQ.Where(c => c.Header!.HTCStaffInCharge != null && EF.Functions.Like(c.Header.HTCStaffInCharge, stf, "\\"));
             plansQ = plansQ.Where(p => p.BusinessPlan!.HTCStaffInCharge != null && EF.Functions.Like(p.BusinessPlan.HTCStaffInCharge, stf, "\\"));
         }
-        var contracts = await contractsQ.ToListAsync();
+        var contracts = await contractsQ.AsNoTracking().ToListAsync();
         var plans = await plansQ.ToListAsync();
         var ctrNos = contracts.Select(c => c.DlrContractNo).Distinct().ToList();
         var cancelDtls = ctrNos.Count == 0
@@ -1239,7 +1239,7 @@ public class RptGuaranteeDebit01Service(AppDbContext db) : IRptGuaranteeDebit01S
         if (f.DateEndFrom.HasValue) q = q.Where(g => g.DateEnd != null && g.DateEnd >= f.DateEndFrom.Value.Date);
         if (f.DateEndTo.HasValue) q = q.Where(g => g.DateEnd != null && g.DateEnd <= f.DateEndTo.Value.Date.AddDays(1).AddTicks(-1));
 
-        return await q.OrderByDescending(g => g.DateOpen).ToListAsync();
+        return await q.OrderByDescending(g => g.DateOpen).AsNoTracking().ToListAsync();
     }
 
     private async Task<List<RptGuarantee_Debit_01Dto>> QueryAllAsync(RptGuaranteeDebit01SearchFilter filter)
@@ -1559,7 +1559,7 @@ public class RptHRSalesManService(AppDbContext db) : IRptHRSalesManService
         }
 
         var isArea = string.Equals(mode, "Area", StringComparison.OrdinalIgnoreCase);
-        var people = await q.ToListAsync();
+        var people = await q.AsNoTracking().ToListAsync();
         var rows = people.GroupBy(s =>
         {
             var dt = s.SMStartDate ?? s.LogLUDateTime;
@@ -1664,7 +1664,7 @@ public class RptMapVINService(AppDbContext db) : IRptMapVINService
             q = q.Where(c => c.MapVINDate != null && c.MapVINDate <= dt);
         }
 
-        var cars = await q.OrderByDescending(c => c.MapVINDate).ToListAsync();
+        var cars = await q.OrderByDescending(c => c.MapVINDate).AsNoTracking().ToListAsync();
         var carIds = cars.Select(c => c.CarId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vinKeys = cars.Where(c => !string.IsNullOrEmpty(c.VIN)).Select(c => c.VIN!).Distinct().ToList();
         var vins = await db.CarVins.AsNoTracking().Where(v => vinKeys.Contains(v.VIN)).ToDictionaryAsync(v => v.VIN);

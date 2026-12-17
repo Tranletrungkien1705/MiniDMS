@@ -45,6 +45,7 @@ import PenaltyPmtDelayPage from './pages/PenaltyPmtDelayPage'
 import BiFisIntegrationPage from './pages/BiFisIntegrationPage'
 import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
 import IntegrationsTemplatesHubPage from './pages/IntegrationsTemplatesHubPage'
+const ApprovalMatrixPage = React.lazy(() => import('./pages/ApprovalMatrixPage'))
 
 const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
 const DEFAULT_SSO_ORIGIN =
@@ -78,6 +79,7 @@ const OVERVIEW_PROCESS_TIERS = [
     title: 'Tài chính & Bàn giao',
     items: [
       { to: '/finance?tab=guarantees', label: 'Phê duyệt & Bảo lãnh NH' },
+      { to: '/approval-matrix', label: 'Ma trận Duyệt đa cấp' },
       { to: '/finance?tab=payments', label: 'Thanh toán' },
       { to: '/dealer-contracts', label: 'Hợp đồng đại lý' },
       { to: '/finance?tab=vat', label: 'Hóa đơn VAT' },
@@ -662,6 +664,7 @@ export default function App() {
           <Route path="/bi-fis" element={<BiFisIntegrationPage />} />
           <Route path="/thi-online" element={<ThiOnlineExamPage />} />
           <Route path="/integrations-hub" element={<IntegrationsTemplatesHubPage />} />
+          <Route path="/approval-matrix" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Ma trận Duyệt đa cấp...</div>}><ApprovalMatrixPage /></React.Suspense>} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />

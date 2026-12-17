@@ -93,7 +93,7 @@ public class DlrCtrCancelMinutesService(AppDbContext db) : IDlrCtrCancelMinutesS
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<Dms40DlrCtrCancelMinutes>(items, total, pageIndex, pageSize);
     }

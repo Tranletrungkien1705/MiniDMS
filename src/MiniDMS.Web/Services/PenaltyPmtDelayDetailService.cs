@@ -157,7 +157,7 @@ public class PenaltyPmtDelayDetailService(AppDbContext db) : IPenaltyPmtDelayDet
             carsQ = carsQ.Where(c => c.FlagPmtDelayDone == ttc);
         }
 
-        var cars = await carsQ.OrderBy(c => c.SOCode).ThenBy(c => c.CarId).ToListAsync();
+        var cars = await carsQ.OrderBy(c => c.SOCode).ThenBy(c => c.CarId).AsNoTracking().ToListAsync();
         var carIds = cars.Select(c => c.CarId).ToHashSet();
 
         var pmts = await db.PmtPaymentDetails.AsNoTracking()

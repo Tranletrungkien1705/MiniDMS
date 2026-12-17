@@ -208,7 +208,7 @@ public class ApiThiOnlineController(IThiOnlineService svc) : ControllerBase
                     dict[p.Name] = p.Value.ValueKind == System.Text.Json.JsonValueKind.String ? (p.Value.GetString() ?? "") : p.Value.ToString();
             }
         }
-        catch { /* ignore malformed body -> treated as INVALID_REQUEST */ }
+        catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] ApiThiOnlineController malformed body parse: {ex.GetType().Name}"); }
         return dict;
     }
 

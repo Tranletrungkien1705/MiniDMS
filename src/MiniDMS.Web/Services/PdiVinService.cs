@@ -116,7 +116,7 @@ public class PdiVinService(AppDbContext db) : IPdiVinService
         var size = f.PageSize <= 0 ? 50 : Math.Min(f.PageSize, 200);
         var idx = Math.Max(0, f.PageIndex);
         var items = await q.OrderByDescending(x => x.CreatedDTime).ThenByDescending(x => x.Id)
-            .Skip(idx * size).Take(size).ToListAsync();
+            .Skip(idx * size).Take(size).AsNoTracking().ToListAsync();
         return new PagedResult<PdiVin>(items, total, idx, size);
     }
 

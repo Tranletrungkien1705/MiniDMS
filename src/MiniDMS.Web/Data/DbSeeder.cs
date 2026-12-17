@@ -5097,7 +5097,8 @@ public partial class DbSeeder(
             var stmt = Regex.Replace(raw, @"^CREATE\s+TABLE\s+", "CREATE TABLE IF NOT EXISTS ", RegexOptions.IgnoreCase);
             stmt = Regex.Replace(stmt, @"^CREATE\s+UNIQUE\s+INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
             stmt = Regex.Replace(stmt, @"^CREATE\s+INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
-            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(stmt); }
+            catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder DDL skipped: {ex.Message}"); }
         }
 
         // Bổ sung cột còn thiếu cho bảng đã tồn tại (idempotent qua PRAGMA table_info)
@@ -5440,7 +5441,7 @@ public partial class DbSeeder(
                     {
                         await db.Database.ExecuteSqlRawAsync(alterSql);
                     }
-                    catch { }
+                    catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder SQLite alter skipped: {ex.Message}"); }
                 }
             }
 
@@ -5483,7 +5484,12 @@ public partial class DbSeeder(
                         await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_MstSalesManCertificates_OrgId_SMCode\" ON \"MstSalesManCertificates\" (\"OrgId\", \"SMCode\");");
                         await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=ON;");
                     }
-                    catch { try { await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=ON;"); } catch { } }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"[MiniDMS] DbSeeder certificate migration fallback: {ex.Message}");
+                        try { await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=ON;"); }
+                        catch (Exception fkEx) { Console.Error.WriteLine($"[MiniDMS] DbSeeder restore foreign_keys skipped: {fkEx.Message}"); }
+                    }
                 }
             }
         }
@@ -5499,7 +5505,8 @@ public partial class DbSeeder(
         if (!db.Database.IsNpgsql()) return;
 
         // 0. Tạo schema minidms trước nếu DB Postgres trắng hoàn toàn
-        try { await db.Database.ExecuteSqlRawAsync("CREATE SCHEMA IF NOT EXISTS minidms;"); } catch { }
+        try { await db.Database.ExecuteSqlRawAsync("CREATE SCHEMA IF NOT EXISTS minidms;"); }
+        catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder schema init skipped: {ex.Message}"); }
 
         // 1. Tạo bảng/chỉ mục mới sinh từ EF Model với IF NOT EXISTS (idempotent cho cả Wave 1, 2 & 3)
         var script = db.Database.GenerateCreateScript();
@@ -5510,7 +5517,8 @@ public partial class DbSeeder(
             var stmt = Regex.Replace(raw, @"CREATE\s+TABLE\s+", "CREATE TABLE IF NOT EXISTS ", RegexOptions.IgnoreCase);
             stmt = Regex.Replace(stmt, @"CREATE\s+UNIQUE\s+INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
             stmt = Regex.Replace(stmt, @"CREATE\s+INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
-            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(stmt); }
+            catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder DDL skipped: {ex.Message}"); }
         }
 
         // 2. Bảo đảm bảng Orgs & cột OrgId cho các bảng kế thừa cũ
@@ -5690,6 +5698,7 @@ public partial class DbSeeder(
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minidms.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
         foreach (var s in sql)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); }
+            catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder OrgId alter skipped: {ex.Message}"); }
     }
 }

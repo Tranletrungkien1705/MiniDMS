@@ -79,7 +79,7 @@ public class BiAnalyticsService(AppDbContext db) : IBiAnalyticsService
             var bc = bankCode.Trim();
             bdQuery = bdQuery.Where(x => x.BankCode == bc);
         }
-        var bankDealers = await bdQuery.OrderBy(x => x.DealerCode).ThenBy(x => x.BankCode).ToListAsync();
+        var bankDealers = await bdQuery.OrderBy(x => x.DealerCode).ThenBy(x => x.BankCode).AsNoTracking().ToListAsync();
 
         var grtQuery = db.PmtGuarantees.AsNoTracking()
             .Where(g => g.GuaranteeStatus == "A" || g.GuaranteeStatus == "P");
@@ -93,7 +93,7 @@ public class BiAnalyticsService(AppDbContext db) : IBiAnalyticsService
             var bc = bankCode.Trim();
             grtQuery = grtQuery.Where(g => g.BankCode == bc);
         }
-        var activeGrts = await grtQuery.ToListAsync();
+        var activeGrts = await grtQuery.AsNoTracking().ToListAsync();
 
         var pairs = new Dictionary<string, (string Dealer, string Bank, decimal Limit, string? ContractNo, string? BankName, string? DealerName)>(StringComparer.OrdinalIgnoreCase);
         foreach (var bd in bankDealers)

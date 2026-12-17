@@ -28,7 +28,7 @@ public partial class DbSeeder
                     cmd.CommandText = sql;
                     await cmd.ExecuteNonQueryAsync();
                 }
-                catch { /* idempotent */ }
+                catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder.BiFisAndThiOnline idempotent DDL skipped: {ex.Message}"); }
             }
         }
         finally

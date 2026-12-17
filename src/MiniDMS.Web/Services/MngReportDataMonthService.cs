@@ -85,7 +85,7 @@ public class MngReportDataMonthService(AppDbContext db) : IMngReportDataMonthSer
         var items = await q.OrderByDescending(x => x.RptMonth).ThenByDescending(x => x.AutoID)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<MngReportDataMonth>(items, total, f.PageIndex, f.PageSize);
     }
 

@@ -37,7 +37,7 @@ public class MstMapVINSupplyDistributionSumService(AppDbContext db) : IMstMapVIN
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SPDBSCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SPDBSCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstMapVINSupplyDistributionSum>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstMapVINSupplyDistributionSum>> GetAllActiveAsync()
@@ -114,7 +114,7 @@ public class MstMarriageService(AppDbContext db) : IMstMarriageService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.MarriageCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.MarriageCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstMarriage>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstMarriage>> GetAllActiveAsync()
@@ -191,7 +191,7 @@ public class MstMinInventoryService(AppDbContext db) : IMstMinInventoryService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstMinInventory>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstMinInventory>> GetAllActiveAsync()
@@ -283,7 +283,7 @@ public class MstMngRateTonKhoBanHangService(AppDbContext db) : IMstMngRateTonKho
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.ModelCode)) q = q.Where(x => x.ModelCode == f.ModelCode.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstMngRateTonKhoBanHang>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstMngRateTonKhoBanHang>> GetAllActiveAsync()
@@ -376,7 +376,7 @@ public class MstOrgCKSService(AppDbContext db) : IMstOrgCKSService
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.OrgCKSNumber).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.OrgCKSNumber).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstOrgCKS>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<MstOrgCKS?> GetByCodeAsync(string dealerCode, string orgCKSNumber)
@@ -513,7 +513,7 @@ public class MstParamPDIService(AppDbContext db) : IMstParamPDIService
             q = q.Where(x => EF.Functions.Like(x.ParamCode, pat, "\\") || EF.Functions.Like(x.ParamValue, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ParamCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ParamCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstParamPDI>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstParamPDI>> GetAllActiveAsync() => await db.MstParamPDIs.AsNoTracking().OrderBy(x => x.ParamCode).ToListAsync();
@@ -606,7 +606,7 @@ public class MstPartService(AppDbContext db) : IMstPartService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PartCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PartCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPart>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPart>> GetAllActiveAsync()
@@ -720,7 +720,7 @@ public class MstPaymentTermService(AppDbContext db) : IMstPaymentTermService
             q = q.Where(x => EF.Functions.Like(x.PMTermNo, pat, "\\") || EF.Functions.Like(x.EffectiveDateFrom, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.EffectiveDateFrom).ThenBy(x => x.PMTermNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.EffectiveDateFrom).ThenBy(x => x.PMTermNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPaymentTerm>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<string> GetSeqForPMTermNoAsync()
@@ -944,7 +944,7 @@ public class MstPaymentTypeService(AppDbContext db) : IMstPaymentTypeService
             q = q.Where(x => EF.Functions.Like(x.PaymentType, pat, "\\") || EF.Functions.Like(x.PaymentTypeName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PaymentType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PaymentType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPaymentType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPaymentType>> GetAllActiveAsync() => await db.MstPaymentTypes.AsNoTracking().OrderBy(x => x.PaymentType).ToListAsync();
@@ -1017,7 +1017,7 @@ public class MstPlantService(AppDbContext db) : IMstPlantService
             q = q.Where(x => EF.Functions.Like(x.PlantCode, pat, "\\") || EF.Functions.Like(x.PlantName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PlantCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PlantCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPlant>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPlant>> GetAllActiveAsync() => await db.MstPlants.AsNoTracking().OrderBy(x => x.PlantCode).ToListAsync();
@@ -1091,7 +1091,7 @@ public class MstPointRegisService(AppDbContext db) : IMstPointRegisService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.PointRegisCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.PointRegisCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPointRegis>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPointRegis>> GetAllActiveAsync()
@@ -1181,7 +1181,7 @@ public class MstPortService(AppDbContext db) : IMstPortService
             q = q.Where(x => EF.Functions.Like(x.PortCode, pat, "\\") || EF.Functions.Like(x.PortName, pat, "\\") || EF.Functions.Like(x.ProvinceCode, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PortCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PortCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPort>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPort>> GetAllActiveAsync() => await db.MstPorts.AsNoTracking().OrderBy(x => x.PortCode).ToListAsync();
@@ -1261,7 +1261,7 @@ public class MstPortTypeService(AppDbContext db) : IMstPortTypeService
             q = q.Where(x => EF.Functions.Like(x.PortType, pat, "\\") || EF.Functions.Like(x.PortTypeName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PortType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PortType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPortType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPortType>> GetAllActiveAsync() => await db.MstPortTypes.AsNoTracking().OrderBy(x => x.PortType).ToListAsync();
@@ -1335,7 +1335,7 @@ public class MstPositionService(AppDbContext db) : IMstPositionService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PositionCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PositionCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstPosition>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstPosition>> GetAllActiveAsync()
@@ -1412,7 +1412,7 @@ public class MstQualificationService(AppDbContext db) : IMstQualificationService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.QualificationCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.QualificationCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstQualification>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstQualification>> GetAllActiveAsync()
@@ -1520,7 +1520,7 @@ public class MstQuotaService(AppDbContext db) : IMstQuotaService
         if (!string.IsNullOrWhiteSpace(f.SOApprDateFrom)) q = q.Where(x => string.Compare(x.SOApprDateFrom, f.SOApprDateFrom.Trim()) >= 0);
         if (!string.IsNullOrWhiteSpace(f.SOApprDateTo)) q = q.Where(x => string.Compare(x.SOApprDateTo, f.SOApprDateTo.Trim()) <= 0);
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.SOApprDateFrom).ThenBy(x => x.QuotaCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.SOApprDateFrom).ThenBy(x => x.QuotaCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstQuota>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstQuota>> GetAllActiveAsync()
@@ -1661,7 +1661,7 @@ public class MstRateApprOrderModelMaxService(AppDbContext db) : IMstRateApprOrde
         if (!string.IsNullOrWhiteSpace(f.DealerCode)) q = q.Where(x => x.DealerCode == f.DealerCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.ModelCode)) q = q.Where(x => x.ModelCode == f.ModelCode.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstRateApprOrderModelMax>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstRateApprOrderModelMax>> GetAllActiveAsync()
@@ -1751,7 +1751,7 @@ public class MstRegistrationInfoService(AppDbContext db) : IMstRegistrationInfoS
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.RegistYear).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.RegistYear).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstRegistrationInfo>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstRegistrationInfo>> GetAllActiveAsync()
@@ -1854,7 +1854,7 @@ public class MstReqInvoiceTypeService(AppDbContext db) : IMstReqInvoiceTypeServi
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ReqInvoiceType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ReqInvoiceType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstReqInvoiceType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstReqInvoiceType>> GetAllActiveAsync()
@@ -1960,7 +1960,7 @@ public class MstSalesManCertificateService(AppDbContext db) : IMstSalesManCertif
         if (!string.IsNullOrWhiteSpace(f.DepartmentCode)) q = q.Where(x => x.DepartmentCode == f.DepartmentCode.Trim());
         if (!string.IsNullOrWhiteSpace(f.SMType)) q = q.Where(x => x.SMType == f.SMType.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.CreateDateTime).ThenBy(x => x.SMCerNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.CreateDateTime).ThenBy(x => x.SMCerNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesManCertificate>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<MstSalesManCertificate?> GetByCodeAsync(string smCerNo)
@@ -2103,7 +2103,7 @@ public class MstSalesManTypeService(AppDbContext db) : IMstSalesManTypeService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.SMType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.SMType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesManType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSalesManType>> GetAllActiveAsync()
@@ -2187,7 +2187,7 @@ public class MstSalesManTypeCertificateService(AppDbContext db) : IMstSalesManTy
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.SMType).ThenBy(x => x.CertificateCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.SMType).ThenBy(x => x.CertificateCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesManTypeCertificate>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSalesManTypeCertificate>> GetAllActiveAsync()
@@ -2277,7 +2277,7 @@ public class MstSalesOrderTypeService(AppDbContext db) : IMstSalesOrderTypeServi
             q = q.Where(x => EF.Functions.Like(x.SOType, pat, "\\") || EF.Functions.Like(x.SOTypeName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SOType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SOType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesOrderType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSalesOrderType>> GetAllActiveAsync() => await db.MstSalesOrderTypes.AsNoTracking().OrderBy(x => x.SOType).ToListAsync();
@@ -2353,7 +2353,7 @@ public class MstSalesPolicyService(AppDbContext db) : IMstSalesPolicyService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SPCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SPCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSalesPolicy>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSalesPolicy>> GetAllActiveAsync()
@@ -2453,7 +2453,7 @@ public class MstSettingRunJobService(AppDbContext db) : IMstSettingRunJobService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.JobCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.JobCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSettingRunJob>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSettingRunJob>> GetAllAsync() => await db.MstSettingRunJobs.AsNoTracking().OrderBy(x => x.JobCode).ToListAsync();
@@ -2538,7 +2538,7 @@ public class MstSourceInvoiceService(AppDbContext db) : IMstSourceInvoiceService
         }
         if (!string.IsNullOrWhiteSpace(f.FlagActive)) q = q.Where(x => x.FlagActive == f.FlagActive.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SourceInvoiceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SourceInvoiceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSourceInvoice>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstSourceInvoice>> GetAllActiveAsync()
@@ -2619,7 +2619,7 @@ public class MstStorageService(AppDbContext db) : IMstStorageService
         if (!string.IsNullOrWhiteSpace(f.StorageType)) q = q.Where(x => x.StorageType == f.StorageType.Trim());
         if (!string.IsNullOrWhiteSpace(f.FlagInventoryCost)) q = q.Where(x => x.FlagInventoryCost == f.FlagInventoryCost.Trim());
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.StorageCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.StorageCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstStorage>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstStorage>> GetAllActiveAsync() => await db.MstStorages.AsNoTracking().OrderBy(x => x.StorageCode).ToListAsync();

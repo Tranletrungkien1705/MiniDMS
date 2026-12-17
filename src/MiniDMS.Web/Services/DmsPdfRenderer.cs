@@ -56,9 +56,9 @@ public static class DmsPdfRenderer
             {
                 GlobalFontSettings.FontResolver = new UnicodeFontResolver();
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                // Font resolver already settled in process
+                Console.Error.WriteLine($"[MiniDMS] DmsPdfRenderer keeping existing locked font resolver: {ex.Message}");
             }
             _fontResolverInitialized = true;
         }

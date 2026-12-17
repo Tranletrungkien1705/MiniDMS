@@ -110,7 +110,7 @@ public class WOScheduleService(AppDbContext db) : IWOScheduleService
         var items = await q.OrderByDescending(x => x.CreatedDate)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<WOSchedule>(items, total, f.PageIndex, f.PageSize);
     }
 

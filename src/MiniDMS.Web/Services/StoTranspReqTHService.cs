@@ -116,7 +116,7 @@ public class StoTranspReqTHService(AppDbContext db) : IStoTranspReqTHService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<StoTranspReq>(items, total, f.PageIndex, f.PageSize);
     }
 

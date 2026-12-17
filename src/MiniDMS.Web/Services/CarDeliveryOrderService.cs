@@ -171,7 +171,7 @@ public class CarDeliveryOrderService(AppDbContext db) : ICarDeliveryOrderService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<CarDeliveryOrder>(items, total, pageIndex, pageSize);
     }

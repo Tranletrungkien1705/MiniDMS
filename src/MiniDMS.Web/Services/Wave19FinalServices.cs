@@ -93,7 +93,7 @@ public class MstStorageAreaRateService(AppDbContext db) : IMstStorageAreaRateSer
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstStorageAreaRate>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstStorageAreaRate>> GetAllActiveAsync()
@@ -167,7 +167,7 @@ public class MstStorageAreaRateService(AppDbContext db) : IMstStorageAreaRateSer
     }
     public async Task<byte[]> ExportAsync(MstStorageAreaRateFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_StorageAreaRate", ["Mã kho", "Model", "Spec", "Màu", "MB %", "MT %", "MN %"], rows, x => [x.StorageCode, x.ModelCode, x.SpecCode, x.ColorExtCode, x.MBVal, x.MTVal, x.MNVal]);
     }
 }
@@ -207,7 +207,7 @@ public class MstStorageGlobalService(AppDbContext db) : IMstStorageGlobalService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstStorageGlobal>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstStorageGlobal>> GetAllActiveAsync()
@@ -255,7 +255,7 @@ public class MstStorageGlobalService(AppDbContext db) : IMstStorageGlobalService
     }
     public async Task<byte[]> ExportAsync(MstStorageGlobalFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_StorageGlobal", ["Mã kho", "Tên kho", "Mã Model", "Tên Model", "Hoạt động"], rows, x => [x.StorageCode, x.StorageName, x.ModelCode, x.ModelName, x.FlagActive]);
     }
 }
@@ -317,7 +317,7 @@ public class MstSysConfigInvoiceService(AppDbContext db) : IMstSysConfigInvoiceS
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.DealerCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.DealerCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstSysConfigInvoice>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<MstSysConfigInvoice?> GetByDealerCodeAsync(string dealerCode)
@@ -373,7 +373,7 @@ public class MstSysConfigInvoiceService(AppDbContext db) : IMstSysConfigInvoiceS
     }
     public async Task<byte[]> ExportAsync(MstSysConfigInvoiceFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.DealerCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.DealerCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_SysConfigInvoice", ["Mã ĐL", "Tên ĐL", "MST", "User QInvoice", "Mẫu HĐ", "Hoạt động"], rows, x => [x.DealerCode, x.DealerName, x.MST, x.UserCodeInvoice, x.TInvoiceCode, x.FlagActive]);
     }
 }
@@ -410,7 +410,7 @@ public class MstTCGCarPriceService(AppDbContext db) : IMstTCGCarPriceService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SOType).ThenBy(x => x.SpecCode).ThenByDescending(x => x.EffectiveDate).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SOType).ThenBy(x => x.SpecCode).ThenByDescending(x => x.EffectiveDate).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTCGCarPrice>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTCGCarPrice>> GetAllActiveAsync()
@@ -461,7 +461,7 @@ public class MstTCGCarPriceService(AppDbContext db) : IMstTCGCarPriceService
     }
     public async Task<byte[]> ExportAsync(MstTCGCarPriceFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.SOType).ThenBy(x => x.SpecCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.SOType).ThenBy(x => x.SpecCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TCGCarPrice", ["Loại ĐH", "Spec", "Mô tả", "Hiệu lực", "Đơn giá"], rows, x => [x.SOType, x.SpecCode, x.SpecDescription, x.EffectiveDate, x.UnitPrice]);
     }
 }
@@ -498,7 +498,7 @@ public class MstTCGCarSalePriceService(AppDbContext db) : IMstTCGCarSalePriceSer
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTCGCarSalePrice>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTCGCarSalePrice>> GetAllActiveAsync()
@@ -543,7 +543,7 @@ public class MstTCGCarSalePriceService(AppDbContext db) : IMstTCGCarSalePriceSer
     }
     public async Task<byte[]> ExportAsync(MstTCGCarSalePriceFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.SpecCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.SpecCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TCGCarSalePrice", ["Spec", "Mô tả", "Đơn giá", "Hoạt động"], rows, x => [x.SpecCode, x.SpecDescription, x.UnitPrice, x.FlagActive]);
     }
 }
@@ -634,7 +634,7 @@ public class MstTrainingService(AppDbContext db) : IMstTrainingService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TrainingCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TrainingCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTraining>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTraining>> GetAllActiveAsync()
@@ -717,7 +717,7 @@ public class MstTrainingService(AppDbContext db) : IMstTrainingService
     }
     public async Task<byte[]> ExportAsync(MstTrainingFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TrainingCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TrainingCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_Training", ["Mã hệ thống", "Mã khóa", "Tên khóa", "Bộ phận", "Đơn vị", "Giảng viên", "Hoạt động"], rows, x => [x.TrainingCode, x.TrainingUserCode, x.TrainingName, x.TrainingDepartment, x.DealerCode, x.Trainer, x.FlagActive]);
     }
 }
@@ -817,7 +817,7 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TrainingDtlCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TrainingDtlCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTrainingDtl>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTrainingDtl>> SearchBySMHyundaiCodeAsync(string smHyundaiCode)
@@ -916,7 +916,7 @@ public class MstTrainingDtlService(AppDbContext db) : IMstTrainingDtlService
     }
     public async Task<byte[]> ExportAsync(MstTrainingDtlFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TrainingDtlCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TrainingDtlCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TrainingDtl", ["Mã CT", "Mã khóa", "Mã NV", "Họ tên", "Ngày TC", "Địa điểm", "KQ vào", "KQ ra"], rows, x => [x.TrainingDtlCode, x.TrainingCode, x.SMHyundaiCode, x.MS_SMName, x.OrganizeDate, x.Place, x.ResultIn, x.ResultOut]);
     }
 }
@@ -994,7 +994,7 @@ public class MstTranspFeeService(AppDbContext db) : IMstTranspFeeService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TFVCode).ThenBy(x => x.ProvinceCodeFrom).ThenBy(x => x.ProvinceCodeTo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TFVCode).ThenBy(x => x.ProvinceCodeFrom).ThenBy(x => x.ProvinceCodeTo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTranspFee>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTranspFeeVer>> GetTFVCodesAsync()
@@ -1097,7 +1097,7 @@ public class MstTranspFeeService(AppDbContext db) : IMstTranspFeeService
     }
     public async Task<byte[]> ExportAsync(MstTranspFeeFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TFVCode).ThenBy(x => x.ProvinceCodeFrom).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TFVCode).ThenBy(x => x.ProvinceCodeFrom).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TranspFee", ["Phiên bản", "Tỉnh đi", "Huyện đi", "Tỉnh đến", "Huyện đến", "ĐVVT", "Model", "Cước phí", "Số ngày"], rows, x => [x.TFVCode, x.ProvinceCodeFrom, x.DistrictCodeFrom, x.ProvinceCodeTo, x.DistrictCodeTo, x.TransporterCode, x.ModelCode, x.ValFee, x.ExpectedDays]);
     }
 }
@@ -1163,7 +1163,7 @@ public class MstTransporterService(AppDbContext db) : IMstTransporterService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TransporterCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TransporterCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTransporter>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTransporter>> GetAllActiveAsync()
@@ -1224,7 +1224,7 @@ public class MstTransporterService(AppDbContext db) : IMstTransporterService
     }
     public async Task<byte[]> ExportAsync(MstTransporterFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_Transporter", ["Mã ĐVVT", "Tên ĐVVT", "Số HĐ", "Điện thoại", "Địa chỉ", "Hoạt động"], rows, x => [x.TransporterCode, x.TransporterName, x.TransportContractNo, x.PhoneNo, x.Address, x.FlagActive]);
     }
 }
@@ -1263,7 +1263,7 @@ public class MstTransporterCarService(AppDbContext db) : IMstTransporterCarServi
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TransporterCode).ThenBy(x => x.PlateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TransporterCode).ThenBy(x => x.PlateNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTransporterCar>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTransporterCar>> GetAllActiveAsync()
@@ -1314,7 +1314,7 @@ public class MstTransporterCarService(AppDbContext db) : IMstTransporterCarServi
     }
     public async Task<byte[]> ExportAsync(MstTransporterCarFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).ThenBy(x => x.PlateNo).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).ThenBy(x => x.PlateNo).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TransporterCar", ["Mã ĐVVT", "Biển số xe", "Hoạt động"], rows, x => [x.TransporterCode, x.PlateNo, x.FlagActive]);
     }
 }
@@ -1353,7 +1353,7 @@ public class MstTransporterDriverService(AppDbContext db) : IMstTransporterDrive
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TransporterCode).ThenBy(x => x.DriverId).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TransporterCode).ThenBy(x => x.DriverId).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstTransporterDriver>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstTransporterDriver>> GetAllActiveAsync()
@@ -1409,7 +1409,7 @@ public class MstTransporterDriverService(AppDbContext db) : IMstTransporterDrive
     }
     public async Task<byte[]> ExportAsync(MstTransporterDriverFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).ThenBy(x => x.DriverId).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.TransporterCode).ThenBy(x => x.DriverId).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_TransporterDriver", ["Mã ĐVVT", "CMND/CCCD", "Họ tên", "Bằng lái", "SĐT", "Hoạt động"], rows, x => [x.TransporterCode, x.DriverId, x.DriverFullName, x.DriverLicenseNo, x.DriverPhoneNo, x.FlagActive]);
     }
 }
@@ -1446,7 +1446,7 @@ public class MstUnitPriceAVNService(AppDbContext db) : IMstUnitPriceAVNService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AVNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AVNCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstUnitPriceAVN>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstUnitPriceAVN>> GetAllActiveAsync()
@@ -1492,7 +1492,7 @@ public class MstUnitPriceAVNService(AppDbContext db) : IMstUnitPriceAVNService
     }
     public async Task<byte[]> ExportAsync(MstUnitPriceAVNFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.AVNCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.AVNCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_UnitPriceAVN", ["Mã AVN", "Mã đầu", "Tên AVN", "Đơn giá", "Hoạt động"], rows, x => [x.AVNCode, x.AVNCodeUser, x.AVNName, x.UnitPrice, x.FlagActive]);
     }
 }
@@ -1529,7 +1529,7 @@ public class MstUnitPriceGPSService(AppDbContext db) : IMstUnitPriceGPSService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ContractNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ContractNo).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstUnitPriceGPS>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstUnitPriceGPS>> GetAllActiveAsync()
@@ -1575,7 +1575,7 @@ public class MstUnitPriceGPSService(AppDbContext db) : IMstUnitPriceGPSService
     }
     public async Task<byte[]> ExportAsync(MstUnitPriceGPSFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ContractNo).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ContractNo).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_UnitPriceGPS", ["Số HĐ", "Đơn giá", "Ngày hiệu lực", "Hoạt động"], rows, x => [x.ContractNo, x.UnitPrice, x.EffStartDate, x.FlagActive]);
     }
 }
@@ -1612,7 +1612,7 @@ public class MstUPAVMSpecService(AppDbContext db) : IMstUPAVMSpecService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstUPAVMSpec>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstUPAVMSpec>> GetAllActiveAsync()
@@ -1661,7 +1661,7 @@ public class MstUPAVMSpecService(AppDbContext db) : IMstUPAVMSpecService
     }
     public async Task<byte[]> ExportAsync(MstUPAVMSpecFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.AVMCode).ThenBy(x => x.SpecCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_UPAVMSpec", ["Mã AVM", "Mã Spec", "Mô tả", "Đơn giá", "Hoạt động"], rows, x => [x.AVMCode, x.SpecCode, x.SpecDescription, x.UnitPrice, x.FlagActive]);
     }
 }
@@ -1698,7 +1698,7 @@ public class MstVINProductionYearActualService(AppDbContext db) : IMstVINProduct
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.AssemblyStatus).ThenBy(x => x.VINCharacters).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.AssemblyStatus).ThenBy(x => x.VINCharacters).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstVINProductionYearActual>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstVINProductionYearActual>> GetAllActiveAsync()
@@ -1754,7 +1754,7 @@ public class MstVINProductionYearActualService(AppDbContext db) : IMstVINProduct
     }
     public async Task<byte[]> ExportAsync(MstVINProductionYearActualFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.AssemblyStatus).ThenBy(x => x.VINCharacters).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.AssemblyStatus).ThenBy(x => x.VINCharacters).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_VINProductionYear_Actual", ["Loại xe", "Ký tự VIN", "Năm SX", "Hoạt động"], rows, x => [x.AssemblyStatus, x.VINCharacters, x.ProductionYear, x.FlagActive]);
     }
 }
@@ -1791,7 +1791,7 @@ public class MstWarrantyExpiresService(AppDbContext db) : IMstWarrantyExpiresSer
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstWarrantyExpires>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstWarrantyExpires>> GetAllActiveAsync()
@@ -1838,7 +1838,7 @@ public class MstWarrantyExpiresService(AppDbContext db) : IMstWarrantyExpiresSer
     }
     public async Task<byte[]> ExportAsync(MstWarrantyExpiresFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_WarrantyExpires", ["Mã Model", "Tên Model", "Bảo hành (tháng)", "Giới hạn (km)", "Hoạt động"], rows, x => [x.ModelCode, x.mcm_ModelName, x.WarrantyExpires, x.WarrantyKM, x.FlagActive]);
     }
 }
@@ -1875,7 +1875,7 @@ public class MstWSPriceGroupService(AppDbContext db) : IMstWSPriceGroupService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.WSPriceGroupCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.WSPriceGroupCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstWSPriceGroup>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstWSPriceGroup>> GetAllActiveAsync()
@@ -1920,7 +1920,7 @@ public class MstWSPriceGroupService(AppDbContext db) : IMstWSPriceGroupService
     }
     public async Task<byte[]> ExportAsync(MstWSPriceGroupFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.WSPriceGroupCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.WSPriceGroupCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_WSPriceGroup", ["Mã nhóm", "Tên nhóm", "Ghi chú", "Hoạt động"], rows, x => [x.WSPriceGroupCode, x.WSPriceGroupName, x.Remark, x.FlagActive]);
     }
 }
@@ -1959,7 +1959,7 @@ public class MstWSPriceGroupProvinceService(AppDbContext db) : IMstWSPriceGroupP
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.WSPriceGroupCode).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.WSPriceGroupCode).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstWSPriceGroupProvince>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<MstWSPriceGroupProvince?> GetByKeyAsync(string wsPriceGroupCode, string provinceCode)
@@ -2014,7 +2014,7 @@ public class MstWSPriceGroupProvinceService(AppDbContext db) : IMstWSPriceGroupP
     }
     public async Task<byte[]> ExportAsync(MstWSPriceGroupProvinceFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.WSPriceGroupCode).ThenBy(x => x.ProvinceCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.WSPriceGroupCode).ThenBy(x => x.ProvinceCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_WSPriceGroupProvince", ["Mã nhóm", "Tên nhóm", "Mã tỉnh", "Tên tỉnh", "Hoạt động"], rows, x => [x.WSPriceGroupCode, x.WSPriceGroupName, x.ProvinceCode, x.ProvinceName, x.FlagActive]);
     }
 }
@@ -2051,7 +2051,7 @@ public class MstZoneService(AppDbContext db) : IMstZoneService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ZoneCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ZoneCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstZone>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstZone>> GetAllActiveAsync()
@@ -2095,7 +2095,7 @@ public class MstZoneService(AppDbContext db) : IMstZoneService
     }
     public async Task<byte[]> ExportAsync(MstZoneFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ZoneCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ZoneCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_Zone", ["Mã vùng", "Tên vùng", "Hoạt động"], rows, x => [x.ZoneCode, x.ZoneName, x.FlagActive]);
     }
 }
@@ -2133,7 +2133,7 @@ public class MMSMstCarColorService(AppDbContext db) : IMMSMstCarColorService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MMSMstCarColor>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MMSMstCarColor>> GetAllActiveAsync()
@@ -2193,7 +2193,7 @@ public class MMSMstCarColorService(AppDbContext db) : IMMSMstCarColorService
     }
     public async Task<byte[]> ExportAsync(MMSMstCarColorFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).ThenBy(x => x.ColorCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("MMS_MstCarColor", ["Model", "Mã màu", "Tên màu VN", "Tên màu EN", "Hoạt động"], rows, x => [x.ModelCode, x.ColorCode, x.Color_VN_Combined, x.Color_EN_Combined, x.FlagActive]);
     }
 }
@@ -2230,7 +2230,7 @@ public class MMSMstCarModelService(AppDbContext db) : IMMSMstCarModelService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MMSMstCarModel>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MMSMstCarModel>> GetAllActiveAsync()
@@ -2279,7 +2279,7 @@ public class MMSMstCarModelService(AppDbContext db) : IMMSMstCarModelService
     }
     public async Task<byte[]> ExportAsync(MMSMstCarModelFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ModelCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("MMS_MstCarModel", ["Mã Model", "Tên Model", "Mã SX", "Phân khúc", "Hoạt động"], rows, x => [x.ModelCode, x.ModelName, x.ModelProductionCode, x.SegmentType, x.FlagActive]);
     }
 }
@@ -2317,7 +2317,7 @@ public class MMSMstCarSpecService(AppDbContext db) : IMMSMstCarSpecService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MMSMstCarSpec>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MMSMstCarSpec>> GetAllActiveAsync()
@@ -2363,7 +2363,7 @@ public class MMSMstCarSpecService(AppDbContext db) : IMMSMstCarSpecService
     }
     public async Task<byte[]> ExportAsync(MMSMstCarSpecFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.SpecCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.SpecCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("MMS_MstCarSpec", ["Mã Spec", "Đặc tả", "Model", "Hoạt động"], rows, x => [x.SpecCode, x.SpecDescription, x.ModelCode, x.FlagActive]);
     }
 }
@@ -2400,7 +2400,7 @@ public class MMSMstMnfPlOrderTypeService(AppDbContext db) : IMMSMstMnfPlOrderTyp
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.OrdType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.OrdType).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MMSMstMnfPlOrderType>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MMSMstMnfPlOrderType>> GetAllActiveAsync()
@@ -2444,7 +2444,7 @@ public class MMSMstMnfPlOrderTypeService(AppDbContext db) : IMMSMstMnfPlOrderTyp
     }
     public async Task<byte[]> ExportAsync(MMSMstMnfPlOrderTypeFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.OrdType).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.OrdType).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("MMS_MstMnfPlOrderType", ["Mã loại ĐH", "Tên loại ĐH", "Hoạt động"], rows, x => [x.OrdType, x.OrdTypeName, x.FlagActive]);
     }
 }
@@ -2507,7 +2507,7 @@ public class SysGroupService(AppDbContext db) : ISysGroupService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.GroupCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.GroupCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<SysGroup>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<SysGroup>> GetAllActiveAsync()
@@ -2655,7 +2655,7 @@ public class SysGroupService(AppDbContext db) : ISysGroupService
     }
     public async Task<byte[]> ExportAsync(SysGroupFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.GroupCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.GroupCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Sys_Group", ["Mã nhóm", "Tên nhóm", "Loại ĐV", "MST", "Partner", "Hoạt động"], rows, x => [x.GroupCode, x.GroupName, x.BizUserType, x.MST, x.PartnerCode, x.FlagActive]);
     }
 }
@@ -2781,7 +2781,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.UserCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.UserCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<SysUser>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<SysUser>> GetAllActiveAsync()
@@ -2931,7 +2931,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
     }
     public async Task<byte[]> ExportAsync(SysUserFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.UserCode).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.UserCode).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Sys_User", ["UserCode", "Họ tên", "Email", "Đại lý", "Loại ĐV", "SysAdmin", "Hoạt động"], rows, x => [x.UserCode, x.UserName, x.Email, x.DealerCode, x.BizUserType, x.FlagSysAdmin, x.FlagActive]);
     }
 }
@@ -2968,7 +2968,7 @@ public class ZTempMstProvinceService(AppDbContext db) : IZTempMstProvinceService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ProvinceName).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ProvinceName).ThenBy(x => x.ProvinceCode).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<ZTempMstProvince>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<ZTempMstProvince>> GetAllActiveAsync()
@@ -3013,7 +3013,7 @@ public class ZTempMstProvinceService(AppDbContext db) : IZTempMstProvinceService
     }
     public async Task<byte[]> ExportAsync(ZTempMstProvinceFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.ProvinceName).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.ProvinceName).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("ZTemp_MstProvince", ["Mã tỉnh", "Khu vực", "Tên tỉnh", "Hoạt động"], rows, x => [x.ProvinceCode, x.AreaCode, x.ProvinceName, x.FlagActive]);
     }
 }
@@ -3151,7 +3151,7 @@ public class MstLoaiThungService(AppDbContext db) : IMstLoaiThungService
     {
         var q = BuildQuery(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.LoaiThung).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.LoaiThung).Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<MstLoaiThung>(items, total, f.PageIndex, f.PageSize);
     }
     public async Task<List<MstLoaiThung>> GetAllActiveAsync()
@@ -3195,7 +3195,7 @@ public class MstLoaiThungService(AppDbContext db) : IMstLoaiThungService
     }
     public async Task<byte[]> ExportAsync(MstLoaiThungFilter f)
     {
-        var rows = await BuildQuery(f).OrderBy(x => x.LoaiThung).ToListAsync();
+        var rows = await BuildQuery(f).OrderBy(x => x.LoaiThung).AsNoTracking().ToListAsync();
         return Wave15Util.ExportExcel("Mst_LoaiThung", ["Mã loại thùng", "Tên loại thùng", "Hoạt động"], rows, x => [x.LoaiThung, x.TenLoaiThung, x.FlagActive]);
     }
 }

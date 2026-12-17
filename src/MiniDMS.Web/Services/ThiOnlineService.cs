@@ -308,7 +308,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
 
         var (idx, sz) = ResolvePaging(f);
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SubjectCode).Skip(idx * sz).Take(sz).ToListAsync();
+        var items = await q.OrderBy(x => x.SubjectCode).Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<ThiOnlineSubject>(items, total, idx, sz);
     }
 
@@ -450,7 +450,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
         var (idx, sz) = ResolvePaging(f);
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.LastSyncedAt).ThenBy(x => x.SMCode)
-            .Skip(idx * sz).Take(sz).ToListAsync();
+            .Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<ThiOnlineCandidate>(items, total, idx, sz);
     }
 
@@ -770,7 +770,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
 
         var (idx, sz) = ResolvePaging(f);
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.CreatedDate).Skip(idx * sz).Take(sz).ToListAsync();
+        var items = await q.OrderByDescending(x => x.CreatedDate).Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<ThiOnlineExamSession>(items, total, idx, sz);
     }
 
@@ -843,7 +843,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
 
         var (idx, sz) = ResolvePaging(f);
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.StartedAt).Skip(idx * sz).Take(sz).ToListAsync();
+        var items = await q.OrderByDescending(x => x.StartedAt).Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<ThiOnlineAttempt>(items, total, idx, sz);
     }
 
@@ -1074,7 +1074,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
         }
         var (idx, sz) = ResolvePaging(f);
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.SyncedAt).Skip(idx * sz).Take(sz).ToListAsync();
+        var items = await q.OrderByDescending(x => x.SyncedAt).Skip(idx * sz).Take(sz).AsNoTracking().ToListAsync();
         return new PagedResult<ThiOnlineSyncLog>(items, total, idx, sz);
     }
 
@@ -1327,7 +1327,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
             return [];
         }
 
-        var rows = await q.OrderBy(x => x.SMCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.SMCode).AsNoTracking().ToListAsync();
         return rows.Select(r => new Dictionary<string, string>
         {
             ["cid"] = r.SMCode,
@@ -1446,7 +1446,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
             q = q.Where(x => EF.Functions.Like(x.SubjectCode, pat) || EF.Functions.Like(x.SubjectName, pat));
         }
 
-        var subjects = await q.OrderBy(x => x.SubjectCode).ToListAsync();
+        var subjects = await q.OrderBy(x => x.SubjectCode).AsNoTracking().ToListAsync();
         var questions = await db.ThiOnlineQuestions.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.QuestionCode).ToListAsync();
         var sessions = await db.ThiOnlineExamSessions.AsNoTracking().ToListAsync();
         var attempts = await db.ThiOnlineAttempts.AsNoTracking().ToListAsync();
@@ -1501,7 +1501,7 @@ public partial class ThiOnlineService(AppDbContext db) : IThiOnlineService
         if (passed.HasValue)
             q = q.Where(x => x.Passed == passed.Value);
 
-        var allRows = await q.OrderByDescending(x => x.SubmittedAt ?? x.StartedAt).ToListAsync();
+        var allRows = await q.OrderByDescending(x => x.SubmittedAt ?? x.StartedAt).AsNoTracking().ToListAsync();
         var subjects = await db.ThiOnlineSubjects.AsNoTracking()
             .ToDictionaryAsync(x => x.SubjectCode, x => x.SubjectName, StringComparer.OrdinalIgnoreCase);
         var dealers = await db.MstDealers.AsNoTracking()

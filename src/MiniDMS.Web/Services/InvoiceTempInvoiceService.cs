@@ -91,7 +91,7 @@ public class InvoiceTempInvoiceService(AppDbContext db) : IInvoiceTempInvoiceSer
 
         var total = await q.CountAsync();
         var items = await q.OrderBy(x => x.DealerCode).ThenBy(x => x.TInvoiceCode)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<InvoiceTempInvoice>(items, total, f.PageIndex, f.PageSize);
     }
 

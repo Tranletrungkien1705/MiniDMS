@@ -92,7 +92,7 @@ public class DLSLogCarSvService(AppDbContext db) : IDLSLogCarSvService
         var items = await q.OrderByDescending(x => x.CreatedDateTime).ThenByDescending(x => x.Id)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<DLSLogCarSv>(items, total, f.PageIndex, f.PageSize);
     }
 

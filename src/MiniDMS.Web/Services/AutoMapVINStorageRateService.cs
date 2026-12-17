@@ -85,7 +85,7 @@ public class AutoMapVINStorageRateService(AppDbContext db) : IAutoMapVINStorageR
         var items = await q.OrderBy(x => x.StorageCode).ThenBy(x => x.ModelCode).ThenBy(x => x.SpecCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<AutoMapVINStorageRate>(items, total, f.PageIndex, f.PageSize);
     }
 

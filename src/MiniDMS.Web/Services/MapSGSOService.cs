@@ -72,7 +72,7 @@ public class MapSGSOService(AppDbContext db) : IMapSGSOService
         var items = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<MapSGSO>(items, total, f.PageIndex, f.PageSize);
     }
 

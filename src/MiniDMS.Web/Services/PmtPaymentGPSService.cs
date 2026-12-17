@@ -114,7 +114,7 @@ public class PmtPaymentGPSService(AppDbContext db) : IPmtPaymentGPSService
 
         var total = await q.CountAsync();
         var items = await q.OrderByDescending(x => x.PmtMonth).ThenByDescending(x => x.Id)
-            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).ToListAsync();
+            .Skip(f.PageIndex * f.PageSize).Take(f.PageSize).AsNoTracking().ToListAsync();
         return new PagedResult<PmtPaymentGPS>(items, total, f.PageIndex, f.PageSize);
     }
 

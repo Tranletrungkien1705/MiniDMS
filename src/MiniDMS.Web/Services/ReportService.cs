@@ -35,7 +35,7 @@ public class ReportService(AppDbContext db) : IReportService
 
         // DebtAmount là property tính toán (=> TotalAmount - PaidAmount), không map được vào SQL
         // → lọc ở client sau khi materialize (dịch server-side sẽ ném "member unmapped").
-        var orders = (await q.ToListAsync()).Where(o => o.DebtAmount > 0).ToList();
+        var orders = (await q.AsNoTracking().ToListAsync()).Where(o => o.DebtAmount > 0).ToList();
 
         return orders
             .GroupBy(o => o.Customer)

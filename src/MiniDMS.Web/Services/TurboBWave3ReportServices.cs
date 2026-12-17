@@ -237,7 +237,7 @@ public class RptNhapXuatTonTrongKyService(AppDbContext db) : IRptNhapXuatTonTron
             vinQ = vinQ.Where(v => EF.Functions.Like(v.VIN, pat, "\\"));
         }
 
-        var vins = await vinQ.OrderBy(v => v.MortageBankCode).ThenBy(v => v.VIN).ToListAsync();
+        var vins = await vinQ.OrderBy(v => v.MortageBankCode).ThenBy(v => v.VIN).AsNoTracking().ToListAsync();
         if (vins.Count == 0) return [];
 
         var vinSet = vins.Select(v => v.VIN).ToHashSet();
@@ -410,7 +410,7 @@ public class RptNXTQuyenDoiNoService(AppDbContext db) : IRptNXTQuyenDoiNoService
             var bm = f.BankCodeMonitor.Trim();
             grtDtlsQ = grtDtlsQ.Where(g => g.Guarantee!.BankCodeMonitor == bm);
         }
-        var grtDtls = await grtDtlsQ.ToListAsync();
+        var grtDtls = await grtDtlsQ.AsNoTracking().ToListAsync();
         if (grtDtls.Count == 0) return [];
 
         var cars = await db.CarCars.AsNoTracking().Where(c => carIds.Contains(c.CarId) && c.VIN != null).ToDictionaryAsync(c => c.CarId);
@@ -615,7 +615,7 @@ internal static class RptPayment01Shared
             q = q.Where(c => c.ApprovedDate != null && c.ApprovedDate <= dt);
         }
 
-        var cars = await q.OrderBy(c => c.CarId).ToListAsync();
+        var cars = await q.OrderBy(c => c.CarId).AsNoTracking().ToListAsync();
         if (cars.Count == 0) return [];
 
         var carIds = cars.Select(c => c.CarId).ToHashSet();
@@ -880,7 +880,7 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
             soQ = soQ.Where(s => (s.ApprDTime ?? s.LUDTime) <= dt);
         }
 
-        var orders = await soQ.OrderBy(s => s.SORCode).ToListAsync();
+        var orders = await soQ.OrderBy(s => s.SORCode).AsNoTracking().ToListAsync();
         if (orders.Count == 0) return [];
 
         var soCodes = orders.Select(o => o.SORCode).ToHashSet();
@@ -900,7 +900,7 @@ public class RptPenaltyPmtDelayService(AppDbContext db) : IRptPenaltyPmtDelaySer
             var ttc = f.TTCStatus.Trim();
             carsQ = carsQ.Where(c => c.FlagPmtDelayDone == ttc);
         }
-        var cars = await carsQ.ToListAsync();
+        var cars = await carsQ.AsNoTracking().ToListAsync();
         var carIds = cars.Select(c => c.CarId).ToHashSet();
 
         var pmts = await db.PmtPaymentDetails.AsNoTracking()
@@ -1058,7 +1058,7 @@ public class RptPivotDlrCtmVisitService(AppDbContext db) : IRptPivotDlrCtmVisitS
             custQ = custQ.Where(c => c.CreatedDate <= dt);
         }
 
-        var custs = await custQ.OrderByDescending(c => c.CreatedDate).ToListAsync();
+        var custs = await custQ.OrderByDescending(c => c.CreatedDate).AsNoTracking().ToListAsync();
         if (custs.Count == 0) return [];
 
         var codes = custs.Select(c => c.CustomerCode).ToHashSet();
@@ -1149,7 +1149,7 @@ public class RptPivotDlrTestDriverService(AppDbContext db) : IRptPivotDlrTestDri
             q = q.Where(d => d.DriveDTime <= dt);
         }
 
-        var list = await q.OrderByDescending(d => d.DriveDTime).ToListAsync();
+        var list = await q.OrderByDescending(d => d.DriveDTime).AsNoTracking().ToListAsync();
         if (list.Count == 0) return [];
 
         var custCodes = list.Select(x => x.CustomerCode).Distinct().ToList();
@@ -1259,7 +1259,7 @@ internal static class RptPlanRetailShared
         if (createTo.HasValue)
             bplsQ = bplsQ.Where(b => b.CreatedDTime <= createTo.Value.Date.AddDays(1).AddTicks(-1));
 
-        var bpls = await bplsQ.OrderBy(b => b.DealerCode).ThenBy(b => b.YearPlan).ToListAsync();
+        var bpls = await bplsQ.OrderBy(b => b.DealerCode).ThenBy(b => b.YearPlan).AsNoTracking().ToListAsync();
         if (bpls.Count == 0) return ([], [], []);
 
         var cars = await db.CarCars.AsNoTracking().Where(c => c.FlagActive == "1").ToListAsync();
@@ -1449,7 +1449,7 @@ public class RptPivotQLDatHangTraHangService(AppDbContext db) : IRptPivotQLDatHa
         if (f.ApprDTimeTo.HasValue)
             q = q.Where(o => o.ApprDTime != null && o.ApprDTime <= f.ApprDTimeTo.Value.Date.AddDays(1).AddTicks(-1));
 
-        var orders = await q.OrderBy(o => o.OrderNo).ToListAsync();
+        var orders = await q.OrderBy(o => o.OrderNo).AsNoTracking().ToListAsync();
         if (orders.Count == 0) return [];
 
         var orderNos = orders.Select(o => o.OrderNo).ToHashSet();
@@ -1459,7 +1459,7 @@ public class RptPivotQLDatHangTraHangService(AppDbContext db) : IRptPivotQLDatHa
                 && p.PDIStorageStatus == PdiVinConst.StorageStatus.Finished
                 && p.OrderNoMMSDelivery != null
                 && orderNos.Contains(p.OrderNoMMSDelivery))
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var result = new List<Rpt_Statistic_MnfPlOrderDto>();
         foreach (var o in orders)
@@ -1559,7 +1559,7 @@ public class RptPivotRearrangeCBService(AppDbContext db) : IRptPivotRearrangeCBS
             q = q.Where(d => EF.Functions.Like(d.VIN, pat, "\\"));
         }
 
-        var dtls = await q.ToListAsync();
+        var dtls = await q.AsNoTracking().ToListAsync();
         if (dtls.Count == 0) return [];
 
         var vins = dtls.Select(d => d.VIN).Distinct().ToList();
@@ -1677,7 +1677,7 @@ public class RptPivotShippingReportService(AppDbContext db) : IRptPivotShippingR
         else if (f.FlagConfirmTkng == "0")
             q = q.Where(v => v.CODate == null);
 
-        var vins = await q.OrderBy(v => v.VIN).ToListAsync();
+        var vins = await q.OrderBy(v => v.VIN).AsNoTracking().ToListAsync();
         if (vins.Count == 0) return [];
 
         var vinSet = vins.Select(v => v.VIN).ToHashSet();
@@ -1833,7 +1833,7 @@ internal static class RptPivotTransPlanShared
             khQ = khQ.Where(d => d.CVModelCode == mc);
         }
 
-        var khList = await khQ.ToListAsync();
+        var khList = await khQ.AsNoTracking().ToListAsync();
         var result = new List<Rpt_PivotTransPlanDto>();
 
         foreach (var d in khList)
@@ -1880,7 +1880,7 @@ internal static class RptPivotTransPlanShared
         if (f.SDMDlvStartDateTo.HasValue)
             ttQ = ttQ.Where(m => m.DlvStartDate <= f.SDMDlvStartDateTo.Value.Date.AddDays(1).AddTicks(-1));
 
-        foreach (var m in await ttQ.ToListAsync())
+        foreach (var m in await ttQ.AsNoTracking().ToListAsync())
         {
             result.Add(new Rpt_PivotTransPlanDto
             {

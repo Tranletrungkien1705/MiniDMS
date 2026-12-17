@@ -320,7 +320,7 @@ internal static class TurboBWave5DealerStockCore
                 Status = d.Payment!.PaymentStatus,
                 EndDate = d.Payment.PaymentEndDate ?? d.Payment.ApprovedDate ?? d.Payment.CreatedDate
             })
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var pmtByCar = pmtGroups
             .GroupBy(x => x.CarId, StringComparer.OrdinalIgnoreCase)
@@ -655,7 +655,7 @@ public class RptShareHTCStock03Service(AppDbContext db) : IRptShareHTCStock03Ser
             q = q.Where(c => c.DealerCode == dc);
         }
 
-        var cars = await q.OrderBy(c => c.DealerCode).ThenBy(c => c.CarId).ToListAsync();
+        var cars = await q.OrderBy(c => c.DealerCode).ThenBy(c => c.CarId).AsNoTracking().ToListAsync();
         var vins = await db.CarVins.AsNoTracking().ToDictionaryAsync(v => v.VIN, StringComparer.OrdinalIgnoreCase);
 
         var pmtMap = (await db.PmtPaymentDetails.AsNoTracking()
@@ -807,7 +807,7 @@ public class RptSMCertificateService(AppDbContext db) : IRptSMCertificateService
             q = q.Where(s => s.DealerCode == dc);
         }
 
-        var staff = await q.ToListAsync();
+        var staff = await q.AsNoTracking().ToListAsync();
         if (monthStart.HasValue && monthEnd.HasValue)
         {
             staff = staff.Where(s =>
@@ -921,7 +921,7 @@ public class RptSPLSPSupportRetailService(AppDbContext db) : IRptSPLSPSupportRet
             q = q.Where(x => x.SPNo != null && EF.Functions.Like(x.SPNo, pat, "\\"));
         }
 
-        var items = await q.OrderByDescending(x => x.DateSupport ?? x.CreatedDate).ThenBy(x => x.VIN).ToListAsync();
+        var items = await q.OrderByDescending(x => x.DateSupport ?? x.CreatedDate).ThenBy(x => x.VIN).AsNoTracking().ToListAsync();
         var polMap = (await db.SplSalesPolicyMsts.AsNoTracking().ToListAsync())
             .GroupBy(p => p.SPSRCode, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -934,7 +934,7 @@ public class RptSPLSPSupportRetailService(AppDbContext db) : IRptSPLSPSupportRet
                 && string.IsNullOrWhiteSpace(d.Deal.DealerCodeBuyer)
                 && d.Deal.FlagInitDeal == CarVinConst.Flag.Inactive
                 && !string.IsNullOrWhiteSpace(d.DealNoPrevious))
-            .ToListAsync())
+            .AsNoTracking().ToListAsync())
             .GroupBy(d => d.VIN!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var smMap = (await db.MstSalesMen.AsNoTracking().ToListAsync())
@@ -1330,7 +1330,7 @@ public class RptStatisticDMS40CarDeliveryOrderService(AppDbContext db) : IRptSta
             q = q.Where(c => c.VIN != null && EF.Functions.Like(c.VIN, pat, "\\"));
         }
 
-        var cars = await q.OrderBy(c => c.CarId).ToListAsync();
+        var cars = await q.OrderBy(c => c.CarId).AsNoTracking().ToListAsync();
         var vins = await db.CarVins.AsNoTracking().ToDictionaryAsync(v => v.VIN, StringComparer.OrdinalIgnoreCase);
 
         // Xe đã có LXX đang active (P/A/F) sẽ bị loại
@@ -1951,7 +1951,7 @@ internal static class TurboBWave5BackOrderCore
             q = q.Where(c => c.SpecCode == sc);
         }
 
-        var cars = (await q.OrderBy(c => c.DealerCode).ThenBy(c => c.SpecCode).ThenBy(c => c.CarId).ToListAsync())
+        var cars = (await q.OrderBy(c => c.DealerCode).ThenBy(c => c.SpecCode).ThenBy(c => c.CarId).AsNoTracking().ToListAsync())
             .Where(c => !cdodOutCarIds.Contains(c.CarId))
             .ToList();
         var vins = await db.CarVins.AsNoTracking().ToDictionaryAsync(v => v.VIN, StringComparer.OrdinalIgnoreCase);
@@ -2296,7 +2296,7 @@ public class RptStatisticHTCCarDocReqService(AppDbContext db) : IRptStatisticHTC
             q = q.Where(d => (d.DocReqList!.ApprovedDate2 ?? d.DocReqList.ApprovedDate1) <= dt);
         }
 
-        var dtls = await q.OrderBy(d => d.DealerCode).ThenBy(d => d.DRListCode).ToListAsync();
+        var dtls = await q.OrderBy(d => d.DealerCode).ThenBy(d => d.DRListCode).AsNoTracking().ToListAsync();
         var cars = await db.CarCars.AsNoTracking().ToDictionaryAsync(c => c.CarId, StringComparer.OrdinalIgnoreCase);
         var vins = await db.CarVins.AsNoTracking().ToDictionaryAsync(v => v.VIN, StringComparer.OrdinalIgnoreCase);
         var grtMap = (await db.PmtGuaranteeDetails.AsNoTracking()
@@ -2432,7 +2432,7 @@ public class RptStatisticHTCStock01Service(AppDbContext db) : IRptStatisticHTCSt
                 && (d.Guarantee.GuaranteeStatus == CarCarConst.Stage.Approved || d.Guarantee.GuaranteeStatus == CarCarConst.Stage.Finished)
                 && d.GuaranteeDetailStatus != CarCarConst.Stage.Cancel
                 && d.GuaranteeDetailStatus != CarCarConst.Stage.Rejected)
-            .ToListAsync())
+            .AsNoTracking().ToListAsync())
             .GroupBy(d => d.CarId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Guarantee!, StringComparer.OrdinalIgnoreCase);
 

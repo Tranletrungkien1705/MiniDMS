@@ -69,7 +69,7 @@ public class MapSGSUService(AppDbContext db) : IMapSGSUService
         var items = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.UserCode)
             .Skip(f.PageIndex * f.PageSize)
             .Take(f.PageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new PagedResult<MapSGSU>(items, total, f.PageIndex, f.PageSize);
     }
 

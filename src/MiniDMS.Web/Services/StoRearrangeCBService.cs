@@ -103,7 +103,7 @@ public class StoRearrangeCBService(AppDbContext db) : IStoRearrangeCBService
         var items = await q.OrderByDescending(x => x.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new PagedResult<StoRearrangeCB>(items, total, pageIndex, pageSize);
     }

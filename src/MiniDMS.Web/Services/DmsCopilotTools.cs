@@ -177,7 +177,7 @@ public sealed class CheckDealerCreditAndGuaranteeTool(IServiceScopeFactory scope
             .Where(g => string.IsNullOrEmpty(bankCode) || g.BankCode == bankCode)
             .OrderByDescending(g => g.Id)
             .Take(5)
-            .ToListAsync(ct);
+            .AsNoTracking().ToListAsync(ct);
 
         var rows = data.Items.Take(8).Select(r => (IReadOnlyList<string>)
         [
