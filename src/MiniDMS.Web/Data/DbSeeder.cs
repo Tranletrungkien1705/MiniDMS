@@ -25,6 +25,7 @@ public partial class DbSeeder(
         await MigrateSqliteAutoAsync();         // bay #28: EnsureCreated la NO-OP tren DB cu -> tao bang/cot thieu idempotent
         await MigratePostgresAsync();           // DB cloud cu: them Orgs + cot OrgId + bang moi neu thieu
         await EnsureBiFisAndThiOnlineSchemaAsync();
+        await EnsureReplenishmentAndCycleCountSchemaAsync();
 
         // Org mặc định (dữ liệu + user seed)
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
@@ -3994,6 +3995,7 @@ public partial class DbSeeder(
         await SeedRichEnterpriseDataAsync();
         await SeedCarModelImagesAsync();
         await SeedBiFisAndThiOnlineAsync();
+        await SeedReplenishmentAndCycleCountAsync();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class

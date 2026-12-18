@@ -21,6 +21,7 @@ import {
   FileCheck2,
   FileText,
   Handshake,
+  History,
   Landmark,
   Pencil,
   Plus,
@@ -37,7 +38,7 @@ import {
 import { api, fmtDate, fmtDateTime, fmtMoney, monthIso, todayIso } from '../api'
 import { Flash, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
-import { openVinaPdfPreview } from '../vinacore-ui'
+import { VinaAuditDiffDrawer, openVinaPdfPreview } from '../vinacore-ui'
 
 function toDateInputVal(s) {
   if (!s) return ''
@@ -91,6 +92,7 @@ function SalesOrderWorkspace({ isNew }) {
   const [quotaInfo, setQuotaInfo] = useState(null)
   const [linkedCars, setLinkedCars] = useState([])
   const [linkedDos, setLinkedDos] = useState([])
+  const [auditOpen, setAuditOpen] = useState(false)
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -751,6 +753,9 @@ function SalesOrderWorkspace({ isNew }) {
                 <>
                   <div className="section-h" style={{ marginTop: 0 }}>
                     <span>Chuỗi phê duyệt 2 cấp &amp; Nhật ký thao tác</span>
+                    <button type="button" className="btn ghost sm" onClick={() => setAuditOpen(true)}>
+                      <History size={14} /> Xem đối chiếu trường (Audit Diff)
+                    </button>
                   </div>
                   <div className="dms-timeline">
                     <div className="dms-timeline-item done">
@@ -871,6 +876,56 @@ function SalesOrderWorkspace({ isNew }) {
               })
             }
           }}
+        />
+      )}
+      {!isNew && o && (
+        <VinaAuditDiffDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
+          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
+          fieldLabels={{
+            sorStatus: 'Trạng thái đơn hàng',
+            approvedQtyTotal: 'Tổng SL đã duyệt',
+            requestedQtyTotal: 'Tổng SL yêu cầu',
+            dealerCode: 'Mã đại lý',
+            spCode: 'Chính sách giá',
+            approvedDate1: 'Ngày duyệt cấp 1',
+            approvedDate2: 'Ngày duyệt cấp 2',
+            lastUpdatedBy: 'Người cập nhật',
+          }}
+          entries={[
+            ...(st === 'A2' || st === 'F' ? [{
+              id: 'step-2',
+              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
+              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
+              actorRole: 'HQ Approver (Cấp 2)',
+              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
+              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
+              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
+              id: 'step-1',
+              actionLabel: 'Phê duyệt Cấp 1',
+              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
+              actorRole: 'Điều phối viên (Cấp 1)',
+              timestamp: o.approvedDate1 || o.createdDate,
+              note: 'Kiểm tra Quota và duyệt cấp 1.',
+              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            {
+              id: 'step-0',
+              actionLabel: 'Khởi tạo Đơn đặt hàng',
+              actor: o.createdBy || 'Đại lý',
+              actorRole: 'Người lập phiếu',
+              timestamp: o.createdDate || o.orderDate,
+              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
+              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
+              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+            },
+          ]}
         />
       )}
     </div>
@@ -1438,6 +1493,56 @@ function DealerContractWorkspace({ isNew }) {
               })
             }
           }}
+        />
+      )}
+      {!isNew && o && (
+        <VinaAuditDiffDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
+          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
+          fieldLabels={{
+            sorStatus: 'Trạng thái đơn hàng',
+            approvedQtyTotal: 'Tổng SL đã duyệt',
+            requestedQtyTotal: 'Tổng SL yêu cầu',
+            dealerCode: 'Mã đại lý',
+            spCode: 'Chính sách giá',
+            approvedDate1: 'Ngày duyệt cấp 1',
+            approvedDate2: 'Ngày duyệt cấp 2',
+            lastUpdatedBy: 'Người cập nhật',
+          }}
+          entries={[
+            ...(st === 'A2' || st === 'F' ? [{
+              id: 'step-2',
+              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
+              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
+              actorRole: 'HQ Approver (Cấp 2)',
+              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
+              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
+              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
+              id: 'step-1',
+              actionLabel: 'Phê duyệt Cấp 1',
+              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
+              actorRole: 'Điều phối viên (Cấp 1)',
+              timestamp: o.approvedDate1 || o.createdDate,
+              note: 'Kiểm tra Quota và duyệt cấp 1.',
+              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            {
+              id: 'step-0',
+              actionLabel: 'Khởi tạo Đơn đặt hàng',
+              actor: o.createdBy || 'Đại lý',
+              actorRole: 'Người lập phiếu',
+              timestamp: o.createdDate || o.orderDate,
+              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
+              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
+              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+            },
+          ]}
         />
       )}
     </div>
@@ -2363,6 +2468,56 @@ function DeliveryOrderWorkspace({ isNew }) {
           }}
         />
       )}
+      {!isNew && o && (
+        <VinaAuditDiffDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
+          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
+          fieldLabels={{
+            sorStatus: 'Trạng thái đơn hàng',
+            approvedQtyTotal: 'Tổng SL đã duyệt',
+            requestedQtyTotal: 'Tổng SL yêu cầu',
+            dealerCode: 'Mã đại lý',
+            spCode: 'Chính sách giá',
+            approvedDate1: 'Ngày duyệt cấp 1',
+            approvedDate2: 'Ngày duyệt cấp 2',
+            lastUpdatedBy: 'Người cập nhật',
+          }}
+          entries={[
+            ...(st === 'A2' || st === 'F' ? [{
+              id: 'step-2',
+              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
+              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
+              actorRole: 'HQ Approver (Cấp 2)',
+              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
+              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
+              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
+              id: 'step-1',
+              actionLabel: 'Phê duyệt Cấp 1',
+              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
+              actorRole: 'Điều phối viên (Cấp 1)',
+              timestamp: o.approvedDate1 || o.createdDate,
+              note: 'Kiểm tra Quota và duyệt cấp 1.',
+              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            {
+              id: 'step-0',
+              actionLabel: 'Khởi tạo Đơn đặt hàng',
+              actor: o.createdBy || 'Đại lý',
+              actorRole: 'Người lập phiếu',
+              timestamp: o.createdDate || o.orderDate,
+              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
+              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
+              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+            },
+          ]}
+        />
+      )}
     </div>
   )
 }
@@ -2934,6 +3089,56 @@ function DealWorkspace({ isNew }) {
             ctrCarId: getPropCI(row, 'carId') || '',
             price: Number(getPropCI(row, 'unitPriceActual') || 650000000)
           })}
+        />
+      )}
+      {!isNew && o && (
+        <VinaAuditDiffDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
+          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
+          fieldLabels={{
+            sorStatus: 'Trạng thái đơn hàng',
+            approvedQtyTotal: 'Tổng SL đã duyệt',
+            requestedQtyTotal: 'Tổng SL yêu cầu',
+            dealerCode: 'Mã đại lý',
+            spCode: 'Chính sách giá',
+            approvedDate1: 'Ngày duyệt cấp 1',
+            approvedDate2: 'Ngày duyệt cấp 2',
+            lastUpdatedBy: 'Người cập nhật',
+          }}
+          entries={[
+            ...(st === 'A2' || st === 'F' ? [{
+              id: 'step-2',
+              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
+              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
+              actorRole: 'HQ Approver (Cấp 2)',
+              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
+              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
+              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
+              id: 'step-1',
+              actionLabel: 'Phê duyệt Cấp 1',
+              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
+              actorRole: 'Điều phối viên (Cấp 1)',
+              timestamp: o.approvedDate1 || o.createdDate,
+              note: 'Kiểm tra Quota và duyệt cấp 1.',
+              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
+            }] : []),
+            {
+              id: 'step-0',
+              actionLabel: 'Khởi tạo Đơn đặt hàng',
+              actor: o.createdBy || 'Đại lý',
+              actorRole: 'Người lập phiếu',
+              timestamp: o.createdDate || o.orderDate,
+              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
+              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
+              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
+            },
+          ]}
         />
       )}
     </div>

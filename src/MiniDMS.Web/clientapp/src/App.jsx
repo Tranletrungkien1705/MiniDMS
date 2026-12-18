@@ -46,6 +46,8 @@ import BiFisIntegrationPage from './pages/BiFisIntegrationPage'
 import ThiOnlineExamPage from './pages/ThiOnlineExamPage'
 import IntegrationsTemplatesHubPage from './pages/IntegrationsTemplatesHubPage'
 const ApprovalMatrixPage = React.lazy(() => import('./pages/ApprovalMatrixPage'))
+const ReplenishmentPlannerPage = React.lazy(() => import('./pages/ReplenishmentPlannerPage'))
+const CycleCountSessionPage = React.lazy(() => import('./pages/CycleCountSessionPage'))
 
 const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
 const DEFAULT_SSO_ORIGIN =
@@ -70,6 +72,8 @@ const OVERVIEW_PROCESS_TIERS = [
     items: [
       { to: '/vehicles', label: 'Phân bổ & ghép số khung' },
       { to: '/delivery-orders', label: 'Lệnh xuất xe' },
+      { to: '/replenishment', label: 'Đặt hàng lại tự động (ROP)' },
+      { to: '/cycle-counts', label: 'Kiểm kê chu kỳ kho' },
       { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe' },
       { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển nội bộ' },
     ],
@@ -679,6 +683,8 @@ export default function App() {
           <Route path="/thi-online" element={<ThiOnlineExamPage />} />
           <Route path="/integrations-hub" element={<IntegrationsTemplatesHubPage />} />
           <Route path="/approval-matrix" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Ma trận Duyệt đa cấp...</div>}><ApprovalMatrixPage /></React.Suspense>} />
+          <Route path="/replenishment" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Hoạch định Đặt hàng lại (ROP)...</div>}><ReplenishmentPlannerPage /></React.Suspense>} />
+          <Route path="/cycle-counts" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Kiểm kê Chu kỳ Kho...</div>}><CycleCountSessionPage /></React.Suspense>} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />

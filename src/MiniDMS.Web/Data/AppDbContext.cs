@@ -341,6 +341,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ThiOnlineAttempt> ThiOnlineAttempts => Set<ThiOnlineAttempt>();
     public DbSet<ThiOnlineSyncLog> ThiOnlineSyncLogs => Set<ThiOnlineSyncLog>();
 
+    // ERP Auto-Replenishment & Cycle Count
+    public DbSet<ReorderPolicy> ReorderPolicies => Set<ReorderPolicy>();
+    public DbSet<ReplenishmentOrderDraft> ReplenishmentOrderDrafts => Set<ReplenishmentOrderDraft>();
+    public DbSet<CycleCountSession> CycleCountSessions => Set<CycleCountSession>();
+    public DbSet<CycleCountLine> CycleCountLines => Set<CycleCountLine>();
+    public DbSet<InventoryAuditLog> InventoryAuditLogs => Set<InventoryAuditLog>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minidms");
@@ -2721,6 +2728,48 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<ThiOnlineSyncLog>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.SyncedAt });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ReorderPolicy>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SkuCode, x.WarehouseId }).IsUnique();
+            e.Property(x => x.OnHandQty).HasPrecision(18, 2);
+            e.Property(x => x.OnOrderQty).HasPrecision(18, 2);
+            e.Property(x => x.ReservedQty).HasPrecision(18, 2);
+            e.Property(x => x.MinQty).HasPrecision(18, 2);
+            e.Property(x => x.MaxQty).HasPrecision(18, 2);
+            e.Property(x => x.SafetyStock).HasPrecision(18, 2);
+            e.Property(x => x.DailyDemandAvg).HasPrecision(18, 2);
+            e.Property(x => x.UnitCost).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<ReplenishmentOrderDraft>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PoCode }).IsUnique();
+            e.Property(x => x.TotalQty).HasPrecision(18, 2);
+            e.Property(x => x.EstimatedAmount).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<CycleCountSession>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Property(x => x.VarianceValue).HasPrecision(18, 2);
+            e.HasMany(x => x.Lines).WithOne(l => l.Session).HasForeignKey(l => l.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<CycleCountLine>(e =>
+        {
+            e.HasIndex(x => new { x.SessionId, x.SkuCode });
+            e.Property(x => x.SystemQty).HasPrecision(18, 2);
+            e.Property(x => x.CountedQty).HasPrecision(18, 2);
+            e.Property(x => x.UnitCost).HasPrecision(18, 2);
+            e.Property(x => x.VarianceQty).HasPrecision(18, 2);
+            e.Property(x => x.VarianceAmount).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<InventoryAuditLog>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EntityType, x.EntityId });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }
