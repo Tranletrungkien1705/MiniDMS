@@ -753,9 +753,14 @@ function SalesOrderWorkspace({ isNew }) {
                 <>
                   <div className="section-h" style={{ marginTop: 0 }}>
                     <span>Chuỗi phê duyệt 2 cấp &amp; Nhật ký thao tác</span>
-                    <button type="button" className="btn ghost sm" onClick={() => setAuditOpen(true)}>
-                      <History size={14} /> Xem đối chiếu trường (Audit Diff)
-                    </button>
+                    <div className="row" style={{ gap: 8 }}>
+                      <button type="button" className="btn ghost sm" onClick={() => setAuditOpen(true)}>
+                        <History size={14} /> Xem đối chiếu trường (Audit Diff)
+                      </button>
+                      <Link to="/audit-trail" className="btn ghost sm" style={{ textDecoration: 'none' }}>
+                        <ShieldCheck size={14} /> Thanh tra Audit Trail
+                      </Link>
+                    </div>
                   </div>
                   <div className="dms-timeline">
                     <div className="dms-timeline-item done">

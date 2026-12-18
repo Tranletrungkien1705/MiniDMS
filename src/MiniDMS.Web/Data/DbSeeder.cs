@@ -26,6 +26,7 @@ public partial class DbSeeder(
         await MigratePostgresAsync();           // DB cloud cu: them Orgs + cot OrgId + bang moi neu thieu
         await EnsureBiFisAndThiOnlineSchemaAsync();
         await EnsureReplenishmentAndCycleCountSchemaAsync();
+        await EnsureLotGenealogyAndAuditSchemaAsync();
 
         // Org mặc định (dữ liệu + user seed)
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
@@ -3996,6 +3997,7 @@ public partial class DbSeeder(
         await SeedCarModelImagesAsync();
         await SeedBiFisAndThiOnlineAsync();
         await SeedReplenishmentAndCycleCountAsync();
+        await SeedLotGenealogyAndAuditAsync();
     }
 
     private async Task SeedIfEmptyAsync<T>(DbSet<T> set, Func<IEnumerable<T>> factory) where T : class

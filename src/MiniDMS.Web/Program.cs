@@ -387,6 +387,8 @@ builder.Services.AddScoped<IBiAnalyticsService, BiAnalyticsService>();
 builder.Services.AddScoped<IBiFisService, BiFisService>();
 builder.Services.AddScoped<IThiOnlineService, ThiOnlineService>();
 builder.Services.AddScoped<ITemplateExportService, TemplateExportService>();
+builder.Services.AddScoped<IAuditTrailService, AuditTrailService>();
+builder.Services.AddScoped<ILotGenealogyService, LotGenealogyService>();
 builder.Services.AddScoped<DbSeeder>();
 
 // Client HĐĐT (QinvoiceLite). Timeout cao cho cold-start Render free.

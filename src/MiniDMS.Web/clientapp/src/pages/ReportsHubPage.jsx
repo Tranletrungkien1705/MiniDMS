@@ -121,6 +121,8 @@ export default function ReportsHubPage() {
     return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
   }, [rows])
 
+  const tableCols = useMemo(() => cols.slice(0, 7), [cols])
+
   const pagedRows = useMemo(() => {
     const start = (page - 1) * pageSize
     return rows.slice(start, start + pageSize)
@@ -452,18 +454,18 @@ export default function ReportsHubPage() {
                   <table>
                     <thead>
                       <tr>
-                        {cols.length > 0 ? cols.map(c => <th key={c}>{viFieldLabel(c)}</th>) : <th>Dữ liệu</th>}
+                        {tableCols.length > 0 ? tableCols.map(c => <th key={c}>{viFieldLabel(c)}</th>) : <th>Dữ liệu</th>}
                       </tr>
                     </thead>
                     <tbody>
                       {!loading && pagedRows.length === 0 && (
-                        <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 20 }}>
+                        <tr><td colSpan={Math.max(1, tableCols.length)} className="center muted" style={{ padding: 20 }}>
                           Không có bản ghi nào khớp điều kiện lọc hiện tại.
                         </td></tr>
                       )}
                       {pagedRows.map((r, i) => (
                         <tr key={i} {...rowProps(r)}>
-                          {cols.map(c => <td key={c}>{viCellValue(c, r[c])}</td>)}
+                          {tableCols.map(c => <td key={c}>{viCellValue(c, r[c])}</td>)}
                         </tr>
                       ))}
                     </tbody>

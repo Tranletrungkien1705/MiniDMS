@@ -155,6 +155,8 @@ export default function GenericModulePage() {
     return declared
   }, [rows, mod])
 
+  const tableCols = useMemo(() => cols.slice(0, 7), [cols])
+
   const fieldMetaMap = useMemo(() => {
     const m = new Map()
     for (const f of mod?.fields || []) {
@@ -179,8 +181,10 @@ export default function GenericModulePage() {
   const getRowKey = (row) => {
     const val = mod ? getPropCI(row, mod.keyParam) : undefined
     if (val !== undefined && val !== null && val !== '') return String(val)
-    const firstKey = Object.keys(row).find(k => k.toLowerCase().endsWith('code') || k.toLowerCase().endsWith('no') || k.toLowerCase() === 'id')
-    return firstKey ? String(row[firstKey]) : ''
+    const keys = Object.keys(row || {})
+    const bizKey = keys.find(k => k.toLowerCase().endsWith('no') || k.toLowerCase().endsWith('code'))
+      || keys.find(k => k.toLowerCase() === 'id')
+    return bizKey ? String(row[bizKey]) : ''
   }
 
   const requestDelete = (row) => {
@@ -345,16 +349,16 @@ export default function GenericModulePage() {
         <table>
           <thead>
             <tr>
-              {cols.map(c => <th key={c}>{getColLabel(c)}</th>)}
+              {tableCols.map(c => <th key={c}>{getColLabel(c)}</th>)}
               {hasActionCol && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
+            {loading && <tr><td colSpan={Math.max(1, tableCols.length + 1)} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, tableCols.length + 1)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
               <tr key={getRowKey(row) + '_' + idx} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setViewRow(row)}>
-                {cols.map(c => {
+                {tableCols.map(c => {
                   const val = getCellValue(row, c)
                   if (isStatusCol(c)) {
                     return <td key={c}><StatusPill col={c} value={val} /></td>

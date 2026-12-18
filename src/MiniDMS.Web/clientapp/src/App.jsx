@@ -48,6 +48,8 @@ import IntegrationsTemplatesHubPage from './pages/IntegrationsTemplatesHubPage'
 const ApprovalMatrixPage = React.lazy(() => import('./pages/ApprovalMatrixPage'))
 const ReplenishmentPlannerPage = React.lazy(() => import('./pages/ReplenishmentPlannerPage'))
 const CycleCountSessionPage = React.lazy(() => import('./pages/CycleCountSessionPage'))
+const LotGenealogyPage = React.lazy(() => import('./pages/LotGenealogyPage'))
+const AuditInspectorPage = React.lazy(() => import('./pages/AuditInspectorPage'))
 
 const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
 const DEFAULT_SSO_ORIGIN =
@@ -74,6 +76,8 @@ const OVERVIEW_PROCESS_TIERS = [
       { to: '/delivery-orders', label: 'Lệnh xuất xe' },
       { to: '/replenishment', label: 'Đặt hàng lại tự động (ROP)' },
       { to: '/cycle-counts', label: 'Kiểm kê chu kỳ kho' },
+      { to: '/genealogy', label: 'Truy vết Phả hệ Lô & VIN' },
+      { to: '/mock-recall', label: 'Mô phỏng Thu hồi & Cách ly' },
       { to: '/finance?tab=docreq', label: 'Đề nghị giấy tờ xe' },
       { to: '/catalog/sto-transp-req-nbs', label: 'Yêu cầu vận chuyển nội bộ' },
     ],
@@ -100,6 +104,7 @@ const OVERVIEW_PROCESS_TIERS = [
       { to: '/reports?tab=templates', label: 'Mẫu in & biểu mẫu', count: 18 },
       { to: '/bi-fis', label: 'Tích hợp báo cáo BI' },
       { to: '/thi-online', label: 'Thi trực tuyến' },
+      { to: '/audit-trail', label: 'Thanh tra Nhật ký & Audit Diff' },
       { to: '/system-master', label: 'Thiết lập hệ thống' },
       { to: '/catalog/mst-dealers', label: 'Đại lý' },
       { to: '/catalog/mst-car-models', label: 'Dòng xe' },
@@ -685,6 +690,9 @@ export default function App() {
           <Route path="/approval-matrix" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Ma trận Duyệt đa cấp...</div>}><ApprovalMatrixPage /></React.Suspense>} />
           <Route path="/replenishment" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Hoạch định Đặt hàng lại (ROP)...</div>}><ReplenishmentPlannerPage /></React.Suspense>} />
           <Route path="/cycle-counts" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Kiểm kê Chu kỳ Kho...</div>}><CycleCountSessionPage /></React.Suspense>} />
+          <Route path="/genealogy" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Truy vết Phả hệ Lô...</div>}><LotGenealogyPage defaultTab="genealogy" /></React.Suspense>} />
+          <Route path="/mock-recall" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Mô phỏng Thu hồi &amp; Cách ly...</div>}><LotGenealogyPage defaultTab="recall" /></React.Suspense>} />
+          <Route path="/audit-trail" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Thanh tra Nhật ký Kiểm toán...</div>}><AuditInspectorPage /></React.Suspense>} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />

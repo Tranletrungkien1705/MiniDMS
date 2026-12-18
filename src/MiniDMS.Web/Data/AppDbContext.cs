@@ -348,6 +348,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<CycleCountLine> CycleCountLines => Set<CycleCountLine>();
     public DbSet<InventoryAuditLog> InventoryAuditLogs => Set<InventoryAuditLog>();
 
+    // ERP Lot Genealogy, Mock Recall & Unified Field-Level Audit Trail
+    public DbSet<LotGenealogyEdge> LotGenealogyEdges => Set<LotGenealogyEdge>();
+    public DbSet<RecallCampaign> RecallCampaigns => Set<RecallCampaign>();
+    public DbSet<EntityAuditLog> EntityAuditLogs => Set<EntityAuditLog>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minidms");
@@ -2770,6 +2775,31 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<InventoryAuditLog>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.EntityType, x.EntityId });
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<LotGenealogyEdge>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EdgeCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.FromNodeCode });
+            e.HasIndex(x => new { x.OrgId, x.ToNodeCode });
+            e.HasIndex(x => new { x.OrgId, x.LotCode });
+            e.HasIndex(x => new { x.OrgId, x.SerialOrVin });
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<RecallCampaign>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.TargetLotOrSerial });
+            e.HasIndex(x => new { x.OrgId, x.Status });
+            e.Property(x => x.AffectedQty).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
+        });
+        b.Entity<EntityAuditLog>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EntryCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.EntityType, x.EntityId });
+            e.HasIndex(x => new { x.OrgId, x.CreatedAtUtc });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
     }
