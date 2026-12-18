@@ -78,6 +78,7 @@ public class ApiDealDiscountController(
     public async Task<IActionResult> DeleteDealDL(string dealNo)
         => await ExecAsync(async () => { await dealService.DeleteDLAsync(dealNo, CurrentUser); return Ok(new { deleted = dealNo }); });
 
+    [Authorize(Policy = "HqAdmin")]
     [HttpDelete("dls-deals/{dealNo}/admin")]
     public async Task<IActionResult> DeleteDealAdminHQ(string dealNo)
         => await ExecAsync(async () => { await dealService.DeleteAdminHQAsync(dealNo, CurrentUser); return Ok(new { deleted = dealNo }); });

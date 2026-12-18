@@ -482,13 +482,13 @@ export default function AuditInspectorPage() {
         </div>
 
         <VinaListToolbar
-          search={keyword}
+          searchValue={keyword}
           onSearchChange={(val) => {
             setKeyword(val)
             setPage(1)
           }}
           searchPlaceholder="Tìm theo mã log, mã chứng từ, người thao tác, tên trường hoặc giá trị..."
-          rightSlot={
+          extra={
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               <select
                 aria-label="Lọc loại đối tượng"

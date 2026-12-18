@@ -545,9 +545,11 @@ export default function App() {
           setSession(prev => ({ ...prev, ...ssoRes, unreachable: false }))
         } else {
           setSession(prev => ({ ...prev, unreachable: true }))
+          setSsoError(prev => prev || 'Không thể kết nối máy chủ xác thực MiniSSO. Vui lòng thử lại.')
         }
         if (ssoRes?.authenticated && !ssoRes.tenant) {
           console.error('SSO claim thiếu tổ chức (tenant); từ chối đăng nhập.')
+          setSsoError('Tài khoản MiniSSO thiếu thông tin tổ chức (tenant). Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.')
           setUser(null)
         } else if (ssoRes?.authenticated) {
           const u = meRes?.authenticated && meRes.user ? meRes.user : {}
@@ -615,7 +617,7 @@ export default function App() {
     } catch (err) {
       console.warn('Không thể đọc trạng thái SSO từ sessionStorage:', err)
     }
-  }, [session.checked, user, ssoError, startSsoLogin])
+  }, [session.checked, session.unreachable, user, ssoError, startSsoLogin])
 
   const handleLogout = async () => {
     const wasSso = user?.authSource === 'sso'
@@ -633,7 +635,7 @@ export default function App() {
     }
   }
 
-  if (!session.checked || (!user && (!ssoError || ssoRetrying))) {
+  if (!session.checked || (!user && !session.unreachable && (!ssoError || ssoRetrying))) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
         <div style={{ textAlign: 'center', padding: 24 }}>
