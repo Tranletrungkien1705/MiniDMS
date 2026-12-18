@@ -198,6 +198,7 @@ public sealed class AuditTrailService(
 
         var total = await q.CountAsync(ct);
         var rows = await q
+            .AsNoTracking()
             .OrderByDescending(x => x.CreatedAtUtc)
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
