@@ -43,4 +43,14 @@ public class MediaController(AppDbContext db) : ControllerBase
         Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
         return File(Convert.FromBase64String(a.Base64Data), a.ContentType);
     }
+
+    [HttpDelete("{id}"), Authorize]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var a = await db.MediaAssets.FindAsync(id);
+        if (a == null) return NotFound();
+        db.MediaAssets.Remove(a);
+        await db.SaveChangesAsync();
+        return Ok(new { deleted = true, id });
+    }
 }
