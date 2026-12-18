@@ -231,8 +231,14 @@ function normFilter(f = {}, kwKey) {
   const p = { ...f }
   if (p.KeyWord !== undefined) {
     const kw = String(p.KeyWord || '').trim()
-    if (kw && kwKey && !p[kwKey]) p[kwKey] = kw
-    delete p.KeyWord
+    if (kwKey && kwKey !== 'KeyWord') {
+      if (kw && !p[kwKey]) p[kwKey] = kw
+      delete p.KeyWord
+    } else if (kw) {
+      p.KeyWord = kw
+    } else {
+      delete p.KeyWord
+    }
   }
   if (p.Page !== undefined && p.PageIndex === undefined) {
     p.PageIndex = Math.max(0, Number(p.Page) - 1)

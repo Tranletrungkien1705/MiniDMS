@@ -93,10 +93,12 @@ public class ApiDeliveryTransportController(
             return File(bytes, "application/pdf");
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpPost("delivery-orders/{deliveryOrderNo}/cancel")]
     public async Task<IActionResult> CancelDeliveryOrderHQ(string deliveryOrderNo)
         => await ExecAsync(async () => Ok(await deliveryService.CancelHQAsync(deliveryOrderNo, CurrentUser)));
 
+    [Authorize(Policy = "HqApprove")]
     [HttpDelete("delivery-orders/{deliveryOrderNo}")]
     public async Task<IActionResult> DeleteDeliveryOrderHQ(string deliveryOrderNo)
         => await ExecAsync(async () =>
@@ -105,6 +107,7 @@ public class ApiDeliveryTransportController(
             return Ok(new { deleted = deliveryOrderNo });
         });
 
+    [Authorize(Policy = "HqApprove")]
     [HttpDelete("delivery-orders/{deliveryOrderNo}/details/{carId}")]
     public async Task<IActionResult> DeleteDeliveryOrderDetailHQ(string deliveryOrderNo, string carId)
         => await ExecAsync(async () =>

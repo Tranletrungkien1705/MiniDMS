@@ -141,7 +141,7 @@ const SYSTEM_PINNED_IDS = [
 ]
 
 /** Màn hình KHÔNG phải dạng bảng/báo cáo → tuyệt đối không hiển thị nút xuất file. */
-const NON_EXPORT_PATHS = ['/', '/system-master', '/bi-fis', '/thi-online']
+const NON_EXPORT_PATHS = ['/system-master', '/thi-online']
 
 /**
  * Khung điều hướng DMS Pro Horizontal Priority+ Topbar (VinaSkyTopbar) + Full-Width 100% + Ctrl+K.
