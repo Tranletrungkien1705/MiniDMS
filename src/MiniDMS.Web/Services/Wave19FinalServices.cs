@@ -2905,7 +2905,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
             if (existing.Count > 0) db.SysUserInGroups.RemoveRange(existing);
             await db.SaveChangesAsync();
             var wanted = (groupCodes ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var groups = await db.SysGroups.Where(g => wanted.Contains(g.GroupCode)).ToListAsync();
+            var groups = await db.SysGroups.AsNoTracking().Where(g => wanted.Contains(g.GroupCode)).ToListAsync();
             var added = groups.Select(g => new SysUserInGroup
             {
                 SysGroupId = g.Id, GroupCode = g.GroupCode, UserCode = u.UserCode, su_UserName = u.UserName, MST = u.MST,
