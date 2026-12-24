@@ -15,7 +15,7 @@ public interface IWmsClient
 public sealed class WmsClient(HttpClient http, IConfiguration config) : IWmsClient
 {
     public string BaseUrl =>
-        (config["MiniWMS:BaseUrl"] ?? "https://miniwms.onrender.com").TrimEnd('/');
+        (config["MiniWMS:BaseUrl"] ?? "https://miniwms-iegk.onrender.com").TrimEnd('/');
 
     public async Task<WmsIssueResult?> IssueOrderAsync(Order order, CancellationToken ct = default)
     {

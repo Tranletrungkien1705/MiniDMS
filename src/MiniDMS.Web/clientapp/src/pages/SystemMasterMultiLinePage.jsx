@@ -438,6 +438,7 @@ function SysUserTab() {
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [pwdUser, setPwdUser] = useState(null)
+  const [approveUser, setApproveUser] = useState(null)
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
   const load = async (f = filter) => {
     try { const r = await api.sysUsers(f); setRows(r.items); setTotal(r.total) }
@@ -487,6 +488,7 @@ function SysUserTab() {
                 <td><StatusBadge value={r.flagActive} /></td>
                 <td>
                   <div className="row">
+                    {r.flagActive === '0' && <button className="btn xs" onClick={() => setApproveUser(r)}>Duyệt</button>}
                     <button className="btn ghost xs" onClick={() => setPwdUser(r.userCode)}>Đổi MK</button>
                     <button className="btn danger xs" onClick={async () => { try { await api.sysUserDelete(r.userCode); flash(true, `Đã xóa ${r.userCode}`); load(filter) } catch (e) { flash(false, e.message) } }}>Xóa</button>
                   </div>
@@ -498,6 +500,7 @@ function SysUserTab() {
       </div>
       <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} onPageSize={ps => setFilter({ ...filter, Page: 1, PageSize: ps })} />
       {showCreate && <SysUserCreateModal onClose={() => setShowCreate(false)} onSaved={res => { setShowCreate(false); flash(true, `Đã tạo user ${res?.userCode || ''}`); load(filter) }} />}
+      {approveUser && <ApproveUserModal user={approveUser} onClose={() => setApproveUser(null)} onDone={() => { flash(true, `Đã duyệt ${approveUser.userCode}`); setApproveUser(null); load(filter) }} />}
       {pwdUser && <ChangePwdModal userCode={pwdUser} onClose={() => setPwdUser(null)} onDone={() => { setPwdUser(null); flash(true, `Đã đổi mật khẩu cho ${pwdUser}`) }} />}
       {detailModal}
     </div>
@@ -535,6 +538,31 @@ function SysUserCreateModal({ onClose, onSaved }) {
           <div><label>ZoneCode</label><input value={f.zoneCode} onChange={e => setF({ ...f, zoneCode: e.target.value })} /></div>
           <div><label>FlagHQ</label><select value={f.flagHQ} onChange={e => setF({ ...f, flagHQ: e.target.value })}><option value="0">Đại lý (0)</option><option value="1">HTC HQ (1)</option></select></div>
         </div>
+      </form>
+    </Modal>
+  )
+}
+
+const ROLE_LABELS = [['Dealer', 'Đại lý'], ['Dealer_Staff', 'Nhân viên đại lý'], ['Dealer_Manager', 'Quản lý đại lý'], ['Bank_User', 'Ngân hàng'], ['Sales', 'Kinh doanh'], ['Warehouse', 'Kho'],
+  ['Accounting', 'Kế toán'], ['Finance', 'Tài chính'], ['HQ_Staff', 'Nhân viên hãng'], ['HQ_Manager', 'Quản lý hãng'], ['HQ_Admin', 'Quản trị hãng'], ['Admin', 'Quản trị hệ thống']]
+
+function ApproveUserModal({ user, onClose, onDone }) {
+  const [role, setRole] = useState('Dealer')
+  const [err, setErr] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setErr('')
+    try { await api.sysUserActivate(user.userCode, '1', role); onDone() }
+    catch (ex) { setErr(ex.message) }
+  }
+  return (
+    <Modal title={`Duyệt tài khoản: ${user.userName || user.userCode}`} onClose={onClose}
+      footer={<><button type="button" className="btn gray" onClick={onClose}>Hủy</button><button type="submit" form="approve-form" className="btn">Duyệt</button></>}>
+      <form id="approve-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} />}
+        <label htmlFor="approve-role">Vai trò *</label>
+        <select id="approve-role" style={{ width: '100%' }} value={role} onChange={e => setRole(e.target.value)}>
+          {ROLE_LABELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
       </form>
     </Modal>
   )

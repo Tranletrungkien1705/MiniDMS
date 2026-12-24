@@ -570,12 +570,27 @@ app.Use(async (ctx, next) =>
         tenant.UserCode = ctx.User.FindFirst(MiniDMS.Data.TenantContext.UserCodeClaim)?.Value
             ?? ctx.User.FindFirst("email")?.Value ?? ctx.User.FindFirst("sub")?.Value;
         // HQ nếu FlagHQ="1", hoặc không có thông tin đại lý (giữ hành vi cũ cho user không gắn dealer).
-        tenant.IsHQ = flagHq != null ? flagHq == "1" : tenant.DealerCode == null;
+        tenant.IsHQ = flagHq != null ? flagHq == "1" : tenant.DealerCode == null && !MiniDMS.Services.AccessRules.IsExternal(ctx.User);
     }
     await next();
 });
 
 app.UseAuthorization();
+
+// Vai lạ, vai "service" hay người chưa được gán tổ chức: đăng nhập được nhưng không dùng được API nghiệp vụ.
+app.Use(async (ctx, next) =>
+{
+    var endpoint = ctx.GetEndpoint();
+    if (ctx.User.Identity?.IsAuthenticated == true && MiniDMS.Services.AccessRules.IsExternal(ctx.User)
+        && endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>() != null
+        && endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() == null)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new { errorCode = "ACCOUNT_NOT_ASSIGNED", error = "Tài khoản chưa được cấp vai trò trong hệ thống. Hãy nhờ quản trị viên cấp quyền." });
+        return;
+    }
+    await next();
+});
 
 // Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
 app.Use(async (ctx, next) =>

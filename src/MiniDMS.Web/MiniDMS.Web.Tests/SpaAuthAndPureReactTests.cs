@@ -99,35 +99,36 @@ public class SpaAuthAndPureReactTests : IClassFixture<SpaAuthAndPureReactTests.S
     }
 
     [Fact]
-    public async Task GlobalAdminAccounts_SeededIdempotently_WithAdminRoleAndIdentityHash()
+    public async Task GlobalAdminAccounts_FromEnvironmentOnly_AndIdempotent()
     {
+        const string email = "quan.tri@congty.vn";
         using var scope = _factory.Services.CreateScope();
         var userMgr = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+        Assert.Equal(["admin@minidms.com"], (await userMgr.GetUsersInRoleAsync("Admin")).Select(u => u.Email!)); // không có quản trị viết cứng
 
-        var expectedAdmins = new[] { "kientlt59@mmail.com", "kientlt59@gmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
-        foreach (var email in expectedAdmins)
+        Environment.SetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS", email);
+        try
         {
-            var user = await userMgr.FindByEmailAsync(email);
-            Assert.NotNull(user);
-            Assert.True(user!.EmailConfirmed);
+            await seeder.SeedAsync();
+            Assert.Null(await userMgr.FindByEmailAsync(email)); // thiếu mật khẩu thì không tạo
+            Environment.SetEnvironmentVariable("SEED_ADMIN_PASSWORD", "Mat-khau-moi-truong-1");
+            await seeder.SeedAsync();
+            var user = (await userMgr.FindByEmailAsync(email))!;
             Assert.True(await userMgr.IsInRoleAsync(user, "Admin"));
-            Assert.StartsWith("AQAAAA", user.PasswordHash);
-
-            var sysUser = await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserCode == email);
-            Assert.NotNull(sysUser);
-            Assert.Equal("1", sysUser!.FlagSysAdmin);
-            Assert.Equal("1", sysUser.FlagActive);
-            Assert.Equal(64, sysUser.UserPassword.Length);
-        }
-
-        // Re-running SeedAsync is idempotent
-        await seeder.SeedAsync();
-        foreach (var email in expectedAdmins)
-        {
-            Assert.Equal(1, await db.Users.CountAsync(u => u.Email == email));
+            await userMgr.RemoveFromRoleAsync(user, "Admin");
+            var hash = user.PasswordHash;
+            Environment.SetEnvironmentVariable("SEED_ADMIN_PASSWORD", "Mat-khau-moi-truong-2");
+            await seeder.SeedAsync();
+            Assert.False(await userMgr.IsInRoleAsync(user, "Admin"));
+            Assert.Equal(hash, (await db.Users.AsNoTracking().SingleAsync(u => u.Email == email)).PasswordHash);
             Assert.Equal(1, await db.SysUsers.CountAsync(u => u.UserCode == email));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS", null);
+            Environment.SetEnvironmentVariable("SEED_ADMIN_PASSWORD", null);
         }
     }
 

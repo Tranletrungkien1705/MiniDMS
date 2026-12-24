@@ -42,7 +42,8 @@ public partial class DbSeeder(
 
         // Demo users
         var demoOff = DemoSeedDisabled;
-        if (!demoOff)
+        // Production không tạo tài khoản với mật khẩu mẫu (ai đọc mã nguồn cũng biết): vào bằng MiniSSO. Tài khoản đang có giữ nguyên.
+        if (!TenantContext.IsProduction)
         {
             await EnsureUser("admin@minidms.com",      "Admin@123",   "Admin");
             await EnsureUser("warehouse@minidms.com",  "Kho@123",     "Warehouse");
@@ -4938,71 +4939,37 @@ public partial class DbSeeder(
 
     private async Task EnsureUser(string email, string password, string role)
     {
-        var user = await userMgr.FindByEmailAsync(email);
-        if (user == null)
-        {
-            user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, OrgId = TenantContext.DefaultOrgId };
-            await userMgr.CreateAsync(user, password);
-        }
-        if (!await userMgr.IsInRoleAsync(user, role))
-            await userMgr.AddToRoleAsync(user, role);
+        if (await userMgr.FindByEmailAsync(email) is not null) return; // đã có thì không cấp lại vai đã bị gỡ
+        var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, OrgId = TenantContext.DefaultOrgId };
+        await userMgr.CreateAsync(user, password);
+        await userMgr.AddToRoleAsync(user, role);
     }
+
+    // Email lấy từ VINA_GLOBAL_ADMIN_EMAILS, mật khẩu lấy từ SEED_ADMIN_PASSWORD. Đã có thì không ghi lại mật khẩu, vai hay trạng thái khóa.
+    private static string[] GlobalAdminEmails => (Environment.GetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS") ?? "").ToLowerInvariant()
+        .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
 
     private async Task EnsureGlobalAdminIdentityUsersAsync()
     {
-        const string kienIdentityHash = "AQAAAAIAAYagAAAAEJzz5FdxvkJjjbflE/NNWBWOIheXwPDAjerw/7UuUshja8ndG5wf3OlNkShtgrW7Rw==";
-        var admins = new (string Email, string FullName, string IdentityHash)[]
+        var password = Environment.GetEnvironmentVariable("SEED_ADMIN_PASSWORD");
+        if (GlobalAdminEmails.Length == 0 || string.IsNullOrWhiteSpace(password) || TenantContext.IsBlockedSamplePassword(password))
         {
-            ("kientlt59@mmail.com", "Kien Admin", kienIdentityHash),
-            ("kientlt59@gmail.com", "Kien Admin (Gmail)", kienIdentityHash),
-            ("tltkien1705@gmail.com", "Kien TLT Admin", "AQAAAAIAAYagAAAAEBesM9XZOF4rCn6OKQO3qesFUuW2iMZB7kdq0eognaDg6ddLHychbMM/lcZQ/pbPPQ=="),
-            ("vun75584@gmail.com", "Vu Admin", "AQAAAAIAAYagAAAAEGqWFnWycfhEh+hQq7Q9ImUQU7Xl6hcRNqPU/GObnBZRPAHhqwpzZDzKao0qhUMXpQ==")
-        };
-
-        foreach (var (email, _, identityHash) in admins)
+            Console.WriteLine("[MiniDMS] Chưa đặt VINA_GLOBAL_ADMIN_EMAILS và SEED_ADMIN_PASSWORD (khác mật khẩu mẫu): không tạo thêm tài khoản quản trị.");
+            return;
+        }
+        foreach (var email in GlobalAdminEmails)
         {
-            var user = await userMgr.FindByEmailAsync(email) ?? await userMgr.FindByNameAsync(email);
-            if (user is null)
-            {
-                user = new ApplicationUser
-                {
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true,
-                    OrgId = TenantContext.DefaultOrgId,
-                    PasswordHash = identityHash
-                };
-                var res = await userMgr.CreateAsync(user);
-                if (!res.Succeeded)
-                    throw new InvalidOperationException($"Failed to seed admin '{email}': {string.Join("; ", res.Errors.Select(e => e.Description))}");
-            }
-            else
-            {
-                var changed = false;
-                if (!user.EmailConfirmed) { user.EmailConfirmed = true; changed = true; }
-                if (user.OrgId == Guid.Empty) { user.OrgId = TenantContext.DefaultOrgId; changed = true; }
-                if (string.IsNullOrWhiteSpace(user.PasswordHash)) { user.PasswordHash = identityHash; changed = true; }
-                if (changed) await userMgr.UpdateAsync(user);
-                if (await userMgr.IsLockedOutAsync(user))
-                    await userMgr.SetLockoutEndDateAsync(user, null);
-            }
-
-            if (!await userMgr.IsInRoleAsync(user, "Admin"))
-                await userMgr.AddToRoleAsync(user, "Admin");
+            if ((await userMgr.FindByEmailAsync(email) ?? await userMgr.FindByNameAsync(email)) is not null) continue;
+            var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, OrgId = TenantContext.DefaultOrgId };
+            var res = await userMgr.CreateAsync(user, password);
+            if (!res.Succeeded)
+                throw new InvalidOperationException($"Failed to seed admin '{email}': {string.Join("; ", res.Errors.Select(e => e.Description))}");
+            await userMgr.AddToRoleAsync(user, "Admin");
         }
     }
 
     private async Task EnsureGlobalAdminSysUsersAsync(DateTime now)
     {
-        const string sysUserSha256Hash = "E0CF32F7FF94CCBFE9F758A95766B98B79C4210A90479E95F9EBF46C082459C8";
-        var admins = new (string Email, string FullName)[]
-        {
-            ("kientlt59@mmail.com", "Kien Admin"),
-            ("kientlt59@gmail.com", "Kien Admin (Gmail)"),
-            ("tltkien1705@gmail.com", "Kien TLT Admin"),
-            ("vun75584@gmail.com", "Vu Admin")
-        };
-
         var adminGroup = await db.SysGroups.IgnoreQueryFilters()
             .FirstOrDefaultAsync(g => g.OrgId == TenantContext.DefaultOrgId && g.GroupCode == "GRP_ADMIN_HQ");
         if (adminGroup is null)
@@ -5023,43 +4990,29 @@ public partial class DbSeeder(
             await db.SaveChangesAsync();
         }
 
-        foreach (var (email, fullName) in admins)
+        foreach (var email in GlobalAdminEmails)
         {
-            var emailLow = email.ToLowerInvariant();
             var sysUser = await db.SysUsers.IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.OrgId == TenantContext.DefaultOrgId &&
-                    (u.UserCode.ToLower() == emailLow || (u.Email != null && u.Email.ToLower() == emailLow)));
-            if (sysUser is null)
+                    (u.UserCode.ToLower() == email || (u.Email != null && u.Email.ToLower() == email)));
+            if (sysUser is not null) continue; // đã có thì không cấp lại quyền, không mở khóa
+            sysUser = new SysUser
             {
-                sysUser = new SysUser
-                {
-                    OrgId = TenantContext.DefaultOrgId,
-                    UserCode = email,
-                    UserName = fullName,
-                    UserPassword = sysUserSha256Hash,
-                    Email = email,
-                    BizUserType = "MAIN.HQ",
-                    Language = "vi",
-                    TimeZone = "7",
-                    FlagSysAdmin = "1",
-                    FlagSysViewer = "0",
-                    FlagHQ = "1",
-                    FlagActive = "1",
-                    LogLUDTimeUTC = now,
-                    LogLUBy = "seed"
-                };
-                db.SysUsers.Add(sysUser);
-            }
-            else
-            {
-                sysUser.FlagSysAdmin = "1";
-                sysUser.FlagHQ = "1";
-                sysUser.FlagActive = "1";
-                if (string.IsNullOrWhiteSpace(sysUser.UserName)) sysUser.UserName = fullName;
-                if (string.IsNullOrWhiteSpace(sysUser.Email)) sysUser.Email = email;
-                if (string.IsNullOrWhiteSpace(sysUser.UserPassword) || sysUser.UserPassword == "SEED_SHA256_LOCKED")
-                    sysUser.UserPassword = sysUserSha256Hash;
-            }
+                OrgId = TenantContext.DefaultOrgId,
+                UserCode = email,
+                UserName = email,
+                Email = email,
+                BizUserType = "MAIN.HQ",
+                Language = "vi",
+                TimeZone = "7",
+                FlagSysAdmin = "1",
+                FlagSysViewer = "0",
+                FlagHQ = "1",
+                FlagActive = "1",
+                LogLUDTimeUTC = now,
+                LogLUBy = "seed"
+            };
+            db.SysUsers.Add(sysUser);
 
             var inGroup = await db.SysUserInGroups.IgnoreQueryFilters()
                 .AnyAsync(x => x.OrgId == TenantContext.DefaultOrgId &&
@@ -5094,7 +5047,7 @@ public partial class DbSeeder(
         if (!db.Database.IsSqlite()) return;
 
         var script = db.Database.GenerateCreateScript();
-        var statements = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var statements = VinaCore.Core.Data.VinaCoreSchemaHealer.SplitSqlStatements(script);
         foreach (var raw in statements)
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
@@ -5513,8 +5466,9 @@ public partial class DbSeeder(
         catch (Exception ex) { Console.Error.WriteLine($"[MiniDMS] DbSeeder schema init skipped: {ex.Message}"); }
 
         // 1. Tạo bảng/chỉ mục mới sinh từ EF Model với IF NOT EXISTS (idempotent cho cả Wave 1, 2 & 3)
-        var script = db.Database.GenerateCreateScript();
-        var statements = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Bỏ khối DO $EF$ tạo schema (bước 0 đã làm): hàm tách lệnh không hiểu khối này.
+        var script = Regex.Replace(db.Database.GenerateCreateScript(), @"DO \$EF\$.*?END \$EF\$;", "", RegexOptions.Singleline);
+        var statements = VinaCore.Core.Data.VinaCoreSchemaHealer.SplitSqlStatements(script);
         foreach (var raw in statements)
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;

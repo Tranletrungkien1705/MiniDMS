@@ -15,7 +15,7 @@ public interface IMiniAccountingClient
 public sealed class MiniAccountingClient(HttpClient http, IConfiguration config) : IMiniAccountingClient
 {
     public string BaseUrl =>
-        (config["MiniAccounting:BaseUrl"] ?? "https://miniaccounting.onrender.com").TrimEnd('/');
+        (config["MiniAccounting:BaseUrl"] ?? "https://miniaccounting-ezw7.onrender.com").TrimEnd('/');
 
     public async Task<AccountingResult> PostSaleAsync(Order order, CancellationToken ct = default)
     {

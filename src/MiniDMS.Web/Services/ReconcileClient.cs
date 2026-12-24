@@ -13,7 +13,7 @@ public interface IReconcileClient
 public sealed class ReconcileClient(HttpClient http, IConfiguration config) : IReconcileClient
 {
     public string BaseUrl =>
-        (config["MiniReconcile:BaseUrl"] ?? "https://minireconcile.onrender.com").TrimEnd('/');
+        (config["MiniReconcile:BaseUrl"] ?? "https://minireconcile-v2.onrender.com").TrimEnd('/');
 
     public async Task PostDebtAsync(Order order, Customer? customer, CancellationToken ct = default)
     {

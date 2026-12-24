@@ -67,6 +67,14 @@ public class PlatformCopilotAndConsentTests : IClassFixture<PlatformCopilotAndCo
         Assert.True(okJson.GetProperty("ok").GetBoolean());
         Assert.Equal("2026.1", okJson.GetProperty("policyVersion").GetString());
 
+        // Quản trị duyệt rồi người đăng ký mới đăng nhập được
+        using (var admin = _factory.CreateClient())
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/v1/auth/login", new { email = "admin@minidms.com", password = "Admin@123" })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/sys-users/{email}/activate", new { flagActive = "1", role = "Dealer" })).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = "User@1234" })).StatusCode);
+
         // 3. Verify consent status & export
         var meRes = await client.GetFromJsonAsync<JsonElement>("/api/v1/consent/me");
         Assert.True(meRes.GetProperty("hasAcceptedTier1").GetBoolean());

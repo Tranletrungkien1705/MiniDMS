@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using MiniDMS.Models.Entities;
 using MiniDMS.Services;
 
 namespace MiniDMS.Controllers;
@@ -471,6 +473,7 @@ public class ApiWave19FinalController(
     [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SetSysGroupObjects(string groupCode, [FromBody] List<SysGroupAccessInput> accesses) => await ExecAsync(async () => Ok(await sysGroupSvc.SetGroupObjectsAsync(groupCode, accesses, CurrentUser)));
     [HttpGet("sys-groups/{groupCode}/users")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> GetSysGroupUsers(string groupCode) => await ExecAsync(async () => Ok(await sysGroupSvc.GetMapSysUserAsync(groupCode)));
     [HttpPost("sys-groups/{groupCode}/users")]
     [Authorize(Policy = "HqAdmin")]
@@ -493,20 +496,26 @@ public class ApiWave19FinalController(
 
     // 25. SysUser (UserPassword & VerificationCode bị [JsonIgnore] tuyệt đối)
     [HttpGet("sys-users")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SearchSysUser([FromQuery] SysUserFilter f) => await ExecAsync(async () => Ok(await sysUserSvc.SearchAsync(f)));
     [HttpGet("sys-users/active")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> ActiveSysUser() => await ExecAsync(async () => Ok(await sysUserSvc.GetAllActiveAsync()));
     [HttpGet("sys-users/export")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> ExportSysUser([FromQuery] SysUserFilter f)
         => File(await sysUserSvc.ExportAsync(f), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Sys_User_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     [HttpGet("sys-users/{userCode}/groups")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> GetSysUserGroups(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetGroupsByUserCodeAsync(userCode)));
     [HttpPut("sys-users/{userCode}/groups")]
     [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SetSysUserGroups(string userCode, [FromBody] List<string> groupCodes) => await ExecAsync(async () => Ok(await sysUserSvc.SetUserGroupsAsync(userCode, groupCodes, CurrentUser)));
     [HttpGet("sys-users/{userCode}/objects")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> GetSysUserObjects(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetObjectsByUserCodeAsync(userCode)));
     [HttpGet("sys-users/{userCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> GetSysUser(string userCode) => await ExecAsync(async () =>
     {
         var e = await sysUserSvc.GetByUserCodeAsync(userCode);
@@ -520,9 +529,38 @@ public class ApiWave19FinalController(
     public async Task<IActionResult> UpdateSysUser(string userCode, [FromBody] SysUserUpdateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.UpdateAsync(userCode, req, CurrentUser)));
     [HttpPost("sys-users/{userCode}/activate")]
     [Authorize(Policy = "HqAdmin")]
-    public async Task<IActionResult> ActivateSysUser(string userCode, [FromBody] SysUserActivateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.ActivateAsync(userCode, req?.FlagActive ?? "1", CurrentUser)));
+    public async Task<IActionResult> ActivateSysUser(string userCode, [FromBody] SysUserActivateReq req, [FromServices] UserManager<ApplicationUser> userMgr, [FromServices] MiniDMS.Data.ITenantContext tenant) => await ExecAsync(async () =>
+    {
+        // Tài khoản tự đăng ký đang khóa và chưa có vai: duyệt là chọn vai rồi mở khóa.
+        var active = (req?.FlagActive ?? "1") == "1";
+        var target = await sysUserSvc.GetByUserCodeAsync(userCode);
+        var login = target == null ? null : await userMgr.FindByEmailAsync(target.Email ?? target.UserCode);
+        if (active && login?.LockoutEnd == DateTimeOffset.MaxValue && login.OrgId == tenant.OrgId)
+        {
+            var roles = await userMgr.GetRolesAsync(login);
+            if (roles.Count == 0 || !string.IsNullOrWhiteSpace(req?.Role))
+            {
+                var role = MiniDMS.Data.DbSeeder.Roles.FirstOrDefault(r => r == req?.Role?.Trim());
+                if (role == null) return BadRequest(new { errorCode = "ErridNDMSSales.Sys_User_Activate_RoleRequired", error = "Hãy chọn vai trò cho tài khoản trước khi duyệt." });
+                await userMgr.RemoveFromRolesAsync(login, roles);
+                await userMgr.AddToRoleAsync(login, role);
+                var hq = !role.StartsWith("Dealer") && role != "Bank_User";
+                await sysUserSvc.UpdateAsync(userCode, new SysUserUpdateReq { FlagHQ = hq ? "1" : "0", BizUserType = hq ? "MAIN.HQ" : "DEALER" }, CurrentUser);
+            }
+            await userMgr.SetLockoutEndDateAsync(login, null);
+        }
+        return Ok(await sysUserSvc.ActivateAsync(userCode, req?.FlagActive ?? "1", CurrentUser));
+    });
     [HttpPost("sys-users/{userCode}/change-password")]
-    public async Task<IActionResult> ChangePasswordSysUser(string userCode, [FromBody] SysUserChangePasswordReq req) => await ExecAsync(async () => { await sysUserSvc.UpdateUserPasswordAsync(userCode, req, CurrentUser); return Ok(new { updated = userCode }); });
+    public async Task<IActionResult> ChangePasswordSysUser(string userCode, [FromBody] SysUserChangePasswordReq req) => await ExecAsync(async () =>
+    {
+        // không phải quản trị thì chỉ đổi được mật khẩu của chính mình và phải nhập đúng mật khẩu cũ
+        var self = string.Equals(User.FindFirst(MiniDMS.Data.TenantContext.UserCodeClaim)?.Value, userCode.Trim(), StringComparison.OrdinalIgnoreCase);
+        if (!User.IsInRole("Admin") && !User.IsInRole("admin") && !User.IsInRole("HQ_Admin") && (!self || string.IsNullOrEmpty(req.OldPassword)))
+            return StatusCode(403, new { errorCode = "ErridNDMSSales.Sys_User_ChangePassword_Forbidden", error = "Bạn chỉ đổi được mật khẩu của mình và phải nhập mật khẩu cũ. Hãy nhờ quản trị viên đặt lại." });
+        await sysUserSvc.UpdateUserPasswordAsync(userCode, req, CurrentUser);
+        return Ok(new { updated = userCode });
+    });
     [HttpDelete("sys-users/{userCode}")]
     [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> DeleteSysUser(string userCode) => await ExecAsync(async () => { await sysUserSvc.DeleteAsync(userCode); return Ok(new { deleted = userCode }); });
@@ -577,4 +615,4 @@ public class ApiWave19FinalController(
     }
 }
 
-public record SysUserActivateReq(string? FlagActive);
+public record SysUserActivateReq(string? FlagActive, string? Role = null);

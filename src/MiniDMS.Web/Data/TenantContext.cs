@@ -23,6 +23,15 @@ public sealed class TenantContext : ITenantContext
     public const string DefaultApiKey = "demo-minidms";
     public const string ClaimType = "OrgId";
 
+    // Mật khẩu mẫu có chữ rõ trong mã nguồn: chỉ dùng để demo ngoài Production.
+    private static readonly string[] SamplePasswords = ["Admin@123", "Kho@123", "Sales@123", "Acc@123", "Dealer@123", "Finance@123"];
+    public const string SamplePasswordLocked = "Mật khẩu mặc định đã bị khóa, hãy đăng nhập bằng MiniSSO hoặc nhờ quản trị đặt lại";
+    public const string SamplePasswordRejected = "Mật khẩu mới trùng mật khẩu mặc định đã công khai. Hãy chọn mật khẩu khác.";
+    public static bool IsProduction => string.Equals(
+        Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production", // như ASP.NET Core
+        "Production", StringComparison.OrdinalIgnoreCase);
+    public static bool IsBlockedSamplePassword(string? password) => IsProduction && password != null && SamplePasswords.Contains(password);
+
     public const string DealerCodeClaim = "DealerCode";
     public const string FlagHqClaim = "FlagHQ";
     public const string UserCodeClaim = "UserCode";
@@ -50,7 +59,7 @@ public sealed class OrgClaimsPrincipalFactory(
         if (key.Length > 0)
         {
             var sys = await db.SysUsers.IgnoreQueryFilters().AsNoTracking()
-                .FirstOrDefaultAsync(u => (u.Email != null && u.Email.ToLower() == key) || u.UserCode.ToLower() == key);
+                .FirstOrDefaultAsync(u => u.OrgId == user.OrgId && ((u.Email != null && u.Email.ToLower() == key) || u.UserCode.ToLower() == key));
             if (sys != null)
             {
                 if (!string.IsNullOrWhiteSpace(sys.DealerCode))

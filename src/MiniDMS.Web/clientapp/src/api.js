@@ -418,7 +418,7 @@ export const api = {
   sysGroupAssignObjects: (groupCode, accesses) => apiFetch(`/sys-groups/${encodeURIComponent(groupCode)}/objects`, { method: 'POST', body: accesses }),
   sysGroupAssignUsers: (groupCode, users) => apiFetch(`/sys-groups/${encodeURIComponent(groupCode)}/users`, { method: 'POST', body: users }),
   sysUserAssignGroups: (userCode, groupCodes) => apiFetch(`/sys-users/${encodeURIComponent(userCode)}/groups`, { method: 'PUT', body: groupCodes }),
-  sysUserActivate: (userCode, flagActive) => apiFetch(`/sys-users/${encodeURIComponent(userCode)}/activate`, { method: 'POST', body: { flagActive } }),
+  sysUserActivate: (userCode, flagActive, role) => apiFetch(`/sys-users/${encodeURIComponent(userCode)}/activate`, { method: 'POST', body: { flagActive, role } }),
 
   // 11. BI FIS Integration (API.BI.FIS: TCKT, BHMKT, DICHVU, PTDL_CSKH)
   biFis: {

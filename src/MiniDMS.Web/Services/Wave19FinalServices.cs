@@ -1,3 +1,4 @@
+using VinaCore.Core.Security;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -2809,6 +2810,8 @@ public class SysUserService(AppDbContext db) : ISysUserService
         var k = Wave17Guard.RequireKey(req.UserCode, "ErridNDMSSales.Sys_User_Create_InvalidUserCode", "UserCode không được rỗng.");
         var name = Wave17Guard.RequireKey(req.UserName, "ErridNDMSSales.Sys_User_Create_InvalidUserName", "UserName không được rỗng.");
         var pwd = Wave17Guard.RequireKey(req.UserPassword, "ErridNDMSSales.Sys_User_Create_InvalidUserPassword", "UserPassword không được rỗng.");
+        if (TenantContext.IsBlockedSamplePassword(pwd))
+            throw new CarDomainException("ErridNDMSSales.Sys_User_Create_InvalidUserPassword", TenantContext.SamplePasswordRejected);
         var fa = Wave17Guard.Flag01(req.FlagActive, "1", "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagActive");
         var fAdmin = Wave17Guard.Flag01(req.FlagSysAdmin, "0", "ErridNDMSSales.Sys_User_CheckDB_FlagSysAdminNotMatched", "FlagSysAdmin");
         var fViewer = Wave17Guard.Flag01(req.FlagSysViewer, "0", "ErridNDMSSales.Sys_User_CheckDB_FlagActiveNotMatched", "FlagSysViewer");
@@ -2819,7 +2822,7 @@ public class SysUserService(AppDbContext db) : ISysUserService
                 throw new CarDomainException("ErridNDMSSales.Sys_User_CheckDB_UserCodeExist", $"Tài khoản '{k}' đã tồn tại.", 409);
             var e = new SysUser
             {
-                UserCode = k, UserName = name, UserPassword = Wave19Guard.HashSecret(pwd),
+                UserCode = k, UserName = name, UserPassword = VinaPasswordHash.HashPassword(pwd),
                 Email = string.IsNullOrWhiteSpace(req.Email) ? k : req.Email.Trim(),
                 DealerCode = req.DealerCode?.Trim(), BankCode = req.BankCode?.Trim(),
                 TransporterCode = req.TransporterCode?.Trim(), InsCompanyCode = req.InsCompanyCode?.Trim(),
@@ -2876,9 +2879,12 @@ public class SysUserService(AppDbContext db) : ISysUserService
         var np = Wave17Guard.RequireKey(req.NewPassword, "ErridNDMSSales.Sys_User_ChangePassword_InvalidNewPassword", "NewPassword không được rỗng.");
         var e = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == k);
         if (e == null) throw new CarDomainException("ErridNDMSSales.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy '{k}'.", 404);
-        if (!string.IsNullOrEmpty(req.OldPassword) && e.UserPassword != Wave19Guard.HashSecret(req.OldPassword))
+        if (!string.IsNullOrEmpty(req.OldPassword) && !VinaPasswordHash.VerifyPassword(req.OldPassword, e.UserPassword)
+            && e.UserPassword != Wave19Guard.HashSecret(req.OldPassword)) // tài khoản lưu bằng cách băm cũ
             throw new CarDomainException("ErridNDMSSales.Sys_User_ChangePassword_PasswordNotMatch", "Mật khẩu cũ không khớp.");
-        e.UserPassword = Wave19Guard.HashSecret(np);
+        if (TenantContext.IsBlockedSamplePassword(np))
+            throw new CarDomainException("ErridNDMSSales.Sys_User_ChangePassword_InvalidNewPassword", TenantContext.SamplePasswordRejected);
+        e.UserPassword = VinaPasswordHash.HashPassword(np);
         e.LogLUDTimeUTC = DateTime.UtcNow; e.LogLUBy = actor;
         await db.SaveChangesAsync();
     }

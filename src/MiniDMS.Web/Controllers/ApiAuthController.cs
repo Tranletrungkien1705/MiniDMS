@@ -28,7 +28,6 @@ public class ApiAuthController(
         string Password,
         string? FullName = null,
         string? Phone = null,
-        string? Role = null,
         bool ConsentProfileAndLogin = false,
         bool ConsentPreferencesAndAiHistory = false,
         string? PolicyVersion = null);
@@ -91,13 +90,27 @@ public class ApiAuthController(
             return BadRequest(new { error = "Vui lòng nhập đầy đủ Email và Mật khẩu." });
 
         var identifier = req.Email.Trim();
+        if (Services.LoginThrottle.IsLocked(HttpContext, identifier)) return StatusCode(429, Services.LoginThrottle.LockedBody);
         var user = await userMgr.FindByEmailAsync(identifier) ?? await userMgr.FindByNameAsync(identifier);
         if (user == null)
+        {
+            Services.LoginThrottle.Fail(HttpContext, identifier);
             return Unauthorized(new { error = "Email hoặc mật khẩu không đúng." });
+        }
+
+        if (TenantContext.IsBlockedSamplePassword(req.Password) && await userMgr.CheckPasswordAsync(user, req.Password))
+            return Unauthorized(new { error = TenantContext.SamplePasswordLocked });
+
+        if (user.LockoutEnd == DateTimeOffset.MaxValue && await userMgr.CheckPasswordAsync(user, req.Password))
+            return StatusCode(403, new { errorCode = "ACCOUNT_PENDING", error = "Tài khoản đang chờ quản trị duyệt hoặc đã bị khóa. Hãy liên hệ quản trị viên." });
 
         var res = await signIn.PasswordSignInAsync(user, req.Password, isPersistent: req.RememberMe, lockoutOnFailure: false);
         if (!res.Succeeded)
+        {
+            Services.LoginThrottle.Fail(HttpContext, identifier);
             return Unauthorized(new { error = "Email hoặc mật khẩu không đúng." });
+        }
+        Services.LoginThrottle.Success(HttpContext, identifier);
 
         return Ok(new
         {
@@ -113,6 +126,9 @@ public class ApiAuthController(
         if (req == null || string.IsNullOrWhiteSpace(req.CompanyName) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
             return BadRequest(new { error = "Cần nhập tên doanh nghiệp, email và mật khẩu." });
 
+        if (TenantContext.IsBlockedSamplePassword(req.Password))
+            return BadRequest(new { error = TenantContext.SamplePasswordRejected });
+
         var consentCheck = VinaConsentValidator.ValidateRegistration(
             req.ConsentProfileAndLogin,
             req.Email,
@@ -127,24 +143,28 @@ public class ApiAuthController(
         }
 
         var email = req.Email.Trim();
-        if (await userMgr.FindByEmailAsync(email) is not null)
+        var emailLower = email.ToLowerInvariant();
+        if (await userMgr.FindByEmailAsync(email) is not null
+            || await db.SysUsers.IgnoreQueryFilters().AnyAsync(u => u.UserCode.ToLower() == emailLower || (u.Email != null && u.Email.ToLower() == emailLower)))
             return Conflict(new { error = "Email đã được đăng ký." });
 
-        var org = new Org { Name = req.CompanyName.Trim(), ApiKey = "dms_" + Guid.NewGuid().ToString("N") };
-        db.Orgs.Add(org);
-        await db.SaveChangesAsync();
-
-        var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, OrgId = org.Id };
-        var created = await userMgr.CreateAsync(user, req.Password);
-        if (!created.Succeeded)
+        // Người tự đăng ký không chọn được vai hay tổ chức: tài khoản bị khóa, không vai, chờ quản trị duyệt ở màn Người dùng.
+        var companyName = req.CompanyName.Trim();
+        var fullName = string.IsNullOrWhiteSpace(req.FullName) ? companyName : req.FullName.Trim();
+        var user = new ApplicationUser { UserName = email, Email = email, OrgId = TenantContext.DefaultOrgId, LockoutEnabled = true, LockoutEnd = DateTimeOffset.MaxValue };
+        await using (var tx = await db.Database.BeginTransactionAsync())
         {
-            db.Orgs.Remove(org);
+            var created = await userMgr.CreateAsync(user, req.Password);
+            if (!created.Succeeded)
+                return BadRequest(new { error = string.Join("; ", created.Errors.Select(e => e.Description)) });
+            db.SysUsers.Add(new SysUser
+            {
+                OrgId = TenantContext.DefaultOrgId, UserCode = email, UserName = fullName, Email = email, PhoneNo = req.Phone?.Trim(),
+                BizUserType = "DEALER", FlagHQ = "0", FlagActive = "0", LogLUDTimeUTC = DateTime.UtcNow, LogLUBy = $"Tự đăng ký: {companyName}"
+            });
             await db.SaveChangesAsync();
-            return BadRequest(new { error = string.Join("; ", created.Errors.Select(e => e.Description)) });
+            await tx.CommitAsync();
         }
-
-        var assignedRole = "Admin";
-        await userMgr.AddToRoleAsync(user, assignedRole);
 
         var forwarded = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
         var clientIp = !string.IsNullOrWhiteSpace(forwarded)
@@ -155,9 +175,9 @@ public class ApiAuthController(
             new AcceptConsentRequest(
                 UserId: user.Id,
                 Email: email,
-                FullName: string.IsNullOrWhiteSpace(req.FullName) ? org.Name : req.FullName.Trim(),
+                FullName: fullName,
                 Phone: req.Phone,
-                Role: string.IsNullOrWhiteSpace(req.Role) ? assignedRole : req.Role.Trim(),
+                Role: "Chờ duyệt",
                 SystemCode: "MiniDMS",
                 ConsentProfileAndLogin: req.ConsentProfileAndLogin,
                 ConsentPreferencesAndAiHistory: req.ConsentPreferencesAndAiHistory,
@@ -165,16 +185,14 @@ public class ApiAuthController(
             ipAddress: clientIp,
             userAgent: Request.Headers.UserAgent.ToString(),
             ct: HttpContext.RequestAborted,
-            orgId: org.Id.ToString());
-
-        await signIn.SignInAsync(user, isPersistent: false);
+            orgId: user.OrgId.ToString());
 
         return Ok(new
         {
             ok = true,
-            message = $"Đã tạo doanh nghiệp \"{org.Name}\".",
-            policyVersion = string.IsNullOrWhiteSpace(req.PolicyVersion) ? VinaConsentPolicy.Default.PolicyVersion : req.PolicyVersion.Trim(),
-            user = await BuildUserDtoAsync(user)
+            pending = true,
+            message = "Đã nhận đăng ký. Tài khoản dùng được sau khi quản trị viên duyệt.",
+            policyVersion = string.IsNullOrWhiteSpace(req.PolicyVersion) ? VinaConsentPolicy.Default.PolicyVersion : req.PolicyVersion.Trim()
         });
     }
 
@@ -190,10 +208,11 @@ public class ApiAuthController(
     {
         var roles = await userMgr.GetRolesAsync(user);
         var emailLower = (user.Email ?? user.UserName ?? "").Trim().ToLowerInvariant();
-        var sysUser = await db.SysUsers.AsNoTracking()
-            .FirstOrDefaultAsync(u =>
-                (u.Email != null && u.Email.ToLower() == emailLower)
-                || u.UserCode.ToLower() == emailLower);
+        // lúc vừa đăng nhập phiên chưa mang tổ chức của người dùng, nên lọc thẳng theo tổ chức của họ
+        var sysUser = await db.SysUsers.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(u => u.OrgId == user.OrgId
+                && ((u.Email != null && u.Email.ToLower() == emailLower)
+                    || u.UserCode.ToLower() == emailLower));
 
         return new
         {
