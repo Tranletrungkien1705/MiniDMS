@@ -442,7 +442,7 @@ tbody tr.clickable[title]:hover { background: #f1f5f9; }
   font-size: 19px;
   font-weight: 800;
   color: var(--text);
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   line-height: 1.25;
 }
 .dms-doc-sub {

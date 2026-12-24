@@ -1,0 +1,25 @@
+/* Màu riêng của MiniDMS: xanh lục lam đậm như mặt biển trên bản đồ. */
+html:root:root {
+  --vc-brand: #036169;
+  --vc-brand-dk: #024a50;
+  --vc-brand-soft: #f3fafb;
+  --vc-tint: #f3fafb;
+  --vc-canvas: #f9fbfb;
+  --vc-line: #e2ebec;
+  --vc-line-strong: #cbdbdc;
+  --brand: #036169;
+  --brand-hover: #024a50;
+  --brand-soft: #f3fafb;
+  --brand-border: #bfe1e3;
+  --vsky-brand: #036169;
+  --vsky-brand-hover: #024a50;
+  --vefx-brand: #036169;
+}
+html body .vsky-topbar, html body .vsky-shell { --vsky-brand: #036169; --vsky-brand-hover: #024a50; }
+html body .vc-copilot-fab { background: #036169 !important; }
+/* Điện thoại: nhường chỗ cho nút mở menu, nếu không thanh trên đẩy nó ra khỏi màn hình */
+@media (max-width: 560px) {
+  html body .vsky-topbar-left { flex: 0 0 auto; overflow: visible; }
+  html body .vsky-topbar :is(.vefx-trigger-btn, .vrbac-btn, .vsky-brand-name, .vsky-brand-sub) { display: none !important; }
+}
+html body .vc-wf-chain-node.done .vc-wf-chain-no { background: #e5f4f5; }

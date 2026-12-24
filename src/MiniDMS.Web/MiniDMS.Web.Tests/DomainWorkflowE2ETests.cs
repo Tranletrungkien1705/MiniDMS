@@ -404,6 +404,12 @@ public sealed class DomainWorkflowE2ETests : IClassFixture<PlatformCopilotAndCon
         Assert.Equal(HttpStatusCode.Forbidden,
             (await dealerClient.PostAsJsonAsync($"/api/v1/pmt-payments/2612ANY/approve", new { })).StatusCode);
 
+        // Vai đại lý không được tự sửa tài khoản và nhóm quyền.
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await dealerClient.PutAsJsonAsync("/api/v1/sys-users/admin", new { flagSysAdmin = "1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await dealerClient.PostAsJsonAsync("/api/v1/map-sg-sus/save", new { groupCode = "ADMIN" })).StatusCode);
+
         // 4. Multi-tenant OrgId isolation on DbContext query filter
         using (var scope = _factory.Services.CreateScope())
         {

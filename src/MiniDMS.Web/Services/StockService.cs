@@ -86,6 +86,8 @@ public class StockService(AppDbContext db, IExcelService excel) : IStockService
         await using var dbTx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
             ? await db.Database.BeginTransactionAsync()
             : null;
+        // Tồn được cộng từ sổ giao dịch nên phải khóa dòng hàng, hai phiếu cùng lúc không xuất vượt tồn (SQLite tự khóa khi mở giao dịch).
+        if (db.Database.IsNpgsql()) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"minidms\".\"Products\" WHERE \"Id\" = {productId} FOR UPDATE");
 
         var balance = await GetBalanceAsync(productId);
         if (balance == null || balance.Balance < qty)

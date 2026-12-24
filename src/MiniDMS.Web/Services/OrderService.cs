@@ -49,6 +49,7 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
         var o = await db.Orders.Include(o => o.Lines).FirstOrDefaultAsync(o => o.Id == id)
             ?? throw new KeyNotFoundException();
         if (o.Status != OrderStatus.Draft) throw new InvalidOperationException("Chỉ xác nhận đơn ở trạng thái Nháp");
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync() : null; // lỗi giữa chừng thì không trừ dở kho
         // Kiểm tra ĐỦ tồn kho cho TẤT CẢ dòng TRƯỚC KHI trừ bất kỳ dòng nào — StockOutAsync tự SaveChangesAsync()
         // trên CÙNG DbContext nên nếu trừ dở dang giữa chừng rồi lỗi, sẽ flush luôn Status=Confirmed đã set trước đó
         // (đã xác nhận bug thật: đơn báo lỗi 400 "tồn kho không đủ" nhưng vẫn bị lưu Confirmed + trừ kho 1 phần).
@@ -63,6 +64,7 @@ public class OrderService(AppDbContext db, IStockService stock, IWmsClient wms, 
         foreach (var l in o.Lines)
             await stock.StockOutAsync(l.ProductId, l.Quantity, $"Đơn hàng {o.OrderNo}", o.OrderNo, user);
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         // Tích hợp: đẩy công nợ đại lý sang MiniReconcile (best-effort).
         var cust = await db.Customers.FirstOrDefaultAsync(c => c.Id == o.CustomerId);
         await recon.PostDebtAsync(o, cust);

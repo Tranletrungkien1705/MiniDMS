@@ -151,7 +151,7 @@ public class ApiAuthController(
             ? forwarded.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim()
             : HttpContext.Connection.RemoteIpAddress?.ToString();
 
-        var consentRecord = await consentStore.AcceptAsync(
+        await consentStore.AcceptAsync(
             new AcceptConsentRequest(
                 UserId: user.Id,
                 Email: email,
@@ -164,7 +164,8 @@ public class ApiAuthController(
                 PolicyVersion: req.PolicyVersion),
             ipAddress: clientIp,
             userAgent: Request.Headers.UserAgent.ToString(),
-            ct: HttpContext.RequestAborted);
+            ct: HttpContext.RequestAborted,
+            orgId: org.Id.ToString());
 
         await signIn.SignInAsync(user, isPersistent: false);
 
@@ -172,8 +173,7 @@ public class ApiAuthController(
         {
             ok = true,
             message = $"Đã tạo doanh nghiệp \"{org.Name}\".",
-            consentId = consentRecord.Id,
-            policyVersion = consentRecord.PolicyVersion,
+            policyVersion = string.IsNullOrWhiteSpace(req.PolicyVersion) ? VinaConsentPolicy.Default.PolicyVersion : req.PolicyVersion.Trim(),
             user = await BuildUserDtoAsync(user)
         });
     }

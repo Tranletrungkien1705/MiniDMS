@@ -70,10 +70,10 @@ public class ApiV1Controller(IOrderService orders, IProductService products, ISt
     }
 
     [HttpPost("orders/{id:int}/confirm")]
-    public async Task<IActionResult> Confirm(int id) { try { await orders.ConfirmAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
+    public async Task<IActionResult> Confirm(int id) { try { await orders.ConfirmAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) when (e is not Microsoft.EntityFrameworkCore.DbUpdateException) { return BadRequest(new { error = e.Message }); } }
 
     [HttpPost("orders/{id:int}/deliver")]
-    public async Task<IActionResult> Deliver(int id) { try { await orders.MarkDeliveredAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
+    public async Task<IActionResult> Deliver(int id) { try { await orders.MarkDeliveredAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) when (e is not Microsoft.EntityFrameworkCore.DbUpdateException) { return BadRequest(new { error = e.Message }); } }
 
     [HttpPost("orders/{id:int}/payment")]
     public async Task<IActionResult> Payment(int id, [FromBody] PaymentReq r)
@@ -85,14 +85,14 @@ public class ApiV1Controller(IOrderService orders, IProductService products, ISt
             await orders.RecordPaymentAsync(id, r.Amount, CurrentUser);
             return Ok(new { ok = true });
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not Microsoft.EntityFrameworkCore.DbUpdateException)
         {
             return BadRequest(new { error = e.Message });
         }
     }
 
     [HttpPost("orders/{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id) { try { await orders.CancelAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
+    public async Task<IActionResult> Cancel(int id) { try { await orders.CancelAsync(id, CurrentUser); return Ok(new { ok = true }); } catch (Exception e) when (e is not Microsoft.EntityFrameworkCore.DbUpdateException) { return BadRequest(new { error = e.Message }); } }
 
     // ── Products ──
     [HttpGet("products")]
@@ -109,10 +109,10 @@ public class ApiV1Controller(IOrderService orders, IProductService products, ISt
         => Ok((await stock.GetHistoryAsync(productId)).Select(t => new { type = t.Type.ToString(), t.Quantity, t.Note, t.RefNo, t.CreatedAt, t.CreatedBy }));
 
     [HttpPost("stock/in")]
-    public async Task<IActionResult> StockIn([FromBody] StockReq r) { var id = await stock.StockInAsync(r.ProductId, r.Quantity, r.Note, r.RefNo, CurrentUser); return Ok(new { id }); }
+    public async Task<IActionResult> StockIn([FromBody] StockReq r) { try { var id = await stock.StockInAsync(r.ProductId, r.Quantity, r.Note, r.RefNo, CurrentUser); return Ok(new { id }); } catch (ArgumentException e) { return BadRequest(new { error = e.Message }); } }
 
     [HttpPost("stock/out")]
-    public async Task<IActionResult> StockOut([FromBody] StockReq r) { try { var id = await stock.StockOutAsync(r.ProductId, r.Quantity, r.Note, r.RefNo, CurrentUser); return Ok(new { id }); } catch (Exception e) { return BadRequest(new { error = e.Message }); } }
+    public async Task<IActionResult> StockOut([FromBody] StockReq r) { try { var id = await stock.StockOutAsync(r.ProductId, r.Quantity, r.Note, r.RefNo, CurrentUser); return Ok(new { id }); } catch (Exception e) when (e is not Microsoft.EntityFrameworkCore.DbUpdateException) { return BadRequest(new { error = e.Message }); } }
 
     // ── Customers ──
     [HttpGet("customers")]

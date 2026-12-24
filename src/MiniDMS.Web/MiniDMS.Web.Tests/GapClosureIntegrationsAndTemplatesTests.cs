@@ -15,6 +15,7 @@ namespace MiniDMS.Web.Tests;
 /// 3. MstSalesMan CRUD (/api/v1/salesmen)
 /// 4. 6 Mẫu in &amp; Biểu mẫu chính thức (/api/v1/templates/*) — XLSX + A4 PDF + OpenXML DOCX + VietinBank Floorplan VIN
 /// </summary>
+[Collection("WebHostEnv")]
 public class GapClosureIntegrationsAndTemplatesTests(ExportPdfAndExcelTests.ExportWebFactory factory)
     : IClassFixture<ExportPdfAndExcelTests.ExportWebFactory>
 {

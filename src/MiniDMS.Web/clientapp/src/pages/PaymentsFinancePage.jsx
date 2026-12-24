@@ -25,7 +25,7 @@ async function resolveDealContext(dealNo) {
     const vin = d.vin || car?.vin || vinObj?.vin || ''
     const modelCode = d.modelCode || car?.modelCode || vinObj?.modelCode || ''
     const specCode = d.specCode || car?.specCode || vinObj?.specCode || ''
-    const price = Number(d.price || d.unitPrice || car?.unitPriceActual) || 600000000
+    const price = Number(d.price || d.unitPrice || car?.unitPriceActual) || 0
     return { ...d, vin, modelCode, specCode, price }
   })
 
@@ -182,7 +182,7 @@ function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
     paymentNo: '', dealerCode: '', companyName: '', companyAddress: '', paymentType: 'PMT', funds: '1',
     bankLending: '', bankCodeSend: '', bankCodeReceive: '', bankAccountReceive: '', remark: ''
   })
-  const [lines, setLines] = useState([{ carId: '', dlrCtrNo: '', amount: 150000000 }])
+  const [lines, setLines] = useState([{ carId: '', dlrCtrNo: '', amount: '' }])
   const [deals, setDeals] = useState([])
   const [selectedDeal, setSelectedDeal] = useState(initialDealNo)
   const [dealLoading, setDealLoading] = useState(false)
@@ -214,7 +214,7 @@ function PaymentCreateModal({ initialDealNo = '', onClose, onSaved }) {
         setLines(resolvedLines.map(x => ({
           carId: x.carId || '',
           dlrCtrNo: deal.dlrContractNo || '',
-          amount: Number(x.price) || 150000000
+          amount: Number(x.price) || ''
         })))
       }
     } catch (ex) { setErr(ex.message) }
@@ -742,7 +742,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
     htcInvoiceCode: '', dealerCode: '', buyer_Name: '', buyer_Company: '', buyer_Address: '', buyer_Tax: '',
     buyer_Payment: 'CK', flagNotCheckDocReq: '1'
   })
-  const [lines, setLines] = useState([{ vin: '', modelCode: '', specCode: '', htcUnitPrice: 600000000, htcVat: 10 }])
+  const [lines, setLines] = useState([{ vin: '', modelCode: '', specCode: '', htcUnitPrice: '', htcVat: 10 }])
   const [deals, setDeals] = useState([])
   const [selectedDeal, setSelectedDeal] = useState(initialDealNo)
   const [dealLoading, setDealLoading] = useState(false)
@@ -806,7 +806,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
           vin: x.vin || '',
           modelCode: x.modelCode || '',
           specCode: x.specCode || '',
-          htcUnitPrice: Number(x.price) || 600000000,
+          htcUnitPrice: Number(x.price) || '',
           htcVat: 10
         })))
       }
@@ -858,7 +858,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
           modelCode: l.modelCode || undefined,
           specCode: l.specCode || undefined,
           htcUnitPrice: Number(l.htcUnitPrice),
-          htcVat: Number(l.htcVat) || 10
+          htcVat: Number(l.htcVat ?? 10)
         }))
       })
       onSaved(res)
@@ -949,7 +949,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
 
         <div className="section-h">
           <span>Chi tiết xe xuất hóa đơn ({lines.length} dòng)</span>
-          <button type="button" className="btn ghost sm" onClick={() => setLines([...lines, { vin: '', modelCode: '', specCode: '', htcUnitPrice: 600000000, htcVat: 10 }])}>+ Thêm dòng</button>
+          <button type="button" className="btn ghost sm" onClick={() => setLines([...lines, { vin: '', modelCode: '', specCode: '', htcUnitPrice: '', htcVat: 10 }])}>+ Thêm dòng</button>
         </div>
         <div className="table-wrap">
           <table>
@@ -1003,7 +1003,7 @@ function VatHtcCreateModal({ initialDealNo = '', onClose, onSaved }) {
             vin: getPropCI(row, 'vin') || '',
             modelCode: getPropCI(row, 'modelCode') || '',
             specCode: getPropCI(row, 'specCode') || '',
-            htcUnitPrice: Number(getPropCI(row, 'tInvoicePrice') || x.htcUnitPrice || 600000000)
+            htcUnitPrice: Number(getPropCI(row, 'tInvoicePrice') || x.htcUnitPrice || 0) || ''
           } : x))} />
       )}
       {buyerPickerKind && (

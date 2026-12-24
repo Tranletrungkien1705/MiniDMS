@@ -287,10 +287,12 @@ public class ApiWave13Controller(
         => await ExecAsync(async () => Ok(await mapSgSoService.GetByGroupCodeAsync(groupCode)));
 
     [HttpPost("map-sg-sos/save")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SaveMapSGSO([FromBody] MapSGSOSaveGroupReq req)
         => await ExecAsync(async () => Ok(await mapSgSoService.SaveForGroupAsync(req, CurrentUser)));
 
     [HttpDelete("map-sg-sos/{groupCode}/{objectCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> DeleteMapSGSO(string groupCode, string objectCode)
         => await ExecAsync(async () => { await mapSgSoService.DeleteAsync(groupCode, objectCode, CurrentUser); return Ok(new { deleted = $"{groupCode}/{objectCode}" }); });
 
@@ -304,10 +306,12 @@ public class ApiWave13Controller(
         => await ExecAsync(async () => Ok(await mapSgSuService.GetByGroupCodeAsync(groupCode)));
 
     [HttpPost("map-sg-sus/save")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SaveMapSGSU([FromBody] MapSGSUSaveGroupReq req)
         => await ExecAsync(async () => Ok(await mapSgSuService.SaveForGroupAsync(req, CurrentUser)));
 
     [HttpDelete("map-sg-sus/{groupCode}/{userCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> DeleteMapSGSU(string groupCode, string userCode)
         => await ExecAsync(async () => { await mapSgSuService.DeleteAsync(groupCode, userCode, CurrentUser); return Ok(new { deleted = $"{groupCode}/{userCode}" }); });
 

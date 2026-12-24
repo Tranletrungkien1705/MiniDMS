@@ -487,8 +487,9 @@ app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "minidms");
 
-static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
+static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger, string conn)
 {
+    await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "minidms");
     using var scope = services.CreateScope();
     // DbSeeder tự bỏ qua user/dữ liệu demo khi DISABLE_DEMO_SEED=true trên Production (vẫn tạo schema + role + admin).
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
@@ -507,7 +508,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
             {
                 try
                 {
-                    await InitializeDatabaseAsync(app.Services, app.Logger);
+                    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
                     return;
                 }
                 catch (Exception ex)
@@ -524,7 +525,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
 }
 else
 {
-    await InitializeDatabaseAsync(app.Services, app.Logger);
+    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
 }
 
 if (!app.Environment.IsDevelopment())
@@ -575,6 +576,20 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseAuthorization();
+
+// Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (!ctx.Response.HasStarted)
+    {
+        app.Logger.LogWarning(ex, "Không lưu được dữ liệu: {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { error = ex is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException
+            ? "Dữ liệu vừa được người khác thay đổi. Hãy tải lại rồi thử lại."
+            : "Không lưu được: dữ liệu bị trùng mã, thiếu bản ghi liên quan hoặc đang được chứng từ khác sử dụng." });
+    }
+});
 
 app.MapVinaSsoAuthEndpoints(o =>
 {

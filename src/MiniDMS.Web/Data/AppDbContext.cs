@@ -2802,15 +2802,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(x => new { x.OrgId, x.CreatedAtUtc });
             e.HasQueryFilter(x => x.OrgId == _tenant.OrgId);
         });
+
+        // Hai người cùng duyệt hay ghi sổ một chứng từ thì chỉ một lượt thắng: UPDATE kèm giá trị cũ, lệch thì DbUpdateConcurrencyException (API trả 409).
+        foreach (var p in b.Model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => !p.IsPrimaryKey() && (p.Name.EndsWith("Status") || p.Name is "PaidAmount" or "DebtBalance")))
+            p.IsConcurrencyToken = true;
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }
     public override Task<int> SaveChangesAsync(CancellationToken ct = default) { StampOrg(); return base.SaveChangesAsync(ct); }
 
+    /// <summary>Tổ chức luôn lấy từ phiên: không nhận mã tổ chức trong thân yêu cầu khi thêm, không cho đổi tổ chức khi sửa.</summary>
     private void StampOrg()
     {
-        foreach (var entry in ChangeTracker.Entries<IOrgOwned>())
-            if (entry.State == EntityState.Added && entry.Entity.OrgId == Guid.Empty)
-                entry.Entity.OrgId = _tenant.OrgId;
+        foreach (var e in ChangeTracker.Entries<IOrgOwned>())
+            if (e.State == EntityState.Added) e.Entity.OrgId = _tenant.OrgId;
+            else if (e.State == EntityState.Modified && e.Property(x => x.OrgId) is { IsModified: true } org)
+            {
+                org.CurrentValue = org.OriginalValue;
+                org.IsModified = false;
+            }
     }
 }

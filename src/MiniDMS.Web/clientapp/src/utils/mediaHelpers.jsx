@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-export const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+export const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i
 
 export function splitMediaUrls(raw) {
   return String(raw || '')

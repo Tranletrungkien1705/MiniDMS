@@ -468,10 +468,12 @@ public class ApiWave19FinalController(
     [HttpGet("sys-groups/{groupCode}/objects")]
     public async Task<IActionResult> GetSysGroupObjects(string groupCode) => await ExecAsync(async () => Ok(await sysGroupSvc.GetMapSysObjectAsync(groupCode)));
     [HttpPost("sys-groups/{groupCode}/objects")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SetSysGroupObjects(string groupCode, [FromBody] List<SysGroupAccessInput> accesses) => await ExecAsync(async () => Ok(await sysGroupSvc.SetGroupObjectsAsync(groupCode, accesses, CurrentUser)));
     [HttpGet("sys-groups/{groupCode}/users")]
     public async Task<IActionResult> GetSysGroupUsers(string groupCode) => await ExecAsync(async () => Ok(await sysGroupSvc.GetMapSysUserAsync(groupCode)));
     [HttpPost("sys-groups/{groupCode}/users")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SetSysGroupUsers(string groupCode, [FromBody] List<SysGroupUserInput> users) => await ExecAsync(async () => Ok(await sysGroupSvc.SetGroupUsersAsync(groupCode, users, CurrentUser)));
     [HttpGet("sys-groups/{groupCode}")]
     public async Task<IActionResult> GetSysGroup(string groupCode) => await ExecAsync(async () =>
@@ -480,10 +482,13 @@ public class ApiWave19FinalController(
         return e == null ? NotFound(new { errorCode = "ErridNDMSSales.Sys_Group_CheckDB_GroupCodeNotFound", error = $"Không tìm thấy '{groupCode}'." }) : Ok(e);
     });
     [HttpPost("sys-groups")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> CreateSysGroup([FromBody] SysGroupCreateReq req) => await ExecAsync(async () => Ok(await sysGroupSvc.CreateAsync(req, CurrentUser)));
     [HttpPut("sys-groups/{groupCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> UpdateSysGroup(string groupCode, [FromBody] SysGroupUpdateReq req) => await ExecAsync(async () => Ok(await sysGroupSvc.UpdateAsync(groupCode, req, CurrentUser)));
     [HttpDelete("sys-groups/{groupCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> DeleteSysGroup(string groupCode) => await ExecAsync(async () => { await sysGroupSvc.DeleteAsync(groupCode); return Ok(new { deleted = groupCode }); });
 
     // 25. SysUser (UserPassword & VerificationCode bị [JsonIgnore] tuyệt đối)
@@ -497,6 +502,7 @@ public class ApiWave19FinalController(
     [HttpGet("sys-users/{userCode}/groups")]
     public async Task<IActionResult> GetSysUserGroups(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetGroupsByUserCodeAsync(userCode)));
     [HttpPut("sys-users/{userCode}/groups")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> SetSysUserGroups(string userCode, [FromBody] List<string> groupCodes) => await ExecAsync(async () => Ok(await sysUserSvc.SetUserGroupsAsync(userCode, groupCodes, CurrentUser)));
     [HttpGet("sys-users/{userCode}/objects")]
     public async Task<IActionResult> GetSysUserObjects(string userCode) => await ExecAsync(async () => Ok(await sysUserSvc.GetObjectsByUserCodeAsync(userCode)));
@@ -507,14 +513,18 @@ public class ApiWave19FinalController(
         return e == null ? NotFound(new { errorCode = "ErridNDMSSales.Sys_User_CheckDB_UserCodeNotFound", error = $"Không tìm thấy '{userCode}'." }) : Ok(e);
     });
     [HttpPost("sys-users")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> CreateSysUser([FromBody] SysUserCreateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.CreateAsync(req, CurrentUser)));
     [HttpPut("sys-users/{userCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> UpdateSysUser(string userCode, [FromBody] SysUserUpdateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.UpdateAsync(userCode, req, CurrentUser)));
     [HttpPost("sys-users/{userCode}/activate")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> ActivateSysUser(string userCode, [FromBody] SysUserActivateReq req) => await ExecAsync(async () => Ok(await sysUserSvc.ActivateAsync(userCode, req?.FlagActive ?? "1", CurrentUser)));
     [HttpPost("sys-users/{userCode}/change-password")]
     public async Task<IActionResult> ChangePasswordSysUser(string userCode, [FromBody] SysUserChangePasswordReq req) => await ExecAsync(async () => { await sysUserSvc.UpdateUserPasswordAsync(userCode, req, CurrentUser); return Ok(new { updated = userCode }); });
     [HttpDelete("sys-users/{userCode}")]
+    [Authorize(Policy = "HqAdmin")]
     public async Task<IActionResult> DeleteSysUser(string userCode) => await ExecAsync(async () => { await sysUserSvc.DeleteAsync(userCode); return Ok(new { deleted = userCode }); });
 
     // 26. ZTempMstProvince
