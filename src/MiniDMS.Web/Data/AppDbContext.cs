@@ -2806,7 +2806,21 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         // Hai người cùng duyệt hay ghi sổ một chứng từ thì chỉ một lượt thắng: UPDATE kèm giá trị cũ, lệch thì DbUpdateConcurrencyException (API trả 409).
         foreach (var p in b.Model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => !p.IsPrimaryKey() && (p.Name.EndsWith("Status") || p.Name is "PaidAmount" or "DebtBalance")))
             p.IsConcurrencyToken = true;
+
+        // Bảng có mã đại lý: người của đại lý chỉ thấy dòng của mình và dòng dùng chung (chưa gắn đại lý nào).
+        // Danh mục đại lý và tài khoản không lọc: màn chọn đại lý và đăng nhập cần đọc đủ.
+        var filter = typeof(AppDbContext).GetMethod(nameof(FilterByDealer), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        foreach (var t in b.Model.GetEntityTypes().Where(IsDealerOwned).Select(e => e.ClrType).ToList())
+            filter.MakeGenericMethod(t).Invoke(this, [b]);
     }
+
+    private static bool IsDealerOwned(Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType e) =>
+        e.FindProperty("DealerCode")?.ClrType == typeof(string) && typeof(IOrgOwned).IsAssignableFrom(e.ClrType)
+        && e.ClrType != typeof(MstDealer) && e.ClrType != typeof(SysUser);
+
+    private void FilterByDealer<T>(ModelBuilder b) where T : class, IOrgOwned =>
+        b.Entity<T>().HasQueryFilter(x => x.OrgId == _tenant.OrgId
+            && (_tenant.IsHQ || string.IsNullOrEmpty(EF.Property<string?>(x, "DealerCode")) || EF.Property<string?>(x, "DealerCode") == _tenant.DealerCode));
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }
     public override Task<int> SaveChangesAsync(CancellationToken ct = default) { StampOrg(); return base.SaveChangesAsync(ct); }
@@ -2815,7 +2829,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     private void StampOrg()
     {
         foreach (var e in ChangeTracker.Entries<IOrgOwned>())
-            if (e.State == EntityState.Added) e.Entity.OrgId = _tenant.OrgId;
+            if (e.State == EntityState.Added)
+            {
+                e.Entity.OrgId = _tenant.OrgId;
+                // Người của đại lý không tạo được chứng từ đứng tên đại lý khác.
+                if (!_tenant.IsHQ && IsDealerOwned(e.Metadata))
+                {
+                    var dealer = e.Property("DealerCode");
+                    if (_tenant.DealerCode != null) dealer.CurrentValue = _tenant.DealerCode;
+                    else if (!string.IsNullOrEmpty(dealer.CurrentValue as string))
+                        throw new MiniDMS.Services.CarDomainException("DealerCode_NotAssigned", "Tài khoản chưa được gán đại lý. Hãy nhờ quản trị gán mã đại lý trước khi lập chứng từ.", 403);
+                }
+            }
             else if (e.State == EntityState.Modified && e.Property(x => x.OrgId) is { IsModified: true } org)
             {
                 org.CurrentValue = org.OriginalValue;

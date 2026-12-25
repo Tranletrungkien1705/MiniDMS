@@ -125,7 +125,7 @@ public class DLSLogCarSvService(AppDbContext db) : IDLSLogCarSvService
             throw new CarDomainException("ErridNDMSSales.DLS_LogCarSv_Get", "Mã đại lý (DealerCode) không được rỗng.");
 
         var now = DateTime.UtcNow;
-        var nextAutoId = (await db.DLSLogCarSvs.AsNoTracking().Select(x => (long?)x.AutoID).MaxAsync() ?? 0) + 1;
+        var nextAutoId = (await db.DLSLogCarSvs.IgnoreQueryFilters().AsNoTracking().Select(x => (long?)x.AutoID).MaxAsync() ?? 0) + 1;
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try

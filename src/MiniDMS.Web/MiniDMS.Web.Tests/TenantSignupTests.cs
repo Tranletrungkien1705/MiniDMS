@@ -118,6 +118,34 @@ public class TenantSignupTests
         Assert.Equal(external, MiniDMS.Services.AccessRules.IsExternal(new(new System.Security.Claims.ClaimsIdentity(
             claims.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=')).Select(p => new System.Security.Claims.Claim(p[0], p[1])), "Test"))));
 
+    // Trợ lý không phải controller nhưng vẫn đọc và soạn dữ liệu theo vai.
+    [Fact]
+    public async Task VaiLaVaNguoiChuaGan_KhongDungDuocTroLy()
+    {
+        var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+        using var spa = new SpaAuthAndPureReactTests.SpaWebFactory();
+        using var factory = spa.WithWebHostBuilder(b => b.ConfigureServices(s => s.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", o =>
+        {
+            o.ConfigurationManager = null;
+            o.Configuration = new();
+            o.TokenValidationParameters = new() { ValidateIssuer = false, ValidateAudience = false, IssuerSigningKey = key, NameClaimType = "name", RoleClaimType = "role" };
+        })));
+        using var http = factory.CreateClient();
+        foreach (var (role, tenant, blocked) in new[] { ("Admin", "CHUA-GAN", true), ("service", "ACME", true), ("Admin", "ACME", false) })
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/copilot/chat") { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
+            req.Headers.Authorization = new("Bearer", new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
+            {
+                Claims = new Dictionary<string, object> { ["sub"] = "gate", ["name"] = "gate", ["role"] = role, ["tenant"] = tenant },
+                Expires = DateTime.UtcNow.AddMinutes(10),
+                SigningCredentials = new(key, "HS256")
+            }));
+            var res = await http.SendAsync(req);
+            Assert.NotEqual(HttpStatusCode.Unauthorized, res.StatusCode);
+            Assert.Equal(blocked, res.StatusCode == HttpStatusCode.Forbidden);
+        }
+    }
+
     [Fact]
     public async Task VaiThap_KhongDoiDuocMatKhauNguoiKhac()
     {

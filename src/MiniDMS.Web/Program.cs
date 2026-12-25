@@ -569,8 +569,7 @@ app.Use(async (ctx, next) =>
         tenant.DealerCode = string.IsNullOrWhiteSpace(dealer) ? null : dealer;
         tenant.UserCode = ctx.User.FindFirst(MiniDMS.Data.TenantContext.UserCodeClaim)?.Value
             ?? ctx.User.FindFirst("email")?.Value ?? ctx.User.FindFirst("sub")?.Value;
-        // HQ nếu FlagHQ="1", hoặc không có thông tin đại lý (giữ hành vi cũ cho user không gắn dealer).
-        tenant.IsHQ = flagHq != null ? flagHq == "1" : tenant.DealerCode == null && !MiniDMS.Services.AccessRules.IsExternal(ctx.User);
+        tenant.IsHQ = MiniDMS.Services.AccessRules.SeesAllDealers(ctx.User, tenant.DealerCode, flagHq);
     }
     await next();
 });
@@ -582,7 +581,8 @@ app.Use(async (ctx, next) =>
 {
     var endpoint = ctx.GetEndpoint();
     if (ctx.User.Identity?.IsAuthenticated == true && MiniDMS.Services.AccessRules.IsExternal(ctx.User)
-        && endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>() != null
+        && endpoint != null // trợ lý đọc và soạn dữ liệu theo vai nên cũng là nghiệp vụ
+        && (endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>() != null || ctx.Request.Path.StartsWithSegments("/api/v1/copilot"))
         && endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() == null)
     {
         ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -603,6 +603,11 @@ app.Use(async (ctx, next) =>
         await ctx.Response.WriteAsJsonAsync(new { error = ex is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException
             ? "Dữ liệu vừa được người khác thay đổi. Hãy tải lại rồi thử lại."
             : "Không lưu được: dữ liệu bị trùng mã, thiếu bản ghi liên quan hoặc đang được chứng từ khác sử dụng." });
+    }
+    catch (MiniDMS.Services.CarDomainException ex) when (!ctx.Response.HasStarted) // controller nào chưa tự bắt thì vẫn trả đúng mã lỗi
+    {
+        ctx.Response.StatusCode = ex.StatusCode;
+        await ctx.Response.WriteAsJsonAsync(new { errorCode = ex.ErrorCode, error = ex.Message });
     }
 });
 

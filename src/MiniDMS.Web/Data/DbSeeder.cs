@@ -4924,6 +4924,17 @@ public partial class DbSeeder(
 
         await EnsureGlobalAdminSysUsersAsync(now);
 
+        // Tài khoản đại lý mẫu phải thuộc một đại lý, nếu không thì không thấy chứng từ nào.
+        if (!TenantContext.IsProduction && !await db.SysUsers.IgnoreQueryFilters().AnyAsync(u => u.UserCode == "dealer@minidms.com"))
+        {
+            db.SysUsers.Add(new SysUser
+            {
+                OrgId = TenantContext.DefaultOrgId, UserCode = "dealer@minidms.com", UserName = "Đại lý mẫu DL001", Email = "dealer@minidms.com", DealerCode = "DL001",
+                Language = "vi", TimeZone = "7", FlagSysAdmin = "0", FlagSysViewer = "0", FlagHQ = "0", FlagActive = "1", LogLUDTimeUTC = now, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
         await SeedIfEmptyAsync(db.ZTempMstProvinces, () =>
         [
             new ZTempMstProvince { ProvinceCode = "HN", AreaCode = "MB", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDateTime = now, LogLUBy = "seed" },
