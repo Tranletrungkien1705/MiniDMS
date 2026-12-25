@@ -84,7 +84,7 @@ public static class ApprovalMatrixEndpoints
 
     public static void MapApprovalMatrixEndpoints(this WebApplication app, string connectionString)
     {
-        var group = app.MapGroup("/api/v1/approval-matrix").RequireAuthorization();
+        var group = app.MapGroup("/api/v1/approval-matrix").AddEndpointFilter(MiniDMS.Services.SessionTenant.HomeOnly).RequireAuthorization();
 
         group.MapGet("/rules", async (CancellationToken ct) =>
         {

@@ -649,7 +649,7 @@ internal static class RptPayment01Shared
             .Include(p => p.Payment)
             .Where(p => p.Payment != null && p.Payment.PaymentStatus == CarCarConst.Stage.Finished && carIds.Contains(p.CarId))
             .ToListAsync();
-        var pmtByCar = pmts.GroupBy(p => p.CarId).ToDictionary(g => g.Key, g => g.OrderBy(x => x.Payment!.PaymentEndDate ?? x.Payment!.CreatedDate).ToList());
+        var pmtByCar = pmts.GroupBy(p => p.CarId).ToDictionary(g => g.Key, g => g.OrderBy(x => x.Payment!.PaymentEndDate ?? x.Payment!.CreatedDate).ThenBy(x => x.PaymentNo, StringComparer.Ordinal).ToList());
 
         var cdos = await db.CarDeliveryOrderDetails.AsNoTracking()
             .Include(d => d.DeliveryOrder)
@@ -662,6 +662,10 @@ internal static class RptPayment01Shared
             .Where(d => d.Deal != null && carIds.Contains(d.CarId))
             .ToListAsync();
         var dealByCar = deals.GroupBy(d => d.CarId).ToDictionary(g => g.Key, g => g.First());
+
+        var tcktCalc = await RptPayment01TcktCalculator.LoadAsync(db);
+        var tcktGrtByCar = grtDtls.ToLookup(g => g.CarId);
+        var tcktDeliveredCars = cdos.Where(d => d.ConfirmStatus is "A" or "F").Select(d => d.CarId).ToHashSet();
 
         var rows = new List<RptPayment_01Dto>();
         foreach (var c in cars)
@@ -807,18 +811,13 @@ internal static class RptPayment01Shared
                 ZoneCode = so?.AreaCode,
                 ZoneName = so?.AreaName
             });
+            if (isTckt)
+                tcktCalc.Apply(rows[^1], so, c.AssemblyStatus, tcktDeliveredCars.Contains(c.CarId), gd, tcktGrtByCar[c.CarId], carPmts, DateTime.Today);
+            else
+                RptPayment01MstDiscount.Apply(rows[^1], tcktCalc, so, c.AssemblyStatus, tcktDeliveredCars.Contains(c.CarId), tcktGrtByCar[c.CarId], carPmts);
         }
         return rows;
     }
-
-    public static byte[] Export(List<RptPayment_01Dto> rows)
-        => TurboBWave3ReportHelper.BuildCsv(rows,
-            ("CARID", r => r.CARID), ("VIN", r => r.VIN), ("DEALERCODE", r => r.DEALERCODE), ("MD_DEALERNAME", r => r.MD_DEALERNAME),
-            ("SOCODE", r => r.SOCODE), ("MYMODELCODE", r => r.MYMODELCODE), ("SPECCODE", r => r.SPECCODE),
-            ("UNITPRICEACTUAL", r => r.UNITPRICEACTUAL), ("PMG_BANKGUARANTEENO", r => r.PMG_BANKGUARANTEENO),
-            ("PMGD_GUARANTEEVALUE", r => r.PMGD_GUARANTEEVALUE), ("GUARANTEECOMPLETEDAMOUNT", r => r.GUARANTEECOMPLETEDAMOUNT),
-            ("TOTALCOMPLETEDAMOUNT", r => r.TOTALCOMPLETEDAMOUNT), ("TOTALCOMPLETEDDATE", r => r.TOTALCOMPLETEDDATE),
-            ("CPTCSTATUS", r => r.CPTCSTATUS), ("OSO_FLAGPMTDELAYDONE", r => r.OSO_FLAGPMTDELAYDONE));
 }
 
 public class RptPayment01Service(AppDbContext db) : IRptPayment01Service
@@ -827,7 +826,7 @@ public class RptPayment01Service(AppDbContext db) : IRptPayment01Service
         => TurboBWave3ReportHelper.PageList(await RptPayment01Shared.QueryAsync(db, filter, false), filter.PageIndex, filter.PageSize);
 
     public async Task<byte[]> ExportCsvAsync(RptPayment01SearchFilter filter)
-        => RptPayment01Shared.Export(await RptPayment01Shared.QueryAsync(db, filter, false));
+        => RptPayment01TcktCalculator.Export(await RptPayment01Shared.QueryAsync(db, filter, false));
 }
 
 public class RptPayment01TCKTService(AppDbContext db) : IRptPayment01TCKTService
@@ -836,7 +835,7 @@ public class RptPayment01TCKTService(AppDbContext db) : IRptPayment01TCKTService
         => TurboBWave3ReportHelper.PageList(await RptPayment01Shared.QueryAsync(db, filter, true), filter.PageIndex, filter.PageSize);
 
     public async Task<byte[]> ExportCsvAsync(RptPayment01SearchFilter filter)
-        => RptPayment01Shared.Export(await RptPayment01Shared.QueryAsync(db, filter, true));
+        => RptPayment01TcktCalculator.Export(await RptPayment01Shared.QueryAsync(db, filter, true));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

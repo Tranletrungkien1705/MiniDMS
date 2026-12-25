@@ -282,6 +282,14 @@ public class RptPayment_01Dto
     public DateTime? OSOD_APPROVEDDATE { get; set; }
     public string? MD_DEALERNAME { get; set; }
     public decimal DISCOUNTVALUE { get; set; }
+    /// <summary>D = giá trị bảo lãnh * kỳ hạn * % chiết khấu hôm nay / 360 (mẫu TCKT).</summary>
+    public decimal? DISCOUNTVALUE_D { get; set; }
+    /// <summary>Lý do có đợt chưa tính được chiết khấu/phạt (mẫu TCKT).</summary>
+    public string? DISCOUNTWARNING { get; set; }
+    /// <summary>Tỉ lệ phải thu theo chính sách, 0..1 (mẫu TCKT).</summary>
+    public decimal? DEBTPOLICY_RATIO { get; set; }
+    /// <summary>Lượng phải thu theo chính sách (mẫu TCKT).</summary>
+    public decimal? DEBTPOLICY_VALUE { get; set; }
     public string? FLAGEARLYCANCEL { get; set; }
     public DateTime? PM1_CREATEDDATE { get; set; }
     public DateTime? PM2_CREATEDDATE { get; set; }

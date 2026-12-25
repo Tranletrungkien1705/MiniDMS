@@ -93,6 +93,55 @@ public class TenantSignupTests
     }
 
     [Fact]
+    public async Task PhienMiniSso_ToChucKhac_KhongThayVaKhongGhiDuocDuLieuGoc()
+    {
+        var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+        using var spa = new SpaAuthAndPureReactTests.SpaWebFactory();
+        using var factory = spa.WithWebHostBuilder(b => b.ConfigureServices(s => s.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", o =>
+        {
+            o.ConfigurationManager = null;
+            o.Configuration = new();
+            o.TokenValidationParameters = new() { ValidateIssuer = false, ValidateAudience = false, IssuerSigningKey = key, NameClaimType = "name", RoleClaimType = "role" };
+        })));
+        HttpClient SignIn(string tenant)
+        {
+            var http = factory.CreateClient();
+            http.DefaultRequestHeaders.Authorization = new("Bearer", new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
+            {
+                Claims = new Dictionary<string, object> { ["sub"] = "zz", ["name"] = "zz", ["role"] = "Admin", ["tenant"] = tenant },
+                Expires = DateTime.UtcNow.AddMinutes(10),
+                SigningCredentials = new(key, "HS256")
+            }));
+            return http;
+        }
+        using var owner = SignIn("VinaCore");
+        using var other = SignIn("DongDo");
+        Assert.True(await MarkDefaultOrgAsync(factory) > 50);
+        var paths = factory.Services.GetServices<EndpointDataSource>().SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()
+            .Where(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("GET") == true)
+            .Select(e => "/" + e.RoutePattern.RawText!.TrimStart('/')).Where(p => p.StartsWith("/api/") && !p.Contains('{') && !p.Contains("export") && !p.Contains("stream")).Distinct().ToList();
+        var leaks = new List<string>();
+        var seenByOwner = 0;
+        foreach (var path in paths)
+        {
+            if ((await ReadAsync(other, path)).Contains(Mark)) leaks.Add(path);
+            if ((await ReadAsync(owner, path)).Contains(Mark)) seenByOwner++;
+        }
+        Assert.True(seenByOwner > 50, $"chủ dữ liệu chỉ thấy dấu ở {seenByOwner}/{paths.Count} đường");
+        Assert.True(leaks.Count == 0, "Tổ chức khác thấy dữ liệu gốc: " + string.Join(", ", leaks));
+
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/v1/approval-matrix/rules")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/api/v1/approval-matrix/rules")).StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var asset = new MediaAsset { Id = Guid.NewGuid().ToString("N"), OwnerType = "zz" };
+        db.MediaAssets.Add(asset);
+        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync("/api/v1/media/" + asset.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync("/api/v1/media/" + asset.Id)).StatusCode);
+    }
+
+    [Fact]
     public async Task DangKyTrungNguoiDungDaCo_BiTuChoi_KhongGhiDe()
     {
         using var factory = new SpaAuthAndPureReactTests.SpaWebFactory();
@@ -131,7 +180,7 @@ public class TenantSignupTests
             o.TokenValidationParameters = new() { ValidateIssuer = false, ValidateAudience = false, IssuerSigningKey = key, NameClaimType = "name", RoleClaimType = "role" };
         })));
         using var http = factory.CreateClient();
-        foreach (var (role, tenant, blocked) in new[] { ("Admin", "CHUA-GAN", true), ("service", "ACME", true), ("Admin", "ACME", false) })
+        foreach (var (role, tenant, blocked) in new[] { ("Admin", "CHUA-GAN", true), ("service", "ACME", true), ("Admin", "VinaCore", false) })
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/copilot/chat") { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
             req.Headers.Authorization = new("Bearer", new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
@@ -194,7 +243,7 @@ public class TenantSignupTests
     }
 
     /// <summary>Ghi dấu vào một cột tên hoặc ghi chú ở mọi bảng có dữ liệu của tổ chức mặc định.</summary>
-    private static async Task<int> MarkDefaultOrgAsync(SpaAuthAndPureReactTests.SpaWebFactory factory)
+    private static async Task<int> MarkDefaultOrgAsync(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

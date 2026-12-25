@@ -573,6 +573,7 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+app.Use(MiniDMS.Services.SessionTenant.InvokeAsync);
 
 app.UseAuthorization();
 

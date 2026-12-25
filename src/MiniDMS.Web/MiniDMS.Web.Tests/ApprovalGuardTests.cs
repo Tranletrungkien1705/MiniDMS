@@ -23,6 +23,7 @@ public sealed class ApprovalGuardTests : IAsyncLifetime
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddAuthentication("Test").AddCookie("Test");
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<MiniDMS.Data.ITenantContext, MiniDMS.Data.TenantContext>();
         _app = builder.Build();
         _app.Use((ctx, next) =>
         {

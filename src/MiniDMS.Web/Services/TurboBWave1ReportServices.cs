@@ -1962,7 +1962,8 @@ public class RptDebitReport02NewService(AppDbContext db) : IRptDebitReport02NewS
         if (!string.IsNullOrWhiteSpace(f.DealerType))
         {
             var dtFilter = f.DealerType.Trim();
-            cq = cq.Where(c => c.FlagisHTC == dtFilter || c.DealerCode == dtFilter);
+            // Nguồn: strFlagTCG = DealerType (RptDebitReport02NewController.cs:192) ⇒ lọc theo Mst_Dealer.FlagTCG.
+            cq = cq.Where(c => db.MstDealers.Any(d => d.DealerCode == c.DealerCode && d.FlagTCG == dtFilter));
         }
 
         var cars = await cq.AsNoTracking().ToListAsync();
@@ -1978,8 +1979,9 @@ public class RptDebitReport02NewService(AppDbContext db) : IRptDebitReport02NewS
             ? new Dictionary<string, CarDeliveryOrderDetail>()
             : (await db.CarDeliveryOrderDetails.AsNoTracking().Include(d => d.DeliveryOrder).Where(d => carIds.Contains(d.CarId)).ToListAsync())
               .GroupBy(d => d.CarId).ToDictionary(g => g.Key, g => g.First());
+        // Chỉ xét tiền đã nổi trên tài khoản (PaymentStatus = F).
         var pmtList = carIds.Count == 0 ? [] : await db.PmtPaymentDetails.AsNoTracking().Include(p => p.Payment)
-            .Where(p => carIds.Contains(p.CarId) && p.Payment != null && (p.Payment.PaymentStatus == CarCarConst.Stage.Approved || p.Payment.PaymentStatus == CarCarConst.Stage.Finished))
+            .Where(p => carIds.Contains(p.CarId) && p.Payment != null && p.Payment.PaymentStatus == CarCarConst.Stage.Finished)
             .ToListAsync();
         if (f.PaymentDateFrom.HasValue) pmtList = pmtList.Where(p => (p.Payment?.PaymentEndDate ?? p.LogLUDateTime) >= f.PaymentDateFrom.Value.Date).ToList();
         if (f.PaymentDateTo.HasValue) pmtList = pmtList.Where(p => (p.Payment?.PaymentEndDate ?? p.LogLUDateTime) <= f.PaymentDateTo.Value.Date.AddDays(1).AddTicks(-1)).ToList();
@@ -1997,6 +1999,9 @@ public class RptDebitReport02NewService(AppDbContext db) : IRptDebitReport02NewS
         var soMap = soCodes.Count == 0
             ? new Dictionary<string, OrdSalesOrderRoot>()
             : await db.OrdSalesOrderRoots.AsNoTracking().Where(s => soCodes.Contains(s.SORCode)).ToDictionaryAsync(s => s.SORCode, s => s);
+
+        // Chỉ dùng phần tỉ lệ nợ theo Mst_SalesPolicy nên không cần biểu chiết khấu và lịch làm việc.
+        var policyCalc = new RptPayment01TcktCalculator([], [], await db.MstSalesPolicys.AsNoTracking().ToListAsync());
 
         var invoices = new List<RptDebitReport_RptInvoiceDto>();
         var dlvs = new List<RptDebitReport_RptDlvDto>();
@@ -2042,14 +2047,16 @@ public class RptDebitReport02NewService(AppDbContext db) : IRptDebitReport02NewS
                 var dlvRef = dlv?.DeliveryOrder?.ApprovedDate2 ?? dlv?.DeliveryOutDate ?? c.CreatedDate;
                 if ((dfFilter.HasValue && dlvRef < dfFilter.Value) || (dtFilterEnd.HasValue && dlvRef > dtFilterEnd.Value)) continue;
                 matchedDealers.Add(c.DealerCode);
+                // Nhánh giao xe nguồn inner join đơn hàng ⇒ không có đơn thì không có số phải thu.
+                var policyDebt = so is null ? 0m : c.UnitPriceActual * (policyCalc.DebtPolicyRatio(so.SOType, so.SPCode, c.AssemblyStatus, delivered: true) ?? 0m);
                 dlvs.Add(new RptDebitReport_RptDlvDto
                 {
                     CARID = c.CarId, DEALERCODE = c.DealerCode, DEALERCODEINIT = c.DealerCode,
                     UNITPRICEINIT = c.UnitPriceInit, UNITPRICEACTUAL = c.UnitPriceActual,
                     DELIVERYSTATUS = c.DeliveryStatus, VIN = c.VIN, CREATEDDATE = c.CreatedDate,
                     TOTALRECEIVED = received, SOCODE = c.SOCode, SOTYPE = so?.SOType,
-                    ASSEMBLYSTATUS = c.AssemblyStatus, DEALERDEBT_POLICY = c.UnitPriceActual,
-                    DEALERDEBT_POLICY_REMAIN = remain, DUTYCOMPLETEDDATETTC_TTBL = c.TotalCompletedDate,
+                    ASSEMBLYSTATUS = c.AssemblyStatus, DEALERDEBT_POLICY = policyDebt,
+                    DEALERDEBT_POLICY_REMAIN = Math.Max(0m, policyDebt - received), DUTYCOMPLETEDDATETTC_TTBL = c.TotalCompletedDate,
                     CDODDELIVERYOUTDATE = dlv?.DeliveryOutDate, FLAGGUARANTEE = hasGrt,
                     DATEEXPIREDREMAIN = expRemain, MORTAGEENDDATE = cv?.MortageEndDate,
                     APPROVEDDATE = c.ApprovedDate, DEPOSITDUTYENDDATE = c.DepositDutyEndDate,
@@ -2061,14 +2068,15 @@ public class RptDebitReport02NewService(AppDbContext db) : IRptDebitReport02NewS
             {
                 if ((dfFilter.HasValue && c.CreatedDate < dfFilter.Value) || (dtFilterEnd.HasValue && c.CreatedDate > dtFilterEnd.Value)) continue;
                 matchedDealers.Add(c.DealerCode);
+                var policyDebt = c.UnitPriceActual * (policyCalc.DebtPolicyRatio(so?.SOType, so?.SPCode, c.AssemblyStatus, delivered: false) ?? 0m);
                 ords.Add(new RptDebitReport_RptOrdDto
                 {
                     CARID = c.CarId, DEALERCODE = c.DealerCode, DEALERCODEINIT = c.DealerCode,
                     UNITPRICEINIT = c.UnitPriceInit, UNITPRICEACTUAL = c.UnitPriceActual,
                     DELIVERYSTATUS = c.DeliveryStatus, VIN = c.VIN, CREATEDDATE = c.CreatedDate,
                     TOTALRECEIVED = received, SOCODE = c.SOCode, SOTYPE = so?.SOType,
-                    ASSEMBLYSTATUS = c.AssemblyStatus, DEALERDEBT_POLICY = c.UnitPriceActual,
-                    DEALERDEBT_POLICY_REMAIN = remain, DATEEXPIREDREMAIN = expRemain,
+                    ASSEMBLYSTATUS = c.AssemblyStatus, DEALERDEBT_POLICY = policyDebt,
+                    DEALERDEBT_POLICY_REMAIN = Math.Max(0m, policyDebt - received), DATEEXPIREDREMAIN = expRemain,
                     MORTAGEENDDATE = cv?.MortageEndDate, APPROVEDDATE = c.ApprovedDate,
                     DEPOSITDUTYENDDATE = c.DepositDutyEndDate, DATESTART = grt?.DateStart, DATEEND = grt?.DateEnd,
                     DUTYCOMPLETEDDATETTC_TTBL = c.TotalCompletedDate, CONPHAITHU = remain,

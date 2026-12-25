@@ -193,7 +193,7 @@ export const REPORTS_CATALOG = [
     "id": "du-kien-dong-tien-tt-detail",
     "wave": 2,
     "code": "RptDuKienDongTienTT",
-    "title": "Dự kiến dòng tiền thanh toán bảo lãnh",
+    "title": "Dự kiến dòng tiền thanh toán bảo lãnh – Chi tiết",
     "path": "/reports/du-kien-dong-tien-tt/detail",
     "exportPath": null,
     "filters": []
@@ -229,7 +229,7 @@ export const REPORTS_CATALOG = [
     "id": "guarantee-debit-01-detail",
     "wave": 2,
     "code": "RptGuaranteeDebit01",
-    "title": "Báo cáo công nợ bảo lãnh",
+    "title": "Báo cáo công nợ bảo lãnh – Chi tiết",
     "path": "/reports/guarantee-debit-01/detail",
     "exportPath": null,
     "filters": []
@@ -381,7 +381,7 @@ export const REPORTS_CATALOG = [
     "id": "nhap-xuat-ton-trong-ky-detail",
     "wave": 3,
     "code": "RptNhapXuatTonTrongKy",
-    "title": "Báo cáo Nhập xuất tồn hồ sơ thế chấp",
+    "title": "Báo cáo Nhập xuất tồn hồ sơ thế chấp – Chi tiết",
     "path": "/reports/nhap-xuat-ton-trong-ky/detail",
     "exportPath": null,
     "filters": [
@@ -461,7 +461,7 @@ export const REPORTS_CATALOG = [
     "id": "nxt-quyen-doi-no-detail",
     "wave": 3,
     "code": "RptNXTQuyenDoiNo",
-    "title": "Báo cáo Nhập xuất tồn quyền đòi nợ",
+    "title": "Báo cáo Nhập xuất tồn quyền đòi nợ – Chi tiết",
     "path": "/reports/nxt-quyen-doi-no/detail",
     "exportPath": null,
     "filters": [
@@ -501,7 +501,7 @@ export const REPORTS_CATALOG = [
     "id": "payment-01",
     "wave": 3,
     "code": "RptPayment01",
-    "title": "Báo cáo Data thanh toán chậm (TTCK/TCKT)",
+    "title": "Báo cáo data thanh toán chậm (TTCK)",
     "path": "/reports/payment-01",
     "exportPath": "/reports/payment-01/export",
     "filters": [
@@ -635,7 +635,7 @@ export const REPORTS_CATALOG = [
     "id": "payment-01-tckt",
     "wave": 3,
     "code": "RptPayment01",
-    "title": "Báo cáo Data thanh toán chậm (TTCK/TCKT)",
+    "title": "Báo cáo data thanh toán chậm (TCKT)",
     "path": "/reports/payment-01-tckt",
     "exportPath": "/reports/payment-01-tckt/export",
     "filters": [
@@ -1410,7 +1410,7 @@ export const REPORTS_CATALOG = [
     "id": "plan-retail-detail",
     "wave": 3,
     "code": "RptPlanRetail",
-    "title": "Quản lý dự kiến bán lẻ",
+    "title": "Quản lý dự kiến bán lẻ – Chi tiết",
     "path": "/reports/plan-retail/detail",
     "exportPath": null,
     "filters": [
@@ -1568,7 +1568,7 @@ export const REPORTS_CATALOG = [
     "id": "pmt-guarantee-bank-market-sum-01-detail",
     "wave": 4,
     "code": "RptPmtGuaranteeBankMarketSum01",
-    "title": "Thị phần bảo lãnh ngân hàng",
+    "title": "Thị phần bảo lãnh ngân hàng – Chi tiết",
     "path": "/reports/pmt-guarantee-bank-market-sum-01/detail",
     "exportPath": null,
     "filters": [
@@ -1769,7 +1769,7 @@ export const REPORTS_CATALOG = [
     "id": "pmt-payment-loan-bank-market-sum-01-detail",
     "wave": 4,
     "code": "RptPmtPaymentLoanBankMarketSum01",
-    "title": "Thị phần thanh toán vay ngân hàng",
+    "title": "Thị phần thanh toán vay ngân hàng – Chi tiết",
     "path": "/reports/pmt-payment-loan-bank-market-sum-01/detail",
     "exportPath": null,
     "filters": [
@@ -2235,7 +2235,7 @@ export const REPORTS_CATALOG = [
     "id": "sales-balance-order-detail",
     "wave": 4,
     "code": "RptSalesBalanceOrder",
-    "title": "Cân đối BH - ĐH - SX - TK",
+    "title": "Cân đối BH - ĐH - SX - TK – Chi tiết",
     "path": "/reports/sales-balance-order/detail",
     "exportPath": null,
     "filters": [
@@ -2399,7 +2399,7 @@ export const REPORTS_CATALOG = [
     "id": "sales-delivery-01-detail",
     "wave": 4,
     "code": "RptSalesDelivery01",
-    "title": "Báo cáo bán hàng - giao xe",
+    "title": "Báo cáo bán hàng - giao xe – Chi tiết",
     "path": "/reports/sales-delivery-01/detail",
     "exportPath": null,
     "filters": [
@@ -2484,7 +2484,7 @@ export const REPORTS_CATALOG = [
     "id": "sales-expected-target-detail",
     "wave": 4,
     "code": "RptSalesExpectedTarget",
-    "title": "Chỉ tiêu kinh doanh kỳ vọng",
+    "title": "Chỉ tiêu kinh doanh kỳ vọng – Chi tiết",
     "path": "/reports/sales-expected-target/detail",
     "exportPath": null,
     "filters": [
@@ -2588,7 +2588,7 @@ export const REPORTS_CATALOG = [
     "id": "sales-period-01-detail",
     "wave": 4,
     "code": "RptSalesPeriod01",
-    "title": "Tình hình kinh doanh theo kỳ",
+    "title": "Tình hình kinh doanh theo kỳ – Chi tiết",
     "path": "/reports/sales-period-01/detail",
     "exportPath": null,
     "filters": [
@@ -2707,7 +2707,7 @@ export const REPORTS_CATALOG = [
     "id": "sales-report-detail",
     "wave": 4,
     "code": "RptSalesReport",
-    "title": "Sales Report (Xuất kho HTC theo ngày)",
+    "title": "Sales Report (Xuất kho HTC theo ngày) – Chi tiết",
     "path": "/reports/sales-report/detail",
     "exportPath": null,
     "filters": [
@@ -3039,7 +3039,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-dealer-stock-21-detail",
     "wave": 5,
     "code": "RptStatisticDealerStock21",
-    "title": "Tổng hợp trạng thái xe tại ĐL (21)",
+    "title": "Tổng hợp trạng thái xe tại ĐL (21) – Chi tiết",
     "path": "/reports/statistic-dealer-stock-21/detail",
     "exportPath": null,
     "filters": [
@@ -3423,7 +3423,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-htc-backorder-dealer-01-detail",
     "wave": 5,
     "code": "RptStatisticHTCBackOrderDealer01",
-    "title": "Đơn hàng tồn đọng theo Đại lý",
+    "title": "Đơn hàng tồn đọng theo Đại lý – Chi tiết",
     "path": "/reports/statistic-htc-backorder-dealer-01/detail",
     "exportPath": null,
     "filters": [
@@ -3501,7 +3501,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-htc-backorder-speccode-01-detail",
     "wave": 5,
     "code": "RptStatisticHTCBackOrderSpecCode01",
-    "title": "Đơn hàng tồn đọng theo Spec",
+    "title": "Đơn hàng tồn đọng theo Spec – Chi tiết",
     "path": "/reports/statistic-htc-backorder-speccode-01/detail",
     "exportPath": null,
     "filters": [
@@ -3648,7 +3648,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-htc-stock-01-detail",
     "wave": 5,
     "code": "RptStatisticHTCStock01",
-    "title": "Tồn kho HTC theo tuổi tồn (01)",
+    "title": "Tồn kho HTC theo tuổi tồn (01) – Chi tiết",
     "path": "/reports/statistic-htc-stock-01/detail",
     "exportPath": null,
     "filters": [
@@ -3840,7 +3840,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-htc-stock-02-summary",
     "wave": 6,
     "code": "RptStatisticHTCStock02",
-    "title": "Thống kê tồn kho HTC (02)",
+    "title": "Thống kê tồn kho HTC (02) – Tổng hợp",
     "path": "/reports/statistic-htc-stock-02/summary",
     "exportPath": null,
     "filters": [
@@ -4105,7 +4105,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-htc-stock-out-01-summary",
     "wave": 6,
     "code": "RptStatisticHTCStockOut01",
-    "title": "Báo cáo LXX, xuất kho HTC (01)",
+    "title": "Báo cáo LXX, xuất kho HTC (01) – Tổng hợp",
     "path": "/reports/statistic-htc-stock-out-01/summary",
     "exportPath": null,
     "filters": [
@@ -4381,7 +4381,7 @@ export const REPORTS_CATALOG = [
     "id": "statistic-pi-in-stock-detail",
     "wave": 6,
     "code": "RptStatisticPIInStock",
-    "title": "Báo cáo Tồn PI theo tháng SX",
+    "title": "Báo cáo Tồn PI theo tháng SX – Chi tiết",
     "path": "/reports/statistic-pi-in-stock/detail",
     "exportPath": null,
     "filters": [
@@ -4572,7 +4572,7 @@ export const REPORTS_CATALOG = [
     "id": "theo-doi-kiem-tra-dat-hang-plan",
     "wave": 6,
     "code": "RptTheoDoiKiemTraDatHang",
-    "title": "Theo dõi kiểm tra đặt hàng",
+    "title": "Theo dõi kiểm tra đặt hàng – Kế hoạch",
     "path": "/reports/theo-doi-kiem-tra-dat-hang/plan",
     "exportPath": null,
     "filters": [
@@ -4716,7 +4716,7 @@ export const REPORTS_CATALOG = [
     "id": "tong-hop-xe-dai-ly-detail",
     "wave": 6,
     "code": "RptTongHopXeDaiLy",
-    "title": "Tổng hợp xe đại lý",
+    "title": "Tổng hợp xe đại lý – Chi tiết",
     "path": "/reports/tong-hop-xe-dai-ly/detail",
     "exportPath": null,
     "filters": [
@@ -4860,7 +4860,7 @@ export const REPORTS_CATALOG = [
     "id": "ton-ho-so-ngan-hang-detail",
     "wave": 6,
     "code": "RptTonHoSoNganHang",
-    "title": "Tồn hồ sơ ngân hàng",
+    "title": "Tồn hồ sơ ngân hàng – Chi tiết",
     "path": "/reports/ton-ho-so-ngan-hang/detail",
     "exportPath": null,
     "filters": [
@@ -5096,7 +5096,7 @@ export const REPORTS_CATALOG = [
     "id": "xuat-ho-so-detail",
     "wave": 6,
     "code": "RptXuatHoSo",
-    "title": "Báo cáo xuất hồ sơ",
+    "title": "Báo cáo xuất hồ sơ – Chi tiết",
     "path": "/reports/xuat-ho-so/detail",
     "exportPath": null,
     "filters": [

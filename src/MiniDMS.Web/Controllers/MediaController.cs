@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniDMS.Data;
 using MiniDMS.Models.Entities;
+using MiniDMS.Services;
 
 namespace MiniDMS.Controllers;
 
 [ApiController]
 [Route("api/v1/media")]
-public class MediaController(AppDbContext db) : ControllerBase
+public class MediaController(AppDbContext db, ITenantContext tenant) : ControllerBase
 {
     public class UploadReq { public string? OwnerType { get; set; } public string? OwnerId { get; set; } public string? FileName { get; set; } public string? DataUrl { get; set; } }
 
@@ -47,6 +48,8 @@ public class MediaController(AppDbContext db) : ControllerBase
     [HttpDelete("{id}"), Authorize]
     public async Task<IActionResult> Delete(string id)
     {
+        // Bảng ảnh không có cột tổ chức nên không biết ảnh của ai: chỉ tổ chức gốc được xóa.
+        if (tenant.OrgId != TenantContext.DefaultOrgId) return StatusCode(StatusCodes.Status403Forbidden, new { error = SessionTenant.HomeMessage });
         var a = await db.MediaAssets.FindAsync(id);
         if (a == null) return NotFound();
         db.MediaAssets.Remove(a);
