@@ -17,11 +17,15 @@ function notifyUnauthorized() {
 
 export async function apiFetch(path, opts = {}) {
   const url = path.startsWith('/api/') ? path : BASE + path
+  const documentNoReplay = opts._vcRefreshRetried === true && opts.redirect === 'error'
   const res = await fetch(url, {
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
     ...opts,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  }).catch(error => {
+    if (documentNoReplay) throw new Error("Chưa xác minh được kết quả. Yêu cầu không tự gửi lại; hãy tải lại đúng chứng từ và kiểm tra kết quả trước khi thao tác lại.")
+    throw error
   })
   if (res.status === 401) {
     if (!opts.skipAuthEvent) notifyUnauthorized()
@@ -30,6 +34,7 @@ export async function apiFetch(path, opts = {}) {
       const errBody = await res.json()
       if (errBody?.error) errText = errBody.error
     } catch { /* ignore */ }
+    if (documentNoReplay) errText += " Yêu cầu không tự gửi lại; đăng nhập lại và kiểm tra kết quả trước khi thao tác."
     throw new Error(errText)
   }
   const text = await res.text()
@@ -38,7 +43,7 @@ export async function apiFetch(path, opts = {}) {
   if (!res.ok) {
     const code = data?.errorCode ? `[${data.errorCode}] ` : ''
     const msg = data?.error || data?.title || (typeof data === 'string' && data) || `Lỗi HTTP ${res.status}`
-    throw new Error(code + msg)
+    throw new Error(code + msg + (documentNoReplay && res.status >= 500 ? " Chưa xác minh được kết quả; hãy tải lại đúng chứng từ và kiểm tra trước khi thao tác lại. Yêu cầu không tự gửi lại." : ''))
   }
   return data
 }
@@ -247,6 +252,9 @@ function normFilter(f = {}, kwKey) {
   return p
 }
 
+// Only the document workspace opts in; existing callers (including Payment) are unchanged.
+const documentMutationOptions = enabled => enabled === true ? { _vcRefreshRetried: true, redirect: 'error' } : {}
+
 export const api = {
   models: lookups.models,
   dealers: lookups.dealers,
@@ -269,28 +277,28 @@ export const api = {
   salesOrders: (f) => apiFetch('/sales-orders' + qs(normFilter(f, 'SORCode'))).then(extractList),
   salesOrderSeq: (soType = 'U') => apiFetch('/sales-orders/seq' + qs({ soType })),
   salesOrderGet: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`),
-  salesOrderCheckQuota: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/check-quota`, { method: 'POST' }),
-  salesOrderCreate: (b) => apiFetch('/sales-orders', { method: 'POST', body: b }),
+  salesOrderCheckQuota: (code, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/check-quota`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  salesOrderCreate: (b, documentNoReplay = false) => apiFetch('/sales-orders', { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
   salesOrderUpdate: (code, b) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
-  salesOrderDelete: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`, { method: 'DELETE' }),
-  salesOrderApprove1: (code, b) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/approve1`, { method: 'POST', body: b }),
-  salesOrderApprove2: (code, b) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/approve2`, { method: 'POST', body: b }),
-  salesOrderFinish: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/finish`, { method: 'POST' }),
-  salesOrderCancel1: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel1`, { method: 'POST' }),
-  salesOrderCancel2: (code) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel2`, { method: 'POST' }),
+  salesOrderDelete: (code, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}`, { ...documentMutationOptions(documentNoReplay), method: 'DELETE' }),
+  salesOrderApprove1: (code, b, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/approve1`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  salesOrderApprove2: (code, b, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/approve2`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  salesOrderFinish: (code, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/finish`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  salesOrderCancel1: (code, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel1`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  salesOrderCancel2: (code, documentNoReplay = false) => apiFetch(`/sales-orders/${encodeURIComponent(code)}/cancel2`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
 
   // 2. Dealer Contracts (Ct_DealerContract) & 3-Party Bank Guarantee Cancellation
   contracts: (f) => apiFetch('/dealer-contracts' + qs(normFilter(f, 'DlrCtrNo'))).then(extractList),
   contractSeq: () => apiFetch('/dealer-contracts/seq'),
   contractGet: (no) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}`),
-  contractCreate: (b) => apiFetch('/dealer-contracts', { method: 'POST', body: b }),
-  contractDelete: (no) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}`, { method: 'DELETE' }),
-  contractBank: (no, b) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/bank`, { method: 'POST', body: b }),
-  contractApproveDl: (no, b) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve-dl`, { method: 'POST', body: b }),
-  contractApprove1Hq: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve1-hq` + qs({ remark }), { method: 'POST' }),
-  contractApprove2Hq: (no, b) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve2-hq`, { method: 'POST', body: b }),
-  contractRejectHq: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/reject-hq` + qs({ remark }), { method: 'POST' }),
-  contractCancelDl: (no, remark) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/cancel-dl` + qs({ remark }), { method: 'POST' }),
+  contractCreate: (b, documentNoReplay = false) => apiFetch('/dealer-contracts', { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  contractDelete: (no, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}`, { ...documentMutationOptions(documentNoReplay), method: 'DELETE' }),
+  contractBank: (no, b, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/bank`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  contractApproveDl: (no, b, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve-dl`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  contractApprove1Hq: (no, remark, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve1-hq` + qs({ remark }), { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  contractApprove2Hq: (no, b, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/approve2-hq`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  contractRejectHq: (no, remark, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/reject-hq` + qs({ remark }), { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  contractCancelDl: (no, remark, documentNoReplay = false) => apiFetch(`/dealer-contracts/${encodeURIComponent(no)}/cancel-dl` + qs({ remark }), { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
   cancelBankMdBankApprove: (no, remark) => apiFetch(`/dlr-ctr-cancel-bank-mds/${encodeURIComponent(no)}/bank-approve`, { method: 'POST', body: { remark } }),
   cancelBankMdBankReject: (no, remark) => apiFetch(`/dlr-ctr-cancel-bank-mds/${encodeURIComponent(no)}/bank-reject`, { method: 'POST', body: { remark } }),
 
@@ -310,25 +318,25 @@ export const api = {
   deliveryOrders: (f) => apiFetch('/delivery-orders' + qs(normFilter(f, 'DeliveryOrderNo'))).then(extractList),
   deliveryOrderSeq: () => apiFetch('/delivery-orders/seq'),
   deliveryOrderGet: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`),
-  deliveryOrderCreate: (b) => apiFetch('/delivery-orders', { method: 'POST', body: b }),
-  deliveryOrderUpdate: (no, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { method: 'PUT', body: b }),
-  deliveryOrderApprove1: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve1`, { method: 'POST' }),
-  deliveryOrderApprove2: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve2`, { method: 'POST' }),
-  deliveryOrderConfirmDetail: (no, detailId, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/details/${encodeURIComponent(detailId)}/confirm`, { method: 'POST', body: b || {} }),
-  deliveryOrderConfirmEnd: (no, b) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/confirm-end`, { method: 'POST', body: b }),
-  deliveryOrderCancel: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/cancel`, { method: 'POST' }),
-  deliveryOrderDelete: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { method: 'DELETE' }),
+  deliveryOrderCreate: (b, documentNoReplay = false) => apiFetch('/delivery-orders', { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  deliveryOrderUpdate: (no, b, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { ...documentMutationOptions(documentNoReplay), method: 'PUT', body: b }),
+  deliveryOrderApprove1: (no, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve1`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  deliveryOrderApprove2: (no, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/approve2`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  deliveryOrderConfirmDetail: (no, detailId, b, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/details/${encodeURIComponent(detailId)}/confirm`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b || {} }),
+  deliveryOrderConfirmEnd: (no, b, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/confirm-end`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  deliveryOrderCancel: (no, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}/cancel`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  deliveryOrderDelete: (no, documentNoReplay = false) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`, { ...documentMutationOptions(documentNoReplay), method: 'DELETE' }),
   deliveryOrderPdfUrl: (no) => `${BASE}/delivery-orders/${encodeURIComponent(no)}/pdf`,
 
   // 5. Deals (Dls_Deal)
   deals: (f) => apiFetch('/dls-deals' + qs(normFilter(f, 'DealNo'))).then(extractList),
   dealSeq: () => apiFetch('/dls-deals/seq'),
   dealGet: (no) => apiFetch(`/dls-deals/${encodeURIComponent(no)}`),
-  dealCreate: (b) => apiFetch('/dls-deals', { method: 'POST', body: b }),
-  dealApprove: (no, b) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/approve`, { method: 'POST', body: b }),
-  dealCancel: (no) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/cancel`, { method: 'POST' }),
-  dealDelete: (no) => apiFetch(`/dls-deals/${encodeURIComponent(no)}`, { method: 'DELETE' }),
-  dealPlateNo: (no, b) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/plate-no`, { method: 'POST', body: b }),
+  dealCreate: (b, documentNoReplay = false) => apiFetch('/dls-deals', { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  dealApprove: (no, b, documentNoReplay = false) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/approve`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
+  dealCancel: (no, documentNoReplay = false) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/cancel`, { ...documentMutationOptions(documentNoReplay), method: 'POST' }),
+  dealDelete: (no, documentNoReplay = false) => apiFetch(`/dls-deals/${encodeURIComponent(no)}`, { ...documentMutationOptions(documentNoReplay), method: 'DELETE' }),
+  dealPlateNo: (no, b, documentNoReplay = false) => apiFetch(`/dls-deals/${encodeURIComponent(no)}/plate-no`, { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
 
   // 6. Payments, Guarantees, VAT HTC Invoices, DocReq
   payments: (f) => apiFetch('/pmt-payments' + qs(normFilter(f, 'PaymentNo'))).then(extractList),

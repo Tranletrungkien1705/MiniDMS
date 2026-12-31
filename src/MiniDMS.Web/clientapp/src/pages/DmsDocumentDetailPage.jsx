@@ -192,7 +192,7 @@ function SalesOrderWorkspace({ isNew }) {
           unitPriceInit: Number(l.unitPriceInit) || 0,
           remark: l.remark || undefined
         }))
-      })
+      }, true)
       const createdCode = res?.sorCode || form.sorCode
       if (createdCode) {
         navigate(`/sales-orders/${encodeURIComponent(createdCode)}`, { replace: true })
@@ -210,7 +210,7 @@ function SalesOrderWorkspace({ isNew }) {
     if (!sorCode) return
     setBusy(true); setMsg(null)
     try {
-      const qRes = await api.salesOrderCheckQuota(sorCode)
+      const qRes = await api.salesOrderCheckQuota(sorCode, true)
       setQuotaInfo(qRes)
       setActiveTab('header')
     } catch (e) {
@@ -297,19 +297,19 @@ function SalesOrderWorkspace({ isNew }) {
                 </button>
                 {st === 'P' && (
                   <button type="button" className="btn success sm" disabled={busy}
-                    onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>
+                    onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }, true), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>
                     <CheckCircle2 size={14} /> Duyệt cấp 1
                   </button>
                 )}
                 {(st === 'A' || st === 'A1') && (
                   <button type="button" className="btn success sm" disabled={busy}
-                    onClick={() => act(() => api.salesOrderApprove2(sorCode, { details: apprLines }), `Đã duyệt cấp 2 đơn ${sorCode}!`)}>
+                    onClick={() => act(() => api.salesOrderApprove2(sorCode, { details: apprLines }, true), `Đã duyệt cấp 2 đơn ${sorCode}!`)}>
                     <CheckCircle2 size={14} /> Duyệt cấp 2
                   </button>
                 )}
                 {(st === 'A' || st === 'A2') && (
                   <button type="button" className="btn sm" disabled={busy}
-                    onClick={() => act(() => api.salesOrderFinish(sorCode), `Đã hoàn tất đơn ${sorCode}!`)}>
+                    onClick={() => act(() => api.salesOrderFinish(sorCode, true), `Đã hoàn tất đơn ${sorCode}!`)}>
                     ★ Hoàn tất
                   </button>
                 )}
@@ -802,37 +802,37 @@ function SalesOrderWorkspace({ isNew }) {
                     </button>
                     {st === 'P' && (
                       <button type="button" className="btn success sm" disabled={busy}
-                        onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>
+                        onClick={() => act(() => api.salesOrderApprove1(sorCode, { details: apprLines }, true), `Đã duyệt cấp 1 đơn ${sorCode}!`)}>
                         ✓ Duyệt cấp 1
                       </button>
                     )}
                     {(st === 'A' || st === 'A1') && (
                       <button type="button" className="btn success sm" disabled={busy}
-                        onClick={() => act(() => api.salesOrderApprove2(sorCode, { details: apprLines }), `Đã duyệt cấp 2 đơn ${sorCode}!`)}>
+                        onClick={() => act(() => api.salesOrderApprove2(sorCode, { details: apprLines }, true), `Đã duyệt cấp 2 đơn ${sorCode}!`)}>
                         ✓✓ Duyệt cấp 2
                       </button>
                     )}
                     {(st === 'A' || st === 'A2') && (
                       <button type="button" className="btn sm" disabled={busy}
-                        onClick={() => act(() => api.salesOrderFinish(sorCode), `Đã hoàn tất đơn ${sorCode}!`)}>
+                        onClick={() => act(() => api.salesOrderFinish(sorCode, true), `Đã hoàn tất đơn ${sorCode}!`)}>
                         ★ Hoàn tất
                       </button>
                     )}
                     {(st === 'P' || st === 'A' || st === 'A1') && (
                       <button type="button" className="btn warning sm" disabled={busy}
-                        onClick={() => act(() => api.salesOrderCancel1(sorCode), `Đã hủy cấp 1 đơn ${sorCode}`)}>
+                        onClick={() => act(() => api.salesOrderCancel1(sorCode, true), `Đã hủy cấp 1 đơn ${sorCode}`)}>
                         Hủy cấp 1
                       </button>
                     )}
                     {(st === 'A' || st === 'A2') && (
                       <button type="button" className="btn warning sm" disabled={busy}
-                        onClick={() => act(() => api.salesOrderCancel2(sorCode), `Đã hủy cấp 2 đơn ${sorCode}`)}>
+                        onClick={() => act(() => api.salesOrderCancel2(sorCode, true), `Đã hủy cấp 2 đơn ${sorCode}`)}>
                         Hủy cấp 2
                       </button>
                     )}
                     {st === 'P' && (
                       <button type="button" className="btn danger sm" disabled={busy} style={{ marginLeft: 'auto' }}
-                        onClick={() => act(() => api.salesOrderDelete(sorCode), `Đã xóa đơn ${sorCode}`, true)}>
+                        onClick={() => act(() => api.salesOrderDelete(sorCode, true), `Đã xóa đơn ${sorCode}`, true)}>
                         <Trash2 size={14} /> Xóa đơn
                       </button>
                     )}
@@ -1026,7 +1026,7 @@ function DealerContractWorkspace({ isNew }) {
           unitPrice: Number(l.unitPrice) || 0,
           remark: l.remark || undefined
         }))
-      })
+      }, true)
       const createdNo = res?.dlrCtrNo || form.dlrCtrNo
       if (createdNo) navigate(`/dealer-contracts/${encodeURIComponent(createdNo)}`, { replace: true })
       else navigate('/dealer-contracts')
@@ -1107,15 +1107,15 @@ function DealerContractWorkspace({ isNew }) {
                   <Printer size={14} /> In hợp đồng
                 </button>
                 <button type="button" className="btn success sm" disabled={busy}
-                  onClick={() => act(() => api.contractApproveDl(dlrCtrNo, { fileName: `${dlrCtrNo}_DL.pdf`, remark: 'Duyệt ĐL qua UI' }), 'Đã duyệt Đại lý!')}>
+                  onClick={() => act(() => api.contractApproveDl(dlrCtrNo, { fileName: `${dlrCtrNo}_DL.pdf`, remark: 'Duyệt ĐL qua UI' }, true), 'Đã duyệt Đại lý!')}>
                   Duyệt ĐL
                 </button>
                 <button type="button" className="btn success sm" disabled={busy}
-                  onClick={() => act(() => api.contractApprove1Hq(dlrCtrNo, 'Duyệt HQ1 qua UI'), 'Đã duyệt HQ cấp 1!')}>
+                  onClick={() => act(() => api.contractApprove1Hq(dlrCtrNo, 'Duyệt HQ1 qua UI', true), 'Đã duyệt HQ cấp 1!')}>
                   Duyệt HQ 1
                 </button>
                 <button type="button" className="btn success sm" disabled={busy}
-                  onClick={() => act(() => api.contractApprove2Hq(dlrCtrNo, { fileName: `${dlrCtrNo}_HQ.pdf`, remark: 'Duyệt HQ2 qua UI' }), 'Đã duyệt HQ cấp 2!')}>
+                  onClick={() => act(() => api.contractApprove2Hq(dlrCtrNo, { fileName: `${dlrCtrNo}_HQ.pdf`, remark: 'Duyệt HQ2 qua UI' }, true), 'Đã duyệt HQ cấp 2!')}>
                   Duyệt HQ 2
                 </button>
               </>
@@ -1334,7 +1334,7 @@ function DealerContractWorkspace({ isNew }) {
                         <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Tên ngân hàng bảo lãnh" />
                       </div>
                       <button type="button" className="btn sm" disabled={busy || !bankCode}
-                        onClick={() => act(() => api.contractBank(dlrCtrNo, { bankCodeMD: bankCode, bankNameMD: bankName }), `Đã gán ngân hàng ${bankCode}`)}>
+                        onClick={() => act(() => api.contractBank(dlrCtrNo, { bankCodeMD: bankCode, bankNameMD: bankName }, true), `Đã gán ngân hàng ${bankCode}`)}>
                         Cập nhật Ngân hàng MD
                       </button>
                     </div>
@@ -1399,7 +1399,7 @@ function DealerContractWorkspace({ isNew }) {
                         </div>
                       </div>
                       <button type="button" className="btn success xs" disabled={busy}
-                        onClick={() => act(() => api.contractApproveDl(dlrCtrNo, { fileName: `${dlrCtrNo}_DL.pdf`, remark: 'Duyệt ĐL qua UI' }), 'Đã duyệt Đại lý!')}>
+                        onClick={() => act(() => api.contractApproveDl(dlrCtrNo, { fileName: `${dlrCtrNo}_DL.pdf`, remark: 'Duyệt ĐL qua UI' }, true), 'Đã duyệt Đại lý!')}>
                         Ký &amp; Duyệt ĐL
                       </button>
                     </div>
@@ -1412,7 +1412,7 @@ function DealerContractWorkspace({ isNew }) {
                         </div>
                       </div>
                       <button type="button" className="btn success xs" disabled={busy}
-                        onClick={() => act(() => api.contractApprove1Hq(dlrCtrNo, 'Duyệt HQ1 qua UI'), 'Đã duyệt HQ cấp 1!')}>
+                        onClick={() => act(() => api.contractApprove1Hq(dlrCtrNo, 'Duyệt HQ1 qua UI', true), 'Đã duyệt HQ cấp 1!')}>
                         Duyệt HQ 1
                       </button>
                     </div>
@@ -1425,7 +1425,7 @@ function DealerContractWorkspace({ isNew }) {
                         </div>
                       </div>
                       <button type="button" className="btn success xs" disabled={busy}
-                        onClick={() => act(() => api.contractApprove2Hq(dlrCtrNo, { fileName: `${dlrCtrNo}_HQ.pdf`, remark: 'Duyệt HQ2 qua UI' }), 'Đã duyệt HQ cấp 2!')}>
+                        onClick={() => act(() => api.contractApprove2Hq(dlrCtrNo, { fileName: `${dlrCtrNo}_HQ.pdf`, remark: 'Duyệt HQ2 qua UI' }, true), 'Đã duyệt HQ cấp 2!')}>
                         Ký &amp; Duyệt HQ 2
                       </button>
                     </div>
@@ -1438,15 +1438,15 @@ function DealerContractWorkspace({ isNew }) {
                       <input value={cancelRemark} onChange={e => setCancelRemark(e.target.value)} placeholder="Nhập lý do từ chối hoặc đề nghị hủy HĐ..." />
                     </div>
                     <button type="button" className="btn warning sm" disabled={busy}
-                      onClick={() => act(() => api.contractRejectHq(dlrCtrNo, cancelRemark || 'Từ chối qua UI'), 'Đã từ chối HQ')}>
+                      onClick={() => act(() => api.contractRejectHq(dlrCtrNo, cancelRemark || 'Từ chối qua UI', true), 'Đã từ chối HQ')}>
                       Từ chối HQ
                     </button>
                     <button type="button" className="btn warning sm" disabled={busy}
-                      onClick={() => act(() => api.contractCancelDl(dlrCtrNo, cancelRemark || 'Hủy HĐ qua UI'), 'Đã hủy hợp đồng (ĐL)')}>
+                      onClick={() => act(() => api.contractCancelDl(dlrCtrNo, cancelRemark || 'Hủy HĐ qua UI', true), 'Đã hủy hợp đồng (ĐL)')}>
                       Hủy HĐ (ĐL)
                     </button>
                     <button type="button" className="btn danger sm" disabled={busy}
-                      onClick={() => act(() => api.contractDelete(dlrCtrNo), `Đã xóa HĐ ${dlrCtrNo}`, true)}>
+                      onClick={() => act(() => api.contractDelete(dlrCtrNo, true), `Đã xóa HĐ ${dlrCtrNo}`, true)}>
                       <Trash2 size={14} /> Xóa HĐ
                     </button>
                   </div>
@@ -1498,56 +1498,6 @@ function DealerContractWorkspace({ isNew }) {
               })
             }
           }}
-        />
-      )}
-      {!isNew && o && (
-        <VinaAuditDiffDrawer
-          open={auditOpen}
-          onClose={() => setAuditOpen(false)}
-          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
-          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
-          fieldLabels={{
-            sorStatus: 'Trạng thái đơn hàng',
-            approvedQtyTotal: 'Tổng SL đã duyệt',
-            requestedQtyTotal: 'Tổng SL yêu cầu',
-            dealerCode: 'Mã đại lý',
-            spCode: 'Chính sách giá',
-            approvedDate1: 'Ngày duyệt cấp 1',
-            approvedDate2: 'Ngày duyệt cấp 2',
-            lastUpdatedBy: 'Người cập nhật',
-          }}
-          entries={[
-            ...(st === 'A2' || st === 'F' ? [{
-              id: 'step-2',
-              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
-              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
-              actorRole: 'HQ Approver (Cấp 2)',
-              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
-              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
-              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
-              id: 'step-1',
-              actionLabel: 'Phê duyệt Cấp 1',
-              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
-              actorRole: 'Điều phối viên (Cấp 1)',
-              timestamp: o.approvedDate1 || o.createdDate,
-              note: 'Kiểm tra Quota và duyệt cấp 1.',
-              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            {
-              id: 'step-0',
-              actionLabel: 'Khởi tạo Đơn đặt hàng',
-              actor: o.createdBy || 'Đại lý',
-              actorRole: 'Người lập phiếu',
-              timestamp: o.createdDate || o.orderDate,
-              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
-              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
-              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-            },
-          ]}
         />
       )}
     </div>
@@ -1648,7 +1598,7 @@ function DeliveryOrderWorkspace({ isNew }) {
           deliveryExpectedDate: l.deliveryExpectedDate || undefined,
           deliveryRemark: l.deliveryRemark || undefined
         }))
-      })
+      }, true)
       const createdNo = res?.deliveryOrderNo || form.deliveryOrderNo
       if (createdNo) navigate(`/delivery-orders/${encodeURIComponent(createdNo)}`, { replace: true })
       else navigate('/delivery-orders')
@@ -1712,7 +1662,7 @@ function DeliveryOrderWorkspace({ isNew }) {
           deliveryExpectedDate: l.deliveryExpectedDate || null,
           deliveryRemark: l.deliveryRemark
         }))
-      })
+      }, true)
       setEditing(false)
       flash(true, `Đã cập nhật Lệnh xuất xe ${doNo}`)
       await loadDetail()
@@ -1826,25 +1776,25 @@ function DeliveryOrderWorkspace({ isNew }) {
                 )}
                 {!editing && st === 'P' && (
                   <button type="button" className="btn success sm" disabled={busy}
-                    onClick={() => act(() => api.deliveryOrderApprove1(doNo), 'Đã duyệt cấp 1 LXX')}>
+                    onClick={() => act(() => api.deliveryOrderApprove1(doNo, true), 'Đã duyệt cấp 1 LXX')}>
                     <CheckCircle2 size={14} /> Duyệt cấp 1
                   </button>
                 )}
                 {!editing && st === 'A1' && (
                   <button type="button" className="btn success sm" disabled={busy}
-                    onClick={() => act(() => api.deliveryOrderApprove2(doNo), 'Đã duyệt cấp 2 LXX')}>
+                    onClick={() => act(() => api.deliveryOrderApprove2(doNo, true), 'Đã duyệt cấp 2 LXX')}>
                     <CheckCircle2 size={14} /> Duyệt cấp 2
                   </button>
                 )}
                 {!editing && (st === 'P' || st === 'A1' || st === 'A2') && (
                   <button type="button" className="btn warning sm" disabled={busy}
-                    onClick={() => act(() => api.deliveryOrderCancel(doNo), 'Đã hủy LXX')}>
+                    onClick={() => act(() => api.deliveryOrderCancel(doNo, true), 'Đã hủy LXX')}>
                     <Ban size={14} /> Hủy LXX
                   </button>
                 )}
                 {!editing && (st === 'P' || st === 'R' || st === 'C') && (
                   <button type="button" className="btn danger sm" disabled={busy}
-                    onClick={() => act(() => api.deliveryOrderDelete(doNo), `Đã xóa LXX ${doNo}`, true)}>
+                    onClick={() => act(() => api.deliveryOrderDelete(doNo, true), `Đã xóa LXX ${doNo}`, true)}>
                     <Trash2 size={14} /> Xóa LXX
                   </button>
                 )}
@@ -2304,7 +2254,7 @@ function DeliveryOrderWorkspace({ isNew }) {
                                       className="btn success xs"
                                       disabled={busy}
                                       onClick={() => act(
-                                        () => api.deliveryOrderConfirmDetail(doNo, x.id, { deliveryEndDate: new Date().toISOString(), confirmRemark: 'Xác nhận đã giao xe cho đại lý' }),
+                                        () => api.deliveryOrderConfirmDetail(doNo, x.id, { deliveryEndDate: new Date().toISOString(), confirmRemark: 'Xác nhận đã giao xe cho đại lý' }, true),
                                         `Đã xác nhận giao xe ${x.carId}`
                                       )}
                                     >
@@ -2394,7 +2344,7 @@ function DeliveryOrderWorkspace({ isNew }) {
                           className="btn success sm"
                           disabled={busy}
                           onClick={() => act(
-                            () => api.deliveryOrderConfirmEnd(doNo, { deliveryEndDate: new Date().toISOString(), remark: 'Xác nhận hoàn tất giao nhận toàn bộ lô xe' }),
+                            () => api.deliveryOrderConfirmEnd(doNo, { deliveryEndDate: new Date().toISOString(), remark: 'Xác nhận hoàn tất giao nhận toàn bộ lô xe' }, true),
                             `Đã hoàn tất giao nhận toàn bộ LXX ${doNo}`
                           )}
                         >
@@ -2471,56 +2421,6 @@ function DeliveryOrderWorkspace({ isNew }) {
               setLine(picker.rowIdx, { storageCode: getPropCI(sel, 'storageCode') || '' })
             }
           }}
-        />
-      )}
-      {!isNew && o && (
-        <VinaAuditDiffDrawer
-          open={auditOpen}
-          onClose={() => setAuditOpen(false)}
-          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
-          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
-          fieldLabels={{
-            sorStatus: 'Trạng thái đơn hàng',
-            approvedQtyTotal: 'Tổng SL đã duyệt',
-            requestedQtyTotal: 'Tổng SL yêu cầu',
-            dealerCode: 'Mã đại lý',
-            spCode: 'Chính sách giá',
-            approvedDate1: 'Ngày duyệt cấp 1',
-            approvedDate2: 'Ngày duyệt cấp 2',
-            lastUpdatedBy: 'Người cập nhật',
-          }}
-          entries={[
-            ...(st === 'A2' || st === 'F' ? [{
-              id: 'step-2',
-              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
-              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
-              actorRole: 'HQ Approver (Cấp 2)',
-              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
-              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
-              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
-              id: 'step-1',
-              actionLabel: 'Phê duyệt Cấp 1',
-              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
-              actorRole: 'Điều phối viên (Cấp 1)',
-              timestamp: o.approvedDate1 || o.createdDate,
-              note: 'Kiểm tra Quota và duyệt cấp 1.',
-              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            {
-              id: 'step-0',
-              actionLabel: 'Khởi tạo Đơn đặt hàng',
-              actor: o.createdBy || 'Đại lý',
-              actorRole: 'Người lập phiếu',
-              timestamp: o.createdDate || o.orderDate,
-              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
-              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
-              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-            },
-          ]}
         />
       )}
     </div>
@@ -2627,7 +2527,7 @@ function DealWorkspace({ isNew }) {
           plateNo: l.plateNo || undefined,
           cusInvoiceNo: l.cusInvoiceNo || undefined
         }))
-      })
+      }, true)
       const createdNo = res?.dealNo || form.dealNo
       if (createdNo) navigate(`/deals/${encodeURIComponent(createdNo)}`, { replace: true })
       else navigate('/deals')
@@ -2727,7 +2627,7 @@ function DealWorkspace({ isNew }) {
                 </button>
                 {firstCar && dealStatus === 'P' && (
                   <button type="button" className="btn success sm" disabled={busy}
-                    onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }), 'Đã duyệt giao xe!')}>
+                    onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }, true), 'Đã duyệt giao xe!')}>
                     <CheckCircle2 size={14} /> Duyệt giao xe
                   </button>
                 )}
@@ -2934,12 +2834,12 @@ function DealWorkspace({ isNew }) {
                           <input placeholder="VD: 30K-123.45" value={plate} onChange={e => setPlate(e.target.value)} />
                         </div>
                         <button type="button" className="btn ghost sm" disabled={busy || !plate}
-                          onClick={() => act(() => api.dealPlateNo(dealNo, { carId: firstCar, plateNo: plate }), `Đã cập nhật biển số ${plate}`)}>
+                          onClick={() => act(() => api.dealPlateNo(dealNo, { carId: firstCar, plateNo: plate }, true), `Đã cập nhật biển số ${plate}`)}>
                           Lưu biển số
                         </button>
                         {dealStatus === 'P' && (
                           <button type="button" className="btn success sm" disabled={busy}
-                            onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }), 'Đã duyệt giao xe!')}>
+                            onClick={() => act(() => api.dealApprove(dealNo, { carId: firstCar, flagPDI: '1', deliveryDate: todayIso() }, true), 'Đã duyệt giao xe!')}>
                             ✓ Duyệt giao xe &amp; PDI
                           </button>
                         )}
@@ -3057,12 +2957,12 @@ function DealWorkspace({ isNew }) {
                     </button>
                     {!isCancelled && (
                       <button type="button" className="btn warning sm" disabled={busy}
-                        onClick={() => act(() => api.dealCancel(dealNo), 'Đã hủy giao dịch')}>
+                        onClick={() => act(() => api.dealCancel(dealNo, true), 'Đã hủy giao dịch')}>
                         <Ban size={14} /> Hủy giao dịch
                       </button>
                     )}
                     <button type="button" className="btn danger sm" style={{ marginLeft: 'auto' }} disabled={busy}
-                      onClick={() => act(() => api.dealDelete(dealNo), `Đã xóa ${dealNo}`, true)}>
+                      onClick={() => act(() => api.dealDelete(dealNo, true), `Đã xóa ${dealNo}`, true)}>
                       <Trash2 size={14} /> Xóa giao dịch
                     </button>
                   </div>
@@ -3094,56 +2994,6 @@ function DealWorkspace({ isNew }) {
             ctrCarId: getPropCI(row, 'carId') || '',
             price: Number(getPropCI(row, 'unitPriceActual') || 650000000)
           })}
-        />
-      )}
-      {!isNew && o && (
-        <VinaAuditDiffDrawer
-          open={auditOpen}
-          onClose={() => setAuditOpen(false)}
-          title={`Lịch sử thay đổi · ${o.sorCode || sorCode}`}
-          subtitle={`Đơn đặt hàng đại lý ${o.dealerCode || ''} (${o.dealerName || 'Đại lý'})`}
-          fieldLabels={{
-            sorStatus: 'Trạng thái đơn hàng',
-            approvedQtyTotal: 'Tổng SL đã duyệt',
-            requestedQtyTotal: 'Tổng SL yêu cầu',
-            dealerCode: 'Mã đại lý',
-            spCode: 'Chính sách giá',
-            approvedDate1: 'Ngày duyệt cấp 1',
-            approvedDate2: 'Ngày duyệt cấp 2',
-            lastUpdatedBy: 'Người cập nhật',
-          }}
-          entries={[
-            ...(st === 'A2' || st === 'F' ? [{
-              id: 'step-2',
-              actionLabel: st === 'F' ? 'Hoàn tất đơn hàng' : 'Phê duyệt Cấp 2',
-              actor: o.logLUBy || o.createdBy || 'Quản lý HQ',
-              actorRole: 'HQ Approver (Cấp 2)',
-              timestamp: o.logLUDateTime || o.approvedDate2 || o.createdDate,
-              note: st === 'F' ? 'Hoàn tất đơn hàng & phân bổ xe cho đại lý.' : 'Đã xác nhận duyệt cấp 2.',
-              before: { sorStatus: 'A1', approvedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st, approvedQtyTotal: detailApprQty, approvedDate2: o.approvedDate2 || o.logLUDateTime || '', lastUpdatedBy: o.logLUBy || 'HQ', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            ...(st === 'A' || st === 'A1' || st === 'A2' || st === 'F' ? [{
-              id: 'step-1',
-              actionLabel: 'Phê duyệt Cấp 1',
-              actor: o.approvedBy1 || o.logLUBy || 'Điều phối đơn hàng',
-              actorRole: 'Điều phối viên (Cấp 1)',
-              timestamp: o.approvedDate1 || o.createdDate,
-              note: 'Kiểm tra Quota và duyệt cấp 1.',
-              before: { sorStatus: 'P', approvedQtyTotal: 0, requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-              after: { sorStatus: st === 'A' ? 'A' : 'A1', approvedQtyTotal: detailApprQty, approvedDate1: o.approvedDate1 || '', dealerCode: o.dealerCode, spCode: o.spCode },
-            }] : []),
-            {
-              id: 'step-0',
-              actionLabel: 'Khởi tạo Đơn đặt hàng',
-              actor: o.createdBy || 'Đại lý',
-              actorRole: 'Người lập phiếu',
-              timestamp: o.createdDate || o.orderDate,
-              note: `Tạo đơn ${o.sorCode || sorCode} (${o.soType === 'P' ? 'Theo kế hoạch' : 'Ngoài kế hoạch'})`,
-              before: { sorStatus: 'Draft', requestedQtyTotal: 0 },
-              after: { sorStatus: 'P', requestedQtyTotal: detailReqQty, dealerCode: o.dealerCode, spCode: o.spCode },
-            },
-          ]}
         />
       )}
     </div>
