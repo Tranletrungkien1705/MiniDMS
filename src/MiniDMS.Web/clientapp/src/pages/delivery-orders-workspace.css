@@ -1,0 +1,39 @@
+/* Scope: only native delivery order queue. Keep the suite's existing theme and other pages unchanged. */
+.dms-delivery-workspace { --do-surface:var(--surface,#fff); --do-border:var(--border,#d8e0e7); --do-ink:var(--text,#172536); --do-muted:var(--text-secondary,#526174); min-width:0; color:var(--do-ink); background:var(--do-surface); border:1px solid var(--do-border); border-radius:14px; overflow:hidden; }
+.dms-delivery-head { display:flex; gap:18px; align-items:flex-start; justify-content:space-between; padding:clamp(14px,2.25vw,28px); border-bottom:1px solid var(--do-border); }
+.dms-delivery-eyebrow { font-size:.77rem; font-weight:700; letter-spacing:.04em; color:var(--do-muted); margin:0 0 5px; }
+.dms-delivery-head h2 { margin:0 0 8px; font-weight:730; font-size:clamp(1.55rem,3vw,2rem); line-height:1.2; }
+.dms-delivery-head p:not(.dms-delivery-eyebrow) { color:var(--do-muted); margin:0; max-width:70ch; line-height:1.5; }
+.dms-delivery-actions,.dms-delivery-page-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.dms-delivery-workspace .btn,.dms-delivery-workspace input,.dms-delivery-workspace select,.dms-delivery-workspace .picker-box button,.dms-delivery-workspace .dms-code-link { min-height:44px!important; min-width:44px!important; transition:background-color .16s ease,border-color .16s ease,color .16s ease; }
+.dms-delivery-workspace .btn:focus-visible,.dms-delivery-workspace input:focus-visible,.dms-delivery-workspace select:focus-visible,.dms-delivery-workspace a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.dms-delivery-workspace .btn { white-space:normal; }
+.dms-delivery-filter { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:12px; padding:16px clamp(14px,2.25vw,28px); }
+.dms-delivery-field { min-width:0; }
+.dms-delivery-field label { display:block; margin:0 0 5px; color:var(--do-muted); font-weight:600; }
+.dms-delivery-field input,.dms-delivery-field select { width:100%; min-width:0!important; }
+.dms-delivery-field .picker-box { min-width:0; }
+.dms-delivery-rail { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:12px clamp(14px,2.25vw,28px); border-top:1px solid var(--do-border); border-bottom:1px solid var(--do-border); font-size:.86rem; overflow-wrap:anywhere; }
+.dms-delivery-phase { display:flex; align-items:center; gap:8px; font-weight:650; }
+.dms-delivery-dot { display:inline-block; flex:0 0 9px; width:9px; height:9px; border-radius:50%; background:#936d39; }
+.dms-delivery-dot--ready { background:#197e6d; }
+.dms-delivery-dot--loading { background:#2478ae; }
+.dms-delivery-applied { color:var(--do-muted); line-height:1.45; }
+.dms-delivery-count { font-weight:650; font-variant-numeric:tabular-nums; }
+.dms-delivery-draft { margin:0; padding:11px clamp(14px,2.25vw,28px); font-size:.85rem; line-height:1.5; color:var(--do-muted); border-bottom:1px solid var(--do-border); }
+.dms-delivery-list { min-width:0; overflow-x:auto; }
+.dms-delivery-list table { border-collapse:collapse; width:100%; table-layout:fixed; min-width:880px; }
+.dms-delivery-list th,.dms-delivery-list td { padding:10px 11px; text-align:left; border-bottom:1px solid var(--do-border); vertical-align:middle; overflow-wrap:anywhere; }
+.dms-delivery-list th { color:var(--do-muted); font-weight:650; font-size:.82rem; background:var(--do-surface); }
+.dms-delivery-list th:nth-child(1){width:15%}.dms-delivery-list th:nth-child(2){width:15%}.dms-delivery-list th:nth-child(3){width:20%}.dms-delivery-list th:nth-child(4){width:15%}.dms-delivery-list th:nth-child(5){width:10%}.dms-delivery-list th:nth-child(6){width:12%}.dms-delivery-list th:nth-child(7){width:13%}
+.dms-delivery-row .dms-code-link { display:inline-flex; align-items:center; font-weight:700; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.dms-delivery-unknown { color:var(--do-muted); font-size:.85rem; }
+.dms-delivery-state td { min-height:155px; height:155px; text-align:center; }
+.dms-delivery-state strong,.dms-delivery-state span { display:block; line-height:1.5; }
+.dms-delivery-state span { color:var(--do-muted); margin-top:6px; }
+.dms-delivery-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px clamp(14px,2.25vw,28px); }
+.dms-delivery-size { display:flex; align-items:center; gap:8px; color:var(--do-muted); font-size:.85rem; }
+@media(max-width:1050px){.dms-delivery-head{flex-direction:column}.dms-delivery-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.dms-delivery-rail{grid-template-columns:1fr 1fr}.dms-delivery-count{grid-column:1/-1}}
+@media(max-width:900px){.dms-delivery-list{overflow-x:visible}.dms-delivery-list table,.dms-delivery-list tbody{display:block;min-width:0;width:100%}.dms-delivery-list thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.dms-delivery-list tr.dms-delivery-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px;border-bottom:1px solid var(--do-border);gap:9px 14px}.dms-delivery-list td{display:flex;min-width:0;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px;border:0;padding:3px 0;white-space:normal;line-height:1.35}.dms-delivery-list td[data-label]::before{content:attr(data-label);font-size:.73rem;font-weight:650;color:var(--do-muted)}.dms-delivery-list td:nth-child(1){grid-column:1/-1}.dms-delivery-list td:nth-child(3){grid-column:1/-1}.dms-delivery-list tr.dms-delivery-state{display:block;padding:14px}.dms-delivery-list tr.dms-delivery-state td{display:flex;align-items:center;justify-content:center;min-height:150px;height:auto}}
+@media(max-width:540px){.dms-delivery-filter,.dms-delivery-rail{grid-template-columns:minmax(0,1fr)}.dms-delivery-actions,.dms-delivery-footer,.dms-delivery-page-actions{width:100%;align-items:stretch}.dms-delivery-actions .btn{flex:1 1 145px}.dms-delivery-footer{flex-direction:column}.dms-delivery-size{flex:1 1 100%;justify-content:space-between;flex-wrap:wrap}.dms-delivery-page-actions .btn{flex:1 1 100px}.dms-delivery-list tr.dms-delivery-row{padding:10px 12px;gap:8px 10px}}
+@media(prefers-reduced-motion:reduce){.dms-delivery-workspace .btn,.dms-delivery-workspace input,.dms-delivery-workspace select,.dms-delivery-workspace .dms-code-link{transition:none}}

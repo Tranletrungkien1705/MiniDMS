@@ -315,7 +315,7 @@ export const api = {
   vinUpdate: (vin, b) => apiFetch(`/car-vins/${encodeURIComponent(vin)}`, { method: 'PUT', body: b }),
 
   // 4. Delivery Orders (Car_DeliveryOrder)
-  deliveryOrders: (f) => apiFetch('/delivery-orders' + qs(normFilter(f, 'DeliveryOrderNo'))).then(extractList),
+  deliveryOrders: (f, readOptions) => apiFetch('/delivery-orders' + qs(normFilter(f, 'DeliveryOrderNo')), readOptions?.cache === 'no-store' ? { cache: 'no-store', signal: readOptions.signal } : undefined).then(extractList),
   deliveryOrderSeq: () => apiFetch('/delivery-orders/seq'),
   deliveryOrderGet: (no) => apiFetch(`/delivery-orders/${encodeURIComponent(no)}`),
   deliveryOrderCreate: (b, documentNoReplay = false) => apiFetch('/delivery-orders', { ...documentMutationOptions(documentNoReplay), method: 'POST', body: b }),
