@@ -35,7 +35,7 @@ export async function apiFetch(path, opts = {}) {
       if (errBody?.error) errText = errBody.error
     } catch { /* ignore */ }
     if (documentNoReplay) errText += " Yêu cầu không tự gửi lại; đăng nhập lại và kiểm tra kết quả trước khi thao tác."
-    throw new Error(errText)
+    throw Object.assign(new Error(errText), { status: res.status })
   }
   const text = await res.text()
   let data = null
@@ -43,7 +43,7 @@ export async function apiFetch(path, opts = {}) {
   if (!res.ok) {
     const code = data?.errorCode ? `[${data.errorCode}] ` : ''
     const msg = data?.error || data?.title || (typeof data === 'string' && data) || `Lỗi HTTP ${res.status}`
-    throw new Error(code + msg + (documentNoReplay && res.status >= 500 ? " Chưa xác minh được kết quả; hãy tải lại đúng chứng từ và kiểm tra trước khi thao tác lại. Yêu cầu không tự gửi lại." : ''))
+    throw Object.assign(new Error(code + msg + (documentNoReplay && res.status >= 500 ? " Chưa xác minh được kết quả; hãy tải lại đúng chứng từ và kiểm tra trước khi thao tác lại. Yêu cầu không tự gửi lại." : '')), { status: res.status })
   }
   return data
 }

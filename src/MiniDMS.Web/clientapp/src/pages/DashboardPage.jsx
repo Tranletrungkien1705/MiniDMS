@@ -70,27 +70,27 @@ export default function DashboardPage() {
   return (
     <div className="dm" data-dash="nen-ban-do">
       <section className="dm-table">
-        <VinaScene className="dm-scene" load={() => import('../scene/dealermap.js')} data={dealers} label="Đơn đặt xe theo đại lý" onPick={() => nav('/sales-orders')}
-          items={(dealers || []).map((d) => ({ label: d.name, note: `${fmtNum(d.total)} đơn${d.pending ? `, ${d.pending} chờ duyệt` : ''}` }))} />
         <div className="dm-hero">
-          <Part of={part('funnel')} height={250}>
+          <Part of={part('funnel')} height={250} label="Đang tải số đơn đại lý chờ duyệt…">
             <h1><b>{fmtNum(stage.SOR?.pending)}</b>đơn đại lý chờ duyệt</h1>
             <p>trong {fmtNum(stage.SOR?.total)} đơn đặt xe, {fmtNum(stage.SOR?.finished)} đơn đã hoàn tất</p>
             <button type="button" className="dm-go" onClick={() => nav('/sales-orders')}>Mở danh sách đơn</button>
           </Part>
         </div>
         <nav className="dm-todo" aria-label="Việc cần làm">
-          <Part of={part('funnel')} height={280}>
+          <Part of={part('funnel')} height={280} label="Đang tải việc cần làm…">
             {todos.length === 0 ? <p>Không còn việc chờ.</p> : todos.map(([n, label, to]) => <button type="button" key={to} onClick={() => nav(to)}><b>{fmtNum(n)}</b><span>{label}</span></button>)}
           </Part>
         </nav>
+        <VinaScene className="dm-scene" load={() => import('../scene/dealermap.js')} data={dealers} label="Đơn đặt xe theo đại lý" onPick={() => nav('/sales-orders')}
+          items={(dealers || []).map((d) => ({ label: d.name, note: `${fmtNum(d.total)} đơn${d.pending ? `, ${d.pending} chờ duyệt` : ''}` }))} />
         {(part('orders').failed || part('dealers').failed) && <Part of={part('orders').failed ? part('orders') : part('dealers')} />}
       </section>
 
       <div className="dm-below">
         <section className="dm-queue">
           <header><h2>Đơn chờ lâu nhất</h2><button type="button" onClick={() => nav('/sales-orders')}>Tất cả đơn</button></header>
-          <Part of={part('orders')} height={320}>
+          <Part of={part('orders')} height={320} label="Đang tải danh sách đơn chờ…">
             {queue.length === 0 ? <p>Không có đơn nào chờ duyệt.</p> : (
               <ol>{queue.slice(0, 7).map((o) => {
                 const d = daysSince(o.orderDate || o.createdDate)
@@ -108,7 +108,7 @@ export default function DashboardPage() {
 
         <section className="dm-credit">
           <header><h2>Hạn mức bảo lãnh</h2><button type="button" onClick={() => nav('/finance?tab=guarantees')}>Mở bảo lãnh</button></header>
-          <Part of={part('credit')} height={320}>
+          <Part of={part('credit')} height={320} label="Đang tải hạn mức bảo lãnh…">
             <p className="dm-sum">Đang dùng <strong>{fmtMoney(data.credit?.totalOpenExposure)}</strong> trên {fmtMoney(data.credit?.totalCreditLimit)}.</p>
             <ul>{credit.map((r) => (
               <li key={`${r.dealerCode}_${r.bankCode}`} className={!(r.creditLimit > 0) ? 'none' : r.riskLevel === 'HIGH' ? 'high' : r.riskLevel === 'MEDIUM' ? 'mid' : ''}>
@@ -124,7 +124,7 @@ export default function DashboardPage() {
 
       <section className="dm-trips">
         <header><h2>Xe đang giao</h2><button type="button" onClick={() => nav('/delivery-orders')}>Lệnh xuất xe</button></header>
-        <Part of={part('trips')} height={150}>
+        <Part of={part('trips')} height={150} label="Đang tải lệnh giao xe…">
           {(data.trips?.items || []).length === 0 ? <p>Chưa có lệnh xuất xe.</p> : (
             <div>{data.trips.items.slice(0, 6).map((t) => (
               <button type="button" key={t.deliveryOrderNo} onClick={() => nav('/delivery-orders')}>

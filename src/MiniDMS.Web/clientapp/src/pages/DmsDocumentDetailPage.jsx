@@ -7,6 +7,7 @@
  *  - Giao dịch bán lẻ / bàn giao xe (/deals/new, /deals/:dealNo)
  */
 import React, { useCallback, useEffect, useState } from 'react'
+import { DmsPending } from '../components/dmsMotion.jsx'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -373,7 +374,7 @@ function SalesOrderWorkspace({ isNew }) {
       </div>
 
       {loading ? (
-        <div className="dms-doc-panel muted" style={{ padding: 28 }}>Đang tải hồ sơ Đơn đặt hàng {sorCode}...</div>
+        <DmsPending label={`Đang tải hồ sơ Đơn đặt hàng ${sorCode}…`} />
       ) : (
         <>
           {/* TAB 1: Đầu phiếu & Quota */}
@@ -1165,7 +1166,7 @@ function DealerContractWorkspace({ isNew }) {
       </div>
 
       {loading ? (
-        <div className="dms-doc-panel muted" style={{ padding: 28 }}>Đang tải hồ sơ Hợp đồng đại lý {dlrCtrNo}...</div>
+        <DmsPending label={`Đang tải hồ sơ Hợp đồng đại lý ${dlrCtrNo}…`} />
       ) : (
         <>
           {/* TAB 1: Hợp đồng & Đại lý */}
@@ -1871,7 +1872,7 @@ function DeliveryOrderWorkspace({ isNew }) {
       </div>
 
       {loading ? (
-        <div className="dms-doc-panel muted" style={{ padding: 28 }}>Đang tải chi tiết Lệnh xuất xe {doNo}...</div>
+        <DmsPending label={`Đang tải chi tiết Lệnh xuất xe ${doNo}…`} />
       ) : (
         <>
           {/* TAB 1: Lệnh xuất xe (LXX) */}
@@ -2685,7 +2686,7 @@ function DealWorkspace({ isNew }) {
       </div>
 
       {loading ? (
-        <div className="dms-doc-panel muted" style={{ padding: 28 }}>Đang tải hồ sơ Giao dịch bán xe {dealNo}...</div>
+        <DmsPending label={`Đang tải hồ sơ Giao dịch bán xe ${dealNo}…`} />
       ) : (
         <>
           {/* TAB 1: Khách hàng & KYC */}

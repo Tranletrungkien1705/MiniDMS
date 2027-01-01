@@ -1,5 +1,6 @@
 // Mỗi nguồn dữ liệu của bảng điều hành tải, báo lỗi và thử lại riêng: một API hỏng không làm trống cả trang.
 import React, { useCallback, useEffect, useState } from 'react'
+import { DmsPending } from '../components/dmsMotion.jsx'
 
 /** sources: { key: () => Promise }. Trả về data theo key và part(key) cho <Part of>. */
 export function useSources(sources) {
@@ -15,8 +16,8 @@ export function useSources(sources) {
   return { data, part: (key) => ({ data: data[key], failed: failed[key], retry: () => load(key) }) }
 }
 
-export function Part({ of, height, children }) {
+export function Part({ of, height, label = "Đang tải dữ liệu…", children }) {
   if (of.failed) return <p className="ds-failed" role="alert">Không tải được phần này. <button type="button" onClick={of.retry}>Thử lại</button></p>
-  if (!of.data) return <div className="vc-skel" style={{ height }} role="status" aria-label="Đang tải" />
+  if (!of.data) return <DmsPending compact height={height} label={label} />
   return children
 }

@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  Car,
   FileSpreadsheet,
   LogOut,
   Printer,
@@ -28,6 +29,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
+import { DmsChrome, DmsPending } from './components/dmsMotion.jsx'
 import DashboardPage from './pages/DashboardPage'
 import SalesOrdersPage from './pages/SalesOrdersPage'
 import DealerContractsPage from './pages/DealerContractsPage'
@@ -331,12 +333,13 @@ function Shell({ user, session, onLogout }) {
   const displayName = user?.userName || session?.name || user?.email || session?.email || 'Tài khoản'
 
   return (
-    <div className="vsky-shell dms-shell">
+    <DmsChrome>
       <VinaRowDetailHost />
       <VinaSkyTopbar
         brandName="VinaCore"
         brandSub="DMS Pro"
         brandMark="VC"
+        brandIcon={<Car size={20} strokeWidth={1.65} aria-hidden="true" focusable="false" />}
         onBrandClick={() => navigate('/')}
         groups={topbarGroups}
         onNavigate={(item) => { if (item?.to) navigate(item.to) }}
@@ -359,6 +362,7 @@ function Shell({ user, session, onLogout }) {
               type="button"
               className="vc-tb-btn dms-user-btn"
               onClick={() => setSessionModalOpen(true)}
+              aria-label="Tài khoản và tổ chức"
               title={`Tổ chức: ${tenantName} · ${user?.email || session?.email || ''}`}
             >
               <User {...IC} />
@@ -497,7 +501,7 @@ function Shell({ user, session, onLogout }) {
           window.dispatchEvent(new CustomEvent('minidms:copilot-confirmed'))
         }}
       />
-    </div>
+    </DmsChrome>
   )
 }
 
@@ -637,12 +641,7 @@ export default function App() {
 
   if (!session.checked || (!user && !session.unreachable && (!ssoError || ssoRetrying))) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
-        <div style={{ textAlign: 'center', padding: 24 }}>
-          <div className="login-brand-mark" style={{ margin: '0 auto 12px' }}>VC</div>
-          <div style={{ fontWeight: 700, color: '#e2e8f0' }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
-        </div>
-      </div>
+<DmsPending full scene="session" label="Đang đồng bộ phiên đăng nhập tập trung MiniSSO…" />
     )
   }
 
@@ -689,12 +688,12 @@ export default function App() {
           <Route path="/bi-fis" element={<BiFisIntegrationPage />} />
           <Route path="/thi-online" element={<ThiOnlineExamPage />} />
           <Route path="/integrations-hub" element={<IntegrationsTemplatesHubPage />} />
-          <Route path="/approval-matrix" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Ma trận Duyệt đa cấp...</div>}><ApprovalMatrixPage /></React.Suspense>} />
-          <Route path="/replenishment" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Hoạch định Đặt hàng lại (ROP)...</div>}><ReplenishmentPlannerPage /></React.Suspense>} />
-          <Route path="/cycle-counts" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Kiểm kê Chu kỳ Kho...</div>}><CycleCountSessionPage /></React.Suspense>} />
-          <Route path="/genealogy" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Truy vết Phả hệ Lô...</div>}><LotGenealogyPage defaultTab="genealogy" /></React.Suspense>} />
-          <Route path="/mock-recall" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Mô phỏng Thu hồi &amp; Cách ly...</div>}><LotGenealogyPage defaultTab="recall" /></React.Suspense>} />
-          <Route path="/audit-trail" element={<React.Suspense fallback={<div className="card" style={{ padding: 16 }}>Đang tải Thanh tra Nhật ký Kiểm toán...</div>}><AuditInspectorPage /></React.Suspense>} />
+          <Route path="/approval-matrix" element={<React.Suspense fallback={<DmsPending label="Đang tải Ma trận Duyệt đa cấp…" />}><ApprovalMatrixPage /></React.Suspense>} />
+          <Route path="/replenishment" element={<React.Suspense fallback={<DmsPending label="Đang tải Hoạch định Đặt hàng lại (ROP)…" />}><ReplenishmentPlannerPage /></React.Suspense>} />
+          <Route path="/cycle-counts" element={<React.Suspense fallback={<DmsPending label="Đang tải Kiểm kê Chu kỳ Kho…" />}><CycleCountSessionPage /></React.Suspense>} />
+          <Route path="/genealogy" element={<React.Suspense fallback={<DmsPending label="Đang tải Truy vết Phả hệ Lô…" />}><LotGenealogyPage defaultTab="genealogy" /></React.Suspense>} />
+          <Route path="/mock-recall" element={<React.Suspense fallback={<DmsPending label="Đang tải Mô phỏng Thu hồi & Cách ly…" />}><LotGenealogyPage defaultTab="recall" /></React.Suspense>} />
+          <Route path="/audit-trail" element={<React.Suspense fallback={<DmsPending label="Đang tải Thanh tra Nhật ký Kiểm toán…" />}><AuditInspectorPage /></React.Suspense>} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />
